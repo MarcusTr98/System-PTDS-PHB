@@ -66,3 +66,9 @@ Còn bước 3–10, cùng việc kiểm thử bước 2. Tiến độ phụ thu
 Trong pgAdmin, mở Query Tool của `phong_thu_dan_su`, mở `database/003_seed_38_to_minh_hoa.sql` rồi Execute. Kết quả truy vấn cuối là 38 mã TDP. Seed có thể chạy lại và giữ nguyên bản ghi đã có. Nếu đã nhập hai tổ MAU từ `002_demo.sql`, chúng vẫn xuất hiện riêng trong danh mục. Tên trong seed là minh họa, cần thay bằng danh mục địa phương đã xác nhận.
 
 Theo dõi [tiến độ và bước tiếp theo](docs/TIEN_DO_VA_BUOC_TIEP_THEO.md).
+
+## Bản diễn tập hiện tại
+
+Xem [Hướng dẫn chạy và bàn giao](docs/HUONG_DAN_CHAY_VA_BAN_GIAO.md) và [tiến độ](docs/TIEN_DO_VA_BUOC_TIEP_THEO.md).
+
+Với PostgreSQL cục bộ trống, dùng `npm run db:setup:dev`. Với cơ sở dữ liệu đã có, đối chiếu các tệp SQL đã chạy trước khi cập nhật. Kiểm tra trang và API bằng `npm test`.

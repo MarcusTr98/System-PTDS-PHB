@@ -18,9 +18,9 @@
 | 5 | Dashboard và bản đồ | Đã có tổng quan danh mục và lớp bản đồ, chờ tọa độ khảo sát |
 | 6 | Tiếp nhận SOS và phân công | Đã kiểm thử luồng diễn tập cục bộ |
 | 7 | Lệnh điều hành và xác nhận | Đã kiểm thử luồng diễn tập cục bộ |
-| 8 | Điểm sơ tán, QR và thông báo | Chưa làm |
-| 9 | PWA, ngoại tuyến và diễn tập | Chưa làm |
-| 10 | Kiểm thử thực địa và bàn giao | Chưa làm |
+| 8 | Điểm sơ tán, QR và thông báo | Đã có lượt đến/đi, nhu cầu, QR và thông báo trong ứng dụng |
+| 9 | PWA, ngoại tuyến và diễn tập | Đã có vỏ PWA và hàng đợi tin diễn tập, cần thử trên thiết bị |
+| 10 | Kiểm thử thực địa và bàn giao | Đã có kiểm thử HTTP và tài liệu, còn kiểm thử thực địa |
 
 Sau khi nhập seed, kiểm tra danh mục trong trang localhost:3000 và xác nhận có 38 mã TDP. Bước tiếp theo là bổ sung kiểm thử dữ liệu và quản lý phiên bản migration trước khi xây dựng tài khoản cán bộ.
 
@@ -49,3 +49,14 @@ Bước tiếp theo là bổ sung dữ liệu địa lý đã khảo sát và ho
 ## Cập nhật bước 7
 
 Đã có lệnh nháp, duyệt, phát, xác nhận theo tổ, báo cáo và đóng. Kiểm thử PostgreSQL thành công. Còn bước 8–10 và phần đăng nhập cán bộ thực tế. Xem [hướng dẫn](BUOC_7_LENH_DIEN_TAP.md).
+
+
+## Cập nhật tổng hợp
+
+- Bước 4 có danh mục và thêm phân công cán bộ minh họa. Tài khoản đăng nhập thực tế chưa có.
+- Bước 5 có chỉ số cầu cứu, lệnh, số người tại điểm và bản đồ. Dữ liệu địa lý chính thức chưa có.
+- Bước 8 có QR, lượt đến/đi, nhu cầu và hộp thông báo trong ứng dụng. Các kênh bên ngoài chưa tích hợp.
+- Bước 9 có manifest, service worker và hàng đợi IndexedDB cho tin diễn tập. Cần kiểm thử ngoại tuyến trên thiết bị.
+- Bước 10 đã chạy `npm test`, kiểm tra giao diện và API cục bộ. Còn nghiệm thu thực địa, thử tải và bàn giao vận hành.
+
+Xem [hướng dẫn chạy và bàn giao](HUONG_DAN_CHAY_VA_BAN_GIAO.md).

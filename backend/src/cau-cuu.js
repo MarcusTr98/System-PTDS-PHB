@@ -1,4 +1,5 @@
 import { pool } from './database.js';
+import { notify } from './diem-so-tan.js';
 const exerciseId = '00000000-0000-4000-8000-000000000601';
 async function readBody(req) {
   let body = '';
@@ -32,6 +33,7 @@ export async function handleRescue(req, path, json, res) {
       VALUES ($1,$2,$3,$4,$5,'moi_nhan',now())
       ON CONFLICT (client_request_id) DO NOTHING RETURNING id`,
       [exerciseId, body.requestId, body.areaId || null, body.peopleCount, body.notes.trim()]);
+    if (r.rowCount) await notify(pool, 'cau_cuu_moi');
     return json(res, 200, { id: r.rows[0]?.id, message: r.rowCount ? 'Đã nhận tin diễn tập.' : 'Tin đã được ghi nhận trước đó.' });
   }
   const match = path.match(/^\/api\/dien-tap\/cau-cuu\/([0-9a-f-]{36})$/i);

@@ -1,4 +1,5 @@
 import { pool } from './database.js';
+import { notify } from './diem-so-tan.js';
 const incident = '00000000-0000-4000-8000-000000000601';
 const actor = "md5('hongbang-demo:role:TRUC_BAN')::uuid";
 async function bodyOf(req) {
@@ -72,6 +73,7 @@ export async function handleOrders(req, path, json, res) {
         approved_by=CASE WHEN $2='duyet' THEN ${actor} ELSE approved_by END,
         published_at=CASE WHEN $2='phat' THEN now() ELSE published_at END WHERE id=$3`,
         [next[1], b.action, match[1]]);
+      if (b.action === 'phat') await notify(client, 'lenh_da_phat');
     } else if (status === 'da_phat' && ['xac_nhan','bao_cao'].includes(b.action) && typeof b.areaId === 'string') {
       let result;
       if (b.action === 'xac_nhan') {

@@ -73,19 +73,24 @@ async function refresh() {
     renderList('sites', data.sites, x => x.code + ' · ' + x.name + (x.capacity == null ? ' · Chưa khảo sát sức chứa' : ' · ' + x.capacity + ' chỗ'));
     renderList('staff', staff.data, x => x.name + ' · ' + x.role_name);
     renderMap(data);
+    localStorage.setItem('hong-bang-areas', JSON.stringify(data.areas.map(({id,name}) => ({id,name}))));
     const select = el('rescue-area');
     select.replaceChildren(new Option('Chưa xác định', ''));
     for (const area of data.areas) select.add(new Option(area.name, area.id));
     const orderAreas = el('order-areas');
     orderAreas.replaceChildren();
     for (const area of data.areas) orderAreas.add(new Option(area.name, area.id));
-    await Promise.all([loadRescues(), loadOrders()]);
+    await Promise.all([loadRescues(), loadOrders(), loadOperations()]);
     el('status').textContent = 'Cập nhật lúc ' + new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
   } catch (error) {
     el('status').textContent = error.message || 'Chưa kết nối được hệ thống.';
   } finally { el('refresh').disabled = false; }
 }
 initializeMap();
+try {
+  for (const area of JSON.parse(localStorage.getItem('hong-bang-areas') || '[]'))
+    el('rescue-area').add(new Option(area.name, area.id));
+} catch {}
 el('refresh').addEventListener('click', refresh);
 refresh();
 
@@ -138,14 +143,20 @@ el('rescue-form').addEventListener('submit', async event => {
   const form = event.currentTarget;
   const button = form.querySelector('button');
   button.disabled = true;
-  const requestId = crypto.randomUUID();
+  const body = { requestId: crypto.randomUUID(), areaId: el('rescue-area').value,
+    peopleCount: Number(el('rescue-count').value), notes: el('rescue-notes').value };
   try {
-    const result = await postRescue('/api/dien-tap/cau-cuu', { requestId, areaId: el('rescue-area').value,
-      peopleCount: Number(el('rescue-count').value), notes: el('rescue-notes').value });
+    const result = await postRescue('/api/dien-tap/cau-cuu', body);
     el('rescue-status').textContent = result.message;
     el('rescue-notes').value = '';
     await loadRescues();
-  } catch (error) { el('rescue-status').textContent = error.message; }
+  } catch (error) {
+    if (error instanceof TypeError) {
+      await savePendingRescue(body);
+      el('rescue-status').textContent = 'Tin diễn tập đang chờ gửi. Chưa được tiếp nhận.';
+      el('rescue-notes').value = '';
+    } else el('rescue-status').textContent = error.message;
+  }
   finally { button.disabled = false; }
 });
 

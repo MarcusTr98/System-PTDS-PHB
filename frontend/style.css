@@ -47,3 +47,8 @@ input, select, textarea { font: inherit; padding: 9px; border: 1px solid #b8cbd3
 #order-form label { display: grid; gap: 4px; font-weight: 600; }
 #order-form button { justify-self: start; }
 .recipient { border-top: 1px solid #dce5e9; padding: 8px 0; }
+#staff-form { display:grid; gap:12px; max-width:620px; margin:16px 0; }
+#staff-form label { display:grid; gap:4px; font-weight:600; }
+#staff-form button { justify-self:start; }
+#site-operations input { max-width:160px; }
+#notifications button { margin-left:8px; }

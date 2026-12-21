@@ -1,0 +1,15 @@
+{
+  "name": "phong-thu-dan-su-hong-bang",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node backend/src/server.js",
+    "dev": "node --watch backend/src/server.js",
+    "db:generate": "python3 database/schema.py",
+    "db:migrate": "node backend/src/migrate.js"
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "pg": "^8.13.0"
+  }
+}

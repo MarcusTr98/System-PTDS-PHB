@@ -1,0 +1,381 @@
+Project phong_thu_dan_su {
+
+  database_type: 'PostgreSQL'
+
+}
+
+Table areas {
+  Note: 'Tổ dân phố'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  code text [not null, unique, note: 'Mã tổ dân phố']
+  name text [not null, note: 'Tên tổ dân phố']
+  boundary jsonb [note: 'Ranh giới dạng GeoJSON']
+  source text [note: 'Nguồn dữ liệu']
+  verified_at timestamptz [note: 'Thời điểm xác nhận']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table staff {
+  Note: 'Cán bộ và người phụ trách'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  name text [not null, note: 'Họ tên']
+  role text [not null, note: 'Vai trò công tác']
+  active boolean [not null, default: `true`, note: 'Đang tham gia']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table sites {
+  Note: 'Điểm sơ tán'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  code text [not null, unique, note: 'Mã điểm, ví dụ T1']
+  name text [not null, note: 'Tên trường hoặc điểm']
+  address text [note: 'Địa chỉ']
+  latitude "double precision" [note: 'Vĩ độ']
+  longitude "double precision" [note: 'Kinh độ']
+  capacity integer [note: 'Sức chứa đã khảo sát']
+  manager_id uuid [note: 'Người phụ trách']
+  surveyed_at timestamptz [note: 'Ngày khảo sát']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table staff_assignments {
+  Note: 'Phân công cán bộ theo địa bàn'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  staff_id uuid [not null, note: 'Cán bộ']
+  area_id uuid [not null, note: 'Tổ phụ trách']
+  role text [not null, note: 'Vai trò tại tổ']
+  starts_at timestamptz [not null, note: 'Bắt đầu phân công']
+  ends_at timestamptz [note: 'Kết thúc phân công']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table site_areas {
+  Note: 'Phân tuyến tổ đến điểm sơ tán'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  site_id uuid [not null, note: 'Điểm sơ tán']
+  area_id uuid [not null, note: 'Tổ dân phố']
+  priority integer [not null, default: `1`, note: 'Thứ tự ưu tiên']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table incidents {
+  Note: 'Sự kiện điều hành và diễn tập'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  name text [not null, note: 'Tên sự kiện']
+  mode text [not null, note: 'Chế độ thực tế hoặc diễn tập']
+  status text [not null, note: 'Trạng thái sự kiện']
+  starts_at timestamptz [not null, note: 'Bắt đầu']
+  ends_at timestamptz [note: 'Kết thúc']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table landmarks {
+  Note: 'Mốc địa phương và địa điểm trên bản đồ'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  area_id uuid [note: 'Tổ liên quan']
+  name text [not null, note: 'Tên mốc']
+  kind text [not null, note: 'Loại địa điểm']
+  latitude "double precision" [not null, note: 'Vĩ độ']
+  longitude "double precision" [not null, note: 'Kinh độ']
+  verified_at timestamptz [note: 'Ngày xác nhận']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table routes {
+  Note: 'Tuyến sơ tán đã khảo sát'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  area_id uuid [not null, note: 'Tổ xuất phát']
+  site_id uuid [not null, note: 'Điểm đến']
+  geometry jsonb [not null, note: 'Đường đi GeoJSON']
+  surveyed_at timestamptz [note: 'Ngày khảo sát']
+  approved_at timestamptz [note: 'Ngày duyệt']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table road_conditions {
+  Note: 'Tình trạng đường'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  incident_id uuid [not null, note: 'Sự kiện']
+  geometry jsonb [not null, note: 'Vị trí đoạn đường GeoJSON']
+  description text [not null, note: 'Mô tả ngập hoặc vật cản']
+  status text [not null, note: 'Trạng thái xác minh']
+  verified_by uuid [note: 'Người xác nhận']
+  verified_at timestamptz [note: 'Thời điểm xác nhận']
+  expires_at timestamptz [note: 'Thời điểm cần kiểm tra lại']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table cabinets {
+  Note: 'Tủ cứu hộ tại cầu'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  code text [not null, unique, note: 'Mã tủ in trên QR']
+  name text [not null, note: 'Tên tủ']
+  latitude "double precision" [note: 'Vĩ độ']
+  longitude "double precision" [note: 'Kinh độ']
+  status text [not null, note: 'Tình trạng tủ']
+  inspected_at timestamptz [note: 'Ngày kiểm tra']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table cabinet_items {
+  Note: 'Vật tư trong tủ'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  cabinet_id uuid [not null, note: 'Tủ cứu hộ']
+  item_name text [not null, note: 'Tên vật tư']
+  quantity integer [not null, note: 'Số lượng']
+  checked_at timestamptz [note: 'Ngày kiểm đếm']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table order_templates {
+  Note: 'Mẫu lệnh'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  name text [not null, note: 'Tên mẫu']
+  content text [not null, note: 'Nội dung mẫu']
+  version integer [not null, default: `1`, note: 'Phiên bản']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table orders {
+  Note: 'Lệnh điều hành'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  incident_id uuid [not null, note: 'Sự kiện']
+  template_id uuid [note: 'Mẫu lệnh']
+  title text [not null, note: 'Tiêu đề']
+  summary text [not null, note: 'Tóm tắt việc cần làm']
+  status text [not null, note: 'Trạng thái lệnh']
+  approved_by uuid [note: 'Người duyệt']
+  published_at timestamptz [note: 'Thời điểm phát']
+  supersedes_id uuid [note: 'Lệnh được đính chính']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table order_recipients {
+  Note: 'Tổ nhận lệnh và xác nhận'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  order_id uuid [not null, note: 'Lệnh']
+  area_id uuid [not null, note: 'Tổ nhận']
+  acknowledged_at timestamptz [note: 'Thời điểm xác nhận']
+  report text [note: 'Báo cáo thực hiện']
+  reported_at timestamptz [note: 'Thời điểm báo cáo']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table sos_reports {
+  Note: 'Yêu cầu cầu cứu'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  incident_id uuid [not null, note: 'Sự kiện']
+  client_request_id text [not null, unique, note: 'Mã yêu cầu để nhận diện gửi lại']
+  area_id uuid [note: 'Tổ liên quan']
+  latitude "double precision" [note: 'Vĩ độ']
+  longitude "double precision" [note: 'Kinh độ']
+  landmark text [note: 'Mốc gần vị trí']
+  people_count integer [note: 'Số người cần hỗ trợ']
+  notes text [note: 'Thông tin bổ sung']
+  status text [not null, note: 'Trạng thái xử lý']
+  priority text [note: 'Mức khẩn do trực ban xác định']
+  parent_id uuid [note: 'Tin chính khi gộp trùng']
+  received_at timestamptz [not null, note: 'Thời điểm tiếp nhận']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table teams {
+  Note: 'Đội hỗ trợ'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  name text [not null, note: 'Tên đội']
+  contact text [note: 'Thông tin liên hệ công vụ']
+  availability text [not null, note: 'Tình trạng sẵn sàng']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table assignments {
+  Note: 'Nhiệm vụ hỗ trợ'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  sos_id uuid [not null, note: 'Tin cầu cứu']
+  team_id uuid [not null, note: 'Đội được giao']
+  assigned_at timestamptz [not null, note: 'Thời điểm giao']
+  accepted_at timestamptz [note: 'Thời điểm nhận']
+  completed_at timestamptz [note: 'Thời điểm hoàn thành']
+  outcome text [note: 'Kết quả']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table households {
+  Note: 'Hộ dân cần theo dõi'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  area_id uuid [not null, note: 'Tổ dân phố']
+  code text [not null, unique, note: 'Mã hộ do địa phương cấp']
+  member_count integer [not null, note: 'Số thành viên']
+  contact text [note: 'Liên hệ khi cần']
+  assistance_notes text [note: 'Nhu cầu hỗ trợ cần thiết']
+  retention_until date [note: 'Ngày rà soát thời hạn lưu']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table safe_reports {
+  Note: 'Báo an toàn'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  incident_id uuid [not null, note: 'Sự kiện']
+  area_id uuid [not null, note: 'Tổ dân phố']
+  household_id uuid [note: 'Hộ liên quan nếu có']
+  count integer [not null, note: 'Số người báo an toàn']
+  client_request_id text [not null, unique, note: 'Mã yêu cầu gửi lại']
+  received_at timestamptz [not null, note: 'Thời điểm tiếp nhận']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table shelter_visits {
+  Note: 'Lượt đến và đi tại điểm sơ tán'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  incident_id uuid [not null, note: 'Sự kiện']
+  site_id uuid [not null, note: 'Điểm sơ tán']
+  household_id uuid [note: 'Hộ liên quan nếu có']
+  direction text [not null, note: 'Lượt đến hoặc đi']
+  count integer [not null, note: 'Số người trong lượt']
+  client_request_id text [not null, unique, note: 'Mã yêu cầu gửi lại']
+  recorded_at timestamptz [not null, note: 'Thời điểm ghi nhận']
+  operator_id uuid [not null, note: 'Người ghi nhận']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table site_needs {
+  Note: 'Nhu cầu tại điểm sơ tán'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  incident_id uuid [not null, note: 'Sự kiện']
+  site_id uuid [not null, note: 'Điểm sơ tán']
+  category text [not null, note: 'Nhóm nhu cầu']
+  quantity integer [not null, note: 'Số lượng']
+  unit text [not null, note: 'Đơn vị tính']
+  status text [not null, note: 'Trạng thái đáp ứng']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table cabinet_reports {
+  Note: 'Phản ánh về tủ cứu hộ'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  cabinet_id uuid [not null, note: 'Tủ liên quan']
+  incident_id uuid [note: 'Sự kiện nếu có']
+  kind text [not null, note: 'Loại phản ánh']
+  message text [note: 'Nội dung']
+  status text [not null, note: 'Trạng thái xử lý']
+  received_at timestamptz [not null, note: 'Thời điểm nhận']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table notifications {
+  Note: 'Thông báo và kết quả gửi'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  incident_id uuid [not null, note: 'Sự kiện']
+  event_type text [not null, note: 'Loại sự kiện']
+  recipient_ref text [not null, note: 'Mã người hoặc nhóm nhận']
+  channel text [not null, note: 'Kênh gửi']
+  status text [not null, note: 'Trạng thái gửi']
+  attempts integer [not null, default: `0`, note: 'Số lần thử']
+  next_attempt_at timestamptz [note: 'Lần thử tiếp theo']
+  sent_at timestamptz [note: 'Thời điểm gửi']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table audit_events {
+  Note: 'Lịch sử thao tác nghiệp vụ'
+  id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
+  actor_id uuid [not null, note: 'Người thực hiện nếu có']
+  action text [not null, note: 'Thao tác']
+  entity_type text [not null, note: 'Loại bản ghi']
+  entity_id uuid [note: 'Mã bản ghi liên quan']
+  occurred_at timestamptz [not null, note: 'Thời điểm thao tác']
+  summary text [not null, note: 'Tóm tắt thay đổi']
+  created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
+}
+
+Table work_roles {
+  code text [pk]
+  name text [not null]
+  description text [not null]
+  Note: 'Vai trò công tác, tạo trong migration 004'
+}
+
+Table staff_work_roles {
+  staff_id uuid [not null]
+  role_code text [not null]
+  indexes {
+    (staff_id, role_code) [pk]
+  }
+  Note: 'Vai trò công tác của cán bộ'
+}
+
+Ref: sites.manager_id > staff.id
+
+Ref: staff_assignments.staff_id > staff.id
+
+Ref: staff_assignments.area_id > areas.id
+
+Ref: site_areas.site_id > sites.id
+
+Ref: site_areas.area_id > areas.id
+
+Ref: landmarks.area_id > areas.id
+
+Ref: routes.area_id > areas.id
+
+Ref: routes.site_id > sites.id
+
+Ref: road_conditions.incident_id > incidents.id
+
+Ref: road_conditions.verified_by > staff.id
+
+Ref: cabinet_items.cabinet_id > cabinets.id
+
+Ref: orders.incident_id > incidents.id
+
+Ref: orders.template_id > order_templates.id
+
+Ref: orders.approved_by > staff.id
+
+Ref: orders.supersedes_id > orders.id
+
+Ref: order_recipients.order_id > orders.id
+
+Ref: order_recipients.area_id > areas.id
+
+Ref: sos_reports.incident_id > incidents.id
+
+Ref: sos_reports.area_id > areas.id
+
+Ref: sos_reports.parent_id > sos_reports.id
+
+Ref: assignments.sos_id > sos_reports.id
+
+Ref: assignments.team_id > teams.id
+
+Ref: households.area_id > areas.id
+
+Ref: safe_reports.incident_id > incidents.id
+
+Ref: safe_reports.area_id > areas.id
+
+Ref: safe_reports.household_id > households.id
+
+Ref: shelter_visits.incident_id > incidents.id
+
+Ref: shelter_visits.site_id > sites.id
+
+Ref: shelter_visits.household_id > households.id
+
+Ref: shelter_visits.operator_id > staff.id
+
+Ref: site_needs.incident_id > incidents.id
+
+Ref: site_needs.site_id > sites.id
+
+Ref: cabinet_reports.cabinet_id > cabinets.id
+
+Ref: cabinet_reports.incident_id > incidents.id
+
+Ref: notifications.incident_id > incidents.id
+
+Ref: audit_events.actor_id > staff.id
+
+Ref: staff_work_roles.staff_id > staff.id
+
+Ref: staff_work_roles.role_code > work_roles.code

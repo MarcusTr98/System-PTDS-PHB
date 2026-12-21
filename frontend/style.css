@@ -1,0 +1,38 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #193247; background: #f2f5f7; }
+.topbar { background: #123b4a; color: white; padding: 14px max(24px, calc((100vw - 1200px)/2)); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.brand { display: flex; gap: 12px; align-items: center; }
+.brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; background: #d3eee8; color: #14594f; font-weight: 800; }
+.brand small { display: block; color: #c6dce4; }
+.badge { font-size: .8rem; border: 1px solid #6c939d; padding: 5px 10px; border-radius: 20px; }
+main { max-width: 1248px; margin: auto; padding: 28px 24px 48px; }
+.heading, .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); line-height: 1.2; margin: 4px 0; }
+h2 { font-size: 1.25rem; margin: 0 0 6px; }
+p { margin: 5px 0; }
+.eyebrow { font-size: .8rem; font-weight: 750; letter-spacing: .09em; color: #087064; }
+.muted, #status { color: #516777; }
+#status { font-size: .9rem; margin: 12px 0; }
+button { background: #08675d; color: white; border: 0; border-radius: 8px; padding: 11px 17px; font: inherit; font-weight: 650; cursor: pointer; }
+button:focus-visible, summary:focus-visible { outline: 3px solid #e4a021; outline-offset: 3px; }
+.metrics, .columns { display: grid; gap: 16px; }
+.metrics { grid-template-columns: repeat(3, 1fr); }
+article, section { background: white; border: 1px solid #dce5e9; border-radius: 14px; padding: 18px; }
+article span { color: #516777; }
+article strong { display: block; font-size: 2rem; color: #08675d; }
+.map-panel, .columns, main > section:last-child { margin-top: 18px; }
+.layers { display: flex; gap: 16px; flex-wrap: wrap; margin: 12px 0; }
+.layers label { cursor: pointer; }
+#map { height: clamp(300px, 42vw, 500px); border-radius: 10px; background: #e6eef1; z-index: 0; }
+#map-note { font-size: .88rem; margin-top: 8px; }
+.columns { grid-template-columns: 1fr 1fr; }
+.list { list-style: none; padding: 0; margin: 10px 0 0; max-height: 360px; overflow: auto; }
+.list li { padding: 9px 2px; border-bottom: 1px solid #e7edf0; }
+summary { cursor: pointer; color: #08675d; }
+@media (max-width: 650px) {
+  .metrics { grid-template-columns: 1fr; gap: 8px; }
+  .metrics article { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; }
+  .columns { grid-template-columns: 1fr; }
+  .badge { display: none; }
+  main { padding: 18px 12px; }
+}

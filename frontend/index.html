@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tổng quan điều hành · Hồng Bàng</title>
+  <link rel="stylesheet" href="/leaflet.css">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/leaflet.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><div class="brand"><span class="brand-mark">HB</span><div><strong>Phường Hồng Bàng</strong><small>Phòng thủ dân sự</small></div></div><span class="badge">Môi trường phát triển</span></header>
+  <main>
+    <div class="heading"><div><p class="eyebrow">TRUNG TÂM ĐIỀU HÀNH</p><h1>Tổng quan địa bàn</h1><p class="muted">Theo dõi danh mục tổ dân phố và các điểm trên bản đồ.</p></div><button id="refresh" type="button">Cập nhật dữ liệu</button></div>
+    <p id="status" role="status" aria-live="polite">Đang tải dữ liệu…</p>
+    <div class="metrics">
+      <article><span>Tổ dân phố</span><strong id="count-areas">—</strong></article>
+      <article><span>Điểm sơ tán</span><strong id="count-sites">—</strong></article>
+      <article><span>Tủ cứu hộ</span><strong id="count-cabinets">—</strong></article>
+    </div>
+    <section class="map-panel">
+      <div class="panel-heading"><div><h2>Bản đồ địa bàn</h2><p class="muted">Chỉ hiển thị vị trí đã có trong cơ sở dữ liệu.</p></div></div>
+      <div class="layers"><label><input type="checkbox" id="layer-areas" checked> Ranh giới tổ</label><label><input type="checkbox" id="layer-sites" checked> Điểm sơ tán</label><label><input type="checkbox" id="layer-cabinets" checked> Tủ cứu hộ</label></div>
+      <div id="map" aria-label="Bản đồ địa bàn"></div>
+      <p id="map-note" class="muted">Đang kiểm tra tọa độ…</p>
+    </section>
+    <div class="columns">
+      <section><h2>Điểm sơ tán</h2><ul id="sites" class="list"></ul></section>
+      <section><h2>Tổ dân phố</h2><ul id="areas" class="list"></ul></section>
+    </div>
+    <section><h2>Cán bộ minh họa</h2><details><summary>Xem danh sách và vai trò</summary><ul id="staff" class="list"></ul></details></section>
+  </main>
+</body>
+</html>

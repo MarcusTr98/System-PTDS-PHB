@@ -1,5 +1,5 @@
 const pageTitles = { overview:'Tổng quan', rescue:'Tiếp nhận cầu cứu', orders:'Lệnh điều hành',
-  sites:'Điểm sơ tán', areas:'Địa bàn', staff:'Cán bộ', notifications:'Thông báo' };
+  'accounts-preview':'Quản lý hồ sơ mẫu', 'recipient-preview':'Công việc của tổ trưởng', sites:'Điểm sơ tán', areas:'Địa bàn', staff:'Cán bộ', notifications:'Thông báo' };
 function closeDrawer() {
   document.body.classList.remove('drawer-open');
   document.getElementById('drawer-scrim').hidden = true;

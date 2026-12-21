@@ -8,6 +8,7 @@ import { handleStaff } from './can-bo.js';
 import { currentIncident, handleIncidents } from './su-kien.js';
 import { handleDirectory } from './danh-muc.js';
 const files = new Map([
+  ['/account-preview.js', ['account-preview.js', 'text/javascript; charset=utf-8']],
   ['/navigation.js', ['navigation.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']],
   ['/offline.js', ['offline.js', 'text/javascript; charset=utf-8']],

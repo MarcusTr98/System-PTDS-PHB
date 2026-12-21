@@ -1,5 +1,5 @@
-const CACHE = 'hong-bang-shell-v1';
-const SHELL = ['/', '/style.css', '/app.js', '/operations.js', '/offline.js', '/leaflet.js', '/leaflet.css', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'hong-bang-shell-v3';
+const SHELL = ['/', '/style.css', '/app.js', '/operations.js', '/navigation.js', '/offline.js', '/leaflet.js', '/leaflet.css', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)));
 });

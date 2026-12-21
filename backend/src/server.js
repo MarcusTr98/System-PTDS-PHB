@@ -6,6 +6,7 @@ import { handleOrders } from './lenh.js';
 import { handleSites } from './diem-so-tan.js';
 import { handleStaff } from './can-bo.js';
 const files = new Map([
+  ['/navigation.js', ['navigation.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']],
   ['/offline.js', ['offline.js', 'text/javascript; charset=utf-8']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],

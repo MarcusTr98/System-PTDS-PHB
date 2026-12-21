@@ -11,7 +11,7 @@
 
 ## Máy đã có dữ liệu
 
-Máy phát triển hiện tại đã chạy tới tệp 009. Không cần chạy lại 001. Với máy có dữ liệu từ trước, đối chiếu tệp đã chạy và chạy các tệp SQL còn thiếu theo thứ tự số trong Query Tool. Tệp 002 là mẫu cũ tùy chọn. Tệp 006 dùng để đọc kết quả kiểm tra.
+Máy phát triển hiện tại đã chạy tới tệp 010. Không cần chạy lại 001. Với máy có dữ liệu từ trước, đối chiếu tệp đã chạy và chạy các tệp SQL còn thiếu theo thứ tự số trong Query Tool. Tệp 002 là mẫu cũ tùy chọn. Tệp 006 dùng để đọc kết quả kiểm tra.
 
 ## Các chức năng diễn tập
 
@@ -39,3 +39,14 @@ Mã QR trỏ đến địa chỉ ứng dụng kèm mã điểm. Mặc định d�
 - Tách môi trường diễn tập và vận hành, kiểm thử đầu cuối trên điện thoại, mạng yếu và khi mất điện.
 
 Không dùng bản phát triển này để tiếp nhận cầu cứu thực tế.
+
+
+## Giao diện và danh mục mới
+
+Giao diện máy tính có thanh điều hướng bên trái. Trên điện thoại, thanh điều hướng nhanh nằm dưới cùng và menu mở các mục còn lại.
+
+Tệp `010_danh_muc_38_to_va_phan_cong.sql` cập nhật tên 38 tổ theo danh sách người dùng cung cấp, tạo 38 vị trí trực quân sự minh họa và vị trí thư ký minh họa. Mã TDP-01 đến TDP-38 theo thứ tự danh sách. Tệp giữ các tên tổ đã được chỉnh riêng. Chạy `011_kiem_tra_danh_muc_to.sql` để xem kết quả.
+
+Danh mục cán bộ là vị trí công tác minh họa. Chưa có chức năng đăng nhập hay tài khoản truy cập thực tế. Các chức danh chỉ huy trưởng và chỉ huy phó đã có trong seed 005. Cần danh sách cán bộ và quy trình quản lý tài khoản được chủ quản xác nhận trước khi triển khai đăng nhập.
+
+Sau khi cập nhật mã nguồn, chạy `npm install`, `npm test`, rồi `npm start`. Nếu trang còn giao diện cũ, tải lại trang. PWA đã đổi phiên bản bộ nhớ đệm.

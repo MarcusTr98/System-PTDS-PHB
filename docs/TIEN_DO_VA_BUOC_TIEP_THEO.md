@@ -60,3 +60,7 @@ Bước tiếp theo là bổ sung dữ liệu địa lý đã khảo sát và ho
 - Bước 10 đã chạy `npm test`, kiểm tra giao diện và API cục bộ. Còn nghiệm thu thực địa, thử tải và bàn giao vận hành.
 
 Xem [hướng dẫn chạy và bàn giao](HUONG_DAN_CHAY_VA_BAN_GIAO.md).
+
+## Giao diện responsive và danh mục mới
+
+Đã thiết kế lại thanh điều hướng, tổng quan, các màn hình nghiệp vụ và bố cục điện thoại. Đã kiểm tra giao diện máy tính trong trình duyệt. Đã nhập 38 tên tổ do người dùng cung cấp và 38 vị trí trực quân sự minh họa bằng migration 010. Chưa có tài khoản đăng nhập thực tế. Cần kiểm thử thêm trên điện thoại.

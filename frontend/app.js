@@ -76,7 +76,10 @@ async function refresh() {
     const select = el('rescue-area');
     select.replaceChildren(new Option('Chưa xác định', ''));
     for (const area of data.areas) select.add(new Option(area.name, area.id));
-    await loadRescues();
+    const orderAreas = el('order-areas');
+    orderAreas.replaceChildren();
+    for (const area of data.areas) orderAreas.add(new Option(area.name, area.id));
+    await Promise.all([loadRescues(), loadOrders()]);
     el('status').textContent = 'Cập nhật lúc ' + new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
   } catch (error) {
     el('status').textContent = error.message || 'Chưa kết nối được hệ thống.';
@@ -144,4 +147,80 @@ el('rescue-form').addEventListener('submit', async event => {
     await loadRescues();
   } catch (error) { el('rescue-status').textContent = error.message; }
   finally { button.disabled = false; }
+});
+
+async function orderPost(path, body) {
+  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.message || 'Chưa lưu được lệnh.');
+  return result;
+}
+async function loadOrders() {
+  const { data } = await getData('/api/dien-tap/lenh');
+  const list = el('order-list');
+  list.replaceChildren();
+  if (!data.length) list.textContent = 'Chưa có lệnh diễn tập.';
+  const labels = { nhap: 'Bản nháp', da_duyet: 'Đã duyệt', da_phat: 'Đã phát', da_dong: 'Đã đóng' };
+  for (const order of data) {
+    const card = document.createElement('article');
+    card.className = 'rescue-card';
+    const title = document.createElement('strong');
+    title.textContent = order.title + ' · ' + (labels[order.status] || order.status);
+    const summary = document.createElement('p');
+    summary.textContent = order.summary;
+    card.append(title, summary);
+    const act = async body => {
+      try {
+        await orderPost('/api/dien-tap/lenh/' + order.id, body);
+        el('order-status').textContent = 'Đã cập nhật lệnh.';
+        await loadOrders();
+      } catch (error) { el('order-status').textContent = error.message; }
+    };
+    const addButton = (text, body, target) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = text;
+      button.onclick = () => act(body);
+      target.append(button);
+    };
+    if (order.status === 'nhap') addButton('Duyệt lệnh', { action: 'duyet' }, card);
+    if (order.status === 'da_duyet') addButton('Phát lệnh diễn tập', { action: 'phat' }, card);
+    for (const recipient of order.recipients) {
+      const row = document.createElement('div');
+      row.className = 'recipient';
+      const text = document.createElement('p');
+      text.textContent = recipient.areaName + ' · ' + (recipient.report ? 'Đã báo cáo' : recipient.acknowledgedAt ? 'Đã xác nhận' : 'Chưa xác nhận');
+      row.append(text);
+      if (order.status === 'da_phat' && !recipient.acknowledgedAt)
+        addButton('Xác nhận đã nhận', { action: 'xac_nhan', areaId: recipient.areaId }, row);
+      else if (order.status === 'da_phat' && !recipient.report) {
+        const input = document.createElement('input');
+        input.placeholder = 'Nội dung báo cáo';
+        input.maxLength = 2000;
+        row.append(input);
+        const button = document.createElement('button');
+        button.textContent = 'Gửi báo cáo';
+        button.onclick = () => act({ action: 'bao_cao', areaId: recipient.areaId, report: input.value });
+        row.append(button);
+      }
+      card.append(row);
+    }
+    if (order.status === 'da_phat' && order.recipients.every(x => x.report))
+      addButton('Đóng lệnh', { action: 'dong' }, card);
+    list.append(card);
+  }
+}
+el('select-all-areas').onclick = () => {
+  for (const option of el('order-areas').options) option.selected = true;
+};
+el('order-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const areaIds = Array.from(el('order-areas').selectedOptions, option => option.value);
+  try {
+    await orderPost('/api/dien-tap/lenh', { title: el('order-title').value, summary: el('order-summary').value, areaIds });
+    el('order-status').textContent = 'Đã lưu lệnh nháp.';
+    form.reset();
+    await loadOrders();
+  } catch (error) { el('order-status').textContent = error.message; }
 });

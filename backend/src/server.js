@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pool } from './database.js';
 import { handleRescue } from './cau-cuu.js';
+import { handleOrders } from './lenh.js';
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/leaflet.js', ['../node_modules/leaflet/dist/leaflet.js', 'text/javascript; charset=utf-8']],
@@ -24,6 +25,10 @@ function json(res, status, value) {
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   try {
+    if (path.startsWith('/api/dien-tap/lenh')) {
+      const handled = await handleOrders(req, path, json, res);
+      if (handled !== false) return;
+    }
     if (path.startsWith('/api/dien-tap/')) {
       const handled = await handleRescue(req, path, json, res);
       if (handled !== false) return;

@@ -17,7 +17,7 @@
 | 4 | Tài khoản và vai trò cán bộ | Đã tạo danh mục 6 vai trò, cán bộ và phân công minh họa; còn phần đăng nhập ứng dụng |
 | 5 | Dashboard và bản đồ | Đã có tổng quan danh mục và lớp bản đồ, chờ tọa độ khảo sát |
 | 6 | Tiếp nhận SOS và phân công | Đã kiểm thử luồng diễn tập cục bộ |
-| 7 | Lệnh điều hành và xác nhận | Chưa làm |
+| 7 | Lệnh điều hành và xác nhận | Đã kiểm thử luồng diễn tập cục bộ |
 | 8 | Điểm sơ tán, QR và thông báo | Chưa làm |
 | 9 | PWA, ngoại tuyến và diễn tập | Chưa làm |
 | 10 | Kiểm thử thực địa và bàn giao | Chưa làm |
@@ -45,3 +45,7 @@ Bước tiếp theo là bổ sung dữ liệu địa lý đã khảo sát và ho
 ## Cập nhật bước 6
 
 Đã thêm luồng gửi tin diễn tập, xác minh, phân công và kết thúc. Kiểm thử tự động thành công, có một tin kiểm thử đã kết thúc trong cơ sở dữ liệu. Chức năng chưa dùng cho cầu cứu thực tế. Bước tiếp theo là bước 7 về lệnh điều hành và xác nhận.
+
+## Cập nhật bước 7
+
+Đã có lệnh nháp, duyệt, phát, xác nhận theo tổ, báo cáo và đóng. Kiểm thử PostgreSQL thành công. Còn bước 8–10 và phần đăng nhập cán bộ thực tế. Xem [hướng dẫn](BUOC_7_LENH_DIEN_TAP.md).

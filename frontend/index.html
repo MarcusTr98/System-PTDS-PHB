@@ -42,6 +42,19 @@
       <p id="rescue-status" role="status" aria-live="polite"></p>
       <h3>Danh sách xử lý</h3><div id="rescue-list"></div>
     </section>
+    <section class="rescue-panel">
+      <p class="eyebrow">CHẾ ĐỘ DIỄN TẬP</p>
+      <h2>Lệnh điều hành thử</h2>
+      <form id="order-form">
+        <label>Tiêu đề <input id="order-title" maxlength="200" required></label>
+        <label>Nội dung <textarea id="order-summary" maxlength="2000" required></textarea></label>
+        <label>Tổ nhận lệnh <select id="order-areas" multiple size="6" required></select></label>
+        <button type="button" id="select-all-areas">Chọn tất cả tổ</button>
+        <button type="submit">Lưu lệnh nháp</button>
+      </form>
+      <p id="order-status" role="status" aria-live="polite"></p>
+      <h3>Theo dõi lệnh</h3><div id="order-list"></div>
+    </section>
     <section><h2>Cán bộ minh họa</h2><details><summary>Xem danh sách và vai trò</summary><ul id="staff" class="list"></ul></details></section>
   </main>
 </body>

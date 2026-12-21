@@ -43,3 +43,7 @@ input, select, textarea { font: inherit; padding: 9px; border: 1px solid #b8cbd3
 #rescue-form button { justify-self: start; }
 .rescue-card { margin: 10px 0; background: #f5f9f9; }
 .rescue-card button, .rescue-card select { margin: 8px 8px 0 0; }
+#order-form { display: grid; gap: 12px; max-width: 620px; margin: 16px 0; }
+#order-form label { display: grid; gap: 4px; font-weight: 600; }
+#order-form button { justify-self: start; }
+.recipient { border-top: 1px solid #dce5e9; padding: 8px 0; }

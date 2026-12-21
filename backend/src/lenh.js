@@ -1,7 +1,6 @@
 import { pool } from './database.js';
 import { notify } from './diem-so-tan.js';
-const incident = '00000000-0000-4000-8000-000000000601';
-const actor = "md5('hongbang-demo:role:TRUC_BAN')::uuid";
+const actor = "NULL::uuid";
 async function bodyOf(req) {
   let text = '';
   for await (const chunk of req) {
@@ -12,10 +11,11 @@ async function bodyOf(req) {
 }
 async function audit(client, action, id) {
   await client.query(`INSERT INTO audit_events (actor_id, action, entity_type, entity_id, occurred_at, summary)
-    VALUES (${actor}, $1, 'orders', $2, now(), 'Lệnh diễn tập')`, [action, id]);
+    VALUES (${actor}, $1, 'orders', $2, now(), 'Lệnh điều hành')`, [action, id]);
 }
 export async function handleOrders(req, path, json, res) {
-  const base = '/api/dien-tap/lenh';
+  const incident = req.incidentId;
+  const base = '/api/dieu-hanh/lenh';
   if (path === base && req.method === 'GET') {
     const r = await pool.query(`SELECT o.id, o.title, o.summary, o.status, o.published_at,
       COALESCE(json_agg(json_build_object('areaId', a.id, 'areaName', a.name,
@@ -54,7 +54,7 @@ export async function handleOrders(req, path, json, res) {
     } catch (error) { await client.query('ROLLBACK'); throw error; }
     finally { client.release(); }
   }
-  const match = path.match(/^\/api\/dien-tap\/lenh\/([0-9a-f-]{36})$/i);
+  const match = path.match(/^\/api\/dieu-hanh\/lenh\/([0-9a-f-]{36})$/i);
   if (!match) return false;
   const b = await bodyOf(req);
   const client = await pool.connect();
@@ -73,7 +73,7 @@ export async function handleOrders(req, path, json, res) {
         approved_by=CASE WHEN $2='duyet' THEN ${actor} ELSE approved_by END,
         published_at=CASE WHEN $2='phat' THEN now() ELSE published_at END WHERE id=$3`,
         [next[1], b.action, match[1]]);
-      if (b.action === 'phat') await notify(client, 'lenh_da_phat');
+      if (b.action === 'phat') await notify(client, 'lenh_da_phat', incident);
     } else if (status === 'da_phat' && ['xac_nhan','bao_cao'].includes(b.action) && typeof b.areaId === 'string') {
       let result;
       if (b.action === 'xac_nhan') {
@@ -91,7 +91,7 @@ export async function handleOrders(req, path, json, res) {
     } else { await client.query('ROLLBACK'); return json(res, 409, { message: 'Lệnh chưa ở trạng thái phù hợp.' }); }
     await audit(client, b.action, match[1]);
     await client.query('COMMIT');
-    return json(res, 200, { message: 'Đã cập nhật lệnh diễn tập.' });
+    return json(res, 200, { message: 'Đã cập nhật lệnh.' });
   } catch (error) { await client.query('ROLLBACK'); throw error; }
   finally { client.release(); }
 }

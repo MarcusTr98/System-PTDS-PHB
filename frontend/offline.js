@@ -1,5 +1,5 @@
 const offlineDb = new Promise((resolve, reject) => {
-  const request = indexedDB.open('hong-bang-dien-tap', 1);
+  const request = indexedDB.open('hong-bang-dieu-hanh', 1);
   request.onupgradeneeded = () => request.result.createObjectStore('queue', { keyPath: 'requestId' });
   request.onsuccess = () => resolve(request.result);
   request.onerror = () => reject(request.error);
@@ -22,7 +22,7 @@ async function updateConnection() {
   const pending = await queueChange('all');
   const banner = document.getElementById('connection-status');
   banner.textContent = (navigator.onLine ? 'Có kết nối mạng' : 'Đang ngoại tuyến') +
-    ' · ' + pending.length + ' tin diễn tập chờ gửi';
+    ' · ' + pending.length + ' tin chờ gửi';
 }
 let syncing = false;
 async function syncPending() {
@@ -31,7 +31,7 @@ async function syncPending() {
   try {
     for (const body of await queueChange('all')) {
       try {
-        await postRescue('/api/dien-tap/cau-cuu', body);
+        await postRescue('/api/dieu-hanh/cau-cuu', body);
         await queueChange('delete', body.requestId);
       } catch { break; }
     }

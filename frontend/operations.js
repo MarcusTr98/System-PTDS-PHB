@@ -1,26 +1,27 @@
 async function loadOperations() {
   const [metrics, sites, notifications, staff] = await Promise.all([
-    getData('/api/dien-tap/chi-so'), getData('/api/dien-tap/diem'),
-    getData('/api/dien-tap/thong-bao'), getData('/api/dien-tap/can-bo')
+    getData('/api/dieu-hanh/chi-so'), getData('/api/dieu-hanh/diem'),
+    getData('/api/dieu-hanh/thong-bao'), getData('/api/dieu-hanh/can-bo')
   ]);
   for (const key of ['sos','orders','people']) el('metric-' + key).textContent = metrics.data[key];
   const roles = el('staff-role'), areas = el('staff-area');
-  roles.replaceChildren(); areas.replaceChildren();
+  roles.replaceChildren(); areas.replaceChildren(new Option('Toàn phường',''));
   for (const r of staff.roles) roles.add(new Option(r.name, r.code));
   for (const a of staff.areas) areas.add(new Option(a.name, a.id));
   const container = el('site-operations');
   container.replaceChildren();
+  if (!sites.data.length) container.textContent='Chưa có điểm sơ tán trong danh mục.';
   for (const site of sites.data) {
     const card = document.createElement('article'); card.className = 'rescue-card'; card.id = 'site-' + site.code;
     const title = document.createElement('strong'); title.textContent = site.name + ' · ' + site.occupied + ' người';
-    const qr = document.createElement('a'); qr.href = '/api/dien-tap/diem/' + site.code + '/qr';
+    const qr = document.createElement('a'); qr.href = '/api/dieu-hanh/diem/' + site.code + '/qr';
     qr.textContent = 'Mở mã QR'; qr.target = '_blank'; qr.rel = 'noopener';
     const count = document.createElement('input'); count.type = 'number'; count.min = '1'; count.max = '1000'; count.value = '1'; count.setAttribute('aria-label','Số người');
     const direction = document.createElement('select'); direction.add(new Option('Đến','den')); direction.add(new Option('Đi','di'));
     const save = document.createElement('button'); save.textContent = 'Ghi lượt';
     const msg = document.createElement('p'); msg.setAttribute('role','status');
     save.onclick = async () => {
-      try { await orderPost('/api/dien-tap/diem/' + site.code + '/luot', {direction:direction.value,count:Number(count.value),requestId:crypto.randomUUID()}); await loadOperations(); }
+      try { await orderPost('/api/dieu-hanh/diem/' + site.code + '/luot', {direction:direction.value,count:Number(count.value),requestId:crypto.randomUUID()}); await loadOperations(); }
       catch(e) { msg.textContent=e.message; }
     };
     const category = document.createElement('select');
@@ -29,7 +30,7 @@ async function loadOperations() {
     const unit = document.createElement('input'); unit.placeholder='Đơn vị, ví dụ lít';
     const need = document.createElement('button'); need.textContent='Ghi nhu cầu';
     need.onclick = async () => {
-      try { await orderPost('/api/dien-tap/diem/' + site.code + '/nhu-cau',{category:category.value,quantity:Number(quantity.value),unit:unit.value}); msg.textContent='Đã ghi nhu cầu.'; }
+      try { await orderPost('/api/dieu-hanh/diem/' + site.code + '/nhu-cau',{category:category.value,quantity:Number(quantity.value),unit:unit.value}); msg.textContent='Đã ghi nhu cầu.'; }
       catch(e){msg.textContent=e.message;}
     };
     card.append(title,document.createElement('br'),qr,document.createElement('br'),count,direction,save,document.createElement('br'),category,quantity,unit,need,msg);
@@ -42,14 +43,29 @@ async function loadOperations() {
   if (!notifications.data.length) inbox.textContent='Chưa có thông báo.';
   for(const n of notifications.data){
     const row=document.createElement('p'); row.textContent=(labels[n.event_type]||n.event_type)+' · '+new Date(n.created_at).toLocaleString('vi-VN');
-    if(n.status==='moi'){const b=document.createElement('button');b.textContent='Đã đọc';b.onclick=async()=>{try{await orderPost('/api/dien-tap/thong-bao/'+n.id,{});await loadOperations();}catch(e){row.append(e.message);}};row.append(b);}
+    if(n.status==='moi'){const b=document.createElement('button');b.textContent='Đã đọc';b.onclick=async()=>{try{await orderPost('/api/dieu-hanh/thong-bao/'+n.id,{});await loadOperations();}catch(e){row.append(e.message);}};row.append(b);}
     inbox.append(row);
   }
 }
 el('staff-form').addEventListener('submit',async event=>{
   event.preventDefault();const form=event.currentTarget;
   try{
-    const r=await orderPost('/api/dien-tap/can-bo',{name:el('staff-name').value,role:el('staff-role').value,areaId:el('staff-area').value});
+    const r=await orderPost('/api/dieu-hanh/can-bo',{name:el('staff-name').value,role:el('staff-role').value,areaId:el('staff-area').value});
     el('staff-status').textContent=r.message;form.reset();await loadOperations();
   }catch(e){el('staff-status').textContent=e.message;}
+});
+
+el('team-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  try{const r=await orderPost('/api/danh-muc/doi',{name:el('team-name').value});el('team-status').textContent=r.message;el('team-form').reset();}
+  catch(e){el('team-status').textContent=e.message;}
+});
+el('site-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  const number=id=>el(id).value===''?null:Number(el(id).value);
+  try{
+    const r=await orderPost('/api/danh-muc/diem',{code:el('site-code').value,name:el('site-name').value,
+      address:el('site-address').value,capacity:number('site-capacity'),latitude:number('site-lat'),longitude:number('site-lng')});
+    el('site-status').textContent=r.message;el('site-form').reset();await refresh();
+  }catch(e){el('site-status').textContent=e.message;}
 });

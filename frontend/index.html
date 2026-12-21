@@ -43,27 +43,37 @@
       <a href="#page/staff" data-nav="staff"><svg><use href="#i-users"/></svg>Cán bộ</a>
       <a href="#page/notifications" data-nav="notifications"><svg><use href="#i-bell"/></svg>Thông báo</a>
     </nav>
-    <div class="side-footer"><span class="status-dot"></span><div><strong>Phiên diễn tập</strong><small>Phường Hồng Bàng · Hải Phòng</small></div></div>
+    <div class="side-footer"><span class="status-dot"></span><div><strong>Không gian điều hành</strong><small>Phường Hồng Bàng · Hải Phòng</small></div></div>
   </aside>
   <button id="drawer-scrim" class="drawer-scrim" aria-label="Đóng menu" hidden></button>
   <div class="workspace">
     <header class="topbar">
       <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
       <div class="breadcrumb"><span>Không gian điều hành</span><b>/</b><strong id="current-page">Tổng quan</strong></div>
-      <div class="top-actions"><span class="mode-pill"><span class="status-dot"></span>Diễn tập</span><a href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg></a></div>
+      <div class="top-actions"><span class="mode-pill"><span class="status-dot"></span>Bản phát triển</span><a href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg></a></div>
     </header>
     <main>
       <div class="connection-strip"><span id="connection-status" role="status"></span><button id="sync-pending" class="text-button" type="button">Gửi tin chờ</button></div>
       <p id="status" class="load-status" role="status" aria-live="polite">Đang tải dữ liệu…</p>
       <div data-view="overview">
         <section class="hero">
-          <div class="hero-copy"><p class="hero-kicker"><span></span> TRUNG TÂM ĐIỀU HÀNH</p><h1>Tổng quan địa bàn</h1><p>Theo dõi tình hình và dữ liệu diễn tập của phường trên một màn hình.</p></div>
+          <div class="hero-copy"><p class="hero-kicker"><span></span> TRUNG TÂM ĐIỀU HÀNH</p><h1>Tổng quan địa bàn</h1><p>Theo dõi tình hình, lệnh điều hành và điểm sơ tán trên địa bàn.</p></div>
           <svg class="hero-art" viewBox="0 0 520 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <defs><linearGradient id="linefade"><stop stop-color="#76c9b5" stop-opacity="0"/><stop offset="1" stop-color="#a0dfca" stop-opacity=".65"/></linearGradient></defs>
             <g id="contours" fill="none" stroke="url(#linefade)" stroke-width="1.2"></g>
             <circle cx="392" cy="89" r="4" fill="#efc77c"/><circle cx="392" cy="89" r="10" fill="none" stroke="#efc77c" opacity=".65"/>
           </svg>
           <button id="refresh" class="hero-button" type="button"><svg><use href="#i-refresh"/></svg>Cập nhật</button>
+        </section>
+        <section class="incident-panel">
+          <div><p class="eyebrow">SỰ KIỆN HIỆN TẠI</p><h2 id="incident-name">Chưa mở sự kiện</h2></div>
+          <form id="incident-form" class="inline-form">
+            <label>Tên sự kiện <input id="incident-title" maxlength="200" required placeholder="Ví dụ: Mưa lớn trên địa bàn"></label>
+            <label>Loại sự kiện <input id="incident-type" maxlength="80" required placeholder="Ví dụ: Mưa lớn"></label>
+            <button type="submit">Mở sự kiện</button>
+          </form>
+          <button id="close-incident" class="secondary" type="button" hidden>Kết thúc sự kiện</button>
+          <p id="incident-message" role="status"></p>
         </section>
         <div class="section-heading"><div><p class="eyebrow">DỮ LIỆU ĐỊA BÀN</p><h2>Danh mục tổng hợp</h2></div></div>
         <div class="metrics primary-metrics">
@@ -79,7 +89,7 @@
             <p id="map-note" class="muted">Đang kiểm tra tọa độ…</p>
           </section>
           <section class="activity-panel">
-            <p class="eyebrow">DIỄN TẬP</p><h2>Nhịp điều hành</h2>
+            <p class="eyebrow">NGHIỆP VỤ</p><h2>Nhịp điều hành</h2>
             <div class="activity-row"><span class="metric-icon amber"><svg><use href="#i-pulse"/></svg></span><div>Tin cầu cứu đang mở<strong id="metric-sos">—</strong></div></div>
             <div class="activity-row"><span class="metric-icon blue"><svg><use href="#i-file"/></svg></span><div>Lệnh đang phát<strong id="metric-orders">—</strong></div></div>
             <div class="activity-row"><span class="metric-icon teal"><svg><use href="#i-users"/></svg></span><div>Người tại điểm<strong id="metric-people">—</strong></div></div>
@@ -88,20 +98,21 @@
         </div>
       </div>
       <div data-view="rescue" hidden>
-        <div class="page-heading"><p class="eyebrow">DIỄN TẬP</p><h1>Tiếp nhận cầu cứu</h1><p class="muted">Theo dõi và phân công tin diễn tập.</p></div>
-        <section><h2>Gửi tin cầu cứu thử</h2><p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
+        <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Tiếp nhận cầu cứu</h1><p class="muted">Theo dõi và phân công yêu cầu hỗ trợ.</p></div>
+        <section><h2>Ghi nhận cầu cứu</h2><p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
           <form id="rescue-form" class="stack-form">
             <label>Tổ dân phố <select id="rescue-area"><option value="">Chưa xác định</option></select></label>
             <label>Số người cần hỗ trợ <input id="rescue-count" type="number" min="1" max="1000" value="1" required></label>
-            <label>Nội dung diễn tập <textarea id="rescue-notes" maxlength="1000" required placeholder="Ví dụ: Diễn tập hỗ trợ một hộ dân"></textarea></label>
-            <button type="submit">Gửi tin diễn tập</button>
+            <label>Nội dung cầu cứu <textarea id="rescue-notes" maxlength="1000" required placeholder="Mô tả tình huống và nhu cầu hỗ trợ"></textarea></label>
+            <button type="submit">Ghi nhận tin</button>
           </form><p id="rescue-status" role="status"></p>
         </section>
+        <section><h2>Đội hỗ trợ</h2><form id="team-form" class="stack-form"><label>Tên đội <input id="team-name" maxlength="200" required></label><button type="submit">Thêm đội</button></form><p id="team-status" role="status"></p></section>
         <section><h2>Danh sách xử lý</h2><div id="rescue-list"></div></section>
       </div>
       <div data-view="orders" hidden>
-        <div class="page-heading"><p class="eyebrow">DIỄN TẬP</p><h1>Lệnh điều hành</h1></div>
-        <section><h2>Soạn lệnh thử</h2><form id="order-form" class="stack-form">
+        <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Lệnh điều hành</h1></div>
+        <section><h2>Soạn lệnh điều hành</h2><form id="order-form" class="stack-form">
           <label>Tiêu đề <input id="order-title" maxlength="200" required></label>
           <label>Nội dung <textarea id="order-summary" maxlength="2000" required></textarea></label>
           <label>Tổ nhận lệnh <select id="order-areas" multiple size="6" required></select></label>
@@ -111,26 +122,37 @@
         <section><h2>Theo dõi lệnh</h2><div id="order-list"></div></section>
       </div>
       <div data-view="sites" hidden>
-        <div class="page-heading"><p class="eyebrow">DIỄN TẬP</p><h1>Điểm sơ tán</h1><p class="muted">Ghi lượt đến, đi, nhu cầu và xem mã QR.</p></div>
+        <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Điểm sơ tán</h1><p class="muted">Ghi lượt đến, đi, nhu cầu và xem mã QR.</p></div>
+        <section><h2>Thêm điểm sơ tán</h2>
+          <form id="site-form" class="stack-form">
+            <label>Mã điểm <input id="site-code" maxlength="40" pattern="[A-Za-z0-9_-]+" required></label>
+            <label>Tên điểm <input id="site-name" maxlength="200" required></label>
+            <label>Địa chỉ <input id="site-address" maxlength="300"></label>
+            <label>Sức chứa <input id="site-capacity" type="number" min="1"></label>
+            <label>Vĩ độ <input id="site-lat" type="number" step="any" min="-90" max="90"></label>
+            <label>Kinh độ <input id="site-lng" type="number" step="any" min="-180" max="180"></label>
+            <button type="submit">Lưu điểm</button>
+          </form><p id="site-status" role="status"></p>
+        </section>
         <section><h2>Danh sách điểm</h2><div id="site-operations"></div></section>
       </div>
       <div data-view="areas" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Địa bàn dân phố</h1><p class="muted">Danh sách tổ theo dữ liệu đang lưu.</p></div>
-        <section><h2>Tổ dân phố</h2><ul id="areas" class="list directory"></ul></section>
+        <section><h2>Tổ dân phố</h2><label class="search-label">Tìm tổ <input id="area-search" type="search" placeholder="Nhập tên hoặc mã tổ"></label><ul id="areas" class="list directory"></ul></section>
         <section><h2>Điểm sơ tán</h2><ul id="sites" class="list"></ul></section>
       </div>
       <div data-view="staff" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Cán bộ và phân công</h1></div>
-        <section><h2>Phân công minh họa</h2><form id="staff-form" class="stack-form">
-          <label>Họ tên minh họa <input id="staff-name" maxlength="140" required></label>
+        <section><h2>Thêm cán bộ và phân công</h2><form id="staff-form" class="stack-form">
+          <label>Họ và tên <input id="staff-name" maxlength="140" required></label>
           <label>Vai trò <select id="staff-role" required></select></label>
-          <label>Tổ phụ trách <select id="staff-area" required></select></label>
+          <label>Tổ phụ trách <select id="staff-area"><option value="">Toàn phường</option></select></label>
           <button type="submit">Thêm phân công</button>
         </form><p id="staff-status" role="status"></p></section>
-        <section><h2>Cán bộ minh họa</h2><ul id="staff" class="list directory"></ul></section>
+        <section><h2>Danh sách cán bộ</h2><label class="search-label">Tìm cán bộ <input id="staff-search" type="search" placeholder="Nhập tên hoặc chức danh"></label><ul id="staff" class="list directory"></ul></section>
       </div>
       <div data-view="notifications" hidden>
-        <div class="page-heading"><p class="eyebrow">DIỄN TẬP</p><h1>Thông báo</h1></div>
+        <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Thông báo</h1></div>
         <section><h2>Hộp thông báo</h2><div id="notifications"></div></section>
       </div>
     </main>

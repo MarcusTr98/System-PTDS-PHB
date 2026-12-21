@@ -5,6 +5,8 @@ import { handleRescue } from './cau-cuu.js';
 import { handleOrders } from './lenh.js';
 import { handleSites } from './diem-so-tan.js';
 import { handleStaff } from './can-bo.js';
+import { currentIncident, handleIncidents } from './su-kien.js';
+import { handleDirectory } from './danh-muc.js';
 const files = new Map([
   ['/navigation.js', ['navigation.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']],
@@ -20,12 +22,12 @@ const files = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']]
 ]);
 const queries = new Map([
-  ['/api/can-bo-minh-hoa', `SELECT s.name, r.name AS role_name
+  ['/api/danh-sach-can-bo', `SELECT s.name, r.name AS role_name
     FROM staff s JOIN staff_work_roles sr ON sr.staff_id = s.id
     JOIN work_roles r ON r.code = sr.role_code
-    WHERE s.name LIKE '%minh họa%' ORDER BY s.name`],
-  ['/api/to-dan-pho', 'SELECT code, name FROM areas ORDER BY code'],
-  ['/api/diem-so-tan', 'SELECT code, name, address, capacity FROM sites ORDER BY code']
+    WHERE s.is_example=false ORDER BY s.name`],
+  ['/api/to-dan-pho', 'SELECT code, name FROM areas WHERE is_example=false ORDER BY code'],
+  ['/api/diem-so-tan', 'SELECT code, name, address, capacity FROM sites WHERE is_example=false ORDER BY code']
 ]);
 function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -34,27 +36,41 @@ function json(res, status, value) {
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   try {
-    if (path.startsWith('/api/dien-tap/diem') || path.startsWith('/api/dien-tap/thong-bao')) {
+    if (path.startsWith('/api/danh-muc/')) {
+      const handled=await handleDirectory(req,path,json,res);
+      if(handled!==false)return;
+    }
+    if (path.startsWith('/api/su-kien/')) {
+      const handled = await handleIncidents(req,path,json,res);
+      if (handled !== false) return;
+    }
+    if (path.startsWith('/api/dieu-hanh/')) {
+      const incident = await currentIncident();
+      req.incidentId = incident?.id || null;
+      if (req.method === 'POST' && !incident && !path.startsWith('/api/dieu-hanh/can-bo'))
+        return json(res,409,{message:'Chưa mở sự kiện điều hành.'});
+    }
+    if (path.startsWith('/api/dieu-hanh/diem') || path.startsWith('/api/dieu-hanh/thong-bao')) {
       const handled = await handleSites(req, path, json, res);
       if (handled !== false) return;
     }
-    if (path.startsWith('/api/dien-tap/can-bo')) {
+    if (path.startsWith('/api/dieu-hanh/can-bo')) {
       const handled = await handleStaff(req, path, json, res);
       if (handled !== false) return;
     }
-    if (path === '/api/dien-tap/chi-so' && req.method === 'GET') {
+    if (path === '/api/dieu-hanh/chi-so' && req.method === 'GET') {
       const r = await pool.query(`SELECT
-        (SELECT count(*)::int FROM sos_reports WHERE incident_id='00000000-0000-4000-8000-000000000601' AND status <> 'da_ket_thuc') AS sos,
-        (SELECT count(*)::int FROM orders WHERE incident_id='00000000-0000-4000-8000-000000000601' AND status='da_phat') AS orders,
-        (SELECT COALESCE(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int FROM shelter_visits WHERE incident_id='00000000-0000-4000-8000-000000000601') AS people,
-        (SELECT count(*)::int FROM notifications WHERE incident_id='00000000-0000-4000-8000-000000000601' AND status='moi') AS notifications`);
+        (SELECT count(*)::int FROM sos_reports WHERE incident_id=$1 AND status <> 'da_ket_thuc') AS sos,
+        (SELECT count(*)::int FROM orders WHERE incident_id=$1 AND status='da_phat') AS orders,
+        (SELECT COALESCE(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int FROM shelter_visits WHERE incident_id=$1) AS people,
+        (SELECT count(*)::int FROM notifications WHERE incident_id=$1 AND status='moi') AS notifications`,[req.incidentId]);
       return json(res,200,{data:r.rows[0]});
     }
-    if (path.startsWith('/api/dien-tap/lenh')) {
+    if (path.startsWith('/api/dieu-hanh/lenh')) {
       const handled = await handleOrders(req, path, json, res);
       if (handled !== false) return;
     }
-    if (path.startsWith('/api/dien-tap/')) {
+    if (path.startsWith('/api/dieu-hanh/')) {
       const handled = await handleRescue(req, path, json, res);
       if (handled !== false) return;
     }
@@ -67,11 +83,11 @@ const server = createServer(async (req, res) => {
     }
     if (path === '/api/tong-quan') {
       const [counts, areas, sites, cabinets] = await Promise.all([
-        pool.query(`SELECT (SELECT count(*)::int FROM areas) AS areas,
-          (SELECT count(*)::int FROM sites) AS sites,
+        pool.query(`SELECT (SELECT count(*)::int FROM areas WHERE is_example=false) AS areas,
+          (SELECT count(*)::int FROM sites WHERE is_example=false) AS sites,
           (SELECT count(*)::int FROM cabinets) AS cabinets`),
-        pool.query('SELECT id, code, name, boundary FROM areas ORDER BY code'),
-        pool.query('SELECT code, name, address, capacity, latitude, longitude FROM sites ORDER BY code'),
+        pool.query('SELECT id, code, name, boundary FROM areas WHERE is_example=false ORDER BY code'),
+        pool.query('SELECT code, name, address, capacity, latitude, longitude FROM sites WHERE is_example=false ORDER BY code'),
         pool.query('SELECT code, name, latitude, longitude FROM cabinets ORDER BY code')
       ]);
       return json(res, 200, { counts: counts.rows[0], areas: areas.rows,

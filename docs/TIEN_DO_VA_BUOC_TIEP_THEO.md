@@ -64,3 +64,7 @@ Xem [hướng dẫn chạy và bàn giao](HUONG_DAN_CHAY_VA_BAN_GIAO.md).
 ## Giao diện responsive và danh mục mới
 
 Đã thiết kế lại thanh điều hướng, tổng quan, các màn hình nghiệp vụ và bố cục điện thoại. Đã kiểm tra giao diện máy tính trong trình duyệt. Đã nhập 38 tên tổ do người dùng cung cấp và 38 vị trí trực quân sự minh họa bằng migration 010. Chưa có tài khoản đăng nhập thực tế. Cần kiểm thử thêm trên điện thoại.
+
+## Cập nhật giao diện điều hành
+
+Đã tách dữ liệu minh họa, bỏ chế độ diễn tập trên giao diện và thêm quản lý sự kiện. Xem [cập nhật hiện tại](CAI_THIEN_HIEN_TAI.md) và [dữ liệu cần cung cấp](DU_LIEU_CAN_CUNG_CAP.md). Chưa sẵn sàng vận hành thực tế.

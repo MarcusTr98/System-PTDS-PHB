@@ -1,0 +1,29 @@
+import { pool } from './database.js';
+export async function handleDirectory(req,path,json,res) {
+  if (!['/api/danh-muc/diem','/api/danh-muc/doi'].includes(path)) return false;
+  const sites=path.endsWith('/diem');
+  if (req.method==='GET') {
+    const r=await pool.query(sites
+      ? 'SELECT code,name,address,capacity FROM sites WHERE is_example=false ORDER BY code'
+      : 'SELECT id,name FROM teams WHERE is_example=false ORDER BY name');
+    return json(res,200,{data:r.rows});
+  }
+  if (req.method!=='POST') return false;
+  let raw=''; for await(const chunk of req){raw+=chunk.toString();if(raw.length>4000)throw Error('Nội dung quá dài.');}
+  const b=JSON.parse(raw);
+  if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200)
+    return json(res,400,{message:'Nhập tên danh mục.'});
+  if(sites){
+    if(typeof b.code!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(b.code)||
+      (b.capacity!=null&&(!Number.isInteger(b.capacity)||b.capacity<1))||
+      (b.latitude!=null&&(!Number.isFinite(b.latitude)||Math.abs(b.latitude)>90))||
+      (b.longitude!=null&&(!Number.isFinite(b.longitude)||Math.abs(b.longitude)>180))||
+      ((b.latitude==null)!==(b.longitude==null)))
+      return json(res,400,{message:'Kiểm tra mã, sức chứa và cặp tọa độ.'});
+    const r=await pool.query(`INSERT INTO sites(code,name,address,capacity,latitude,longitude)
+      VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(code) DO NOTHING RETURNING id`,
+      [b.code,b.name.trim(),b.address||null,b.capacity??null,b.latitude??null,b.longitude??null]);
+    if(!r.rowCount)return json(res,409,{message:'Mã điểm đã tồn tại.'});
+  }else await pool.query('INSERT INTO teams(name,availability) VALUES($1,\'san_sang\')',[b.name.trim()]);
+  return json(res,200,{message:'Đã thêm danh mục.'});
+}

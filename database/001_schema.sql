@@ -7,6 +7,7 @@ CREATE TABLE areas (
   boundary jsonb,
   source text,
   verified_at timestamptz,
+  is_example boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 COMMENT ON TABLE areas IS 'Tổ dân phố';
@@ -16,12 +17,14 @@ COMMENT ON COLUMN areas.name IS 'Tên tổ dân phố';
 COMMENT ON COLUMN areas.boundary IS 'Ranh giới dạng GeoJSON';
 COMMENT ON COLUMN areas.source IS 'Nguồn dữ liệu';
 COMMENT ON COLUMN areas.verified_at IS 'Thời điểm xác nhận';
+COMMENT ON COLUMN areas.is_example IS 'Bản ghi minh họa';
 COMMENT ON COLUMN areas.created_at IS 'Thời điểm tạo';
 CREATE TABLE staff (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,
   role text NOT NULL,
   active boolean NOT NULL DEFAULT true,
+  is_example boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 COMMENT ON TABLE staff IS 'Cán bộ và người phụ trách';
@@ -29,6 +32,7 @@ COMMENT ON COLUMN staff.id IS 'Mã định danh bản ghi';
 COMMENT ON COLUMN staff.name IS 'Họ tên';
 COMMENT ON COLUMN staff.role IS 'Vai trò công tác';
 COMMENT ON COLUMN staff.active IS 'Đang tham gia';
+COMMENT ON COLUMN staff.is_example IS 'Bản ghi minh họa';
 COMMENT ON COLUMN staff.created_at IS 'Thời điểm tạo';
 CREATE TABLE sites (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -40,6 +44,7 @@ CREATE TABLE sites (
   capacity integer,
   manager_id uuid REFERENCES staff(id),
   surveyed_at timestamptz,
+  is_example boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (capacity IS NULL OR capacity >= 0)
 );
@@ -54,6 +59,7 @@ COMMENT ON COLUMN sites.capacity IS 'Sức chứa đã khảo sát';
 COMMENT ON COLUMN sites.manager_id IS 'Người phụ trách';
 CREATE INDEX idx_sites_manager_id ON sites(manager_id);
 COMMENT ON COLUMN sites.surveyed_at IS 'Ngày khảo sát';
+COMMENT ON COLUMN sites.is_example IS 'Bản ghi minh họa';
 COMMENT ON COLUMN sites.created_at IS 'Thời điểm tạo';
 CREATE TABLE staff_assignments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -96,6 +102,7 @@ CREATE TABLE incidents (
   status text NOT NULL,
   starts_at timestamptz NOT NULL,
   ends_at timestamptz,
+  type text,
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (mode IN ('thuc', 'dien_tap'))
 );
@@ -106,6 +113,7 @@ COMMENT ON COLUMN incidents.mode IS 'Chế độ thực tế hoặc diễn tập
 COMMENT ON COLUMN incidents.status IS 'Trạng thái sự kiện';
 COMMENT ON COLUMN incidents.starts_at IS 'Bắt đầu';
 COMMENT ON COLUMN incidents.ends_at IS 'Kết thúc';
+COMMENT ON COLUMN incidents.type IS 'Loại sự kiện';
 COMMENT ON COLUMN incidents.created_at IS 'Thời điểm tạo';
 CREATE TABLE landmarks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -304,6 +312,7 @@ CREATE TABLE teams (
   name text NOT NULL,
   contact text,
   availability text NOT NULL,
+  is_example boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 COMMENT ON TABLE teams IS 'Đội hỗ trợ';
@@ -311,6 +320,7 @@ COMMENT ON COLUMN teams.id IS 'Mã định danh bản ghi';
 COMMENT ON COLUMN teams.name IS 'Tên đội';
 COMMENT ON COLUMN teams.contact IS 'Thông tin liên hệ công vụ';
 COMMENT ON COLUMN teams.availability IS 'Tình trạng sẵn sàng';
+COMMENT ON COLUMN teams.is_example IS 'Bản ghi minh họa';
 COMMENT ON COLUMN teams.created_at IS 'Thời điểm tạo';
 CREATE TABLE assignments (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -386,7 +396,7 @@ CREATE TABLE shelter_visits (
   count integer NOT NULL,
   client_request_id text NOT NULL UNIQUE,
   recorded_at timestamptz NOT NULL,
-  operator_id uuid NOT NULL REFERENCES staff(id),
+  operator_id uuid REFERENCES staff(id),
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (count > 0),
   CHECK (direction IN ('den', 'di'))
@@ -475,7 +485,7 @@ COMMENT ON COLUMN notifications.sent_at IS 'Thời điểm gửi';
 COMMENT ON COLUMN notifications.created_at IS 'Thời điểm tạo';
 CREATE TABLE audit_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  actor_id uuid NOT NULL REFERENCES staff(id),
+  actor_id uuid REFERENCES staff(id),
   action text NOT NULL,
   entity_type text NOT NULL,
   entity_id uuid,

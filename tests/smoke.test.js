@@ -16,9 +16,9 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
     assert.ok(ready, 'Ứng dụng khởi động được');
     for (const path of ['/', '/app.js', '/operations.js', '/offline.js', '/sw.js',
       '/manifest.webmanifest', '/icon-192.png', '/leaflet.js', '/api/tong-quan',
-      '/api/dien-tap/chi-so', '/api/dien-tap/can-bo', '/api/dien-tap/diem',
-      '/api/dien-tap/diem/MINH-HOA-T1/qr', '/api/dien-tap/thong-bao',
-      '/api/dien-tap/cau-cuu', '/api/dien-tap/lenh']) {
+      '/api/su-kien/hien-tai', '/api/dieu-hanh/chi-so', '/api/dieu-hanh/can-bo', '/api/dieu-hanh/diem',
+      '/api/dieu-hanh/diem/TEST/qr', '/api/dieu-hanh/thong-bao',
+      '/api/dieu-hanh/cau-cuu', '/api/dieu-hanh/lenh']) {
       const response = await fetch(base + path);
       assert.equal(response.status, 200, path);
     }

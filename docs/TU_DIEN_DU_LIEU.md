@@ -12,6 +12,7 @@ Tên kỹ thuật dùng trong mã nguồn. Tên và giải nghĩa tiếng Việt
 | `boundary` | `jsonb` | Ranh giới dạng GeoJSON |
 | `source` | `text` | Nguồn dữ liệu |
 | `verified_at` | `timestamptz` | Thời điểm xác nhận |
+| `is_example` | `boolean` | Bản ghi minh họa |
 | `created_at` | `timestamptz` | Thời điểm tạo |
 
 ## Cán bộ và người phụ trách — `staff`
@@ -22,6 +23,7 @@ Tên kỹ thuật dùng trong mã nguồn. Tên và giải nghĩa tiếng Việt
 | `name` | `text` | Họ tên |
 | `role` | `text` | Vai trò công tác |
 | `active` | `boolean` | Đang tham gia |
+| `is_example` | `boolean` | Bản ghi minh họa |
 | `created_at` | `timestamptz` | Thời điểm tạo |
 
 ## Điểm sơ tán — `sites`
@@ -37,6 +39,7 @@ Tên kỹ thuật dùng trong mã nguồn. Tên và giải nghĩa tiếng Việt
 | `capacity` | `integer` | Sức chứa đã khảo sát |
 | `manager_id` | `uuid` | Người phụ trách |
 | `surveyed_at` | `timestamptz` | Ngày khảo sát |
+| `is_example` | `boolean` | Bản ghi minh họa |
 | `created_at` | `timestamptz` | Thời điểm tạo |
 
 ## Phân công cán bộ theo địa bàn — `staff_assignments`
@@ -71,6 +74,7 @@ Tên kỹ thuật dùng trong mã nguồn. Tên và giải nghĩa tiếng Việt
 | `status` | `text` | Trạng thái sự kiện |
 | `starts_at` | `timestamptz` | Bắt đầu |
 | `ends_at` | `timestamptz` | Kết thúc |
+| `type` | `text` | Loại sự kiện |
 | `created_at` | `timestamptz` | Thời điểm tạo |
 
 ## Mốc địa phương và địa điểm trên bản đồ — `landmarks`
@@ -200,6 +204,7 @@ Tên kỹ thuật dùng trong mã nguồn. Tên và giải nghĩa tiếng Việt
 | `name` | `text` | Tên đội |
 | `contact` | `text` | Thông tin liên hệ công vụ |
 | `availability` | `text` | Tình trạng sẵn sàng |
+| `is_example` | `boolean` | Bản ghi minh họa |
 | `created_at` | `timestamptz` | Thời điểm tạo |
 
 ## Nhiệm vụ hỗ trợ — `assignments`

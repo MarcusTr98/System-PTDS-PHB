@@ -12,6 +12,7 @@ Table areas {
   boundary jsonb [note: 'Ranh giới dạng GeoJSON']
   source text [note: 'Nguồn dữ liệu']
   verified_at timestamptz [note: 'Thời điểm xác nhận']
+  is_example boolean [not null, default: `false`, note: 'Bản ghi minh họa']
   created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
 }
 
@@ -21,6 +22,7 @@ Table staff {
   name text [not null, note: 'Họ tên']
   role text [not null, note: 'Vai trò công tác']
   active boolean [not null, default: `true`, note: 'Đang tham gia']
+  is_example boolean [not null, default: `false`, note: 'Bản ghi minh họa']
   created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
 }
 
@@ -35,6 +37,7 @@ Table sites {
   capacity integer [note: 'Sức chứa đã khảo sát']
   manager_id uuid [note: 'Người phụ trách']
   surveyed_at timestamptz [note: 'Ngày khảo sát']
+  is_example boolean [not null, default: `false`, note: 'Bản ghi minh họa']
   created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
 }
 
@@ -66,6 +69,7 @@ Table incidents {
   status text [not null, note: 'Trạng thái sự kiện']
   starts_at timestamptz [not null, note: 'Bắt đầu']
   ends_at timestamptz [note: 'Kết thúc']
+  type text [note: 'Loại sự kiện']
   created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
 }
 
@@ -185,6 +189,7 @@ Table teams {
   name text [not null, note: 'Tên đội']
   contact text [note: 'Thông tin liên hệ công vụ']
   availability text [not null, note: 'Tình trạng sẵn sàng']
+  is_example boolean [not null, default: `false`, note: 'Bản ghi minh họa']
   created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
 }
 
@@ -234,7 +239,7 @@ Table shelter_visits {
   count integer [not null, note: 'Số người trong lượt']
   client_request_id text [not null, unique, note: 'Mã yêu cầu gửi lại']
   recorded_at timestamptz [not null, note: 'Thời điểm ghi nhận']
-  operator_id uuid [not null, note: 'Người ghi nhận']
+  operator_id uuid [note: 'Người ghi nhận']
   created_at timestamptz [not null, default: `now()`, note: 'Thời điểm tạo']
 }
 
@@ -279,7 +284,7 @@ Table notifications {
 Table audit_events {
   Note: 'Lịch sử thao tác nghiệp vụ'
   id uuid [pk, default: `gen_random_uuid()`, note: 'Mã định danh bản ghi']
-  actor_id uuid [not null, note: 'Người thực hiện nếu có']
+  actor_id uuid [note: 'Người thực hiện nếu có']
   action text [not null, note: 'Thao tác']
   entity_type text [not null, note: 'Loại bản ghi']
   entity_id uuid [note: 'Mã bản ghi liên quan']

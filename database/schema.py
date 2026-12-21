@@ -41,7 +41,7 @@ tables = {
 "safe_reports": ("Báo an toàn", [
 ("incident_id","uuid","Sự kiện","ref incidents"),("area_id","uuid","Tổ dân phố","ref areas"),("household_id","uuid","Hộ liên quan nếu có","ref? households"),("count","integer","Số người báo an toàn"),("client_request_id","text","Mã yêu cầu gửi lại","unique"),("received_at","timestamptz","Thời điểm tiếp nhận")]),
 "shelter_visits": ("Lượt đến và đi tại điểm sơ tán", [
-("incident_id","uuid","Sự kiện","ref incidents"),("site_id","uuid","Điểm sơ tán","ref sites"),("household_id","uuid","Hộ liên quan nếu có","ref? households"),("direction","text","Lượt đến hoặc đi"),("count","integer","Số người trong lượt"),("client_request_id","text","Mã yêu cầu gửi lại","unique"),("recorded_at","timestamptz","Thời điểm ghi nhận"),("operator_id","uuid","Người ghi nhận","ref staff")]),
+("incident_id","uuid","Sự kiện","ref incidents"),("site_id","uuid","Điểm sơ tán","ref sites"),("household_id","uuid","Hộ liên quan nếu có","ref? households"),("direction","text","Lượt đến hoặc đi"),("count","integer","Số người trong lượt"),("client_request_id","text","Mã yêu cầu gửi lại","unique"),("recorded_at","timestamptz","Thời điểm ghi nhận"),("operator_id","uuid","Người ghi nhận","ref? staff")]),
 "site_needs": ("Nhu cầu tại điểm sơ tán", [
 ("incident_id","uuid","Sự kiện","ref incidents"),("site_id","uuid","Điểm sơ tán","ref sites"),("category","text","Nhóm nhu cầu"),("quantity","integer","Số lượng"),("unit","text","Đơn vị tính"),("status","text","Trạng thái đáp ứng")]),
 "cabinet_reports": ("Phản ánh về tủ cứu hộ", [
@@ -49,7 +49,7 @@ tables = {
 "notifications": ("Thông báo và kết quả gửi", [
 ("incident_id","uuid","Sự kiện","ref incidents"),("event_type","text","Loại sự kiện"),("recipient_ref","text","Mã người hoặc nhóm nhận"),("channel","text","Kênh gửi"),("status","text","Trạng thái gửi"),("attempts","integer","Số lần thử","default 0"),("next_attempt_at","timestamptz","Lần thử tiếp theo","null"),("sent_at","timestamptz","Thời điểm gửi","null")]),
 "audit_events": ("Lịch sử thao tác nghiệp vụ", [
-("actor_id","uuid","Người thực hiện nếu có","ref staff"),("action","text","Thao tác"),("entity_type","text","Loại bản ghi"),("entity_id","uuid","Mã bản ghi liên quan","null"),("occurred_at","timestamptz","Thời điểm thao tác"),("summary","text","Tóm tắt thay đổi")])
+("actor_id","uuid","Người thực hiện nếu có","ref? staff"),("action","text","Thao tác"),("entity_type","text","Loại bản ghi"),("entity_id","uuid","Mã bản ghi liên quan","null"),("occurred_at","timestamptz","Thời điểm thao tác"),("summary","text","Tóm tắt thay đổi")])
 }
 root = Path(__file__).resolve().parent
 sql = ["-- PostgreSQL: lược đồ nghiệp vụ phòng thủ dân sự", "BEGIN;"]
@@ -60,6 +60,9 @@ def fields(items):
     return [("id","uuid","Mã định danh bản ghi","pk")] + items + [("created_at","timestamptz","Thời điểm tạo","default now()")]
 def quote(s):
     return "'" + s.replace("'","''") + "'"
+tables['incidents'][1].append(('type','text','Loại sự kiện','null'))
+for table in ('areas','sites','staff','teams'):
+    tables[table][1].append(('is_example','boolean','Bản ghi minh họa','default false'))
 for name,(label,items) in tables.items():
     lines=[]
     b=[f"Table {name} {{", f"  Note: '{label}'"]

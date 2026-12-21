@@ -1,6 +1,7 @@
 const el = id => document.getElementById(id);
 let map;
 let layers;
+let activeIncident = null;
 function initializeMap() {
   map = L.map('map').setView([20.86, 106.68], 11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -67,7 +68,8 @@ async function refresh() {
   el('status').textContent = 'Đang tải dữ liệu…';
   el('refresh').disabled = true;
   try {
-    const [data, staff] = await Promise.all([getData('/api/tong-quan'), getData('/api/can-bo-minh-hoa')]);
+    const [data, staff] = await Promise.all([getData('/api/tong-quan'), getData('/api/danh-sach-can-bo')]);
+    await loadIncident();
     for (const key of ['areas', 'sites', 'cabinets']) el('count-' + key).textContent = data.counts[key];
     renderList('areas', data.areas, x => x.code + ' · ' + x.name);
     renderList('sites', data.sites, x => x.code + ' · ' + x.name + (x.capacity == null ? ' · Chưa khảo sát sức chứa' : ' · ' + x.capacity + ' chỗ'));
@@ -87,6 +89,7 @@ async function refresh() {
   } finally { el('refresh').disabled = false; }
 }
 initializeMap();
+try { activeIncident=JSON.parse(localStorage.getItem('hong-bang-active-incident')||'null'); } catch {}
 try {
   for (const area of JSON.parse(localStorage.getItem('hong-bang-areas') || '[]'))
     el('rescue-area').add(new Option(area.name, area.id));
@@ -101,12 +104,12 @@ async function postRescue(path, body) {
   return result;
 }
 async function loadRescues() {
-  const [reports, teams] = await Promise.all([getData('/api/dien-tap/cau-cuu'), getData('/api/dien-tap/doi')]);
+  const [reports, teams] = await Promise.all([getData('/api/dieu-hanh/cau-cuu'), getData('/api/dieu-hanh/doi')]);
   const list = el('rescue-list');
   list.replaceChildren();
   const labels = { moi_nhan: 'Mới nhận', dang_xac_minh: 'Đang xác minh', da_phan_cong: 'Đã phân công', da_ket_thuc: 'Đã kết thúc' };
   const actions = { moi_nhan: ['xac_minh', 'Xác minh'], dang_xac_minh: ['phan_cong', 'Phân công'], da_phan_cong: ['ket_thuc', 'Kết thúc'] };
-  if (!reports.data.length) list.textContent = 'Chưa có tin diễn tập.';
+  if (!reports.data.length) list.textContent = 'Chưa có tin.';
   for (const report of reports.data) {
     const card = document.createElement('article');
     card.className = 'rescue-card';
@@ -128,8 +131,8 @@ async function loadRescues() {
       button.onclick = async () => {
         button.disabled = true;
         try {
-          await postRescue('/api/dien-tap/cau-cuu/' + report.id, { action: action[0], teamId: team?.value });
-          el('rescue-status').textContent = 'Đã cập nhật tin diễn tập.';
+          await postRescue('/api/dieu-hanh/cau-cuu/' + report.id, { action: action[0], teamId: team?.value });
+          el('rescue-status').textContent = 'Đã cập nhật tin.';
           await loadRescues();
         } catch (error) { el('rescue-status').textContent = error.message; button.disabled = false; }
       };
@@ -140,20 +143,21 @@ async function loadRescues() {
 }
 el('rescue-form').addEventListener('submit', async event => {
   event.preventDefault();
+  if (!activeIncident) { el('rescue-status').textContent = 'Chưa mở sự kiện điều hành.'; return; }
   const form = event.currentTarget;
   const button = form.querySelector('button');
   button.disabled = true;
-  const body = { requestId: crypto.randomUUID(), areaId: el('rescue-area').value,
+  const body = { incidentId: activeIncident?.id, requestId: crypto.randomUUID(), areaId: el('rescue-area').value,
     peopleCount: Number(el('rescue-count').value), notes: el('rescue-notes').value };
   try {
-    const result = await postRescue('/api/dien-tap/cau-cuu', body);
+    const result = await postRescue('/api/dieu-hanh/cau-cuu', body);
     el('rescue-status').textContent = result.message;
     el('rescue-notes').value = '';
     await loadRescues();
   } catch (error) {
     if (error instanceof TypeError) {
       await savePendingRescue(body);
-      el('rescue-status').textContent = 'Tin diễn tập đang chờ gửi. Chưa được tiếp nhận.';
+      el('rescue-status').textContent = 'Tin đang chờ gửi. Chưa được tiếp nhận.';
       el('rescue-notes').value = '';
     } else el('rescue-status').textContent = error.message;
   }
@@ -167,10 +171,10 @@ async function orderPost(path, body) {
   return result;
 }
 async function loadOrders() {
-  const { data } = await getData('/api/dien-tap/lenh');
+  const { data } = await getData('/api/dieu-hanh/lenh');
   const list = el('order-list');
   list.replaceChildren();
-  if (!data.length) list.textContent = 'Chưa có lệnh diễn tập.';
+  if (!data.length) list.textContent = 'Chưa có lệnh.';
   const labels = { nhap: 'Bản nháp', da_duyet: 'Đã duyệt', da_phat: 'Đã phát', da_dong: 'Đã đóng' };
   for (const order of data) {
     const card = document.createElement('article');
@@ -182,7 +186,7 @@ async function loadOrders() {
     card.append(title, summary);
     const act = async body => {
       try {
-        await orderPost('/api/dien-tap/lenh/' + order.id, body);
+        await orderPost('/api/dieu-hanh/lenh/' + order.id, body);
         el('order-status').textContent = 'Đã cập nhật lệnh.';
         await loadOrders();
       } catch (error) { el('order-status').textContent = error.message; }
@@ -195,7 +199,7 @@ async function loadOrders() {
       target.append(button);
     };
     if (order.status === 'nhap') addButton('Duyệt lệnh', { action: 'duyet' }, card);
-    if (order.status === 'da_duyet') addButton('Phát lệnh diễn tập', { action: 'phat' }, card);
+    if (order.status === 'da_duyet') addButton('Phát lệnh', { action: 'phat' }, card);
     for (const recipient of order.recipients) {
       const row = document.createElement('div');
       row.className = 'recipient';
@@ -229,9 +233,42 @@ el('order-form').addEventListener('submit', async event => {
   const form = event.currentTarget;
   const areaIds = Array.from(el('order-areas').selectedOptions, option => option.value);
   try {
-    await orderPost('/api/dien-tap/lenh', { title: el('order-title').value, summary: el('order-summary').value, areaIds });
+    await orderPost('/api/dieu-hanh/lenh', { title: el('order-title').value, summary: el('order-summary').value, areaIds });
     el('order-status').textContent = 'Đã lưu lệnh nháp.';
     form.reset();
     await loadOrders();
   } catch (error) { el('order-status').textContent = error.message; }
 });
+
+async function loadIncident() {
+  const result=await getData('/api/su-kien/hien-tai');
+  activeIncident=result.data;
+  if(activeIncident) localStorage.setItem('hong-bang-active-incident',JSON.stringify(activeIncident));
+  else localStorage.removeItem('hong-bang-active-incident');
+  el('incident-name').textContent=activeIncident ? activeIncident.name : 'Chưa mở sự kiện';
+  el('incident-form').hidden=!!activeIncident;
+  el('close-incident').hidden=!activeIncident;
+}
+el('incident-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  try {
+    await orderPost('/api/su-kien/hien-tai',{name:el('incident-title').value,type:el('incident-type').value});
+    el('incident-form').reset(); await refresh();
+  }catch(e){el('incident-message').textContent=e.message;}
+});
+el('close-incident').onclick=async()=>{
+  if(!confirm('Kết thúc sự kiện đang mở?'))return;
+  try{await orderPost('/api/su-kien/ket-thuc',{});await refresh();}
+  catch(e){el('incident-message').textContent=e.message;}
+};
+
+function searchableList(inputId,listId) {
+  const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
+  const input=el(inputId);
+  input.addEventListener('input',()=>{
+    const query=normalize(input.value.trim());
+    for(const row of el(listId).children) row.hidden=!!query && !normalize(row.textContent).includes(query);
+  });
+}
+searchableList('area-search','areas');
+searchableList('staff-search','staff');

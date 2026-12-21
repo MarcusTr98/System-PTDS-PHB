@@ -29,6 +29,19 @@
       <section><h2>Điểm sơ tán</h2><ul id="sites" class="list"></ul></section>
       <section><h2>Tổ dân phố</h2><ul id="areas" class="list"></ul></section>
     </div>
+    <section class="rescue-panel">
+      <p class="eyebrow">CHẾ ĐỘ DIỄN TẬP</p>
+      <h2>Tiếp nhận cầu cứu thử</h2>
+      <p class="muted">Dùng để thử quy trình tại máy phát triển. Khi có tình huống thật, liên hệ lực lượng khẩn cấp tại địa phương.</p>
+      <form id="rescue-form">
+        <label>Tổ dân phố <select id="rescue-area"><option value="">Chưa xác định</option></select></label>
+        <label>Số người cần hỗ trợ <input id="rescue-count" type="number" min="1" max="1000" value="1" required></label>
+        <label>Nội dung diễn tập <textarea id="rescue-notes" maxlength="1000" required placeholder="Ví dụ: Diễn tập hỗ trợ một hộ dân"></textarea></label>
+        <button type="submit">Gửi tin diễn tập</button>
+      </form>
+      <p id="rescue-status" role="status" aria-live="polite"></p>
+      <h3>Danh sách xử lý</h3><div id="rescue-list"></div>
+    </section>
     <section><h2>Cán bộ minh họa</h2><details><summary>Xem danh sách và vai trò</summary><ul id="staff" class="list"></ul></details></section>
   </main>
 </body>

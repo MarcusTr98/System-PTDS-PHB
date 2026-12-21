@@ -36,3 +36,10 @@ summary { cursor: pointer; color: #08675d; }
   .badge { display: none; }
   main { padding: 18px 12px; }
 }
+.rescue-panel { margin-top: 18px; }
+#rescue-form { display: grid; gap: 12px; max-width: 620px; margin: 16px 0; }
+#rescue-form label { display: grid; gap: 4px; font-weight: 600; }
+input, select, textarea { font: inherit; padding: 9px; border: 1px solid #b8cbd3; border-radius: 7px; background: white; color: #193247; }
+#rescue-form button { justify-self: start; }
+.rescue-card { margin: 10px 0; background: #f5f9f9; }
+.rescue-card button, .rescue-card select { margin: 8px 8px 0 0; }

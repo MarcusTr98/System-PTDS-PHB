@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pool } from './database.js';
+import { handleRescue } from './cau-cuu.js';
 const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/leaflet.js', ['../node_modules/leaflet/dist/leaflet.js', 'text/javascript; charset=utf-8']],
@@ -22,8 +23,12 @@ function json(res, status, value) {
 }
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
-  if (req.method !== 'GET') return json(res, 405, { message: 'Phương thức chưa hỗ trợ.' });
   try {
+    if (path.startsWith('/api/dien-tap/')) {
+      const handled = await handleRescue(req, path, json, res);
+      if (handled !== false) return;
+    }
+    if (req.method !== 'GET') return json(res, 405, { message: 'Phương thức chưa hỗ trợ.' });
     if (files.has(path)) {
       const [name, type] = files.get(path);
       const content = await readFile(new URL(name.startsWith('../') ? '../../' + name.slice(3) : '../../frontend/' + name, import.meta.url));
@@ -35,7 +40,7 @@ const server = createServer(async (req, res) => {
         pool.query(`SELECT (SELECT count(*)::int FROM areas) AS areas,
           (SELECT count(*)::int FROM sites) AS sites,
           (SELECT count(*)::int FROM cabinets) AS cabinets`),
-        pool.query('SELECT code, name, boundary FROM areas ORDER BY code'),
+        pool.query('SELECT id, code, name, boundary FROM areas ORDER BY code'),
         pool.query('SELECT code, name, address, capacity, latitude, longitude FROM sites ORDER BY code'),
         pool.query('SELECT code, name, latitude, longitude FROM cabinets ORDER BY code')
       ]);

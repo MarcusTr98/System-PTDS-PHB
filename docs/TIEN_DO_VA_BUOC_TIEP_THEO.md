@@ -16,7 +16,7 @@
 | 3 | Migration, seed, kiểm thử dữ liệu | Đã chạy và kiểm tra 38 tổ, 5 điểm, 38 phân tuyến minh họa |
 | 4 | Tài khoản và vai trò cán bộ | Đã tạo danh mục 6 vai trò, cán bộ và phân công minh họa; còn phần đăng nhập ứng dụng |
 | 5 | Dashboard và bản đồ | Đã có tổng quan danh mục và lớp bản đồ, chờ tọa độ khảo sát |
-| 6 | Tiếp nhận SOS và phân công | Chưa làm |
+| 6 | Tiếp nhận SOS và phân công | Đã kiểm thử luồng diễn tập cục bộ |
 | 7 | Lệnh điều hành và xác nhận | Chưa làm |
 | 8 | Điểm sơ tán, QR và thông báo | Chưa làm |
 | 9 | PWA, ngoại tuyến và diễn tập | Chưa làm |
@@ -41,3 +41,7 @@ Repository riêng tư [System-PTDS-PHB](https://github.com/MarcusTr98/System-PTD
 Đã thêm dashboard tiếng Việt, bản đồ Leaflet, bộ lọc lớp và API tổng quan. Kiểm thử HTTP và đọc PostgreSQL thành công. Dữ liệu hiện có 38 tổ, 6 điểm gồm một điểm MAU từ seed cũ, 0 tủ. Chưa có tọa độ hay ranh giới khảo sát nên bản đồ chưa ghim các điểm. Dashboard chưa tổng hợp SOS, lệnh và quân số tại điểm.
 
 Bước tiếp theo là bổ sung dữ liệu địa lý đã khảo sát và hoàn thiện tổng hợp nghiệp vụ. Sau đó triển khai bước 6 về tiếp nhận và theo dõi cầu cứu.
+
+## Cập nhật bước 6
+
+Đã thêm luồng gửi tin diễn tập, xác minh, phân công và kết thúc. Kiểm thử tự động thành công, có một tin kiểm thử đã kết thúc trong cơ sở dữ liệu. Chức năng chưa dùng cho cầu cứu thực tế. Bước tiếp theo là bước 7 về lệnh điều hành và xác nhận.

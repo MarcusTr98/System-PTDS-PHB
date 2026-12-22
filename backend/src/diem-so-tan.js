@@ -64,7 +64,7 @@ export async function handleSites(req, path, json, res) {
       const result = visitTotalAfter(total.rows[0].n, b.direction, b.count, site.rows[0].capacity);
       const after = result.total;
       if (!result.valid) {
-        await c.query('ROLLBACK'); return json(res,409,{message:'Số người sau cập nhật vượt sức chứa hoặc nhỏ hơn 0.'});
+        await c.query('ROLLBACK'); return json(res,409,{message:site.rows[0].capacity==null?'Cần xác nhận sức chứa trước khi ghi lượt đến.':'Số người sau cập nhật vượt sức chứa hoặc nhỏ hơn 0.'});
       }
       const inserted = await c.query(`INSERT INTO shelter_visits (incident_id,site_id,direction,count,client_request_id,recorded_at,operator_id)
         VALUES ($1,$2,$3,$4,$5,now(),$6) ON CONFLICT (client_request_id) DO NOTHING RETURNING id`, [incident,id,b.direction,b.count,b.requestId,req.user.staff_id]);

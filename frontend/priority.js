@@ -11,17 +11,17 @@ function button(label,fn){
   b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){await ask(e.message,true);}finally{b.disabled=false;}};
   return b;
 }
-export function changePin(person,first=false){
+export function changePin(person){
   const dialog=element('dialog'),form=element('form'),msg=element('p');
   dialog.className='pin-dialog';form.className='stack-form';
-  form.append(element('h2',person?'Đặt PIN · '+person.name:first?'Đổi PIN ban đầu':'Đổi PIN cá nhân'));
+  form.append(element('h2',person?'Đặt PIN · '+person.name:'Đổi PIN cá nhân'));
   for(const [name,title] of [['current','PIN hiện tại'],['pin','PIN mới · 6 số'],['repeat','Nhập lại PIN mới']]){
     if(person&&name==='current')continue;
     const label=element('label',title),input=element('input');
     Object.assign(input,{name,type:'password',inputMode:'numeric',pattern:'[0-9]{6}',maxLength:6,required:true,autocomplete:name==='current'?'current-password':'new-password'});
     label.append(input);form.append(label);
   }
-  if(first){form.elements.current.value='000000';form.elements.current.closest('label').hidden=true;}
+
   const save=element('button','Lưu PIN');save.dataset.action='save';
   form.append(element('small','Thay PIN sẽ đăng xuất các phiên của cán bộ và gỡ đăng ký thông báo nền.'),save,button('Hủy',()=>dialog.close()),msg);
   msg.setAttribute('role','status');

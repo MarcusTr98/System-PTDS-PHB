@@ -23,7 +23,7 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 
 ## Quản trị bản demo
 
-Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Cán bộ tổ chưa có PIN dùng 000000 để mở bước đổi PIN lần đầu.
+Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Cán bộ tổ chưa có PIN riêng không thể đăng nhập. Chỉ huy trưởng cấp PIN trước khi bàn giao.
 
 Mật khẩu trong .env chỉ dùng khi tài khoản chưa đổi mật khẩu. Ban chỉ huy vào Không gian cá nhân → Đổi mật khẩu để đặt mật khẩu mới. Các phiên khác sẽ hết hiệu lực.
 
@@ -36,11 +36,13 @@ Sau migration, chạy npm run db:seed:demo trên cơ sở dữ liệu demo riên
 - Bảng `users` liên kết với `staff`. Bộ mẫu gồm 3 tài khoản chỉ huy dùng mật khẩu và 76 cán bộ tổ đăng nhập bằng số mẫu và PIN riêng. Tài khoản cán bộ được tạo cùng hồ sơ. Đổi chức danh không tự cấp quyền chỉ huy.
 - Mở **Cán bộ và phân công** để tìm, khóa hoặc mở tài khoản cán bộ tổ. Sau khi khóa, phiên cũ không được dùng lại. Phiên đăng nhập lưu trong bộ nhớ máy chủ và mất khi khởi động lại.
 - Thử số mẫu `0000000101` cho tổ đầu tiên trên database demo. Cán bộ chỉ thấy tin người dân của tổ mình. Ban chỉ huy xem toàn phường. Không đưa dữ liệu cá nhân thật vào bản dùng thử.
-- Bản đồ nội bộ cập nhật tin của sự kiện đang mở mỗi 3 giây khi tab hiển thị. Tin thiếu tọa độ chỉ hiện ở danh sách. Tìm theo tổ, mốc hoặc mã tin. Số người là tổng theo tin khai báo, có thể trùng.
+- Màn hình chỉ huy dùng SSE để nhận tín hiệu làm mới tin và điểm sơ tán trong một tiến trình Node. Giữ chu kỳ 3 giây cho tin và 10 giây cho điểm khi đang xem. Tắt buffering ở proxy cho /api/updates. Tin thiếu tọa độ chỉ hiện ở danh sách. Tìm theo tổ, mốc hoặc mã tin. Số người là tổng theo tin khai báo, có thể trùng.
+
+Lệnh mới ghi nhận cán bộ thao tác. Chỉ admin hoặc chihuypho có hồ sơ cán bộ được duyệt, phát lệnh. Người lập không được tự duyệt. Nháp cũ thiếu người lập cần tạo lại. Phải xác nhận sức chứa trước khi ghi lượt đến bằng QR hoặc nhập tay. Lượt đi vẫn được đối soát riêng.
 
 ## Dùng thử nhóm 1
 
-1. Trong **Cán bộ và phân công → Danh sách cán bộ và thao tác**, chọn **Cấp PIN** hoặc **Đặt lại PIN**. Cấp riêng cho từng người và trao đổi qua kênh riêng. Tài khoản chưa đặt PIN dùng 000000 để mở bước đổi PIN. Người biết số điện thoại có thể đăng ký trước chủ tài khoản, nên chỉ dùng cách này khi diễn tập. Cấp PIN riêng trước khi dùng dữ liệu thật. Số điện thoại đăng nhập đã lưu không thể sửa. Cán bộ tự đổi trong **Hồ sơ và công việc**.
+1. Trong **Cán bộ và phân công → Danh sách cán bộ và thao tác**, chọn **Cấp PIN** hoặc **Đặt lại PIN**. Cấp riêng cho từng người và trao đổi qua kênh riêng. Chỉ admin được cấp PIN và quản lý khóa tài khoản. Số điện thoại đăng nhập đã lưu không thể sửa. Cán bộ tự đổi trong **Hồ sơ và công việc**.
 2. Trong sự kiện đang mở, gửi thử tin khi mất mạng sau khi đã tải trang. Tin chờ được lưu trong IndexedDB trên thiết bị. Giữ trang mở hoặc mở lại khi có mạng nếu trình duyệt không hỗ trợ đồng bộ nền. Tin của sự kiện đã đóng không được chuyển sang sự kiện khác. Xóa tin lỗi và mã lưu trên máy dùng chung sau khi đối chiếu.
 3. Giữ kín mã tra cứu. Người có mã có thể sửa số người và trạng thái trước khi cán bộ tiếp nhận. Khi đã tiếp nhận chỉ có thể xem tiến độ. Tin cũ trước migration 028 không có mã riêng.
 4. Tại **Hồ sơ và công việc**, bật âm và rung cho phiên hiện tại. Dùng **Kiểm tra thông báo** để xem quyền trình duyệt và đăng ký của tài khoản trên máy này. Nút này không gửi thông báo thử. Đăng ký thông báo nền trên thiết bị hỗ trợ, qua HTTPS hoặc localhost. Cấu hình APP_PUBLIC_URL theo địa chỉ web và VAPID_SUBJECT bằng địa chỉ liên hệ dạng mailto của đơn vị trước thí điểm. Khóa VAPID tạo tự động trong PostgreSQL. Thử mở thông báo trên điện thoại khi đóng tab, xác nhận đúng địa bàn và vị trí. Không dùng thông báo nền làm kênh duy nhất.
@@ -84,10 +86,8 @@ Danh mục tổ dân phố được nhập theo dữ liệu thực tế do ngư�
 
 ## Sao lưu dữ liệu cục bộ
 
-- Chạy `npm run db:backup` sau mỗi đợt thay đổi dữ liệu để tạo tệp PostgreSQL mới trong `backups/`. Bản sao gồm cả tên, số điện thoại, các sự kiện và lịch sử tại thời điểm chạy. Tệp không chứa cấu hình .env, không mã hóa và được loại khỏi Git. Giữ thêm bản sao trên thiết bị riêng được bảo vệ.
-- Chạy `npm run db:backup -- --verify` lúc không có ai ghi dữ liệu để thử khôi phục và đối chiếu các bảng public. Lệnh cần quyền tạo database tạm và tự dọn database này. Có thể đặt PG_BIN trỏ đến thư mục chứa pg_dump và pg_restore.
-- Khôi phục vào database mới, trống, ví dụ `createdb hong_bang_restore` rồi `pg_restore --exit-on-error --no-owner --no-acl -d hong_bang_restore backups/TEN_TEP.dump` với kết nối PostgreSQL phù hợp. Kiểm tra trước khi đổi DATABASE_URL. Không chạy seed lại trên dữ liệu đã phục hồi.
-- Các điểm cầu hiển thị dưới tên Tủ cứu hộ, biểu tượng áo phao cam. Số áo phao và số phao để trống khi chưa kiểm kê. Ghi chú thiên tai và số liệu tầng 2+ là dữ liệu tham khảo do người dùng cung cấp.
+- Chạy `npm run db:backup` để xuất và tự phục hồi thử hai tệp `backups/01-schema.sql` và `backups/02-data.sql`. Mỗi lần thành công thay thế bộ trước. Cần quyền tạo DB cục bộ và pg_dump, psql trong PATH hoặc PG_BIN.
+- Khôi phục vào DB mới bằng `createdb hb_restore` rồi `psql -X -v ON_ERROR_STOP=1 -1 -d hb_restore -f backups/01-schema.sql -f backups/02-data.sql`. Không chạy install.sql hoặc seed. Xem [hướng dẫn chi tiết](database/release/README.md).
 
 ### Điểm sơ tán và tủ cứu hộ
 
@@ -100,3 +100,8 @@ Danh mục tổ dân phố được nhập theo dữ liệu thực tế do ngư�
 Chạy `npm run test:drill` với PostgreSQL cục bộ, tài khoản có quyền tạo database và cổng 3199 còn trống. Lệnh tạo database tạm, áp dụng migration, nạp dữ liệu mẫu, kiểm tra nghiệp vụ rồi xóa database tạm. Kịch bản thử ba lần gửi cùng một tin, hai chỉ huy tiếp nhận đồng thời và hai nhóm quét QR khi chỉ còn chỗ cho một nhóm.
 
 Khi mất mạng, tin ghi hộ được giữ theo tài khoản trên trình duyệt. Trang đang mở thử lại khi có mạng và mỗi 30 giây khi đang hiển thị. Tin đã bị từ chối do sai sự kiện cần đối chiếu trước khi xử lý. Tin cũ chưa có thông tin tài khoản chỉ hiện cho admin và cần xác nhận trước khi gửi lại. Không xóa dữ liệu trình duyệt khi còn tin chờ.
+
+## Hồ sơ đánh giá và bộ SQL tổng
+
+- [Hồ sơ chào giá và mô tả chức năng](docs/Chao-gia-he-thong-PTDS-Hong-Bang.docx).
+- [Cài đặt, dữ liệu, kiểm tra và phục hồi](database/release/README.md). Dùng [DBML cập nhật](database/release/current.dbml) hoặc [ERD](database/release/ERD.md) cho toàn bộ migration thay cho sơ đồ nền.

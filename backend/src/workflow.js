@@ -22,5 +22,5 @@ export function visitTotalAfter(current, direction, count, capacity) {
     return { valid: false };
   }
   const total = current + (direction === 'den' ? count : -count);
-  return { valid: total >= 0 && (direction === 'di' || capacity == null || total <= capacity), total };
+  return { valid: total >= 0 && (direction === 'di' || Number.isInteger(capacity) && total <= capacity), total };
 }

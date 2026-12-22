@@ -6,6 +6,26 @@ export async function loadMetrics() {
   const metrics = await getData('/api/dieu-hanh/chi-so');
   for (const key of ['sos','orders','people']) el('metric-' + key).textContent = metrics.data[key];
 }
+const search=el('find-site'),roomFilter=el('room-filter');
+const normalize=value=>value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
+function filterSites(){
+  const cards=el('site-operations').querySelectorAll(':scope > article');
+  const phrase=normalize(search.value.trim());
+  let count=0;
+  for(const card of cards){
+    card.hidden=!card.dataset.search.includes(phrase)||!!roomFilter.value&&roomFilter.value!==card.dataset.room;
+    if(!card.hidden)count++;
+  }
+  const message=count?'Hiển thị '+count+' / '+cards.length+' điểm':'Không có điểm phù hợp.';
+  if(el('site-matches').textContent!==message)el('site-matches').textContent=message;
+}
+function tagSite(card,s){
+  card.dataset.search=normalize([s.code,s.name,s.address].join(' '));
+  card.dataset.room=!s.capacity?'unknown':s.occupied>=s.capacity?'full':'free';
+}
+search.oninput=roomFilter.onchange=filterSites;
+el('jump-sites').onclick=()=>{search.focus({preventScroll:true});search.scrollIntoView({block:'center'});};
+el('jump-map').onclick=()=>el('map').scrollIntoView({block:'center'});
 let generation=0,polling=false;
 async function pollSites(){
   if(document.hidden||document.body.dataset.page!=='sites'||polling)return;
@@ -15,6 +35,8 @@ async function pollSites(){
   finally{polling=false;}
 }
 setInterval(pollSites,10000);
+window.addEventListener('siteschanged',pollSites);
+window.addEventListener('online',pollSites);
 document.addEventListener('visibilitychange',pollSites);
 export async function loadSites(background=false) {
   const container=el('site-operations');
@@ -26,14 +48,17 @@ export async function loadSites(background=false) {
   el('sites-time').textContent=equalEvent?'Số người và nhu cầu · '+new Date().toLocaleTimeString('vi-VN')+' · Tự cập nhật mỗi 10 giây':'Sự kiện đã thay đổi. Bấm Cập nhật trước khi ghi lượt.';
   container.inert=!equalEvent;
   if(!equalEvent)return;
-  if(background){
+  if(background&&sites.data.length===container.querySelectorAll(':scope > article').length&&sites.data.every(s=>el('site-'+s.code))){
     for(const site of sites.data){
       const card=document.getElementById('site-'+site.code);
       if(!card)continue;
       card.querySelector(":scope > strong").textContent=site.name+' · '+site.occupied+' người';
+      tagSite(card,site);
       siteSummary(card,site);
+      card.dispatchEvent(new CustomEvent('capacitychange',{detail:site}));
       card.dispatchEvent(new CustomEvent('needsupdated',{detail:site.needs}));
     }
+    filterSites();
     return;
   }
   container.dataset.ready='true';
@@ -47,6 +72,7 @@ export async function loadSites(background=false) {
   for (const site of sites.data) {
     const card = document.createElement('article'); card.className = 'rescue-card'; card.id = 'site-' + site.code;
     const title = document.createElement('strong'); title.textContent = site.name + ' · ' + site.occupied + ' người';
+    tagSite(card,site);
     card.append(title);siteSummary(card,site);
     window.dispatchEvent(new CustomEvent('siteinfo',{detail:{item:card,site}}));
     const qr = document.createElement('a'); qr.href = '/api/dieu-hanh/diem/' + site.code + '/qr';
@@ -57,18 +83,33 @@ export async function loadSites(background=false) {
     const save = document.createElement('button'); save.dataset.action='save';save.textContent = 'Ghi lượt';
     const msg = document.createElement('p'); msg.setAttribute('role','status');
     let pendingVisit = null;
+    direction.setAttribute('aria-label','Hướng di chuyển');
+    count.inputMode='numeric';
+    function validateVisit(){
+      const arrival=direction.value==='den';
+      const room=site.capacity==null?0:Math.max(0,site.capacity-site.occupied);
+      count.max=arrival?Math.min(1000,room):1000;
+      save.disabled=arrival&&!room;
+      save.textContent=arrival?'Ghi lượt đến':'Ghi lượt đi';
+      hint.textContent=save.disabled?(site.capacity?'Điểm đã đầy. Chỉ ghi lượt đi.':'Cần xác nhận sức chứa trước khi ghi lượt đến.'):'Chỉ ghi tay cho người không dùng QR.';
+    }
+    direction.onchange=validateVisit;
+    card.addEventListener('capacitychange',e=>{
+      Object.assign(site,e.detail);
+      if(!count.disabled)validateVisit();
+    });
     save.onclick = async () => {
       if(!count.reportValidity())return;
       const values = { direction:direction.value, count:Number(count.value) };
       if (!pendingVisit || pendingVisit.direction !== values.direction || pendingVisit.count !== values.count)
         pendingVisit = { ...values, requestId:crypto.randomUUID() };
-      save.disabled = true;
+      count.disabled=direction.disabled=save.disabled=true;
       try {
         await orderPost('/api/dieu-hanh/diem/' + site.code + '/luot', pendingVisit);
         pendingVisit = null;
         await loadSites();
       } catch(e) { msg.textContent=e.message; }
-      finally { save.disabled = false; }
+      finally { count.disabled=direction.disabled=false;validateVisit(); }
     };
     const category = document.createElement('select');
     for (const [v,t] of [['nuoc','Nước'],['thuc_an','Thức ăn'],['y_te','Y tế'],['dien','Điện'],['khac','Khác']]) category.add(new Option(t,v));
@@ -90,7 +131,7 @@ export async function loadSites(background=false) {
     summary.textContent='Ghi lượt đến, đi và nhu cầu';
     card.append(tools);
     tools.append(summary);
-    const hint=document.createElement('p');hint.textContent='Chỉ ghi tay cho người không dùng QR.';tools.append(hint);card.insertBefore(qr,tools);
+    const hint=document.createElement('p');hint.textContent='Chỉ ghi tay cho người không dùng QR.';tools.append(hint);validateVisit();card.insertBefore(qr,tools);
     for(const controls of [[count,direction,save],[category,quantity,unit,need]]){
       const row=document.createElement('div');
       row.className='site-entry';
@@ -107,6 +148,8 @@ export async function loadSites(background=false) {
     container.append(card);
   }
   const selectedSite = sessionStorage.getItem('focus-site')||new URLSearchParams(location.search).get('diem');sessionStorage.removeItem('focus-site');
+  if(selectedSite){search.value='';roomFilter.value='';}
+  filterSites();
   if (selectedSite) document.getElementById('site-' + selectedSite)?.scrollIntoView({block:'center'});
 }
 async function loadNotifications() {

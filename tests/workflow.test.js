@@ -20,7 +20,8 @@ test('Tổng lượt đến đi và giới hạn sức chứa', () => {
   assert.deepEqual(visitTotalAfter(12, 'di', 2, 100), { valid: true, total: 10 });
   assert.deepEqual(visitTotalAfter(90, 'den', 10, 100), { valid: true, total: 100 });
   assert.equal(visitTotalAfter(90, 'den', 11, 100).valid, false);
+  assert.equal(visitTotalAfter(1, 'di', 1, null).valid,true);
   assert.equal(visitTotalAfter(1, 'di', 2, 100).valid, false);
   assert.equal(visitTotalAfter(1, 'den', 0, null).valid, false);
-  assert.equal(visitTotalAfter(1, 'den', 2, null).valid, true);
+  assert.equal(visitTotalAfter(1, 'den', 2, null).valid, false);
 });

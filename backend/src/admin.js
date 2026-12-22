@@ -113,6 +113,13 @@ async function update(b,client) {
       (!range.every(n=>n===null)&&(!range.every(positive)||low>high||upperLow>upperHigh||upperHigh>high||upperLow>low))) invalid();
     for(const key of ['manager','approach','photo'])if(b[key]!=null&&!validText(b[key],500))invalid();
     if(b.photo&&!/^https:\/\/[^\s]+$/i.test(b.photo)) invalid();
+    const current=await client.query('SELECT capacity FROM sites WHERE id=$1 FOR UPDATE',[b.id]);
+    if(current.rows[0]?.capacity!==b.capacity){
+      const occupied=await client.query(`SELECT coalesce(sum(CASE WHEN v.direction='den' THEN v.count ELSE -v.count END),0)::int n
+        FROM shelter_visits v JOIN incidents i ON i.id=v.incident_id
+        WHERE v.site_id=$1 AND i.mode='thuc' AND i.status='dang_dien_ra'`,[b.id]);
+      if(occupied.rows[0].n>(b.capacity??0))throw new HttpError(409,'Sức chứa mới thấp hơn số người đang ở điểm.');
+    }
     fields+=',address=$5,capacity=$6,assumptions=$7,manager=coalesce($8,manager),approach=coalesce($9,approach),photo=coalesce($10,photo)';
     args.push(b.address,b.capacity,{low,high,upperLow,upperHigh,facility,note},b.manager,b.approach,b.photo);
   }
@@ -214,7 +221,7 @@ function normalizePhone(value){
   return /^0\d{9}$/.test(phone)?phone:null;
 }
 const accountSql=`SELECT u.id,u.password_hash,u.last_login_at,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
-  (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.ends_at IS NULL
+  (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.starts_at<=now() AND (a.ends_at IS NULL OR a.ends_at>now())
    ORDER BY starts_at DESC LIMIT 1) AS area_id
   FROM users u LEFT JOIN staff s ON s.id=u.staff_id
   WHERE u.enabled AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example))`;
@@ -233,7 +240,7 @@ export async function adminGate(req,path,json,res){
   const session=sessions.get(token);
   res.setHeader('Cache-Control','no-store');
   const cookie=(value,age)=>res.setHeader('Set-Cookie',
-    'hb_admin='+value+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+(req.socket.encrypted?'; Secure':''));
+    'hb_admin='+value+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+(req.socket.encrypted||process.env.APP_PUBLIC_URL?.startsWith('https://')?'; Secure':''));
   if(path.startsWith('/api/admin/')) res.setHeader('Cache-Control','no-store');
   if(['/api/admin/login','/api/admin/phone'].includes(path)&&req.method==='POST'){
 
@@ -249,8 +256,7 @@ export async function adminGate(req,path,json,res){
     const user=valid&&(await pool.query(accountSql+(admin?
       " AND u.access_group='command' AND u.username=$1":
       " AND u.access_group='staff' AND s.login_phone=$1"),[admin?b.username:phone])).rows[0];
-    const first=user&&!admin&&!user.password_hash;
-    if(!user||(first?b.pin!=='000000':!await matches(user,admin?b.password:b.pin))){
+    if(!user||(!admin&&!user.password_hash)||!await matches(user,admin?b.password:b.pin)){
       throw new HttpError(401,'Thông tin đăng nhập không hợp lệ.');
     }
     attempts.delete(account);req.user=user;
@@ -260,7 +266,7 @@ export async function adminGate(req,path,json,res){
     await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
     sessions.set(key,{username:user.username,credential:user.password_hash,expires:now+3600000,id:user.id,phone:user.login_phone});
     cookie(key,3600);
-    return json(res,200,first?{mustChange:true}:profile(user));
+    return json(res,200,profile(user));
   }
   if(path==='/api/admin/logout'&&req.method==='POST'){
     req.user=session;
@@ -283,10 +289,12 @@ export async function adminGate(req,path,json,res){
   if(!user||user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin'].includes(path))
     throw new HttpError(403,'Tài khoản không có quyền truy cập.');
   req.user=user;
+  if(['/api/admin/users','/api/admin/pin'].includes(path)&&user.username!=='admin')
+    throw new HttpError(403,'Chỉ Chỉ huy trưởng được quản lý tài khoản.');
   if(['/api/admin/pin','/api/admin/my-pin'].includes(path)&&req.method==='POST'){
     const self=path.endsWith('my-pin');
     const {id,current,pin}=await readJson(req,1024);
-    if(self&&(user.access_group!=='staff'||(user.password_hash?!await matches(user,current):current!=='000000'))){
+    if(self&&(user.access_group!=='staff'||(!user.password_hash||!await matches(user,current)))){
       session.attempts=(session.attempts||0)+1;
       if(session.attempts>=5)sessions.delete(token);
       throw new HttpError(400,'PIN hiện tại chưa đúng.');

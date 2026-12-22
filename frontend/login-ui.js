@@ -277,11 +277,6 @@ el('phone-login').onsubmit=async event=>{
   event.preventDefault();
   try{
     const result=await api('phone',Object.fromEntries(new FormData(event.currentTarget)));
-    if(result.mustChange){
-      event.target.reset();
-      const {changePin}=await import('./priority.js');
-      return changePin(null,true);
-    }
     showStaff(result.staff);
     history.replaceState(null,'','/#page/workspaces');
     location.reload();

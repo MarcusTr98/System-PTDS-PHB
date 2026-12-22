@@ -33,9 +33,9 @@ async function vapid(){
 export async function notifyHelp(id){
   const devices=await pool.query(`SELECT d.subscription FROM push_devices d JOIN users u ON u.id=d.user_id
     LEFT JOIN staff s ON s.id=u.staff_id JOIN citizen_status_reports r ON r.id=$1
-    WHERE u.enabled AND (u.staff_id IS NULL OR s.active) AND
+    WHERE u.enabled AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example)) AND (u.access_group='command' OR u.password_hash IS NOT NULL) AND
     (u.access_group='command' OR r.area_id=(SELECT area_id FROM staff_assignments
-    WHERE staff_id=s.id AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1))`,[id]);
+    WHERE staff_id=s.id AND starts_at<=now() AND (ends_at IS NULL OR ends_at>now()) ORDER BY starts_at DESC LIMIT 1))`,[id]);
   if(!devices.rowCount)return;
   const k=await vapid();
   await Promise.allSettled(devices.rows.map(async({subscription})=>{

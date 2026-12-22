@@ -80,7 +80,12 @@ async function scan(key){
     heading.textContent=r.name;
     info.textContent=[r.address,r.event,r.inside?'Nhóm bạn đang có '+r.inside+' người tại điểm.':r.capacity?'Còn '+Math.max(0,r.capacity-r.occupied)+' chỗ.':'Chưa xác nhận sức chứa.'].filter(Boolean).join(' · ');
     button.textContent=r.inside?'Xác nhận rời điểm':'Xác nhận đã đến';
-    count.max=r.inside||100;count.value=r.inside||1;
+    if(!r.inside&&(!r.capacity||r.occupied>=r.capacity)){
+      form.hidden=true;
+      status.textContent='Chưa thể ghi lượt đến. Vui lòng liên hệ cán bộ tại điểm.';
+      return;
+    }
+    count.max=r.inside||Math.min(100,r.capacity-r.occupied);count.value=r.inside||1;
     status.textContent=r.inside?'Nhập số người rời đi.':'Chỉ ghi người chưa được cán bộ ghi tay. Dùng lại trình duyệt này khi rời điểm.';
     form.hidden=false;
     let pending;

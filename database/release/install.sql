@@ -1,0 +1,779 @@
+-- Fresh database only. Includes migration data, no demo or user records from source DB.
+BEGIN;
+SELECT pg_advisory_xact_lock(734281904);
+CREATE TABLE schema_migrations(filename text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz NOT NULL DEFAULT now());
+
+-- 001_schema.sql
+-- PostgreSQL: lược đồ nghiệp vụ phòng thủ dân sự
+
+CREATE TABLE areas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text NOT NULL UNIQUE,
+  name text NOT NULL,
+  boundary jsonb,
+  source text,
+  verified_at timestamptz,
+  is_example boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE areas IS 'Tổ dân phố';
+COMMENT ON COLUMN areas.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN areas.code IS 'Mã tổ dân phố';
+COMMENT ON COLUMN areas.name IS 'Tên tổ dân phố';
+COMMENT ON COLUMN areas.boundary IS 'Ranh giới dạng GeoJSON';
+COMMENT ON COLUMN areas.source IS 'Nguồn dữ liệu';
+COMMENT ON COLUMN areas.verified_at IS 'Thời điểm xác nhận';
+COMMENT ON COLUMN areas.is_example IS 'Bản ghi minh họa';
+COMMENT ON COLUMN areas.created_at IS 'Thời điểm tạo';
+CREATE TABLE staff (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  role text NOT NULL,
+  active boolean NOT NULL DEFAULT true,
+  is_example boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE staff IS 'Cán bộ và người phụ trách';
+COMMENT ON COLUMN staff.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN staff.name IS 'Họ tên';
+COMMENT ON COLUMN staff.role IS 'Vai trò công tác';
+COMMENT ON COLUMN staff.active IS 'Đang tham gia';
+COMMENT ON COLUMN staff.is_example IS 'Bản ghi minh họa';
+COMMENT ON COLUMN staff.created_at IS 'Thời điểm tạo';
+CREATE TABLE sites (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text NOT NULL UNIQUE,
+  name text NOT NULL,
+  address text,
+  latitude double precision,
+  longitude double precision,
+  capacity integer,
+  manager_id uuid REFERENCES staff(id),
+  surveyed_at timestamptz,
+  is_example boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (capacity IS NULL OR capacity >= 0)
+);
+COMMENT ON TABLE sites IS 'Điểm sơ tán';
+COMMENT ON COLUMN sites.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN sites.code IS 'Mã điểm, ví dụ T1';
+COMMENT ON COLUMN sites.name IS 'Tên trường hoặc điểm';
+COMMENT ON COLUMN sites.address IS 'Địa chỉ';
+COMMENT ON COLUMN sites.latitude IS 'Vĩ độ';
+COMMENT ON COLUMN sites.longitude IS 'Kinh độ';
+COMMENT ON COLUMN sites.capacity IS 'Sức chứa đã khảo sát';
+COMMENT ON COLUMN sites.manager_id IS 'Người phụ trách';
+CREATE INDEX idx_sites_manager_id ON sites(manager_id);
+COMMENT ON COLUMN sites.surveyed_at IS 'Ngày khảo sát';
+COMMENT ON COLUMN sites.is_example IS 'Bản ghi minh họa';
+COMMENT ON COLUMN sites.created_at IS 'Thời điểm tạo';
+CREATE TABLE staff_assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  staff_id uuid NOT NULL REFERENCES staff(id),
+  area_id uuid NOT NULL REFERENCES areas(id),
+  role text NOT NULL,
+  starts_at timestamptz NOT NULL,
+  ends_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE staff_assignments IS 'Phân công cán bộ theo địa bàn';
+COMMENT ON COLUMN staff_assignments.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN staff_assignments.staff_id IS 'Cán bộ';
+CREATE INDEX idx_staff_assignments_staff_id ON staff_assignments(staff_id);
+COMMENT ON COLUMN staff_assignments.area_id IS 'Tổ phụ trách';
+CREATE INDEX idx_staff_assignments_area_id ON staff_assignments(area_id);
+COMMENT ON COLUMN staff_assignments.role IS 'Vai trò tại tổ';
+COMMENT ON COLUMN staff_assignments.starts_at IS 'Bắt đầu phân công';
+COMMENT ON COLUMN staff_assignments.ends_at IS 'Kết thúc phân công';
+COMMENT ON COLUMN staff_assignments.created_at IS 'Thời điểm tạo';
+CREATE TABLE site_areas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  site_id uuid NOT NULL REFERENCES sites(id),
+  area_id uuid NOT NULL REFERENCES areas(id),
+  priority integer NOT NULL DEFAULT 1,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE site_areas IS 'Phân tuyến tổ đến điểm sơ tán';
+COMMENT ON COLUMN site_areas.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN site_areas.site_id IS 'Điểm sơ tán';
+CREATE INDEX idx_site_areas_site_id ON site_areas(site_id);
+COMMENT ON COLUMN site_areas.area_id IS 'Tổ dân phố';
+CREATE INDEX idx_site_areas_area_id ON site_areas(area_id);
+COMMENT ON COLUMN site_areas.priority IS 'Thứ tự ưu tiên';
+COMMENT ON COLUMN site_areas.created_at IS 'Thời điểm tạo';
+CREATE TABLE incidents (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  mode text NOT NULL,
+  status text NOT NULL,
+  starts_at timestamptz NOT NULL,
+  ends_at timestamptz,
+  type text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (mode IN ('thuc', 'dien_tap'))
+);
+COMMENT ON TABLE incidents IS 'Sự kiện điều hành và diễn tập';
+COMMENT ON COLUMN incidents.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN incidents.name IS 'Tên sự kiện';
+COMMENT ON COLUMN incidents.mode IS 'Chế độ thực tế hoặc diễn tập';
+COMMENT ON COLUMN incidents.status IS 'Trạng thái sự kiện';
+COMMENT ON COLUMN incidents.starts_at IS 'Bắt đầu';
+COMMENT ON COLUMN incidents.ends_at IS 'Kết thúc';
+COMMENT ON COLUMN incidents.type IS 'Loại sự kiện';
+COMMENT ON COLUMN incidents.created_at IS 'Thời điểm tạo';
+CREATE TABLE landmarks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  area_id uuid REFERENCES areas(id),
+  name text NOT NULL,
+  kind text NOT NULL,
+  latitude double precision NOT NULL,
+  longitude double precision NOT NULL,
+  verified_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE landmarks IS 'Mốc địa phương và địa điểm trên bản đồ';
+COMMENT ON COLUMN landmarks.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN landmarks.area_id IS 'Tổ liên quan';
+CREATE INDEX idx_landmarks_area_id ON landmarks(area_id);
+COMMENT ON COLUMN landmarks.name IS 'Tên mốc';
+COMMENT ON COLUMN landmarks.kind IS 'Loại địa điểm';
+COMMENT ON COLUMN landmarks.latitude IS 'Vĩ độ';
+COMMENT ON COLUMN landmarks.longitude IS 'Kinh độ';
+COMMENT ON COLUMN landmarks.verified_at IS 'Ngày xác nhận';
+COMMENT ON COLUMN landmarks.created_at IS 'Thời điểm tạo';
+CREATE TABLE routes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  area_id uuid NOT NULL REFERENCES areas(id),
+  site_id uuid NOT NULL REFERENCES sites(id),
+  geometry jsonb NOT NULL,
+  surveyed_at timestamptz,
+  approved_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE routes IS 'Tuyến sơ tán đã khảo sát';
+COMMENT ON COLUMN routes.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN routes.area_id IS 'Tổ xuất phát';
+CREATE INDEX idx_routes_area_id ON routes(area_id);
+COMMENT ON COLUMN routes.site_id IS 'Điểm đến';
+CREATE INDEX idx_routes_site_id ON routes(site_id);
+COMMENT ON COLUMN routes.geometry IS 'Đường đi GeoJSON';
+COMMENT ON COLUMN routes.surveyed_at IS 'Ngày khảo sát';
+COMMENT ON COLUMN routes.approved_at IS 'Ngày duyệt';
+COMMENT ON COLUMN routes.created_at IS 'Thời điểm tạo';
+CREATE TABLE road_conditions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  incident_id uuid NOT NULL REFERENCES incidents(id),
+  geometry jsonb NOT NULL,
+  description text NOT NULL,
+  status text NOT NULL,
+  verified_by uuid REFERENCES staff(id),
+  verified_at timestamptz,
+  expires_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE road_conditions IS 'Tình trạng đường';
+COMMENT ON COLUMN road_conditions.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN road_conditions.incident_id IS 'Sự kiện';
+CREATE INDEX idx_road_conditions_incident_id ON road_conditions(incident_id);
+COMMENT ON COLUMN road_conditions.geometry IS 'Vị trí đoạn đường GeoJSON';
+COMMENT ON COLUMN road_conditions.description IS 'Mô tả ngập hoặc vật cản';
+COMMENT ON COLUMN road_conditions.status IS 'Trạng thái xác minh';
+COMMENT ON COLUMN road_conditions.verified_by IS 'Người xác nhận';
+CREATE INDEX idx_road_conditions_verified_by ON road_conditions(verified_by);
+COMMENT ON COLUMN road_conditions.verified_at IS 'Thời điểm xác nhận';
+COMMENT ON COLUMN road_conditions.expires_at IS 'Thời điểm cần kiểm tra lại';
+COMMENT ON COLUMN road_conditions.created_at IS 'Thời điểm tạo';
+CREATE TABLE cabinets (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text NOT NULL UNIQUE,
+  name text NOT NULL,
+  latitude double precision,
+  longitude double precision,
+  status text NOT NULL,
+  inspected_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE cabinets IS 'Tủ cứu hộ tại cầu';
+COMMENT ON COLUMN cabinets.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN cabinets.code IS 'Mã tủ in trên QR';
+COMMENT ON COLUMN cabinets.name IS 'Tên tủ';
+COMMENT ON COLUMN cabinets.latitude IS 'Vĩ độ';
+COMMENT ON COLUMN cabinets.longitude IS 'Kinh độ';
+COMMENT ON COLUMN cabinets.status IS 'Tình trạng tủ';
+COMMENT ON COLUMN cabinets.inspected_at IS 'Ngày kiểm tra';
+COMMENT ON COLUMN cabinets.created_at IS 'Thời điểm tạo';
+CREATE TABLE cabinet_items (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cabinet_id uuid NOT NULL REFERENCES cabinets(id),
+  item_name text NOT NULL,
+  quantity integer NOT NULL,
+  checked_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (quantity >= 0)
+);
+COMMENT ON TABLE cabinet_items IS 'Vật tư trong tủ';
+COMMENT ON COLUMN cabinet_items.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN cabinet_items.cabinet_id IS 'Tủ cứu hộ';
+CREATE INDEX idx_cabinet_items_cabinet_id ON cabinet_items(cabinet_id);
+COMMENT ON COLUMN cabinet_items.item_name IS 'Tên vật tư';
+COMMENT ON COLUMN cabinet_items.quantity IS 'Số lượng';
+COMMENT ON COLUMN cabinet_items.checked_at IS 'Ngày kiểm đếm';
+COMMENT ON COLUMN cabinet_items.created_at IS 'Thời điểm tạo';
+CREATE TABLE order_templates (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  content text NOT NULL,
+  version integer NOT NULL DEFAULT 1,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE order_templates IS 'Mẫu lệnh';
+COMMENT ON COLUMN order_templates.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN order_templates.name IS 'Tên mẫu';
+COMMENT ON COLUMN order_templates.content IS 'Nội dung mẫu';
+COMMENT ON COLUMN order_templates.version IS 'Phiên bản';
+COMMENT ON COLUMN order_templates.created_at IS 'Thời điểm tạo';
+CREATE TABLE orders (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  incident_id uuid NOT NULL REFERENCES incidents(id),
+  template_id uuid REFERENCES order_templates(id),
+  title text NOT NULL,
+  summary text NOT NULL,
+  status text NOT NULL,
+  approved_by uuid REFERENCES staff(id),
+  published_at timestamptz,
+  supersedes_id uuid REFERENCES orders(id),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE orders IS 'Lệnh điều hành';
+COMMENT ON COLUMN orders.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN orders.incident_id IS 'Sự kiện';
+CREATE INDEX idx_orders_incident_id ON orders(incident_id);
+COMMENT ON COLUMN orders.template_id IS 'Mẫu lệnh';
+CREATE INDEX idx_orders_template_id ON orders(template_id);
+COMMENT ON COLUMN orders.title IS 'Tiêu đề';
+COMMENT ON COLUMN orders.summary IS 'Tóm tắt việc cần làm';
+COMMENT ON COLUMN orders.status IS 'Trạng thái lệnh';
+COMMENT ON COLUMN orders.approved_by IS 'Người duyệt';
+CREATE INDEX idx_orders_approved_by ON orders(approved_by);
+COMMENT ON COLUMN orders.published_at IS 'Thời điểm phát';
+COMMENT ON COLUMN orders.supersedes_id IS 'Lệnh được đính chính';
+CREATE INDEX idx_orders_supersedes_id ON orders(supersedes_id);
+COMMENT ON COLUMN orders.created_at IS 'Thời điểm tạo';
+CREATE TABLE order_recipients (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  order_id uuid NOT NULL REFERENCES orders(id),
+  area_id uuid NOT NULL REFERENCES areas(id),
+  acknowledged_at timestamptz,
+  report text,
+  reported_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE order_recipients IS 'Tổ nhận lệnh và xác nhận';
+COMMENT ON COLUMN order_recipients.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN order_recipients.order_id IS 'Lệnh';
+CREATE INDEX idx_order_recipients_order_id ON order_recipients(order_id);
+COMMENT ON COLUMN order_recipients.area_id IS 'Tổ nhận';
+CREATE INDEX idx_order_recipients_area_id ON order_recipients(area_id);
+COMMENT ON COLUMN order_recipients.acknowledged_at IS 'Thời điểm xác nhận';
+COMMENT ON COLUMN order_recipients.report IS 'Báo cáo thực hiện';
+COMMENT ON COLUMN order_recipients.reported_at IS 'Thời điểm báo cáo';
+COMMENT ON COLUMN order_recipients.created_at IS 'Thời điểm tạo';
+CREATE TABLE sos_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  incident_id uuid NOT NULL REFERENCES incidents(id),
+  client_request_id text NOT NULL UNIQUE,
+  area_id uuid REFERENCES areas(id),
+  latitude double precision,
+  longitude double precision,
+  landmark text,
+  people_count integer,
+  notes text,
+  status text NOT NULL,
+  priority text,
+  parent_id uuid REFERENCES sos_reports(id),
+  received_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (people_count IS NULL OR people_count > 0)
+);
+COMMENT ON TABLE sos_reports IS 'Yêu cầu cầu cứu';
+COMMENT ON COLUMN sos_reports.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN sos_reports.incident_id IS 'Sự kiện';
+CREATE INDEX idx_sos_reports_incident_id ON sos_reports(incident_id);
+COMMENT ON COLUMN sos_reports.client_request_id IS 'Mã yêu cầu để nhận diện gửi lại';
+COMMENT ON COLUMN sos_reports.area_id IS 'Tổ liên quan';
+CREATE INDEX idx_sos_reports_area_id ON sos_reports(area_id);
+COMMENT ON COLUMN sos_reports.latitude IS 'Vĩ độ';
+COMMENT ON COLUMN sos_reports.longitude IS 'Kinh độ';
+COMMENT ON COLUMN sos_reports.landmark IS 'Mốc gần vị trí';
+COMMENT ON COLUMN sos_reports.people_count IS 'Số người cần hỗ trợ';
+COMMENT ON COLUMN sos_reports.notes IS 'Thông tin bổ sung';
+COMMENT ON COLUMN sos_reports.status IS 'Trạng thái xử lý';
+COMMENT ON COLUMN sos_reports.priority IS 'Mức khẩn do trực ban xác định';
+COMMENT ON COLUMN sos_reports.parent_id IS 'Tin chính khi gộp trùng';
+CREATE INDEX idx_sos_reports_parent_id ON sos_reports(parent_id);
+COMMENT ON COLUMN sos_reports.received_at IS 'Thời điểm tiếp nhận';
+COMMENT ON COLUMN sos_reports.created_at IS 'Thời điểm tạo';
+CREATE TABLE teams (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  contact text,
+  availability text NOT NULL,
+  is_example boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE teams IS 'Đội hỗ trợ';
+COMMENT ON COLUMN teams.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN teams.name IS 'Tên đội';
+COMMENT ON COLUMN teams.contact IS 'Thông tin liên hệ công vụ';
+COMMENT ON COLUMN teams.availability IS 'Tình trạng sẵn sàng';
+COMMENT ON COLUMN teams.is_example IS 'Bản ghi minh họa';
+COMMENT ON COLUMN teams.created_at IS 'Thời điểm tạo';
+CREATE TABLE assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  sos_id uuid NOT NULL REFERENCES sos_reports(id),
+  team_id uuid NOT NULL REFERENCES teams(id),
+  assigned_at timestamptz NOT NULL,
+  accepted_at timestamptz,
+  completed_at timestamptz,
+  outcome text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE assignments IS 'Nhiệm vụ hỗ trợ';
+COMMENT ON COLUMN assignments.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN assignments.sos_id IS 'Tin cầu cứu';
+CREATE INDEX idx_assignments_sos_id ON assignments(sos_id);
+COMMENT ON COLUMN assignments.team_id IS 'Đội được giao';
+CREATE INDEX idx_assignments_team_id ON assignments(team_id);
+COMMENT ON COLUMN assignments.assigned_at IS 'Thời điểm giao';
+COMMENT ON COLUMN assignments.accepted_at IS 'Thời điểm nhận';
+COMMENT ON COLUMN assignments.completed_at IS 'Thời điểm hoàn thành';
+COMMENT ON COLUMN assignments.outcome IS 'Kết quả';
+COMMENT ON COLUMN assignments.created_at IS 'Thời điểm tạo';
+CREATE TABLE households (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  area_id uuid NOT NULL REFERENCES areas(id),
+  code text NOT NULL UNIQUE,
+  member_count integer NOT NULL,
+  contact text,
+  assistance_notes text,
+  retention_until date,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (member_count > 0)
+);
+COMMENT ON TABLE households IS 'Hộ dân cần theo dõi';
+COMMENT ON COLUMN households.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN households.area_id IS 'Tổ dân phố';
+CREATE INDEX idx_households_area_id ON households(area_id);
+COMMENT ON COLUMN households.code IS 'Mã hộ do địa phương cấp';
+COMMENT ON COLUMN households.member_count IS 'Số thành viên';
+COMMENT ON COLUMN households.contact IS 'Liên hệ khi cần';
+COMMENT ON COLUMN households.assistance_notes IS 'Nhu cầu hỗ trợ cần thiết';
+COMMENT ON COLUMN households.retention_until IS 'Ngày rà soát thời hạn lưu';
+COMMENT ON COLUMN households.created_at IS 'Thời điểm tạo';
+CREATE TABLE safe_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  incident_id uuid NOT NULL REFERENCES incidents(id),
+  area_id uuid NOT NULL REFERENCES areas(id),
+  household_id uuid REFERENCES households(id),
+  count integer NOT NULL,
+  client_request_id text NOT NULL UNIQUE,
+  received_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (count > 0)
+);
+COMMENT ON TABLE safe_reports IS 'Báo an toàn';
+COMMENT ON COLUMN safe_reports.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN safe_reports.incident_id IS 'Sự kiện';
+CREATE INDEX idx_safe_reports_incident_id ON safe_reports(incident_id);
+COMMENT ON COLUMN safe_reports.area_id IS 'Tổ dân phố';
+CREATE INDEX idx_safe_reports_area_id ON safe_reports(area_id);
+COMMENT ON COLUMN safe_reports.household_id IS 'Hộ liên quan nếu có';
+CREATE INDEX idx_safe_reports_household_id ON safe_reports(household_id);
+COMMENT ON COLUMN safe_reports.count IS 'Số người báo an toàn';
+COMMENT ON COLUMN safe_reports.client_request_id IS 'Mã yêu cầu gửi lại';
+COMMENT ON COLUMN safe_reports.received_at IS 'Thời điểm tiếp nhận';
+COMMENT ON COLUMN safe_reports.created_at IS 'Thời điểm tạo';
+CREATE TABLE shelter_visits (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  incident_id uuid NOT NULL REFERENCES incidents(id),
+  site_id uuid NOT NULL REFERENCES sites(id),
+  household_id uuid REFERENCES households(id),
+  direction text NOT NULL,
+  count integer NOT NULL,
+  client_request_id text NOT NULL UNIQUE,
+  recorded_at timestamptz NOT NULL,
+  operator_id uuid REFERENCES staff(id),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (count > 0),
+  CHECK (direction IN ('den', 'di'))
+);
+COMMENT ON TABLE shelter_visits IS 'Lượt đến và đi tại điểm sơ tán';
+COMMENT ON COLUMN shelter_visits.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN shelter_visits.incident_id IS 'Sự kiện';
+CREATE INDEX idx_shelter_visits_incident_id ON shelter_visits(incident_id);
+COMMENT ON COLUMN shelter_visits.site_id IS 'Điểm sơ tán';
+CREATE INDEX idx_shelter_visits_site_id ON shelter_visits(site_id);
+COMMENT ON COLUMN shelter_visits.household_id IS 'Hộ liên quan nếu có';
+CREATE INDEX idx_shelter_visits_household_id ON shelter_visits(household_id);
+COMMENT ON COLUMN shelter_visits.direction IS 'Lượt đến hoặc đi';
+COMMENT ON COLUMN shelter_visits.count IS 'Số người trong lượt';
+COMMENT ON COLUMN shelter_visits.client_request_id IS 'Mã yêu cầu gửi lại';
+COMMENT ON COLUMN shelter_visits.recorded_at IS 'Thời điểm ghi nhận';
+COMMENT ON COLUMN shelter_visits.operator_id IS 'Người ghi nhận';
+CREATE INDEX idx_shelter_visits_operator_id ON shelter_visits(operator_id);
+COMMENT ON COLUMN shelter_visits.created_at IS 'Thời điểm tạo';
+CREATE TABLE site_needs (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  incident_id uuid NOT NULL REFERENCES incidents(id),
+  site_id uuid NOT NULL REFERENCES sites(id),
+  category text NOT NULL,
+  quantity integer NOT NULL,
+  unit text NOT NULL,
+  status text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (quantity > 0)
+);
+COMMENT ON TABLE site_needs IS 'Nhu cầu tại điểm sơ tán';
+COMMENT ON COLUMN site_needs.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN site_needs.incident_id IS 'Sự kiện';
+CREATE INDEX idx_site_needs_incident_id ON site_needs(incident_id);
+COMMENT ON COLUMN site_needs.site_id IS 'Điểm sơ tán';
+CREATE INDEX idx_site_needs_site_id ON site_needs(site_id);
+COMMENT ON COLUMN site_needs.category IS 'Nhóm nhu cầu';
+COMMENT ON COLUMN site_needs.quantity IS 'Số lượng';
+COMMENT ON COLUMN site_needs.unit IS 'Đơn vị tính';
+COMMENT ON COLUMN site_needs.status IS 'Trạng thái đáp ứng';
+COMMENT ON COLUMN site_needs.created_at IS 'Thời điểm tạo';
+CREATE TABLE cabinet_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  cabinet_id uuid NOT NULL REFERENCES cabinets(id),
+  incident_id uuid REFERENCES incidents(id),
+  kind text NOT NULL,
+  message text,
+  status text NOT NULL,
+  received_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE cabinet_reports IS 'Phản ánh về tủ cứu hộ';
+COMMENT ON COLUMN cabinet_reports.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN cabinet_reports.cabinet_id IS 'Tủ liên quan';
+CREATE INDEX idx_cabinet_reports_cabinet_id ON cabinet_reports(cabinet_id);
+COMMENT ON COLUMN cabinet_reports.incident_id IS 'Sự kiện nếu có';
+CREATE INDEX idx_cabinet_reports_incident_id ON cabinet_reports(incident_id);
+COMMENT ON COLUMN cabinet_reports.kind IS 'Loại phản ánh';
+COMMENT ON COLUMN cabinet_reports.message IS 'Nội dung';
+COMMENT ON COLUMN cabinet_reports.status IS 'Trạng thái xử lý';
+COMMENT ON COLUMN cabinet_reports.received_at IS 'Thời điểm nhận';
+COMMENT ON COLUMN cabinet_reports.created_at IS 'Thời điểm tạo';
+CREATE TABLE notifications (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  incident_id uuid NOT NULL REFERENCES incidents(id),
+  event_type text NOT NULL,
+  recipient_ref text NOT NULL,
+  channel text NOT NULL,
+  status text NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  next_attempt_at timestamptz,
+  sent_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE notifications IS 'Thông báo và kết quả gửi';
+COMMENT ON COLUMN notifications.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN notifications.incident_id IS 'Sự kiện';
+CREATE INDEX idx_notifications_incident_id ON notifications(incident_id);
+COMMENT ON COLUMN notifications.event_type IS 'Loại sự kiện';
+COMMENT ON COLUMN notifications.recipient_ref IS 'Mã người hoặc nhóm nhận';
+COMMENT ON COLUMN notifications.channel IS 'Kênh gửi';
+COMMENT ON COLUMN notifications.status IS 'Trạng thái gửi';
+COMMENT ON COLUMN notifications.attempts IS 'Số lần thử';
+COMMENT ON COLUMN notifications.next_attempt_at IS 'Lần thử tiếp theo';
+COMMENT ON COLUMN notifications.sent_at IS 'Thời điểm gửi';
+COMMENT ON COLUMN notifications.created_at IS 'Thời điểm tạo';
+CREATE TABLE audit_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  actor_id uuid REFERENCES staff(id),
+  action text NOT NULL,
+  entity_type text NOT NULL,
+  entity_id uuid,
+  occurred_at timestamptz NOT NULL,
+  summary text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+COMMENT ON TABLE audit_events IS 'Lịch sử thao tác nghiệp vụ';
+COMMENT ON COLUMN audit_events.id IS 'Mã định danh bản ghi';
+COMMENT ON COLUMN audit_events.actor_id IS 'Người thực hiện nếu có';
+CREATE INDEX idx_audit_events_actor_id ON audit_events(actor_id);
+COMMENT ON COLUMN audit_events.action IS 'Thao tác';
+COMMENT ON COLUMN audit_events.entity_type IS 'Loại bản ghi';
+COMMENT ON COLUMN audit_events.entity_id IS 'Mã bản ghi liên quan';
+COMMENT ON COLUMN audit_events.occurred_at IS 'Thời điểm thao tác';
+COMMENT ON COLUMN audit_events.summary IS 'Tóm tắt thay đổi';
+COMMENT ON COLUMN audit_events.created_at IS 'Thời điểm tạo';
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('001_schema.sql','0372ca72349d85114586e05e695070ddc5649ea7994ba82d22c63f8ce2d1c717');
+
+-- 004_vai_tro_nghiep_vu.sql
+-- Danh mục vai trò công tác của cán bộ, dùng cho quản lý phân công.
+
+CREATE TABLE IF NOT EXISTS work_roles (
+  code text PRIMARY KEY,
+  name text NOT NULL,
+  description text NOT NULL
+);
+CREATE TABLE IF NOT EXISTS staff_work_roles (
+  staff_id uuid NOT NULL REFERENCES staff(id),
+  role_code text NOT NULL REFERENCES work_roles(code),
+  PRIMARY KEY (staff_id, role_code)
+);
+COMMENT ON TABLE work_roles IS 'Danh mục vai trò công tác';
+COMMENT ON TABLE staff_work_roles IS 'Vai trò công tác của cán bộ';
+INSERT INTO work_roles (code, name, description) VALUES
+ ('CHI_HUY_TRUONG', 'Chỉ huy trưởng', 'Chỉ huy chung và duyệt lệnh'),
+ ('CHI_HUY_PHO', 'Chỉ huy phó', 'Điều hành theo phân công'),
+ ('TRUC_BAN', 'Trực ban', 'Tiếp nhận và theo dõi sự việc'),
+ ('TO_TRUONG', 'Tổ trưởng tổ dân phố', 'Xác nhận lệnh và báo cáo theo tổ'),
+ ('DOI_HO_TRO', 'Đội hỗ trợ', 'Thực hiện nhiệm vụ được giao'),
+ ('QUAN_LY_DIEM', 'Quản lý điểm sơ tán', 'Theo dõi lượt đến đi và nhu cầu')
+ON CONFLICT (code) DO NOTHING;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('004_vai_tro_nghiep_vu.sql','9d886b7e802c7e692138115e8d1d73c709a4b09d5b52dfb0f13fdddd976b9cb9');
+
+-- 012_danh_muc_van_hanh.sql
+-- Tách bản ghi minh họa cũ khỏi danh mục điều hành.
+-- Giữ nguyên lịch sử đã tạo và các tên tổ do người dùng cung cấp.
+
+ALTER TABLE incidents ADD COLUMN IF NOT EXISTS type text;
+ALTER TABLE areas ADD COLUMN IF NOT EXISTS is_example boolean NOT NULL DEFAULT false;
+ALTER TABLE sites ADD COLUMN IF NOT EXISTS is_example boolean NOT NULL DEFAULT false;
+ALTER TABLE staff ADD COLUMN IF NOT EXISTS is_example boolean NOT NULL DEFAULT false;
+ALTER TABLE teams ADD COLUMN IF NOT EXISTS is_example boolean NOT NULL DEFAULT false;
+UPDATE areas SET is_example=true WHERE code IN ('MAU-01','MAU-02') OR name LIKE 'Tổ dân phố minh họa %';
+UPDATE sites SET is_example=true WHERE code='MAU-T1' OR code ~ '^MINH-HOA-T[1-5]$';
+UPDATE staff SET is_example=true WHERE name LIKE '%minh họa%';
+UPDATE teams SET is_example=true WHERE name LIKE '%minh họa%';
+-- Khi chưa có người thao tác được xác định, để trống thay vì gán cán bộ giả.
+ALTER TABLE audit_events ALTER COLUMN actor_id DROP NOT NULL;
+ALTER TABLE shelter_visits ALTER COLUMN operator_id DROP NOT NULL;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('012_danh_muc_van_hanh.sql','e2ef757062a434533b660ca68a555e1fc86dd7933e4d7f719acbe7fcf95b0d5e');
+
+-- 014_thong_bao_cong_khai.sql
+
+CREATE TABLE IF NOT EXISTS public_notices (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL,
+  body text NOT NULL,
+  published_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('014_thong_bao_cong_khai.sql','60c4d0dd85a0e6bb1b0e79108772735e974be1a883d2140c582e68bd4eb81c6b');
+
+-- 015_doi_tuong_ban_do.sql
+
+CREATE TABLE IF NOT EXISTS map_features (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  name text NOT NULL,
+  geometry jsonb NOT NULL,
+  published boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('015_doi_tuong_ban_do.sql','6a86e83d7c2a5e908625e0cd7ea70a196b7a32ed9a3a7e0ecf8581612e384080');
+
+-- 016_bieu_tuong_ban_do.sql
+
+ALTER TABLE map_features ADD COLUMN IF NOT EXISTS symbol text NOT NULL DEFAULT 'pin';
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('016_bieu_tuong_ban_do.sql','53f77b0f74bf9f01a73f96381c8d41b58b70d919d63f548d52cb52c0feb60028');
+
+-- 017_mot_su_kien_dang_mo.sql
+-- Mỗi thời điểm chỉ có một sự kiện thực đang diễn ra.
+
+CREATE UNIQUE INDEX IF NOT EXISTS incidents_one_active_real
+  ON incidents ((1)) WHERE mode='thuc' AND status='dang_dien_ra';
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('017_mot_su_kien_dang_mo.sql','bea88e048a912c0f9c36313ac242fbb2dd9081a0405c7c9ac7a5abc423ce922c');
+
+-- 018_bao_trang_thai_nguoi_dan.sql
+
+CREATE TABLE IF NOT EXISTS citizen_status_reports (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  incident_id uuid NOT NULL REFERENCES incidents(id),
+  request_id text NOT NULL UNIQUE,
+  status text NOT NULL CHECK (status IN ('an_toan','can_ho_tro')),
+  people_count integer NOT NULL CHECK (people_count BETWEEN 1 AND 1000),
+  area_id uuid REFERENCES areas(id),
+  latitude double precision,
+  longitude double precision,
+  landmark text,
+  details text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((latitude IS NULL) = (longitude IS NULL)),
+  CHECK (latitude IS NULL OR abs(latitude) <= 90),
+  CHECK (longitude IS NULL OR abs(longitude) <= 180)
+);
+CREATE INDEX IF NOT EXISTS idx_citizen_status_incident_created
+  ON citizen_status_reports(incident_id, created_at DESC);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('018_bao_trang_thai_nguoi_dan.sql','7f4480c5e39a003d0e4c606f9477a33d341dbf6c26436f76cd077ed54abd0020');
+
+-- 019_theo_doi.sql
+ALTER TABLE citizen_status_reports ADD COLUMN completed_at timestamptz;
+ALTER TABLE staff ADD COLUMN demo_key text UNIQUE;
+ALTER TABLE map_features ADD COLUMN demo_area_id uuid UNIQUE REFERENCES areas(id);
+INSERT INTO work_roles(code,name,description) VALUES
+('THU_KY','Thư ký','Tổng hợp báo cáo sự kiện'),
+('THUONG_TRUC_DAN_SU','Thường trực dân sự','Nhận thông báo và theo dõi tình hình tại tổ')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('019_theo_doi.sql','b878a200bcbbb52f8d2b782e5c14ff347a44b8839485f9febcf635c0e9ab388f');
+
+-- 020_gia_dinh.sql
+ALTER TABLE sites ADD COLUMN assumptions jsonb;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('020_gia_dinh.sql','134158b55aa3bcb64e4d006d87022b8fa3ba98a1e277477feb88bfe41d2b8c37');
+
+-- 021_can_bo.sql
+ALTER TABLE staff ADD COLUMN login_phone text UNIQUE;
+-- Số mô phỏng, không gửi SMS. Giữ nguyên tên cá nhân đã được sửa.
+UPDATE staff SET login_phone = '0000000' || CASE role WHEN 'TO_TRUONG' THEN '1' ELSE '2' END || right(demo_key,2)
+WHERE demo_key ~ '^(TO_TRUONG|THUONG_TRUC_DAN_SU)TDP-[0-9]{2}$';
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('021_can_bo.sql','18ed39bb09e3abe5c6128df513a1fcb87768618bb6dfb54e04c891406310f823');
+
+-- 022_cau.sql
+CREATE TABLE bridges (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  code text UNIQUE NOT NULL,
+  name text NOT NULL,
+  route text NOT NULL,
+  latitude double precision NOT NULL CHECK(latitude BETWEEN -90 AND 90),
+  longitude double precision NOT NULL CHECK(longitude BETWEEN -180 AND 180),
+  note text NOT NULL,
+  life_jackets integer CHECK(life_jackets >= 0)
+);
+COMMENT ON COLUMN bridges.life_jackets IS 'NULL khi chưa kiểm kê, 0 khi xác nhận không có';
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('022_cau.sql','50f2cfdf4b3c94755da28818d969359334f3709496c8ce7aa0247ecc18eb6d25');
+
+-- 023_tu_cuu_ho.sql
+ALTER TABLE cabinets ADD COLUMN route text NOT NULL DEFAULT '', ADD COLUMN note text NOT NULL DEFAULT '';
+INSERT INTO cabinets(id,code,name,latitude,longitude,status,route,note)
+SELECT id,code,name,latitude,longitude,'chua_kiem_ke',route,note FROM bridges;
+INSERT INTO cabinet_items(cabinet_id,item_name,quantity)
+SELECT id,'Áo phao',life_jackets FROM bridges WHERE life_jackets IS NOT NULL;
+ALTER TABLE bridges RENAME TO legacy_bridges_022;
+CREATE VIEW cabinet_directory AS
+SELECT c.*,
+  (SELECT sum(quantity)::int FROM cabinet_items WHERE cabinet_id=c.id AND item_name='Áo phao') life_jackets,
+  (SELECT sum(quantity)::int FROM cabinet_items WHERE cabinet_id=c.id AND item_name='Phao') buoys
+FROM cabinets c;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('023_tu_cuu_ho.sql','ad10a9c586f24edf63a9cad8701c0a792925c3d38e813ae63170e5a013585063');
+
+-- 024_users.sql
+CREATE TABLE users (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  username text NOT NULL UNIQUE,
+  staff_id uuid UNIQUE REFERENCES staff(id) ON DELETE CASCADE,
+  access_group text NOT NULL CHECK(access_group IN ('command','staff')),
+  enabled boolean NOT NULL DEFAULT true,
+  last_login_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (access_group='command' OR staff_id IS NOT NULL)
+);
+INSERT INTO users(username,staff_id,access_group)
+SELECT accounts.username,s.id,'command'
+FROM (VALUES ('admin','CHI_HUY_TRUONG'),('chihuypho','CHI_HUY_PHO'),('thuky','THU_KY')) accounts(username,role)
+LEFT JOIN staff s ON s.demo_key=accounts.role;
+
+-- Tài khoản mới từ danh mục chỉ có quyền đọc, kể cả khi đổi chức danh.
+CREATE FUNCTION sync_staff_user() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF NEW.demo_key IN ('CHI_HUY_TRUONG','CHI_HUY_PHO','THU_KY') THEN
+    UPDATE users SET staff_id=NEW.id WHERE staff_id IS NULL AND username=CASE NEW.demo_key
+      WHEN 'CHI_HUY_TRUONG' THEN 'admin' WHEN 'CHI_HUY_PHO' THEN 'chihuypho' ELSE 'thuky' END;
+  ELSIF NOT NEW.is_example THEN
+    INSERT INTO users(username,staff_id,access_group) VALUES('staff-'||NEW.id,NEW.id,'staff')
+    ON CONFLICT(staff_id) DO NOTHING;
+  END IF;
+  RETURN NEW;
+END $$;
+CREATE TRIGGER staff_user_insert AFTER INSERT ON staff FOR EACH ROW EXECUTE FUNCTION sync_staff_user();
+INSERT INTO users(username,staff_id,access_group)
+SELECT 'staff-'||id,id,'staff' FROM staff WHERE NOT is_example ON CONFLICT(staff_id) DO NOTHING;
+CREATE INDEX citizen_reports_incident_area ON citizen_status_reports(incident_id,area_id);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('024_users.sql','9179c1f1207c0f12b48d24a4b422ab37236e2c7b27b0cbdea3e2ead9bfccdad2');
+
+-- 025_ten_chi_huy_truong.sql
+-- Chỉ thay tên mẫu của tài khoản chỉ huy trưởng, giữ nguyên hồ sơ đã chỉnh sửa.
+UPDATE staff s SET name='Trần Quang Bằng'
+FROM users u WHERE u.staff_id=s.id AND u.username='admin'
+AND s.role='CHI_HUY_TRUONG' AND s.name='Trần Văn A';
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('025_ten_chi_huy_truong.sql','4ab84f1c4de87b7aa8f79a6b9956c529a08c56eb24565590d3864462f85fe4b9');
+
+-- 026_password.sql
+ALTER TABLE users ADD COLUMN password_hash text;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('026_password.sql','c06f0ec2f7a10a340c00a88ef904566d9e4a7e90e3b2f2824070de89f01ac3f1');
+
+-- 027_field.sql
+ALTER TABLE citizen_status_reports ADD accepted_at timestamptz, ADD accepted_by uuid REFERENCES users ON DELETE SET NULL;
+ALTER TABLE sites ADD manager text, ADD approach text, ADD photo text;
+CREATE TABLE field_hazards(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), incident_id uuid NOT NULL REFERENCES incidents ON DELETE CASCADE,
+ kind text NOT NULL, note text NOT NULL, lat double precision NOT NULL, lng double precision NOT NULL,
+ created_at timestamptz DEFAULT now(), approved boolean, reviewer text, reviewed_at timestamptz);
+CREATE TABLE report_versions(
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), incident_id uuid NOT NULL REFERENCES incidents,
+ author text NOT NULL, content text NOT NULL, snapshot jsonb NOT NULL, created_at timestamptz DEFAULT now());
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('027_field.sql','20f2384e71fa9ce97a1fb2f4cc16e8fd2e522a408f84bce233a267492b2e65a9');
+
+-- 028_priority.sql
+ALTER TABLE citizen_status_reports ADD receipt_hash text UNIQUE, ADD updated_at timestamptz;
+CREATE TABLE activity_log(
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ at timestamptz NOT NULL DEFAULT now(), actor text NOT NULL, method text NOT NULL,
+ route text NOT NULL, status int NOT NULL, target text);
+CREATE TABLE push_keys(singleton boolean PRIMARY KEY CHECK(singleton), public_key text NOT NULL,private_key text NOT NULL);
+CREATE TABLE push_devices(endpoint text PRIMARY KEY,user_id uuid NOT NULL REFERENCES users ON DELETE CASCADE,
+ subscription jsonb NOT NULL, registered_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE report_reads(user_id uuid REFERENCES users ON DELETE CASCADE,report_id uuid REFERENCES citizen_status_reports ON DELETE CASCADE,
+ read_at timestamptz DEFAULT now(),PRIMARY KEY(user_id,report_id));
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('028_priority.sql','31e068b6de4e920365077d0f6a9146e296389607df4d186eed769e04954866c9');
+
+-- 029_operations.sql
+ALTER TABLE sites ADD COLUMN qr_key uuid NOT NULL DEFAULT gen_random_uuid() UNIQUE;
+ALTER TABLE shelter_visits ADD COLUMN qr_hash text;
+CREATE INDEX visit_qr_lookup ON shelter_visits(incident_id,qr_hash) WHERE qr_hash IS NOT NULL;
+
+CREATE TABLE cabinet_log(
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ cabinet_id uuid NOT NULL, cabinet_name text NOT NULL, item text NOT NULL,
+ before_count int, after_count int, action text NOT NULL, actor text NOT NULL,
+ note text NOT NULL DEFAULT '', recorded_at timestamptz NOT NULL DEFAULT now(),
+ request_id uuid UNIQUE
+);
+CREATE INDEX cabinet_log_lookup ON cabinet_log(cabinet_id,id DESC);
+CREATE FUNCTION log_cabinet_item() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE cid uuid:=coalesce(NEW.cabinet_id,OLD.cabinet_id);
+BEGIN
+  IF TG_OP='UPDATE' AND NEW.quantity=OLD.quantity AND NEW.checked_at IS NOT DISTINCT FROM OLD.checked_at THEN RETURN NULL; END IF;
+  INSERT INTO cabinet_log(cabinet_id,cabinet_name,item,before_count,after_count,action,actor,note,request_id)
+    SELECT cid,name,coalesce(NEW.item_name,OLD.item_name),OLD.quantity,NEW.quantity,
+      coalesce(nullif(current_setting('hb.stock_action',true),''),'Danh mục'),
+      coalesce(nullif(current_setting('hb.actor',true),''),'Hệ thống'),
+      coalesce(current_setting('hb.stock_note',true),''),
+      nullif(current_setting('hb.stock_request',true),'')::uuid
+    FROM cabinets WHERE id=cid;
+  RETURN NULL;
+END $$;
+CREATE TRIGGER cabinet_history AFTER INSERT OR UPDATE OR DELETE ON cabinet_items
+FOR EACH ROW EXECUTE FUNCTION log_cabinet_item();
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('029_operations.sql','1c3e8f3b9af2f358412c85b568d0fc9dff91a69cc69687748b8d599b82ffa52c');
+COMMIT;

@@ -131,7 +131,7 @@ citizenForm.addEventListener('submit', async event => {
   try {
     result.textContent=await sendCitizen({
         incidentId:button.dataset.incident, requestId:crypto.randomUUID(),
-        status:document.getElementById('citizen-status').value,
+        status:citizenForm.elements.condition.value,
         peopleCount:Number(document.getElementById('citizen-people').value),
         areaId:document.getElementById('citizen-area').value || null,
         landmark:document.getElementById('citizen-landmark').value,
@@ -153,7 +153,7 @@ citizenOpen.addEventListener('click', event => {
   void checkIntake();
   citizenPanel.hidden=false;
   citizenPanel.scrollIntoView({behavior:'smooth',block:'start'});
-  document.getElementById('citizen-status').focus({preventScroll:true});
+  citizenForm.querySelector('input[name=condition]').focus({preventScroll:true});
 });
 async function checkIntake(){
   const label=document.getElementById('citizen-intake-state');

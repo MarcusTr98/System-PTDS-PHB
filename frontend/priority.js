@@ -12,21 +12,26 @@ function button(label,fn){
   b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){await ask(e.message,true);}finally{b.disabled=false;}};
   return b;
 }
-export function changePin(person,initial=false){
+export async function changePin(person,initial=false){
+  if(person){
+    if(!await ask('Cấp mã kích hoạt mới cho '+person.name+'? PIN cũ và các phiên đăng nhập sẽ hết hiệu lực.'))return;
+    try{
+      const {activationCode}=await postRescue('/api/admin/pin',{id:person.user_id});
+      await ask('Mã kích hoạt của '+person.name+' là '+activationCode+'. Chỉ hiển thị lần này. Giao riêng cho cán bộ, dùng một lần trong 15 phút. Sau khi đăng nhập, đổi PIN trong 5 phút.',true);
+    }catch(err){await ask(err.message,true);}
+    return;
+  }
   const dialog=element('dialog'),form=element('form'),msg=element('p');
   dialog.className='pin-dialog';form.className='stack-form';
-  form.append(element('h2',person?'Đặt PIN · '+person.name:initial?'Đổi PIN trước khi tiếp tục':'Đổi PIN cá nhân'));
-  for(const [name,title] of [['current','PIN hiện tại'],['pin','PIN mới · 6 số'],['repeat','Nhập lại PIN mới']]){
-    if(person&&name==='current')continue;
+  form.append(element('h2',initial?'Đổi PIN trước khi tiếp tục':'Đổi PIN cá nhân'));
+  for(const [name,title] of [['current',initial?'Nhập lại mã kích hoạt':'PIN hiện tại'],['pin','PIN mới · 6 số'],['repeat','Nhập lại PIN mới']]){
+
     const label=element('label',title),input=element('input');
     Object.assign(input,{name,type:'password',inputMode:'numeric',pattern:'[0-9]{6}',maxLength:6,required:true,autocomplete:name==='current'?'current-password':'new-password'});
     label.append(input);form.append(label);
   }
 
-  if(initial){
-    form.elements.current.value='000000';
-    form.elements.current.closest('label').hidden=true;
-  }
+  if(initial)form.append(element('small','Hoàn tất trong 5 phút. Nếu hủy, hãy liên hệ quản trị viên để cấp lại mã.'));
   const save=element('button','Lưu PIN');save.dataset.action='save';
   form.append(element('small','Thay PIN sẽ đăng xuất các phiên của cán bộ và gỡ đăng ký thông báo nền.'),save,button('Hủy',()=>dialog.close()),msg);
   msg.setAttribute('role','status');
@@ -35,10 +40,9 @@ export function changePin(person,initial=false){
     const {pin,repeat,current}=Object.fromEntries(new FormData(form));
     try{
       if(pin!==repeat)throw Error('PIN không khớp.');
-      const result=await postRescue('/api/admin/'+(person?'pin':'my-pin'),{id:person?.user_id,pin,current});
+      await postRescue('/api/admin/my-pin',{pin,current});
       dialog.close();
-      if(person)el('staff-feedback').textContent=result.message;
-      else {location.hash='page/login';location.reload();}
+      location.hash='page/login';location.reload();
     }catch(err){msg.textContent=err.message;}finally{save.disabled=false;}
   };
   dialog.append(form);document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
@@ -200,7 +204,7 @@ export function setupPriority(session){
     query.setAttribute('aria-label','Tìm nhật ký');
     kind.setAttribute('aria-label','Loại thao tác');
     const actions={visit:'Xem trang',login:'Đăng nhập',create:'Thêm mới',update:'Cập nhật',delete:'Xóa',import:'Nhập CSV',export:'Xuất CSV',other:'Nghiệp vụ khác'};
-    for(const [k,v] of Object.entries({'':'Tất cả thao tác',...actions,login:'Đăng nhập / đăng xuất',error:'Không thành công'}))kind.add(new Option(v,k));
+    for(const [k,v] of Object.entries({business:'Nghiệp vụ và đăng nhập','':'Tất cả thao tác',...actions,login:'Đăng nhập / đăng xuất',error:'Không thành công'}))kind.add(new Option(v,k));
     const more=button('Xem thêm',()=>load(true));
     more.hidden=true;status.role='status';
     tools.append(query,kind,element('button','Tra cứu'));

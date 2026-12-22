@@ -38,6 +38,7 @@ let rescueTeams = [];
 function renderRescues(teams = rescueTeams) {
   rescueTeams = teams;
   const list = el('rescue-list');
+  const drafts=new Map([...list.querySelectorAll('textarea')].map(t=>[t.dataset.ticket,t.value]));
   list.replaceChildren();
   const labels = { moi_nhan: 'Mới nhận', dang_xac_minh: 'Đang xác minh', da_phan_cong: 'Đã phân công', da_ket_thuc: 'Đã kết thúc' };
   const actions = { moi_nhan: ['xac_minh', 'Xác minh'], dang_xac_minh: ['phan_cong', 'Phân công'], da_phan_cong: ['ket_thuc', 'Kết thúc'] };
@@ -55,10 +56,23 @@ function renderRescues(teams = rescueTeams) {
     detail.textContent = report.notes + ' · ' + report.people_count + ' người' + (report.team_name ? ' · ' + report.team_name : '');
     const time = document.createElement('small'); time.className = 'muted';
     time.textContent = new Date(report.received_at).toLocaleString('vi-VN');
+    card.id='ticket-'+report.id;
+    if(report.citizen_report_id)title.textContent+=' · Tin dân gửi';
+    if(report.landmark)detail.textContent+=' · '+report.landmark;
+    if(report.outcome)detail.textContent+=' · Kết quả: '+report.outcome;
     card.append(title, time, detail);
     const action = actions[report.status];
     if (action) {
-      let team;
+      let team,outcome;
+      if(action[0]==='ket_thuc'){
+        outcome=document.createElement('textarea');
+        outcome.dataset.ticket=report.id;
+        outcome.value=drafts.get(report.id)||'';
+        outcome.required=true;outcome.maxLength=500;
+        outcome.placeholder='Kết quả hỗ trợ (bắt buộc)';
+        outcome.setAttribute('aria-label','Kết quả hỗ trợ');
+        card.append(outcome);
+      }
       if (action[0] === 'phan_cong') {
         team = document.createElement('select');
         for (const item of teams) team.add(new Option(item.name, item.id));
@@ -69,10 +83,12 @@ function renderRescues(teams = rescueTeams) {
       button.onclick = async () => {
         button.disabled = true;
         try {
-          await postRescue('/api/dieu-hanh/cau-cuu/' + report.id, { action: action[0], teamId: team?.value });
+          if(outcome&&!outcome.value.trim()){outcome.focus();throw Error('Nhập kết quả hỗ trợ trước khi kết thúc.');}
+          await postRescue('/api/dieu-hanh/cau-cuu/' + report.id, { action: action[0], teamId: team?.value,outcome:outcome?.value });
+          el('situation-refresh').click();
           el('rescue-status').textContent = 'Đã cập nhật tin.';
           await loadRescues();
-        } catch (error) { el('rescue-status').textContent = error.message; button.disabled = false; }
+        } catch (error) { await ask(error.message,true); button.disabled = false; }
       };
       card.append(button);
     }
@@ -164,16 +180,19 @@ function renderOrders() {
       row.className = 'recipient';
       const text = document.createElement('p');
       text.textContent = recipient.areaName + ' · ' + (recipient.report ? 'Đã báo cáo' : recipient.acknowledgedAt ? 'Đã xác nhận' : 'Chưa xác nhận');
+      if(recipient.ackBy)text.textContent+=' · '+(recipient.proxyAck?'Xác nhận hộ':'Tổ xác nhận')+' ('+recipient.ackBy+')';
+      if(recipient.reportBy)text.textContent+=' · '+(recipient.proxyReport?'Báo cáo hộ':'Tổ báo cáo')+' ('+recipient.reportBy+')';
+      if(recipient.report)text.textContent+=' · '+recipient.report;
       row.append(text);
       if (order.status === 'da_phat' && !recipient.acknowledgedAt)
-        addButton('Xác nhận đã nhận', { action: 'xac_nhan', areaId: recipient.areaId }, row);
+        addButton('Ghi nhận hộ tổ', { action: 'xac_nhan', areaId: recipient.areaId }, row);
       else if (order.status === 'da_phat' && !recipient.report) {
         const input = document.createElement('input');
         input.placeholder = 'Nội dung báo cáo';
         input.maxLength = 2000;
         row.append(input);
         const button = document.createElement('button');
-        button.textContent = 'Gửi báo cáo';
+        button.textContent = 'Ghi báo cáo hộ tổ';
         button.onclick = () => act({ action: 'bao_cao', areaId: recipient.areaId, report: input.value });
         row.append(button);
       }

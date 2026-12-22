@@ -96,7 +96,7 @@ const server = createServer(async (req, res) => {
     if(['/api/nguy-co','/api/duyet','/api/nhan-tin','/api/kho'].includes(path))return await field(req,path,json,res);
     if (path==='/api/tinh-hinh' && req.method==='GET'){
       const incident=await currentIncident();
-      const rows=incident?(await pool.query(`SELECT r.id,r.status,r.people_count,r.completed_at,r.latitude,r.longitude,
+      const rows=incident?(await pool.query(`SELECT r.id,r.status,r.people_count,r.completed_at, (SELECT id FROM sos_reports WHERE citizen_report_id=r.id) AS ticket_id,r.latitude,r.longitude,
         EXISTS(SELECT FROM report_reads WHERE report_id=r.id AND user_id=$4) AS seen,r.updated_at,r.landmark,r.details,r.accepted_at,r.created_at,a.name AS area FROM citizen_status_reports r
         LEFT JOIN areas a ON a.id=r.area_id WHERE r.incident_id=$1 AND ($2::boolean OR r.area_id=$3)
         ORDER BY r.created_at DESC`,[incident.id,req.user.access_group==='command',req.user.area_id,req.user.id])).rows:[];
@@ -201,6 +201,13 @@ const server = createServer(async (req, res) => {
     return json(res, 500, { message: 'Chưa xử lý được yêu cầu. Vui lòng thử lại.' });
   }
 });
+if(process.env.NODE_ENV==='production'){
+  const {rows}=await pool.query(`SELECT current_database() ~* '_(demo|test)$'
+    OR EXISTS(SELECT FROM staff WHERE demo_key IS NOT NULL)
+    OR EXISTS(SELECT FROM sites WHERE code LIKE 'DEMO-%')
+    OR EXISTS(SELECT FROM map_features WHERE demo_area_id IS NOT NULL) AS demo`);
+  if(rows[0].demo)throw Error('Không dùng cơ sở dữ liệu diễn tập cho vận hành.');
+}
 server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => {
   console.log('Ứng dụng đang chạy tại http://localhost:' + (process.env.PORT || 3000));
 });

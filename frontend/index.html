@@ -152,8 +152,8 @@
         <p class="muted">Truy cập không gian công việc.</p>
         <form id="phone-login" class="stack-form">
           <label>Số điện thoại cán bộ<input name="phone" type="tel" autocomplete="tel" required></label>
-          <label>PIN cá nhân<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="current-password"></label>
-          <button>Đăng nhập</button><small>Đăng nhập lần đầu bằng PIN khởi tạo và đổi ngay sang PIN cá nhân.</small>
+          <label>PIN hoặc mã kích hoạt<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="current-password"></label>
+          <button>Đăng nhập</button><small>Dùng mã riêng do quản trị viên cấp trong 15 phút. Sau khi đăng nhập lần đầu, đặt PIN cá nhân trong 5 phút.</small>
         </form>
         <details><summary>Ban chỉ huy</summary>
         <form id="login-ui"  class="stack-form">
@@ -201,6 +201,7 @@
           <div id="workspace-summary" class="workspace-summary" aria-live="polite"></div>
           <div id="role-workspace-links" class="role-links"></div>
         </section>
+        <section id="staff-orders" hidden><h2>Lệnh gửi đến tổ</h2><div id="staff-order-list"></div></section>
         <section><h2>Hộp thông báo</h2><div id="notifications"></div></section>
         <section><h2>Công bố thông báo</h2><form id="public-notice-form" class="stack-form">
           <label>Tiêu đề <input id="notice-title" required maxlength="200"></label>
@@ -298,6 +299,12 @@
           <p id="situation-count" role="status"></p>
           <details><summary id="situation-title">Danh sách tin</summary><div id="situation-list"></div></details>
         </section>
+        <div id="tile-warning" role="status" hidden>
+          <span>Nền bản đồ tải chậm hoặc thiếu một số vùng.</span>
+          <button type="button" id="tile-retry">Thử lại</button>
+          <button type="button" id="tile-directory" aria-controls="tile-addresses" aria-expanded="false" class="secondary">Danh sách điểm sơ tán</button>
+        </div>
+        <ul id="tile-addresses" hidden></ul>
         <div id="map" aria-label="Bản đồ địa bàn"></div>
         <p id="map-note" class="muted">Đang kiểm tra tọa độ…</p>
         <div class="map-tools">

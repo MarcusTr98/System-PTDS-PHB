@@ -18,7 +18,7 @@ const schools = [
   ['THPT Lương Thế Vinh','Lô TH, KĐT Him Lam, Hồng Bàng',20.8768,106.6415],
   ['Vinschool Imperia','KĐT Vinhomes Imperia, Thượng Lý, Hồng Bàng',20.8685,106.6715]
 ];
-if (!['localhost','127.0.0.1','[::1]'].includes(new URL(process.env.DATABASE_URL).hostname))
+if (process.env.NODE_ENV==='production'||!/_(demo|test)$/.test(decodeURIComponent(new URL(process.env.DATABASE_URL).pathname))||!['localhost','127.0.0.1','[::1]'].includes(new URL(process.env.DATABASE_URL).hostname))
   throw Error('Chỉ seed PostgreSQL cục bộ dành cho demo.');
 const assumptions = [
   [900,1200,700,950,'Khuôn viên lớn, khoảng 45–50 phòng học cao tầng','Trục đường rộng, xe tải và xe cứu hộ ra vào thuận tiện nhất.'],

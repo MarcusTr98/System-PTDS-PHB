@@ -575,7 +575,9 @@ body:not([data-page=map]) #map-editor,body:not([data-page=map]) #map-draw-toolba
 #report-content h3{margin:24px 0 12px}
 #report-content textarea{display:block;width:100%;margin-bottom:12px}
 #report-content details p{white-space:pre-wrap;overflow-wrap:anywhere}
-.help-banner{position:fixed;z-index:1200;bottom:84px;right:12px;background:#ac242e;color:white;max-width:calc(100vw - 24px);box-shadow:0 4px 14px #47141c33}
+#tile-warning:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#fff4db;color:#694609;padding:10px}
+#tile-warning button{white-space:normal;min-height:44px}
+.help-banner{display:block;margin:8px auto;white-space:normal;background:#ac242e;color:white;max-width:calc(100vw - 24px);box-shadow:0 4px 14px #47141c33}
 .field-error{color:#b21b28!important;font-weight:650}
 .invalid-field,:is(input,textarea,select):user-invalid{border-color:#b21b28!important;outline:2px solid #b21b2822}
 .rescue-card button{margin:4px}

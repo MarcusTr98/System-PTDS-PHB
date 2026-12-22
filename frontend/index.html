@@ -43,7 +43,14 @@
       <a href="#page/rescue" data-nav="rescue"><svg><use href="#i-pulse"/></svg>Tiếp nhận cầu cứu</a>
       <a href="#page/orders" data-nav="orders"><svg><use href="#i-file"/></svg>Lệnh điều hành</a>
       <a href="#page/map" data-nav="map"><svg><use href="#i-map"/></svg>Bản đồ chung</a>
-      <a href="#page/areas" data-nav="areas"><svg><use href="#i-map"/></svg>Địa bàn và cứu hộ</a>
+      <details class="area-menu" data-nav="areas" hidden>
+        <summary><svg><use href="#i-map"/></svg>Địa bàn và cứu hộ</summary>
+        <div>
+          <a data-section="areas" href="#page/areas">Tổ dân phố</a>
+          <a data-section="sites" href="#page/areas/sites">Điểm sơ tán</a>
+          <a data-section="cabinets" href="#page/areas/cabinets">Tủ cứu hộ tại cầu</a>
+        </div>
+      </details>
       <a href="#page/reports" data-nav="reports"><svg><use href="#i-file"/></svg>Báo cáo sơ bộ</a>
       <a href="#page/staff" data-nav="staff"><svg><use href="#i-users"/></svg>Cán bộ</a>
       <a href="#page/login" data-nav="login"><svg><use href="#i-users"/></svg>Đăng nhập</a>
@@ -250,13 +257,15 @@
         <nav class="work-tabs" aria-label="Các mục làm việc trên bản đồ">
           <a href="#page/map" data-worktab="map">Bản đồ</a>
           <a href="#page/rescue" data-worktab="rescue" hidden>Cầu cứu</a>
-          <a href="#page/areas" data-worktab="areas" hidden>Địa bàn và cứu hộ</a>
-          <a href="#page/reports" data-worktab="reports" hidden>Báo cáo</a>
-        </nav>
-        <nav id="area-sections" aria-label="Địa bàn và cứu hộ" hidden>
+      <details class="area-menu" data-worktab="areas" hidden>
+        <summary>Địa bàn và cứu hộ</summary>
+        <div>
           <a data-section="areas" href="#page/areas">Tổ dân phố</a>
           <a data-section="sites" href="#page/areas/sites">Điểm sơ tán</a>
           <a data-section="cabinets" href="#page/areas/cabinets">Tủ cứu hộ tại cầu</a>
+        </div>
+      </details>
+          <a href="#page/reports" data-worktab="reports" hidden>Báo cáo</a>
         </nav>
         <div class="quick-jump">
           <button type="button" data-view="sites" id="jump-sites" hidden>Tìm điểm và xem số chỗ ↓</button>
@@ -476,6 +485,7 @@
     </main>
     <footer class="site-footer">
       <div><strong>Hệ thống đang phát triển</strong></div>
+      <small><span id="copyright"></span><span><b>Marcus Trần</b> · <a href="tel:0907640098">0907.640.098</a> · <a id="developer-email" href="mailto:marcus.tran2202@gmail.com">marcus.tran2202@gmail.com</a></span></small>
     </footer>
   </div>
 </div>

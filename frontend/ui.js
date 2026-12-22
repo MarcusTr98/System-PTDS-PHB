@@ -49,6 +49,7 @@ export function initUI(session){
   setupHints();
   startWeather();
   tick();setInterval(tick,15000);
+  document.getElementById('copyright').textContent='© '+new Date().getFullYear()+' · Hệ Thống Phòng Thủ Dân Sự – Hồng Bàng, Hải Phòng';
   document.getElementById('greeting').textContent=session.staff?'Xin chào, Đồng chí '+session.staff.name:'Xin chào · Hồng Bàng, Hải Phòng';
 
   document.addEventListener('input',e=>{

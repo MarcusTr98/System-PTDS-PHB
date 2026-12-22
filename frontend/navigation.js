@@ -15,7 +15,27 @@ document.querySelectorAll('[data-nav]').forEach(link=>{
 document.getElementById('top-notifications').hidden=currentGroup==='public';
 document.querySelector('.side-footer strong').textContent={public:'Cổng thông tin',command:'Ban chỉ huy',staff:'Cán bộ tác nghiệp'}[currentGroup];
 const pageTitles = { overview:'Tổng quan', rescue:'Tiếp nhận cầu cứu', orders:'Lệnh điều hành',
-  map:'Bản đồ chung', reports:'Báo cáo sơ bộ', login:'Đăng nhập', public:'Cổng thông tin', workspaces:'Hồ sơ và công việc', sites:'Điểm sơ tán', areas:'Địa bàn và cứu hộ', cabinets:'Tủ cứu hộ tại cầu', staff:'Cán bộ', notifications:'Thông báo' };
+  map:'Bản đồ chung', reports:'Báo cáo sơ bộ', login:'Đăng nhập', public:'Cổng thông tin', workspaces:'Hồ sơ và công việc', sites:'Điểm sơ tán', areas:'Tổ dân phố', cabinets:'Tủ cứu hộ tại cầu', staff:'Cán bộ', notifications:'Thông báo' };
+const areaMenus=document.querySelectorAll('.area-menu');
+function closeAreaMenus(){
+  for(const menu of areaMenus)menu.open=false;
+}
+for(const menu of areaMenus){
+  const trigger=menu.querySelector('summary');
+  menu.onpointerenter=e=>{if(e.pointerType==='mouse')menu.open=true;};
+  menu.onpointerleave=e=>{if(e.pointerType==='mouse')menu.open=false;};
+  trigger.onclick=e=>{
+    if(e.detail&&e.pointerType==='mouse'&&menu.open)e.preventDefault();
+  };
+  menu.onfocusout=e=>{if(!menu.contains(e.relatedTarget))menu.open=false;};
+  menu.onkeydown=e=>{
+    if(e.key==='Escape'){e.stopPropagation();menu.open=false;trigger.focus();}
+  };
+  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeAreaMenus));
+}
+document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('.area-menu'))closeAreaMenus();
+});
 function closeDrawer() {
   document.body.classList.remove('drawer-open');
   document.getElementById('drawer-scrim').hidden = true;
@@ -34,7 +54,7 @@ export function showPage() {
     (currentGroup==='public'&&requested&&Object.hasOwn(pageTitles,requested)?'login':access.home);
   const directory=['areas','sites','cabinets'].includes(key);
   const parent=directory?'areas':key;
-  document.getElementById('area-sections').hidden=!directory;
+  closeAreaMenus();
   for(const link of document.querySelectorAll('[data-section]')){
     if(link.dataset.section===key)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');

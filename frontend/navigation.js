@@ -2,7 +2,7 @@ import { state } from './core.js';
 import { map, updateMapGroup, loadPageData } from './app.js';
 const viewGroups={
   public:{home:'public',pages:['public','login','map']},
-  command:{home:'overview',pages:['overview','map','rescue','orders','sites','cabinets','areas','reports','staff','workspaces' ]},
+  command:{home:'overview',pages:['overview','map','rescue','orders','sites','cabinets','areas','reports','staff','system','workspaces' ]},
   staff:{home:'workspaces',pages:['workspaces','map','sites','cabinets','areas' ]}
 };
 const currentGroup=document.body.dataset.group;
@@ -14,28 +14,15 @@ document.querySelectorAll('[data-nav]').forEach(link=>{
 });
 document.getElementById('top-notifications').hidden=currentGroup==='public';
 document.querySelector('.side-footer strong').textContent={public:'Cổng thông tin',command:'Ban chỉ huy',staff:'Cán bộ tác nghiệp'}[currentGroup];
-const pageTitles = { overview:'Tổng quan', rescue:'Tiếp nhận cầu cứu', orders:'Lệnh điều hành',
+const pageTitles = { system:'Nhật ký và sao lưu', overview:'Tổng quan', rescue:'Tiếp nhận cầu cứu', orders:'Lệnh điều hành',
   map:'Bản đồ chung', reports:'Báo cáo sơ bộ', login:'Đăng nhập', public:'Cổng thông tin', workspaces:'Hồ sơ và công việc', sites:'Điểm sơ tán', areas:'Tổ dân phố', cabinets:'Tủ cứu hộ tại cầu', staff:'Cán bộ', notifications:'Thông báo' };
 const areaMenus=document.querySelectorAll('.area-menu');
-function closeAreaMenus(){
-  for(const menu of areaMenus)menu.open=false;
-}
 for(const menu of areaMenus){
   const trigger=menu.querySelector('summary');
-  menu.onpointerenter=e=>{if(e.pointerType==='mouse')menu.open=true;};
-  menu.onpointerleave=e=>{if(e.pointerType==='mouse')menu.open=false;};
-  trigger.onclick=e=>{
-    if(e.detail&&e.pointerType==='mouse'&&menu.open)e.preventDefault();
-  };
-  menu.onfocusout=e=>{if(!menu.contains(e.relatedTarget))menu.open=false;};
   menu.onkeydown=e=>{
     if(e.key==='Escape'){e.stopPropagation();menu.open=false;trigger.focus();}
   };
-  menu.querySelectorAll('a').forEach(a=>a.addEventListener('click',closeAreaMenus));
 }
-document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('.area-menu'))closeAreaMenus();
-});
 function closeDrawer() {
   document.body.classList.remove('drawer-open');
   document.getElementById('drawer-scrim').hidden = true;
@@ -54,7 +41,7 @@ export function showPage() {
     (currentGroup==='public'&&requested&&Object.hasOwn(pageTitles,requested)?'login':access.home);
   const directory=['areas','sites','cabinets'].includes(key);
   const parent=directory?'areas':key;
-  closeAreaMenus();
+  for(const menu of areaMenus)menu.open=directory;
   for(const link of document.querySelectorAll('[data-section]')){
     if(link.dataset.section===key)link.setAttribute('aria-current','page');
     else link.removeAttribute('aria-current');
@@ -68,14 +55,13 @@ export function showPage() {
   });
   const mapPages = ['public','overview','map','rescue','sites','cabinets','areas','reports'];
   document.getElementById('shared-map').hidden = !mapPages.includes(key);
+  if(document.body.dataset.page!==key){
+    void fetch('/api/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:key}),keepalive:true}).catch(()=>{});
+  }
   document.body.dataset.page = key;
   const status = document.getElementById('page-load-status');
   if (status) status.hidden = true;
   if (state.ready) void loadPageData(key);
-  document.querySelectorAll('[data-worktab]').forEach(link => {
-    link.hidden = !viewGroups[currentGroup].pages.includes(link.dataset.worktab);
-    link.classList.toggle('active', link.dataset.worktab === parent);
-  });
   window.dispatchEvent(new CustomEvent('pagechanged',{detail:key}));
   if (typeof updateMapGroup === 'function') updateMapGroup(currentGroup);
   document.getElementById('current-page').textContent = pageTitles[key];

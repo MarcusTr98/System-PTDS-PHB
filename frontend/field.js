@@ -88,6 +88,7 @@ function recipients(areas){
     for(const fn of sync)fn();
     const n=options.filter(o=>o.selected).length;
     counter.textContent='Tổ nhận lệnh · '+n+'/'+areas.length;
+    all.setAttribute('aria-pressed',String(n>0&&n===areas.length));
     all.textContent=n===areas.length?'Bỏ chọn tất cả':'Chọn tất cả tổ';
   }
   function check(target,label,set){

@@ -28,7 +28,7 @@ export function watchChanges(req,res,path){
   }
   if(['GET','HEAD','OPTIONS'].includes(req.method))return false;
   const change=topic(path);
-  if(!path.startsWith('/api/'))return false;
+  if(!path.startsWith('/api/')||['/api/visit','/api/push','/api/da-doc'].includes(path))return false;
   res.once('finish',()=>{
     if(!streams.size)return;
     pending.add(change&&res.statusCode<300?change:'log');

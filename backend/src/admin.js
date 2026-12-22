@@ -5,7 +5,23 @@ import {scrypt,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
 import {pool} from './database.js';
 import {readJson,HttpError} from './http-errors.js';
 
+import {execFile} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
 const derive=promisify(scrypt);
+let backingUp=false;
+async function backup(req){
+  if(req.user.username!=='admin')throw new HttpError(403,'Chỉ Chỉ huy trưởng được sao lưu.');
+  if(backingUp)throw new HttpError(409,'Một bản sao đang được tạo.');
+  backingUp=true;
+  try{
+    await promisify(execFile)(process.execPath,[fileURLToPath(new URL('./backup.js',import.meta.url))]);
+    req.auditTarget='Đã phục hồi thử và đối chiếu dữ liệu';
+    return {message:'Đã sao lưu và kiểm tra 01-schema.sql và 02-data.sql lúc '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'.'};
+  }catch{
+    throw new HttpError(500,'Sao lưu thất bại. Kiểm tra PostgreSQL, dung lượng và quyền tạo cơ sở dữ liệu tạm.');
+  }finally{backingUp=false;}
+}
 const initial=new Map([['admin',process.env.SUPER_ADMIN_PASSWORD],
   ['chihuypho',process.env.DEPUTY_PASSWORD],['thuky',process.env.SECRETARY_PASSWORD]]);
 async function matches(user,value){
@@ -140,6 +156,8 @@ export async function saveCatalog(req,provided){
   const {table}=body;
   if(typeof table!=='string'||!Object.hasOwn(catalogs,table)) invalid();
   const rows=req.method==='POST'?body.rows:[body];
+  const category=({staff:'Cán bộ',areas:'Tổ dân phố',sites:'Điểm sơ tán',teams:'Đội hỗ trợ',cabinets:'Tủ cứu hộ',map_features:'Bản đồ',public_notices:'Thông báo'})[table];
+  req.auditTarget=(body.source==='csv'?'Nhập CSV · ':'')+category;
   if(!Array.isArray(rows)||!rows.length||rows.length>1000) invalid();
   const client=await pool.connect();
   let line=0;
@@ -182,6 +200,7 @@ export async function saveCatalog(req,provided){
         if(table==='staff'){
           if((await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND access_group='command'",[b.id])).rowCount)
             throw new HttpError(409,'Không thể xóa hồ sơ liên kết tài khoản chỉ huy.');
+          req.auditTarget='Cán bộ · '+old.rows[0].name+' · '+b.id;
           await client.query('DELETE FROM staff_work_roles WHERE staff_id=$1',[b.id]);
           await client.query('DELETE FROM staff_assignments WHERE staff_id=$1',[b.id]);
         }
@@ -205,8 +224,13 @@ export async function saveCatalog(req,provided){
         throw new HttpError(409,(area?'Tổ '+area:'Phường')+' đã có '+role+'. Bỏ tích Đang công tác ở hồ sơ cũ trước khi thay người.');
       }
     }
+    if(body.source==='csv')req.auditTarget+=' · '+ids.size+' dòng';
+    else if(req.method!=='DELETE')req.auditTarget+=' · '+(rows[0].name||'')+' · '+[...ids][0];
+    else if(table!=='staff')req.auditTarget+=' · '+body.id;
+    await client.query('INSERT INTO activity_log(actor,method,route,status,target) VALUES($1,$2,$3,200,$4)',
+      [req.user.username,req.method,req.url.split('?')[0],req.auditTarget]);
     await client.query('COMMIT');
-    req.auditTarget=(body.source==='csv'?'Nhập CSV · ':'')+table+' · '+(ids.size===1?[...ids][0]:ids.size+' dòng');
+    req.auditSaved=true;
     return {message:'Đã lưu '+ids.size+' bản ghi.',id:[...ids][0]};
   }catch(error){
     await client.query('ROLLBACK');
@@ -262,10 +286,11 @@ export async function adminGate(req,path,json,res){
       throw new HttpError(401,'Thông tin đăng nhập không hợp lệ.');
     }
     if(user.totp_secret){
-      if(!b.otp)return json(res,200,{requireOtp:true});
+      if(!b.otp){req.auditSaved=true;return json(res,200,{requireOtp:true});}
       await verifyOtp(user,b.otp);
     }
     attempts.delete(account);req.user=user;
+    req.auditTarget=initialPin?'Đổi PIN lần đầu':user.name||user.username;
     for(const [key,expires] of sessions) if(expires.expires<=now) sessions.delete(key);
     sessions.delete(token);
     const key=randomBytes(32).toString('hex');
@@ -282,7 +307,7 @@ export async function adminGate(req,path,json,res){
   }
   const read=req.method==='GET';
   if(read&&publicReads.has(path))return false;
-  const guestWrite=req.method==='POST'&&['/api/diem-danh','/api/cong-dan/trang-thai','/api/nguy-co','/api/tra-cuu'].includes(path);
+  const guestWrite=req.method==='POST'&&['/api/visit','/api/xuat-csv','/api/diem-danh','/api/cong-dan/trang-thai','/api/nguy-co','/api/tra-cuu'].includes(path);
   let user=session?.expires>now?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
   if(user&&(user.password_hash!==session.credential||user.totp_secret!==session.factor))user=null;
   if(user?.access_group==='staff'&&(!user.login_phone||user.login_phone!==session.phone)) user=null;
@@ -296,6 +321,7 @@ export async function adminGate(req,path,json,res){
   if(!user||user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
     throw new HttpError(403,'Tài khoản không có quyền truy cập.');
   req.user=user;
+  if(path==='/api/admin/backup'&&req.method==='POST')return json(res,200,await backup(req));
   if(path==='/api/admin/mfa'&&req.method==='POST'){
     const body=await readJson(req,1024);
     session.mfaAttempts=(session.mfaAttempts||0)+1;

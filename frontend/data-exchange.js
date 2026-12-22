@@ -1,5 +1,5 @@
 export async function csvDownload(filename,rows,type,incident) {
-  if(document.body.dataset.group==='command'){
+  if(navigator.onLine||document.body.dataset.group==='command'){
     const response=await fetch('/api/xuat-csv',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({type,incident,rows:Math.max(0,rows.length-1)})});
     if(!response.ok)throw Error('Chưa xác nhận quyền xuất CSV. Kiểm tra phiên đăng nhập.');

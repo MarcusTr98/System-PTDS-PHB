@@ -350,7 +350,8 @@ el('phone-login').onsubmit=async event=>{
   }catch(error){el('login-ui-status').textContent=error.message;}
 };
 export async function initLogin(session){
-  setupFactor(session);
+  if(session.group==='command')el('mfa-panel').remove();
+  else setupFactor(session);
   showStaff(session.staff);
   if(session.active){
     try{await openDirectory();}

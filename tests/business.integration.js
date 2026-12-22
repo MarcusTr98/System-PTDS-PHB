@@ -54,6 +54,9 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const login=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password})});
     assert.equal(login.status,200);
     cookie=login.headers.get('set-cookie').split(';')[0];
+    await request('/api/visit',{page:'areas'});
+    assert.ok((await request('/api/nhat-ky?kind=visit')).data.some(r=>r.actor==='admin'&&r.target==='Tổ dân phố'));
+    assert.ok((await request('/api/nhat-ky?kind=login')).data.some(r=>r.actor==='admin'));
     const catalog=await fetch(base+'/api/admin/catalog',{headers:{Cookie:cookie}});
     assert.equal(catalog.status,200);
     const directoryUrl=base+'/api/admin/catalog';
@@ -259,6 +262,9 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal((await changeAccess(true)).status,200);
     assert.equal((await readAsStaff('/api/tinh-hinh')).status,403);
     assert.equal((await mutate('DELETE',{table:'staff',id:staffId})).status,200);
+    const deleted=(await request("/api/nhat-ky?kind=delete")).data.filter(r=>r.target?.includes(staffId));
+    assert.equal(deleted.length,1);
+    assert.ok(deleted[0].target.includes(person.name));
     assert.equal((await getUsers()).some(u=>u.id===account.id),false);
     const teamName = 'DEMO ' + randomUUID();
     await request('/api/danh-muc/doi', { name: teamName });
@@ -285,6 +291,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const adminCookie=cookie;
     cookie=deputy.headers.get('set-cookie').split(';')[0];
     await request('/api/admin/users',undefined,403);
+    await request("/api/admin/backup",{},403);
     await request('/api/admin/pin',{},403);
     await request(orderPath, { action: 'duyet' });
     cookie=adminCookie;

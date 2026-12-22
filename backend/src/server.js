@@ -92,7 +92,7 @@ const server = createServer(async (req, res) => {
     if(req.method==='GET'&&watchChanges(req,res,path))return;
     if(path==='/api/diem-danh')return await scanSite(req,json,res);
     if(path==='/api/tu-cuu-ho')return await stock(req,json,res);
-    if(['/api/tra-cuu','/api/push','/api/nhat-ky','/api/xuat-csv','/api/da-doc'].includes(path))return await priority(req,path,json,res);
+    if(['/api/visit','/api/tra-cuu','/api/push','/api/nhat-ky','/api/xuat-csv','/api/da-doc'].includes(path))return await priority(req,path,json,res);
     if(['/api/nguy-co','/api/duyet','/api/nhan-tin','/api/kho'].includes(path))return await field(req,path,json,res);
     if (path==='/api/tinh-hinh' && req.method==='GET'){
       const incident=await currentIncident();

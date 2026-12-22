@@ -1,3 +1,5 @@
+import {ask} from './ui.js';
+import {signal} from './priority.js';
 import {map} from './app.js';
 import {loadMapFeatures} from './map-editor.js';
 import {el,getData,postRescue} from './core.js';
@@ -11,9 +13,11 @@ const node=(tag,text,cls)=>{
 function button(text,action){
   const b=node('button',text,'secondary');
   b.type='button';
+  if(text.startsWith('Lưu '))b.dataset.action='save';
+  if(text==='Gỡ cảnh báo')b.dataset.action='delete';
   b.onclick=async()=>{
     b.disabled=true;
-    try{await action();}catch(e){window.alert(e.message);}
+    try{await action();}catch(e){await ask(e.message,true);}
     finally{b.disabled=false;}
   };
   return b;
@@ -109,13 +113,26 @@ function inbox(command){
     else window.addEventListener('pagechanged',()=>requestAnimationFrame(show),{once:true});
   }
   const seen=new Set();
+  let previous=new Set(),deepLink=new URLSearchParams(location.search).get('tin');
+  const badge=node('span');badge.className='unread-count';
+  el('top-notifications').append(badge);
+  function mark(r){
+    seen.add(r.id);
+    postRescue('/api/da-doc',{id:r.id}).then(()=>el('situation-refresh').click()).catch(()=>seen.delete(r.id));
+  }
   window.addEventListener('intake',({detail:{rows,incident}})=>{
     const pending=rows.filter(r=>r.status==='can_ho_tro'&&!r.completed_at);
-    const fresh=pending.filter(r=>!seen.has(r.id));
+    for(const r of rows)if(r.seen||r.completed_at||r.status==='an_toan')seen.delete(r.id);
+    const fresh=pending.filter(r=>!r.seen&&!seen.has(r.id));
+    const linked=pending.find(r=>r.id===deepLink);
+    if(linked){deepLink=null;mark(linked);view(linked);}
+    if(fresh.some(r=>!previous.has(r.id)))signal();
+    previous=new Set(fresh.map(r=>r.id));
+    badge.hidden=!fresh.length;badge.textContent=fresh.length;
     banner.hidden=!fresh.length;
     if(fresh.length){
       banner.textContent='● '+fresh.length+' tin cần hỗ trợ · '+(fresh[0].area||'Chưa rõ tổ')+' →';
-      banner.onclick=()=>{seen.add(fresh[0].id);banner.hidden=true;view(fresh[0]);};
+      banner.onclick=()=>{mark(fresh[0]);banner.hidden=true;view(fresh[0]);};
     }
     for(const host of command?[personal,el('triage')]:[personal]){
       host.replaceChildren();
@@ -124,10 +141,11 @@ function inbox(command){
         const row=node('article',null,'rescue-card');
         row.append(node('strong',(r.area||'Chưa rõ tổ')+' · '+r.people_count+' người · '+(r.accepted_at?'Đã tiếp nhận':'Chờ nhận')),
           node('p',[new Date(r.created_at).toLocaleString('vi-VN'),r.landmark,r.details].filter(Boolean).join(' · ')));
-        if(r.latitude!=null)row.append(button('Xem vị trí',()=>view(r)));
+        if(r.latitude!=null)row.append(button('Xem vị trí',()=>{mark(r);view(r);}));
         else row.append(node('span','Chưa có tọa độ '));
+        if(!r.seen)row.append(button('Đã đọc',()=>mark(r)));
         if(command)row.append(button(r.accepted_at?'Hoàn thành':'✓ Tiếp nhận',async()=>{
-          if(r.accepted_at&&!confirm('Xác nhận đã hỗ trợ xong?'))return;
+          if(r.accepted_at&&!await ask('Xác nhận đã hỗ trợ xong?'))return;
           await postRescue(r.accepted_at?'/api/dieu-hanh/trang-thai/'+r.id:'/api/nhan-tin',{incidentId:incident.id,id:r.id});
           el('situation-refresh').click();
         }));
@@ -148,13 +166,15 @@ function hazardReview(){
       row.append(node('strong',h.kind+(h.approved?' · Đang công khai':'')),node('p',h.note+' · '+new Date(h.created_at).toLocaleString('vi-VN')),
         button('Xem vị trí',()=>focusPoint([h.lat,h.lng],h.kind)));
       for(const approved of (h.approved?[false]:[true,false]))row.append(button(approved?'Đã xác minh · Công khai':h.approved?'Gỡ cảnh báo':'Bỏ qua',async()=>{
-        if(approved&&!confirm('Đã kiểm chứng vị trí và loại nguy cơ? Chỉ loại nguy cơ và ghim sẽ được công khai trong sự kiện.'))return;
+        if(approved&&!await ask('Đã kiểm chứng vị trí và loại nguy cơ? Chỉ loại nguy cơ và ghim sẽ được công khai trong sự kiện.'))return;
         await postRescue('/api/duyet',{id:h.id,approved});await load();await loadMapFeatures();
       }));
       list.append(row);
     }
   }
-  section.append(node('h2','Nguy cơ · Xác minh và gỡ cảnh báo'),button('Cập nhật tin nguy cơ',load),list);
+  const head=node('div',null,'panel-heading risk-heading');
+  head.append(node('h2','Nguy cơ · Xác minh và gỡ cảnh báo'),button('Cập nhật tin nguy cơ',load));
+  section.append(head,list);
   el('triage').parentElement.after(section);
   window.addEventListener('pagechanged',e=>{if(e.detail==='rescue')load().catch(e=>list.textContent=e.message);});
 }
@@ -245,7 +265,7 @@ function archive({incident,sites,totals}){
   const input=node('textarea'),versions=node('div'),msg=node('p');
   input.value=drafts.get(incident.id)||'';
   input.oninput=()=>drafts.set(incident.id,input.value);
-  input.maxLength=10000;input.rows=5;input.placeholder='Nhận xét, diễn biến và kiến nghị';
+  input.required=true;input.maxLength=10000;input.rows=5;input.placeholder='Nhận xét, diễn biến và kiến nghị';
   input.setAttribute('aria-label','Nội dung báo cáo');
   msg.setAttribute('role','status');
   function draw({data}){
@@ -258,17 +278,18 @@ function archive({incident,sites,totals}){
         node('p',v.content),node('p','An toàn '+totals.an_toan+' · Cần hỗ trợ '+totals.can_ho_tro+' · Đã hỗ trợ '+totals.done),
         node('p',sites.map(s=>s.name+' '+(s.arrivals-s.departures)+' người').join(' · ')),
         node('p','Tin ghi hộ '+reports.reduce((n,r)=>n+r.count,0)),
-        button('Soạn từ bản này',()=>{if(!input.value||confirm('Thay nội dung đang soạn?')){input.value=v.content;input.oninput();}input.focus();}));
+        button('Soạn từ bản này',async()=>{if(!input.value||await ask('Thay nội dung đang soạn?')){input.value=v.content;input.oninput();}input.focus();}));
       versions.append(row);
     }
   }
   const save=button('Lưu phiên bản báo cáo',async()=>{
+    if(!input.reportValidity())return;
     try{
       draw(await postRescue('/api/kho',{incident:incident.id,content:input.value}));
       drafts.delete(incident.id);msg.textContent='Đã lưu vào kho.';
     }catch(e){msg.textContent=e.message;}
   });
-  host.append(node('h3','Tổng hợp theo người'),chart,node('h3','Báo cáo · '+incident.name),input,save,msg,node('h3','Kho phiên bản'),versions);
+  host.append(node('h3','Tổng hợp theo người'),chart,node('h3','Báo cáo · '+incident.name),node('strong','Nội dung báo cáo *'),input,save,msg,node('h3','Kho phiên bản'),versions);
   save.disabled=true;
   getData('/api/kho?id='+incident.id).then(draw).catch(e=>msg.textContent=e.message).finally(()=>save.disabled=false);
 }
@@ -285,21 +306,30 @@ export function initField(session){
     select.replaceChildren(new Option('Chưa xác định · chỉ gửi ban chỉ huy',''));
     for(const a of areas)select.add(new Option(a.name,a.id,false,selected===a.id));
     areas.forEach((a,i)=>{
-      if(a.marker?.coordinates)el('areas').children[i].append(button('Xem',()=>focusPoint([...a.marker.coordinates].reverse(),a.name)));
+      const row=el('areas').children[i];
+      row.replaceChildren(node('small',a.code),node('strong',a.name));
+      row.dataset.search=a.code+' '+a.name;
+      if(a.marker?.coordinates)row.append(button('Xem',()=>focusPoint([...a.marker.coordinates].reverse(),a.name)));
     });
-    sites.forEach((s,i)=>siteInfo(el('sites').children[i],s));
+    el('area-search').dispatchEvent(new Event('input'));
+    sites.forEach((s,i)=>{
+      const row=el('sites').children[i];
+      row.replaceChildren(node('strong',s.name),node('p',[s.code,s.address,s.capacity?s.capacity+' chỗ':'Chưa khảo sát sức chứa'].filter(Boolean).join(' · ')));
+      siteInfo(row,s);
+    });
     if(command)recipients(areas);
   });
   if(command){
     const wrap=node('div',null,'field-map'),canvas=el('map'),site=el('site-form').closest('section');
     canvas.before(wrap);
     wrap.append(canvas,el('map-editor'),site);
-    const pick=button('Chọn tọa độ trên bản đồ',()=>{
+    const pick=button('Chọn ghim',()=>{
       picking=!picking;
-      pick.textContent=picking?'Chạm bản đồ để đặt · Hủy':'Chọn tọa độ trên bản đồ';
+      pick.textContent=picking?'Hủy chọn':'Chọn ghim';
+      el('site-status').textContent=picking?'Chạm bản đồ để chọn tọa độ.':'';
       if(picking){el('cancel-place').click();canvas.scrollIntoView({block:'center'});}
     });
-    site.querySelector('h2').after(pick);
+    el('site-form').querySelector('button[type=submit]').before(pick);
     let picking=false,marker;
     map.on('click',e=>{
       if(!picking)return;
@@ -307,10 +337,11 @@ export function initField(session){
       marker?.remove();marker=L.circleMarker(e.latlng).addTo(map);
       el('site-lat').value=e.latlng.lat.toFixed(6);
       el('site-lng').value=e.latlng.lng.toFixed(6);
-      pick.textContent='Đã chọn tọa độ · Chọn lại';
+      el('site-status').textContent='Đã chọn tọa độ · Chưa lưu';
+      pick.textContent='Chọn lại';
     });
     function reset(){
-      marker?.remove();picking=false;pick.textContent='Chọn tọa độ trên bản đồ';
+      marker?.remove();picking=false;pick.textContent='Chọn ghim';
     }
     el('site-form').addEventListener('reset',reset);
     window.addEventListener('pagechanged',e=>{

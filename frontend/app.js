@@ -1,3 +1,4 @@
+import {ask} from './ui.js';
 import { el, getData, state } from './core.js';
 export function mapSymbol(symbol, color = '#176b62') {
   const shapes = {
@@ -73,7 +74,7 @@ async function placeOnClick({latlng}){
   if(!placing)return;
   const option=placing;
   cancelPlacement();
-  if(!confirm('Lưu vị trí '+option.textContent+' tại '+latlng.lat.toFixed(6)+', '+latlng.lng.toFixed(6)+'?'))return;
+  if(!await ask('Lưu vị trí '+option.textContent+' tại '+latlng.lat.toFixed(6)+', '+latlng.lng.toFixed(6)+'?'))return;
   try{
     const response=await fetch('/api/admin/position',{method:'PATCH',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({cabinet:option.dataset.cabinet==='true',site:option.dataset.site==='true',id:option.value,latitude:latlng.lat,longitude:latlng.lng})});
@@ -181,7 +182,7 @@ map.on('click',placeOnClick);
 try { state.activeIncident=JSON.parse(localStorage.getItem('hong-bang-active-incident')||'null'); } catch {}
 try {
   for (const area of JSON.parse(localStorage.getItem('hong-bang-areas') || '[]'))
-    el('rescue-area').add(new Option(area.name, area.id));
+    {el('rescue-area').add(new Option(area.name, area.id));el('citizen-area').add(new Option(area.name,area.id));}
 } catch {}
 el('refresh').addEventListener('click', refresh);
 
@@ -213,6 +214,7 @@ function orgCard(p){
   return button;
 }
 function drawOrg(people,areas,search){
+  people=people.filter(p=>p.active);
   const tree=el('org-tree');
   tree.replaceChildren();
   const leaders=people.filter(p=>!p.area_code);
@@ -268,6 +270,7 @@ export async function loadStaffDirectory(){
       };
       action('Sửa','edit');
       if(p.access_group!=='command'){
+        if(p.user_id)action(p.has_pin?'Đặt lại PIN':'Cấp PIN','pin');
         if(p.user_id)action(p.enabled?'Khóa':'Mở khóa','lock');
         action('Xóa','delete');
       }

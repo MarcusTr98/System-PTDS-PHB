@@ -3,7 +3,7 @@ import { lockActiveIncident, withIncidentTransaction } from './incident-transact
 import { pool } from './database.js';
 import QRCode from 'qrcode';
 import { visitTotalAfter } from './workflow.js';
-const operator = "NULL::uuid";
+
 export async function notify(client, type, incident, channel = 'trong_ung_dung') {
   await client.query(`INSERT INTO notifications (incident_id,event_type,recipient_ref,channel,status,sent_at)
     VALUES ($1,$2,'can_bo',$3,'moi',now())`, [incident, type, channel]);
@@ -55,7 +55,7 @@ export async function handleSites(req, path, json, res) {
         await c.query('ROLLBACK'); return json(res,409,{message:'Số người sau cập nhật vượt sức chứa hoặc nhỏ hơn 0.'});
       }
       const inserted = await c.query(`INSERT INTO shelter_visits (incident_id,site_id,direction,count,client_request_id,recorded_at,operator_id)
-        VALUES ($1,$2,$3,$4,$5,now(),${operator}) ON CONFLICT (client_request_id) DO NOTHING RETURNING id`, [incident,id,b.direction,b.count,b.requestId]);
+        VALUES ($1,$2,$3,$4,$5,now(),$6) ON CONFLICT (client_request_id) DO NOTHING RETURNING id`, [incident,id,b.direction,b.count,b.requestId,req.user.staff_id]);
       if (!inserted.rowCount) {
         await c.query('ROLLBACK');
         return json(res,409,{message:'Mã yêu cầu đã được dùng. Vui lòng kiểm tra lượt đã ghi.'});

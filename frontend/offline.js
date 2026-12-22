@@ -1,3 +1,4 @@
+import {ask} from './ui.js';
 import { postRescue } from './core.js';
 const offlineDb = new Promise((resolve, reject) => {
   const request = indexedDB.open('hong-bang-dieu-hanh', 1);
@@ -36,7 +37,7 @@ async function updateConnection() {
     const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'secondary';
     remove.textContent = 'Xóa tin chờ';
     remove.onclick = async () => {
-      if (!confirm('Xóa bản tin chưa gửi trên thiết bị này?')) return;
+      if (!await ask('Xóa bản tin chưa gửi trên thiết bị này?')) return;
       await queueChange('delete', item.requestId); await updateConnection();
     };
     row.append(text, remove); list.append(row);

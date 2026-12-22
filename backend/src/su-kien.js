@@ -7,7 +7,7 @@ export async function currentIncident() {
   return r.rows[0] || null;
 }
 export async function handleIncidents(req, path, json, res) {
-  if (path !== '/api/su-kien/hien-tai' && path !== '/api/su-kien/ket-thuc') return false;
+  if (path !== '/api/su-kien/bo-sung' && path !== '/api/su-kien/hien-tai' && path !== '/api/su-kien/ket-thuc') return false;
   if (path === '/api/su-kien/hien-tai' && req.method === 'GET')
     return json(res,200,{data:await currentIncident()});
   if (req.method !== 'POST') return false;
@@ -16,7 +16,21 @@ export async function handleIncidents(req, path, json, res) {
   try {
     await c.query('BEGIN');
     await c.query('LOCK TABLE incidents IN SHARE ROW EXCLUSIVE MODE');
-    const active = await c.query("SELECT id FROM incidents WHERE mode='thuc' AND status='dang_dien_ra' FOR UPDATE");
+    const active = await c.query("SELECT id,name,type FROM incidents WHERE mode='thuc' AND status='dang_dien_ra' FOR UPDATE");
+    if(path==='/api/su-kien/bo-sung'){
+      const row=active.rows[0];
+      if(!row||body.incidentId!==row.id)throw new IncidentConflict();
+      const extra=typeof body.type==='string'?body.type.trim():'';
+      const name=row.name+' + '+extra,type=row.type+' + '+extra;
+      if(!extra||extra.includes('+')||extra.length>60||type.length>80||name.length>200||
+        row.type.split('+').some(t=>t.trim().toLowerCase()===extra.toLowerCase())){
+        await c.query('ROLLBACK');
+        return json(res,400,{message:'Nhập một loại thiên tai mới, không trùng. Tổng loại tối đa 80 ký tự, tên tối đa 200 ký tự.'});
+      }
+      await c.query('UPDATE incidents SET name=$1,type=$2 WHERE id=$3',[name,type,row.id]);
+      await c.query('COMMIT');
+      return json(res,200,{message:'Đã cập nhật sự kiện kép.'});
+    }
     if (path === '/api/su-kien/ket-thuc') {
       if (active.rowCount === 1 && body.incidentId !== active.rows[0].id) throw new IncidentConflict();
       if (active.rowCount !== 1) { await c.query('ROLLBACK'); return json(res,409,{message:'Chưa có một sự kiện đang mở.'}); }

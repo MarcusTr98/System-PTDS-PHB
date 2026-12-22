@@ -7,6 +7,8 @@ try{
   if(response.ok)session=await response.json();
 }catch{}
 document.body.dataset.group=session.group;
+const {initUI}=await import('./ui.js');
+initUI(session);
 document.body.dataset.role=session.staff?.role||'';
 await import('./workflows.js');
 await import('./operations.js');
@@ -25,6 +27,8 @@ const { loadPublicNotices } = await import('./public-directory.js');
 void loadPublicNotices();
 const {initField}=await import('./field.js');
 initField(session);
+const {setupPriority}=await import('./priority.js');
+setupPriority(session);
 showPage();
 void loadMapFeatures();
 void refresh();

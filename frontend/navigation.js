@@ -19,12 +19,12 @@ const pageTitles = { overview:'Tổng quan', rescue:'Tiếp nhận cầu cứu',
 function closeDrawer() {
   document.body.classList.remove('drawer-open');
   document.getElementById('drawer-scrim').hidden = true;
-  document.getElementById('menu-toggle').setAttribute('aria-expanded','false');
+  syncMenu();
 }
 function openDrawer() {
   document.body.classList.add('drawer-open');
   document.getElementById('drawer-scrim').hidden = false;
-  document.getElementById('menu-toggle').setAttribute('aria-expanded','true');
+  syncMenu();
 }
 export function showPage() {
   const notices=location.hash==='#page/notifications';
@@ -57,7 +57,23 @@ export function showPage() {
   if(notices&&key==='workspaces') requestAnimationFrame(()=>document.getElementById('notifications').closest('section').scrollIntoView({block:'center'}));
   if (mapPages.includes(key) && typeof map !== 'undefined') requestAnimationFrame(() => map?.invalidateSize());
 }
-document.getElementById('menu-toggle').onclick = openDrawer;
+const menu=document.getElementById('menu-toggle');
+const compact=matchMedia('(max-width:800px)');
+function syncMenu(){
+  const expanded=compact.matches?document.body.classList.contains('drawer-open'):!document.body.classList.contains('side-hidden');
+  menu.setAttribute('aria-expanded',String(expanded));
+  menu.title=expanded?'Thu gọn menu':'Mở menu';
+  menu.setAttribute('aria-label',menu.title);
+  menu.setAttribute('aria-controls','sidebar');
+  requestAnimationFrame(()=>map?.invalidateSize());
+}
+if(localStorage.getItem('sidebar-hidden')==='1')document.body.classList.add('side-hidden');
+compact.addEventListener('change',closeDrawer);
+menu.onclick=()=>{
+  if(compact.matches)document.body.classList.contains('drawer-open')?closeDrawer():openDrawer();
+  else localStorage.setItem('sidebar-hidden',document.body.classList.toggle('side-hidden')?'1':'0');
+  syncMenu();
+};
 document.getElementById('mobile-more').onclick = openDrawer;
 document.getElementById('drawer-scrim').onclick = closeDrawer;
 document.querySelectorAll('.side-nav a, .mobile-nav a, .identity').forEach(link => link.addEventListener('click', closeDrawer));

@@ -1,3 +1,4 @@
+import {ask} from './ui.js';
 // Tên cột tiếng Việt được chấp nhận cùng tên cột kỹ thuật cũ.
 const csvLabels = {
   code:'Mã', name:'Tên', address:'Địa chỉ', capacity:'Sức chứa', latitude:'Vĩ độ',
@@ -94,7 +95,7 @@ for (const config of csvForms) {
       status.textContent = 'Đã điền dòng đầu. Kiểm tra và hoàn tất biểu mẫu.';
       return;
     }
-    if (!confirm('Nhập ' + records.length + ' dòng vào danh mục?')) return;
+    if (!await ask('Nhập ' + records.length + ' dòng vào danh mục?')) return;
     action.disabled = true;
     let done = 0;
     for (const record of records) {

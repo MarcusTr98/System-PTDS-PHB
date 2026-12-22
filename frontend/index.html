@@ -26,6 +26,9 @@
   <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
   <symbol id="i-building" viewBox="0 0 24 24"><path d="M3 21h18M5 21V8l7-5 7 5v13M9 21v-6h6v6M9 9h6"/></symbol>
 </svg>
+<button id="menu-toggle" class="menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+</button>
 <div class="app-layout">
   <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
     <a class="identity" href="#page/overview" aria-label="Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam">
@@ -51,8 +54,8 @@
   <button id="drawer-scrim" class="drawer-scrim" aria-label="Đóng menu" hidden></button>
   <div class="workspace">
     <header class="topbar">
-      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
-      <div class="header-title"><small>Hồng Bàng · Hải Phòng · Việt Nam</small><strong id="current-page">Tổng quan</strong></div>
+
+      <div class="header-title"><b id="greeting"></b><time id="local-clock"></time><strong id="current-page">Tổng quan</strong></div>
       <div class="top-actions">
         <a id="profile-link" href="#page/workspaces" hidden><b></b><span></span></a>
         <a id="top-notifications" href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg></a>
@@ -134,8 +137,8 @@
         <p class="muted">Truy cập không gian công việc.</p>
         <form id="phone-login" class="stack-form">
           <label>Số điện thoại cán bộ<input name="phone" type="tel" autocomplete="tel" required></label>
-          <button>Xác nhận số điện thoại</button>
-          <small>Bản thử nghiệm chỉ đối chiếu số đã đăng ký, không gửi OTP.</small>
+          <label>PIN cá nhân<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="current-password"></label>
+          <button>Đăng nhập</button><small>PIN ban đầu 000000. Đổi PIN trước khi vào hệ thống.</small>
         </form>
         <details><summary>Ban chỉ huy</summary>
         <form id="login-ui"  class="stack-form">
@@ -158,7 +161,7 @@
             <form id="password-form" class="stack-form">
               <input type="text" autocomplete="username" id="password-login" hidden>
               <label>Mật khẩu hiện tại<input type="password" name="current" autocomplete="current-password" required></label>
-              <label>Mật khẩu mới · 12–128 ký tự<input type="password" name="next" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+              <label>Mật khẩu mới · 12–128 ký tự, có chữ và số<input type="password" name="next" autocomplete="new-password" minlength="12" maxlength="128" required></label>
               <label>Nhập lại mật khẩu mới<input type="password" name="repeat" autocomplete="new-password" required></label>
               <button>Lưu mật khẩu</button><p id="password-status" role="status"></p>
             </form>
@@ -195,6 +198,11 @@
             <label>Loại sự kiện <input id="incident-type" maxlength="80" required placeholder="Ví dụ: Mưa lớn"></label>
             <button type="submit">Mở sự kiện</button>
           </form>
+          <details id="compound" hidden><summary>+ Thêm thiên tai đồng thời</summary>
+          <form id="compound-form" class="inline-form">
+            <label>Loại thiên tai bổ sung<input id="extra-type" required maxlength="60" placeholder="Ví dụ: Sạt lở"></label>
+            <button>Thêm vào đợt này</button>
+          </form><small>Dùng chung tin cầu cứu, lượt sơ tán và báo cáo của đợt hiện tại.</small></details>
           <button id="close-incident" class="secondary" type="button" hidden>Kết thúc sự kiện</button>
           <p id="incident-message" role="status"></p>
         </section>
@@ -209,8 +217,8 @@
         </details>
       </div>
       <div data-view="map" class="page-heading" hidden><p class="eyebrow">ĐỊA BÀN</p><h1>Bản đồ chung</h1></div>
-      <section class="map-panel shared-map" id="shared-map" hidden>
-        <div class="panel-heading"><div><p class="eyebrow">ĐỊA BÀN</p><h2>Bản đồ chung</h2></div></div>
+      <section aria-label="Bản đồ chung" class="map-panel shared-map" id="shared-map" hidden>
+
         <nav class="work-tabs" aria-label="Các mục làm việc trên bản đồ">
           <a href="#page/map" data-worktab="map">Bản đồ</a>
           <a href="#page/rescue" data-worktab="rescue" hidden>Cầu cứu</a>
@@ -229,7 +237,7 @@
         </div>
         <div class="layers"><label><input type="checkbox" id="layer-areas" checked> Tổ dân phố</label><label><input type="checkbox" id="layer-sites" checked> Điểm sơ tán</label><label><input type="checkbox" id="layer-features" checked> Ghim và đường</label><label id="cabinet-layer-label"><input type="checkbox" id="layer-cabinets" checked> Tủ cứu hộ</label></div>
         <div id="map-draw-toolbar" class="map-tools" hidden>
-          <h3>Vẽ trên bản đồ</h3>
+
           <div class="map-tool-actions">
             <button type="button" id="draw-point">Ghim điểm</button>
             <button type="button" id="draw-line">Vẽ đường</button>
@@ -287,7 +295,7 @@
             <label>Biểu tượng ghim <select id="feature-symbol">
               <option value="pin">Ghim vị trí</option><option value="person">Hình người</option><option value="flag">Lá cờ</option>
             </select></label>
-            <label>Vĩ độ (nếu nhập điểm bằng tọa độ) <input id="feature-lat" type="number" step="any" min="-90" max="90"></label>
+            <label>Vĩ độ <input id="feature-lat" type="number" step="any" min="-90" max="90"></label>
             <label>Kinh độ <input id="feature-lng" type="number" step="any" min="-180" max="180"></label>
             <label><input type="checkbox" id="feature-published"> Hiển thị công khai</label>
             <button type="submit">Lưu đối tượng</button>
@@ -331,7 +339,7 @@
       </div>
       <div data-view="orders" hidden>
         <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Lệnh điều hành</h1></div>
-        <section><h2>Soạn lệnh điều hành</h2><form id="order-form" class="stack-form">
+        <section><h2>Soạn lệnh</h2><form id="order-form" class="stack-form">
           <label>Tiêu đề <input id="order-title" maxlength="200" required></label>
           <label>Nội dung <textarea id="order-summary" maxlength="2000" required></textarea></label>
           <select hidden id="order-areas" multiple></select><div id="clusters"></div>
@@ -361,7 +369,7 @@
       </div>
       <div data-view="areas" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Địa bàn dân phố</h1><p class="muted">Danh sách tổ theo dữ liệu đang lưu.</p></div>
-        <section><h2>Tổ dân phố</h2><label class="search-label">Tìm tổ <input id="area-search" type="search" placeholder="Nhập tên hoặc mã tổ"></label><ul id="areas" class="list directory"></ul></section>
+        <section><h2>Tổ dân phố</h2><div class="area-tools"><label class="search-label">Tìm tổ <input id="area-search" type="search" placeholder="Nhập tên hoặc mã tổ"></label></div><p id="area-total" role="status"></p><ul id="areas" class="list directory"></ul></section>
         <section><h2>Điểm sơ tán</h2><ul id="sites" class="list"></ul></section>
       </div>
       <div data-view="staff" hidden>
@@ -384,12 +392,12 @@
         <dialog id="staff-dialog"><div class="panel-heading"><h2 id="person-title"></h2><button class="secondary" id="cancel-person">Hủy</button></div></dialog>
         <details id="admin-directory" class="csv-panel" hidden>
           <summary>Danh mục khác · Điểm, tổ, đội và thông báo</summary>
-          <label>Danh mục<select id="edit-table">
+          <div class="catalog-selects"><label>Danh mục<select id="edit-table">
             <option value="sites">Điểm trú ẩn</option><option value="staff" hidden>Cán bộ</option>
             <option value="areas">Tổ dân phố</option><option value="map_features">Ghim và đường</option><option value="public_notices">Thông báo công khai</option>
             <option value="teams">Đội hỗ trợ</option><option value="cabinets">Tủ cứu hộ</option>
           </select></label>
-          <label>Bản ghi<select id="edit-record"></select></label>
+          <label>Bản ghi<select id="edit-record"></select></label></div>
           <div class="data-exchange">
             <button id="new-record" type="button">Thêm mới</button>
             <button id="delete-record" type="button" class="secondary">Xóa</button>
@@ -404,7 +412,11 @@
 
       </div>
     </main>
-    <footer class="site-footer"><span>Hệ thống đang phát triển, </span><a class="author" href="tel:0907640098">Marcus Tran · 0907.640.098</a></footer>
+    <footer class="site-footer">
+      <div><strong>Ban Chỉ huy Quân sự phường Hồng Bàng</strong><span id="office-address">Phường Hồng Bàng, Hải Phòng, Việt Nam</span></div>
+      <div><strong>Hệ thống đang phát triển</strong><span>Marcus Trần · <a href="tel:0907640098">0907.640.098</a></span><a id="developer-email" href="mailto:marcus.tran2202@gmail.com">marcus.tran2202@gmail.com</a></div>
+      <small id="copyright"></small>
+    </footer>
   </div>
 </div>
 <nav class="mobile-nav" aria-label="Điều hướng nhanh">

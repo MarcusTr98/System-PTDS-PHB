@@ -40,11 +40,14 @@ const feedback=document.getElementById('password-status');
 passwordForm.onsubmit=async event=>{
   event.preventDefault();
   const {current,next,repeat}=Object.fromEntries(new FormData(passwordForm));
+  if(next===current||next!==next.trim()||!/[\p{L}]/u.test(next)||!/[0-9]/.test(next)){
+    feedback.textContent='Mật khẩu mới cần khác mật khẩu cũ, có chữ và số, không có khoảng trắng đầu cuối.';return;
+  }
   if(next!==repeat){feedback.textContent='Hai mật khẩu mới chưa khớp.';return;}
   const submit=passwordForm.querySelector('button');
   submit.disabled=true;
   try{
-    const response=await fetch('/api/admin/password',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({current,next})});
+    const response=await fetch('/api/admin/password',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({current,next,repeat})});
     feedback.textContent=(await response.json()).message;
     if(response.ok)passwordForm.reset();
   }catch{feedback.textContent='Lỗi kết nối. Hãy kiểm tra lại trước khi gửi.';}

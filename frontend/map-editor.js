@@ -1,3 +1,4 @@
+import {ask} from './ui.js';
 import { map } from './app.js';
 const featureLayer = L.layerGroup().addTo(map);
 const drawingLayer = L.layerGroup().addTo(map);
@@ -71,7 +72,9 @@ export async function loadMapFeatures() {
         .bindTooltip(label,{direction:'top'}).addTo(featureLayer);
       if (!isPublic && !feature.hazard) {
         const row = document.createElement('p');
-        row.textContent = feature.name + (feature.published ? ' · Công khai ' : ' · Bản nháp ');
+        const description=document.createElement('span');
+        description.textContent=feature.name+(feature.published?' · Công khai':' · Bản nháp');
+        row.append(description);
         const publish = document.createElement('button'); publish.type = 'button';
         publish.textContent = feature.published ? 'Ẩn công khai' : 'Công khai';
         publish.onclick = async () => {
@@ -82,9 +85,9 @@ export async function loadMapFeatures() {
             await loadMapFeatures();
           } catch { editorStatus.textContent = 'Chưa cập nhật được trạng thái.'; }
         };
-        const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Xóa';
+        const remove = document.createElement('button'); remove.type = 'button'; remove.dataset.action='delete';remove.textContent = 'Xóa';
         remove.onclick = async () => {
-          if (!confirm('Xóa đối tượng này?')) return;
+          if (!await ask('Xóa đối tượng này?')) return;
           try {
             const r = await fetch('/api/ban-do/' + feature.id, { method: 'DELETE' });
             if (!r.ok) throw new Error();

@@ -18,11 +18,13 @@ async function loadSites() {
     const qr = document.createElement('a'); qr.href = '/api/dieu-hanh/diem/' + site.code + '/qr';
     qr.textContent = 'Mở mã QR'; qr.target = '_blank'; qr.rel = 'noopener';
     const count = document.createElement('input'); count.type = 'number'; count.min = '1'; count.max = '1000'; count.value = '1'; count.setAttribute('aria-label','Số người');
+    count.required=true;count.title='Số người *';
     const direction = document.createElement('select'); direction.add(new Option('Đến','den')); direction.add(new Option('Đi','di'));
-    const save = document.createElement('button'); save.textContent = 'Ghi lượt';
+    const save = document.createElement('button'); save.dataset.action='save';save.textContent = 'Ghi lượt';
     const msg = document.createElement('p'); msg.setAttribute('role','status');
     let pendingVisit = null;
     save.onclick = async () => {
+      if(!count.reportValidity())return;
       const values = { direction:direction.value, count:Number(count.value) };
       if (!pendingVisit || pendingVisit.direction !== values.direction || pendingVisit.count !== values.count)
         pendingVisit = { ...values, requestId:crypto.randomUUID() };
@@ -38,8 +40,11 @@ async function loadSites() {
     for (const [v,t] of [['nuoc','Nước'],['thuc_an','Thức ăn'],['y_te','Y tế'],['dien','Điện'],['khac','Khác']]) category.add(new Option(t,v));
     const quantity = document.createElement('input'); quantity.type='number'; quantity.min='1'; quantity.value='1'; quantity.setAttribute('aria-label','Số lượng nhu cầu');
     const unit = document.createElement('input'); unit.placeholder='Đơn vị, ví dụ lít';
-    const need = document.createElement('button'); need.textContent='Ghi nhu cầu';
+    quantity.required=unit.required=true;
+    unit.maxLength=30;unit.placeholder='Đơn vị * (lít, kg…)';
+    const need = document.createElement('button'); need.dataset.action='save';need.textContent='Ghi nhu cầu';
     need.onclick = async () => {
+      if(!quantity.reportValidity()||!unit.reportValidity())return;
       try { await orderPost('/api/dieu-hanh/diem/' + site.code + '/nhu-cau',{category:category.value,quantity:Number(quantity.value),unit:unit.value}); await loadSites(); }
       catch(e){msg.textContent=e.message;}
     };
@@ -48,7 +53,20 @@ async function loadSites() {
     const summary=document.createElement('summary');
     summary.textContent='Ghi lượt đến, đi và nhu cầu';
     card.append(tools);
-    tools.append(summary,qr,document.createElement('br'),count,direction,save,document.createElement('br'),category,quantity,unit,need,msg);
+    tools.append(summary,qr);
+    for(const controls of [[count,direction,save],[category,quantity,unit,need]]){
+      const row=document.createElement('div');
+      row.className='site-entry';
+      for(const control of controls){
+        if(control.required){
+          const label=document.createElement('label');
+          label.textContent=control.getAttribute('aria-label')||'Đơn vị';
+          label.append(control);row.append(label);
+        }else row.append(control);
+      }
+      tools.append(row);
+    }
+    tools.append(msg);
     container.append(card);
   }
   const selectedSite = new URLSearchParams(location.search).get('diem');

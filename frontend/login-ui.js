@@ -1,3 +1,4 @@
+import {ask} from './ui.js';
 const el=id=>document.getElementById(id);
 const form=el('edit-catalog'), table=el('edit-table'), records=el('edit-record');
 const status=el('edit-status');
@@ -42,7 +43,12 @@ function render(adding=false){
     if(type==='checkbox') input.checked=data[key];
     else input.value=data[key]??'';
     if(type==='number') input.step=['latitude','longitude'].includes(key)?'any':'1';
-    input.required=key==='name';
+    input.required=['name','body','geometry','symbol'].includes(key)||(key==='code'&&adding);
+    if(key==='login_phone'){
+      input.readOnly=!!item.login_phone;
+      input.pattern='0[0-9]{9}';input.maxLength=10;
+      input.placeholder='10 số, bắt đầu bằng 0';
+    }
     wrapper.append(input);
     form.append(wrapper);
   }
@@ -62,7 +68,7 @@ function render(adding=false){
       const wrapper=document.createElement('label');
       wrapper.textContent=label;
       const select=document.createElement('select');
-      select.name=key;
+      select.name=key;select.required=key==='role';
       if(key==='area') select.add(new Option('Toàn phường',''));
       for(const row of options) select.add(new Option(row.name,row.id||row.code));
       select.value=item[key]||(key==='role'?'TO_TRUONG':'');
@@ -70,9 +76,24 @@ function render(adding=false){
       form.append(wrapper);
     }
   }
+  if('active' in item){
+    const {role,area,active,login_phone}=form.elements;
+    const sync=()=>{
+      const local=['TO_TRUONG','THUONG_TRUC_DAN_SU'].includes(role.value)&&active.checked;
+      area.required=local;
+      login_phone.required=local&&!login_phone.readOnly;
+      area.disabled=['CHI_HUY_TRUONG','CHI_HUY_PHO','THU_KY'].includes(role.value);
+      if(area.disabled)area.value='';
+    };
+    role.onchange=active.onchange=sync;sync();
+  }
   if('latitude' in item){
     field('latitude','Vĩ độ','number');
     field('longitude','Kinh độ','number');
+    for(const [key,max] of [['latitude',90],['longitude',180]]){
+      const input=form.elements[key];
+      input.min=-max;input.max=max;
+    }
   }
   if(table.value==='cabinets'){
     field('route','Sông / tuyến đường');
@@ -86,15 +107,14 @@ function render(adding=false){
     field('approach','Lối tiếp cận công khai');
     field('photo','Liên kết ảnh thực tế (HTTPS)','url');
     field('capacity','Sức chứa đã xác nhận · để trống nếu chưa khảo sát','number');
-    const title=document.createElement('h3');
-    title.textContent='Giả định chưa xác minh · chỉ dùng minh họa';
-    form.append(title);
+
     field('facility','Cơ sở vật chất','textarea');
     for(const [key,label] of Object.entries({low:'Sức chứa tối đa từ',high:'Đến',upperLow:'Tầng 2 trở lên từ',upperHigh:'Đến'}))
-      field(key,label+' (người)','number');
+      field(key,label+' (ước tính, người)','number');
     field('note','Ghi chú điều hành','textarea');
   }
   const button=document.createElement('button');
+  button.dataset.action=adding?'create':'save';
   button.textContent=adding?'Tạo bản ghi':'Lưu thay đổi';
   form.append(button);
 }
@@ -124,7 +144,7 @@ async function reloadDirectory(id,message){
   await loadMapFeatures();
 }
 el('delete-record').onclick=async()=>{
-  if(!records.value||!confirm('Xóa '+records.selectedOptions[0].textContent+' và dữ liệu phụ thuộc như phân công, mốc hoặc vật tư?'))return;
+  if(!records.value||!await ask('Xóa '+records.selectedOptions[0].textContent+' và dữ liệu phụ thuộc như phân công, mốc hoặc vật tư?'))return;
   try{
     await api('catalog',{table:table.value,id:records.value},'DELETE');
     await reloadDirectory(null,'Đã xóa.');
@@ -182,7 +202,7 @@ el('catalog-file').onchange=async event=>{
       }));
     });
     const existing=rows.filter(r=>r.id).length;
-    if((key!=='staff'&&table.value!==key)||!confirm('Cập nhật '+existing+' và thêm '+(rows.length-existing)+' bản ghi vào '+(key==='staff'?'Cán bộ':table.selectedOptions[0].textContent)+'?'))return;
+    if((key!=='staff'&&table.value!==key)||!await ask('Cập nhật '+existing+' và thêm '+(rows.length-existing)+' bản ghi vào '+(key==='staff'?'Cán bộ':table.selectedOptions[0].textContent)+'?'))return;
     const result=await api('catalog',{table:key,rows});
     if(key==='staff'){
       await (await import('./app.js')).loadStaffDirectory();
@@ -234,7 +254,10 @@ el('login-ui').onsubmit=async event=>{
   }catch(error){el('login-ui-status').textContent=error.message;}
 };
 el('staff-logout').onclick=async()=>{
-  try{await api('logout',{});history.replaceState(null,'','/#page/public');location.reload();}
+  try{
+    const sub=await navigator.serviceWorker?.getRegistration().then(r=>r?.pushManager?.getSubscription()).catch(()=>null);
+    await api('logout',{endpoint:sub?.endpoint});
+    if(sub)await sub.unsubscribe().catch(()=>{});history.replaceState(null,'','/#page/public');location.reload();}
   catch(error){status.textContent=error.message;}
 };
 function showStaff(staff){
@@ -251,6 +274,11 @@ el('phone-login').onsubmit=async event=>{
   event.preventDefault();
   try{
     const result=await api('phone',Object.fromEntries(new FormData(event.currentTarget)));
+    if(result.mustChange){
+      event.target.reset();
+      const {changePin}=await import('./priority.js');
+      return changePin(null,true);
+    }
     showStaff(result.staff);
     history.replaceState(null,'','/#page/workspaces');
     location.reload();
@@ -279,12 +307,16 @@ dialog.onclose=()=>{
 };
 window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
 export async function personAction(person,op){
+  if(op==='pin'){
+    const {changePin}=await import('./priority.js');
+    return changePin(person);
+  }
   const message=el('staff-feedback');
   message.textContent='';
   try{
     if(op==='lock'||op==='delete'){
       const label=op==='delete'?'Xóa hồ sơ, phân công và tài khoản của':person.enabled?'Khóa tài khoản của':'Mở khóa tài khoản của';
-      if(!confirm(label+' '+person.name+'?'))return;
+      if(!await ask(label+' '+person.name+'?'))return;
       if(op==='delete')await api('catalog',{table:'staff',id:person.id},'DELETE');
       else await api('users',{id:person.user_id,enabled:!person.enabled},'PATCH');
       await reloadDirectory(null,'');

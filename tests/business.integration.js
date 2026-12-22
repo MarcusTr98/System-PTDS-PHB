@@ -74,13 +74,13 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     for(const [table,row] of Object.entries({
       areas:{code:'T-'+randomUUID(),latitude:20,longitude:106},
       sites:{code:'T-'+randomUUID(),latitude:null,longitude:null,address:'',capacity:null,low:null,high:null,upperLow:null,upperHigh:null,facility:'',note:''},
-      staff:{role:'TO_TRUONG',active:true,area:'',login_phone:''},teams:{},
+      staff:{role:'TO_TRUONG',active:false,area:'',login_phone:''},teams:{},
       public_notices:{body:'Thử thông báo'},
       map_features:{geometry:{type:'LineString',coordinates:[[106,20],[106,21]]},symbol:'pin',published:false}
     })){
       const item={name:'Mẫu thử',...row};
       const created=await mutate('POST',{table,rows:[item]});
-      assert.equal(created.status,200,table);
+      assert.equal(created.status,200,created.ok?table:await created.clone().text());
       const {id}=await created.json();
       assert.equal((await mutate('PATCH',{...item,table,id,name:'Đã sửa'})).status,200,table);
       assert.equal((await mutate('DELETE',{table,id})).status,200,table);
@@ -96,13 +96,28 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     opened = true;
     const incident = (await request('/api/su-kien/hien-tai')).data;
     incidentId = incident.id;
+    await request('/api/su-kien/bo-sung',{incidentId,type:'Ngập'});
+    await request('/api/su-kien/bo-sung',{incidentId,type:'Ngập'},400);
+    const combined=(await request('/api/su-kien/hien-tai')).data;
+    assert.equal(combined.id,incidentId);
+    assert.equal(combined.type,incident.type+' + Ngập');
     const statusPath = '/api/cong-dan/trang-thai';
     const citizen = { incidentId, requestId:randomUUID(), areaId, status:'can_ho_tro', peopleCount:3 };
-    const help = (await request(statusPath,citizen,201)).data;
-    await request(statusPath,citizen);
+    const receipt=randomUUID();
+    const help = (await request(statusPath,{...citizen,code:receipt},201)).data;
+    assert.equal((await request('/api/tra-cuu',{code:receipt})).data.people_count,3);
+    await request('/api/tra-cuu',{code:help.id},404);
+    await request('/api/tra-cuu',{code:receipt,status:'an_toan',count:3});
+    await request('/api/tra-cuu',{code:receipt,status:'can_ho_tro',count:3});
+    await request('/api/da-doc',{id:help.id});
+    assert.equal((await request('/api/tinh-hinh')).rows[0].seen,true);
+    assert.ok((await request('/api/push')).data);
+    assert.ok((await request('/api/nhat-ky')).data.length);
+    await request(statusPath,{...citizen,code:receipt});
     await request('/api/nhan-tin',{id:help.id,incidentId});
     await request('/api/nhan-tin',{id:help.id,incidentId},409);
     assert.ok((await request('/api/tinh-hinh')).rows[0].accepted_at);
+    await request('/api/tra-cuu',{code:receipt,status:'an_toan',count:3},409);
     const hazard={incident:incidentId,kind:'Sạt lở',note:'Tin thử',lat:20.87,lng:106.66};
     await request('/api/nguy-co',hazard);
     await request('/api/nguy-co',hazard,409);
@@ -132,7 +147,25 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const getUsers=async()=> (await request('/api/admin/users')).rows;
     const account=(await getUsers()).find(u=>u.login===loginPhone);
     assert.equal(account.access_group,'staff');
-    const phoneLogin=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone})});
+    assert.equal((await mutate('POST',{table:'staff',rows:[{...person,login_phone:'009'+loginPhone.slice(3)}]})).status,409);
+    await request('/api/dieu-hanh/can-bo',{name:'Thử trùng',role:'TO_TRUONG',areaId,login_phone:'009'+loginPhone.slice(3)},409);
+    const temp=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone,pin:'000000'})});
+    assert.equal((await temp.json()).mustChange,true);
+    const initialCookie=temp.headers.get('set-cookie').split(';')[0];
+    assert.equal((await fetch(base+'/api/tinh-hinh',{headers:{Cookie:initialCookie}})).status,403);
+    assert.equal((await mutate('PATCH',{...person,id:staffId,table:'staff',login_phone:'008'+loginPhone.slice(3)})).status,400);
+    assert.equal((await mutate('PATCH',{...person,id:staffId,table:'staff',active:false})).status,200);
+    const replacement=await mutate('POST',{table:'staff',rows:[{...person,login_phone:'009'+loginPhone.slice(3)}]});
+    assert.equal(replacement.status,200);
+    assert.equal((await mutate('PATCH',{...person,id:staffId,table:'staff'})).status,409);
+    await mutate('DELETE',{table:'staff',id:(await replacement.json()).id});
+    assert.equal((await mutate('PATCH',{...person,id:staffId,table:'staff'})).status,200);
+    const pin=String(Math.floor(100000+Math.random()*900000));
+    await request('/api/admin/phone',{phone:loginPhone},401);
+    await request('/api/admin/pin',{id:account.id,pin});
+    await request('/api/admin/pin',{id:account.id,pin},400);
+    await request('/api/admin/phone',{phone:loginPhone,pin:'wrong'},401);
+    const phoneLogin=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone,pin})});
     assert.equal(phoneLogin.status,200);
     const staffCookie=phoneLogin.headers.get('set-cookie').split(';')[0];
     const readAsStaff=path=>fetch(base+path,{headers:{Cookie:staffCookie}});

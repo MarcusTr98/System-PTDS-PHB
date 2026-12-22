@@ -1,0 +1,97 @@
+import * as webpush from 'web-push';
+import {createHash} from 'node:crypto';
+import {pool} from './database.js';
+import {HttpError,readJson} from './http-errors.js';
+import {withIncidentTransaction} from './incident-transaction.js';
+
+export const hashCode=code=>createHash('sha256').update(code).digest('hex');
+const limits=new Map();
+export function limit(req,kind,max){
+  const now=Date.now();
+  for(const [key,v] of limits)if(v.until<now)limits.delete(key);
+  const key=kind+req.socket.remoteAddress;
+  if(!limits.has(key))limits.set(key,{until:now+60000,n:0});
+  if(++limits.get(key).n>max)throw new HttpError(429,'Quá nhiều lần gửi. Vui lòng chờ một phút.');
+}
+export function audit(req,res,path){
+  if(!path.startsWith('/api/')||req.method==='GET')return;
+  res.once('finish',()=>{
+    const actor=req.user?.username||'Khách';
+    pool.query('INSERT INTO activity_log(actor,method,route,status,target) VALUES($1,$2,$3,$4,$5)',
+      [actor,req.method,path.slice(0,180),res.statusCode,req.auditTarget||null])
+      .catch(()=>console.error('Không ghi được nhật ký thao tác.'));
+  });
+}
+let keys;
+async function vapid(){
+  if(keys)return keys;
+  const pair=webpush.generateVAPIDKeys();
+  await pool.query('INSERT INTO push_keys VALUES(true,$1,$2) ON CONFLICT DO NOTHING',[pair.publicKey,pair.privateKey]);
+  keys=(await pool.query('SELECT * FROM push_keys')).rows[0];
+  return keys;
+}
+export async function notifyHelp(id){
+  const devices=await pool.query(`SELECT d.subscription FROM push_devices d JOIN users u ON u.id=d.user_id
+    LEFT JOIN staff s ON s.id=u.staff_id JOIN citizen_status_reports r ON r.id=$1
+    WHERE u.enabled AND (u.staff_id IS NULL OR s.active) AND
+    (u.access_group='command' OR r.area_id=(SELECT area_id FROM staff_assignments
+    WHERE staff_id=s.id AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1))`,[id]);
+  if(!devices.rowCount)return;
+  const k=await vapid();
+  await Promise.allSettled(devices.rows.map(async({subscription})=>{
+    try{
+      await webpush.sendNotification(subscription,JSON.stringify({id}),{TTL:300,urgency:'high',timeout:8000,
+        vapidDetails:{subject:process.env.VAPID_SUBJECT||'mailto:admin@example.org',publicKey:k.public_key,privateKey:k.private_key}});
+    }catch(e){
+      if([404,410].includes(e.statusCode))await pool.query('DELETE FROM push_devices WHERE endpoint=$1',[subscription.endpoint]);
+      else console.warn('Không gửi được thông báo nền',e.statusCode||'offline');
+    }
+  }));
+}
+export async function priority(req,path,json,res){
+  const send=data=>json(res,200,{data});
+  if(req.method==='GET'&&path==='/api/nhat-ky')return send((await pool.query('SELECT * FROM activity_log ORDER BY id DESC LIMIT 100')).rows);
+  if(req.method==='GET'&&path==='/api/push')return send((await vapid()).public_key);
+  if(req.method!=='POST')throw new HttpError(405,'Sai phương thức.');
+  const b=await readJson(req,5000);
+  if(path==='/api/push'){
+    let url;
+    try{url=new URL(b.endpoint);}catch{}
+    if(!url||url.protocol!=='https:'||url.port||url.username||url.password||
+       !/^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/.test(url.hostname))
+      throw new HttpError(400,'Dịch vụ thông báo chưa được hỗ trợ.');
+    if(b.remove)await pool.query('DELETE FROM push_devices WHERE endpoint=$1 AND user_id=$2',[b.endpoint,req.user.id]);
+    else{
+      if(!/^[\w-]{87}$/.test(b.keys?.p256dh)||!/^[\w-]{22}$/.test(b.keys?.auth))throw new HttpError(400,'Đăng ký không hợp lệ.');
+      await pool.query(`INSERT INTO push_devices(endpoint,user_id,subscription) VALUES($1,$2,$3)
+        ON CONFLICT(endpoint) DO UPDATE SET user_id=$2,subscription=$3,registered_at=now()`,[b.endpoint,req.user.id,b]);
+    }
+    return send(true);
+  }
+  if(path==='/api/da-doc'){
+    await pool.query(`INSERT INTO report_reads(user_id,report_id) SELECT $1,id FROM citizen_status_reports
+      WHERE id::text=$2 AND ($3 OR area_id=$4) ON CONFLICT DO NOTHING`,[req.user.id,b.id,req.user.access_group==='command',req.user.area_id]);
+    return send(true);
+  }
+  limit(req,'lookup',30);
+  if(typeof b.code!=='string'||! /^[a-f0-9-]{36}$/i.test(b.code))throw new HttpError(400,'Kiểm tra mã tra cứu.');
+  const row=(await pool.query(`SELECT r.id,r.incident_id,r.status,r.people_count,r.created_at,r.updated_at,r.accepted_at,r.completed_at,
+    i.name,i.status='dang_dien_ra' AS active FROM citizen_status_reports r JOIN incidents i ON i.id=r.incident_id
+    WHERE receipt_hash=$1`,[hashCode(b.code)])).rows[0];
+  if(!row)throw new HttpError(404,'Không tìm thấy mã tra cứu.');
+  req.auditTarget=row.id;
+  if(b.status){
+    if(!['an_toan','can_ho_tro'].includes(b.status)||!Number.isInteger(b.count)||b.count<1||b.count>1000)throw new HttpError(400,'Kiểm tra số người và tình trạng.');
+    const changed=await withIncidentTransaction(pool,row.incident_id,c=>c.query(`UPDATE citizen_status_reports
+      SET status=$2,people_count=$3,updated_at=now() WHERE id=$1 AND completed_at IS NULL AND accepted_at IS NULL
+      AND (status<>$2 OR people_count<>$3) RETURNING status,people_count,updated_at`,[row.id,b.status,b.count]));
+    if(!changed.rowCount)throw new HttpError(409,'Tin đã tiếp nhận hoặc nội dung không đổi. Tra cứu lại.');
+    Object.assign(row,changed.rows[0]);
+    if(row.status==='can_ho_tro'){
+      await pool.query('DELETE FROM report_reads WHERE report_id=$1',[row.id]);
+      void notifyHelp(row.id).catch(()=>console.warn('Chưa gửi được thông báo.'));
+    }
+  }
+  const {id,incident_id,...result}=row;
+  return send(result);
+}

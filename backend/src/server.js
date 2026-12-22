@@ -1,3 +1,4 @@
+import {priority,audit} from './priority.js';
 import {field} from './field.js';
 import {adminGate} from './admin.js';
 import { HttpError } from './http-errors.js';
@@ -23,6 +24,8 @@ const files = new Map([
   ['/view-data.js', ['view-data.js', 'text/javascript; charset=utf-8']],
   ['/reports.js', ['reports.js', 'text/javascript; charset=utf-8']],
   ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],
+  ['/priority.js',['priority.js','text/javascript; charset=utf-8']],
+  ['/outbox.js',['outbox.js','text/javascript; charset=utf-8']],
   ['/field.js',['field.js','text/javascript; charset=utf-8']],
   ['/csv-import.js', ['csv-import.js', 'text/javascript; charset=utf-8']],
   ['/map-editor.js', ['map-editor.js', 'text/javascript; charset=utf-8']],
@@ -39,19 +42,21 @@ const files = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/leaflet.js', ['../node_modules/leaflet/dist/leaflet.js', 'text/javascript; charset=utf-8']],
   ['/leaflet.css', ['../node_modules/leaflet/dist/leaflet.css', 'text/css; charset=utf-8']],
+  ['/background.jpg',['background.jpg','image/jpeg']],
+  ['/ui.js',['ui.js','text/javascript; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/operations.js', ['operations.js', 'text/javascript; charset=utf-8']],
   ['/workflows.js', ['workflows.js', 'text/javascript; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']]
 ]);
 const queries = new Map([
-  ['/api/danh-sach-can-bo', `SELECT s.id,s.login_phone AS phone,r.code AS role_code,s.active,u.enabled,u.id AS user_id,u.access_group,u.last_login_at,CASE WHEN u.access_group='command' THEN u.username ELSE s.login_phone END AS login,s.name, r.name AS role_name,a.name AS area,a.code AS area_code
+  ['/api/danh-sach-can-bo', `SELECT s.id,s.login_phone AS phone,r.code AS role_code,s.active,u.enabled,u.id AS user_id,(u.password_hash IS NOT NULL) AS has_pin,u.access_group,u.last_login_at,CASE WHEN u.access_group='command' THEN u.username ELSE s.login_phone END AS login,s.name, r.name AS role_name,a.name AS area,a.code AS area_code
     FROM staff s JOIN staff_work_roles sr ON sr.staff_id = s.id
     JOIN work_roles r ON r.code = sr.role_code
     LEFT JOIN users u ON u.staff_id=s.id
     LEFT JOIN staff_assignments sa ON sa.staff_id=s.id AND sa.role=r.code AND sa.ends_at IS NULL
     LEFT JOIN areas a ON a.id=sa.area_id
-    WHERE s.is_example=false ORDER BY (u.username='admin') DESC NULLS LAST,a.code NULLS FIRST, r.code='CHI_HUY_TRUONG' DESC,r.code='CHI_HUY_PHO' DESC,r.code='THU_KY' DESC,r.code='TO_TRUONG' DESC,s.name`],
+    WHERE s.is_example=false ORDER BY s.active DESC,(r.code='CHI_HUY_TRUONG') DESC,(r.code='CHI_HUY_PHO') DESC,(r.code='THU_KY') DESC,a.code NULLS FIRST, r.code='CHI_HUY_TRUONG' DESC,r.code='CHI_HUY_PHO' DESC,r.code='THU_KY' DESC,r.code='TO_TRUONG' DESC,s.name`],
   ['/api/to-dan-pho', 'SELECT code, name FROM areas WHERE is_example=false ORDER BY code'],
   ['/api/diem-so-tan', 'SELECT code, name, address, capacity,latitude,longitude,assumptions,approach,photo FROM sites WHERE is_example=false ORDER BY code']
 ]);
@@ -61,25 +66,27 @@ function json(res, status, value) {
 }
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
+  audit(req,res,path);
   try {
     {
       const origin = req.headers.origin;
       if (origin) {
         let expected;
-        try { expected = new URL('http://' + req.headers.host).origin; } catch {}
+        try { expected = new URL(process.env.APP_PUBLIC_URL||'http://' + req.headers.host).origin; } catch {}
         if (!expected || origin !== expected) return json(res, 403, { message:'Nguồn gửi yêu cầu không được phép.' });
       }
       if (path.startsWith('/api/') && !['GET','HEAD','OPTIONS'].includes(req.method) && (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json')
         return json(res, 415, { message:'API yêu cầu Content-Type application/json.' });
     }
     if (path.startsWith('/api/') && await adminGate(req,path,json,res) !== false) return;
+    if(['/api/tra-cuu','/api/push','/api/nhat-ky','/api/da-doc'].includes(path))return await priority(req,path,json,res);
     if(['/api/nguy-co','/api/duyet','/api/nhan-tin','/api/kho'].includes(path))return await field(req,path,json,res);
     if (path==='/api/tinh-hinh' && req.method==='GET'){
       const incident=await currentIncident();
       const rows=incident?(await pool.query(`SELECT r.id,r.status,r.people_count,r.completed_at,r.latitude,r.longitude,
-        r.landmark,r.details,r.accepted_at,r.created_at,a.name AS area FROM citizen_status_reports r
+        EXISTS(SELECT FROM report_reads WHERE report_id=r.id AND user_id=$4) AS seen,r.updated_at,r.landmark,r.details,r.accepted_at,r.created_at,a.name AS area FROM citizen_status_reports r
         LEFT JOIN areas a ON a.id=r.area_id WHERE r.incident_id=$1 AND ($2::boolean OR r.area_id=$3)
-        ORDER BY r.created_at DESC`,[incident.id,req.user.access_group==='command',req.user.area_id])).rows:[];
+        ORDER BY r.created_at DESC`,[incident.id,req.user.access_group==='command',req.user.area_id,req.user.id])).rows:[];
       return json(res,200,{incident,rows});
     }
     if (path === '/api/bao-cao/su-kien' && req.method === 'GET') {

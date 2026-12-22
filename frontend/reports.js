@@ -1,3 +1,4 @@
+import {ask} from './ui.js';
 const reportStatus = document.getElementById('report-status');
 const reportContent = document.getElementById('report-content');
 const exportReport = document.getElementById('export-report');
@@ -68,7 +69,7 @@ function showCitizens(data) {
       const button=document.createElement('button');
       button.textContent='Hoàn thành';
       button.onclick=async()=>{
-        if(!confirm('Đã hỗ trợ xong toàn bộ '+count+' người trong tin này?')) return;
+        if(!await ask('Đã hỗ trợ xong toàn bộ '+count+' người trong tin này?')) return;
         button.disabled=true;
         try {
           const response=await fetch('/api/dieu-hanh/trang-thai/'+id,{method:'POST',
@@ -92,8 +93,11 @@ function showCitizens(data) {
       document.getElementById('public-notice-form').scrollIntoView({block:'center'});
     }),{once:true});
   };
+  const note=document.createElement('p');
+  note.className='report-note';
+  note.textContent='Số người có thể trùng giữa các tin. Số đang trú ẩn tính riêng theo lượt đến và đi.';
   reportContent.append(title,publish,reportTable(['Theo tin khai báo','Số người'],summary(data)),
-    'Số người có thể trùng giữa các tin. Số đang trú ẩn tính riêng theo lượt đến và đi.',search,filter,list);
+    note,search,filter,list);
 }
 async function loadPreliminaryReport() {
   const request = ++reportRequest;

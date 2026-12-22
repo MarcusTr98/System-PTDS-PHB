@@ -1,3 +1,4 @@
+import {ask} from './ui.js';
 import { el, getData, postRescue, state } from './core.js';
 import { refresh } from './app.js';
 import { savePendingRescue } from './offline.js';
@@ -150,7 +151,7 @@ function renderOrders() {
       addButton('Duyệt lệnh', { action: 'duyet' }, card);
       const cancel = document.createElement('button');
       cancel.type = 'button'; cancel.className = 'secondary'; cancel.textContent = 'Hủy bản nháp';
-      cancel.onclick = () => { if (confirm('Hủy bản nháp này?')) act({ action:'huy_nhap' }); };
+      cancel.onclick = async () => { if (await ask('Hủy bản nháp này?')) act({ action:'huy_nhap' }); };
       card.append(cancel);
     }
     if (order.status === 'da_duyet') addButton('Phát lệnh', { action: 'phat' }, card);
@@ -206,6 +207,7 @@ export async function loadIncident() {
   else localStorage.removeItem('hong-bang-active-incident');
   el('incident-name').textContent=state.activeIncident ? state.activeIncident.name : 'Chưa mở sự kiện';
   el('incident-form').hidden=!!state.activeIncident;
+  el('compound').hidden=!state.activeIncident;
   el('close-incident').hidden=!state.activeIncident;
 }
 el('incident-form').addEventListener('submit',async event=>{
@@ -216,7 +218,7 @@ el('incident-form').addEventListener('submit',async event=>{
   }catch(e){el('incident-message').textContent=e.message;}
 });
 el('close-incident').onclick=async()=>{
-  if(!confirm('Kết thúc sự kiện đang mở?'))return;
+  if(!await ask('Kết thúc sự kiện đang mở?'))return;
   try{await orderPost('/api/su-kien/ket-thuc',{incidentId:state.activeIncident?.id});await refresh();}
   catch(e){el('incident-message').textContent=e.message;}
 };
@@ -225,10 +227,14 @@ function searchableList(inputId,listId) {
   const normalize=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').toLowerCase();
   const input=el(inputId);
   input.addEventListener('input',()=>{
-    const query=normalize(input.value.trim());
+    const tokens=normalize(input.value.trim()).split(/[^a-z0-9]+/).filter(Boolean);
+    let count=0;
     for(const row of el(listId).children){
-      row.hidden=!!query&&!normalize(row.textContent).includes(query);
+      const text=normalize(row.dataset.search||row.textContent).replace(/[^a-z0-9]/g,'');
+      row.hidden=!tokens.every(t=>text.includes(t));
+      if(!row.hidden)count++;
     }
+    el('area-total').textContent=count?count+' / '+el(listId).children.length+' tổ dân phố':'Không tìm thấy tổ phù hợp.';
   });
 }
 searchableList('area-search','areas');
@@ -243,3 +249,17 @@ el('rescue-locate').addEventListener('click', () => {
     status.textContent = 'Đã gắn vị trí hiện tại vào tin cầu cứu.';
   }, () => { status.textContent = 'Chưa lấy được vị trí. Bạn có thể mô tả mốc gần đó.'; }, {timeout:12000,maximumAge:30000});
 });
+
+el('compound-form').onsubmit=async e=>{
+  e.preventDefault();
+  const submit=e.target.querySelector('button');
+  submit.disabled=true;
+  try{
+    const result=await orderPost('/api/su-kien/bo-sung',{incidentId:state.activeIncident?.id,type:el('extra-type').value});
+    el('incident-message').textContent=result.message;
+    e.target.reset();
+    el('compound').open=false;
+    await refresh();
+  }catch(err){el('incident-message').textContent=err.message;}
+  finally{submit.disabled=false;}
+};

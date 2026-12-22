@@ -6,7 +6,7 @@
 
 Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễn tập. Dữ liệu minh họa cũ được giữ trong cơ sở dữ liệu và loại khỏi danh mục điều hành. Ứng dụng sử dụng sự kiện đang mở để tổng hợp lệnh, cầu cứu và lượt tại điểm.
 
-**Chưa dùng để tiếp nhận cầu cứu hoặc phát lệnh thực tế.** Đã có tài khoản liên kết hồ sơ cán bộ. Đăng nhập bằng số điện thoại chỉ đối chiếu số đã đăng ký, chưa xác thực người sở hữu. Chưa có thông báo ngoài ứng dụng hoặc nghiệm thu thực địa. Cần chủ quản xác nhận dữ liệu và quy trình trước khi triển khai.
+**Chưa dùng để tiếp nhận cầu cứu hoặc phát lệnh thực tế.** Đã có tài khoản liên kết hồ sơ cán bộ. Cán bộ tổ dùng số điện thoại và PIN. Chưa nghiệm thu thông báo nền trên thiết bị thực tế. Cần chủ quản xác nhận dữ liệu và quy trình trước khi triển khai.
 
 [Kiến trúc, API và kịch bản dùng thử](docs/HUONG_DAN_DO_AN.md)
 
@@ -23,20 +23,28 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 
 ## Quản trị bản demo
 
-Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Đăng nhập số điện thoại chỉ dùng xem thử.
+Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Cán bộ tổ chưa có PIN dùng 000000 để mở bước đổi PIN lần đầu.
 
 Mật khẩu trong .env chỉ dùng khi tài khoản chưa đổi mật khẩu. Ban chỉ huy vào Không gian cá nhân → Đổi mật khẩu để đặt mật khẩu mới. Các phiên khác sẽ hết hiệu lực.
 
-Trong Cán bộ và phân công, có thể thêm, sửa, xóa, xuất và nhập CSV cho tổ dân phố, điểm sơ tán, tủ cứu hộ, cán bộ, đội hỗ trợ, ghim và đường, thông báo công khai. Dùng Xuất CSV tại đây để lấy mẫu nhập, giữ ID cho dòng cập nhật, xóa ID cho dòng tạo mới. Giữ số điện thoại ở định dạng văn bản. Nhập tối đa 1.000 dòng mỗi lần. Tệp tải nhanh trên bản đồ dùng để tra cứu. Phiên hết hạn sau một giờ. Các thao tác ghi API ngoài gửi trạng thái người dân và đăng nhập, đăng xuất yêu cầu phiên quản trị. Máy chủ kiểm tra tài khoản và quyền truy cập khi gọi API nội bộ.
+Trong Cán bộ và phân công, có thể thêm, sửa, xóa, xuất và nhập CSV cho tổ dân phố, điểm sơ tán, tủ cứu hộ, cán bộ, đội hỗ trợ, ghim và đường, thông báo công khai. Dùng Xuất CSV tại đây để lấy mẫu nhập, giữ ID cho dòng cập nhật, xóa ID cho dòng tạo mới. Giữ số điện thoại ở định dạng văn bản. Nhập tối đa 1.000 dòng mỗi lần. Tệp tải nhanh trên bản đồ dùng để tra cứu. Phiên hết hạn sau một giờ. Người dân có thể gửi trạng thái, báo nguy cơ và dùng mã riêng để tra cứu hoặc cập nhật tin chưa tiếp nhận. Máy chủ kiểm tra tài khoản và quyền truy cập khi gọi API nội bộ.
 
 Sau migration, chạy npm run db:seed:demo trên cơ sở dữ liệu demo riêng. Quy mô, khoảng sức chứa và ghi chú của 5 trường là giả định. Cột capacity dành riêng cho số liệu đã xác nhận.
 
 ## Đăng nhập và bản đồ nội bộ
 
-- Bảng `users` liên kết với `staff`. Bộ mẫu gồm 3 tài khoản chỉ huy dùng mật khẩu và 76 cán bộ tổ đăng nhập bằng số mẫu. Tài khoản cán bộ được tạo cùng hồ sơ. Đổi chức danh không tự cấp quyền chỉ huy.
+- Bảng `users` liên kết với `staff`. Bộ mẫu gồm 3 tài khoản chỉ huy dùng mật khẩu và 76 cán bộ tổ đăng nhập bằng số mẫu và PIN riêng. Tài khoản cán bộ được tạo cùng hồ sơ. Đổi chức danh không tự cấp quyền chỉ huy.
 - Mở **Cán bộ và phân công** để tìm, khóa hoặc mở tài khoản cán bộ tổ. Sau khi khóa, phiên cũ không được dùng lại. Phiên đăng nhập lưu trong bộ nhớ máy chủ và mất khi khởi động lại.
 - Thử số mẫu `0000000101` cho tổ đầu tiên trên database demo. Cán bộ chỉ thấy tin người dân của tổ mình. Ban chỉ huy xem toàn phường. Không đưa dữ liệu cá nhân thật vào bản dùng thử.
-- Bản đồ nội bộ cập nhật tin của sự kiện đang mở mỗi 5 giây khi tab hiển thị. Tin thiếu tọa độ chỉ hiện ở danh sách. Tìm theo tổ, mốc hoặc mã tin. Số người là tổng theo tin khai báo, có thể trùng.
+- Bản đồ nội bộ cập nhật tin của sự kiện đang mở mỗi 3 giây khi tab hiển thị. Tin thiếu tọa độ chỉ hiện ở danh sách. Tìm theo tổ, mốc hoặc mã tin. Số người là tổng theo tin khai báo, có thể trùng.
+
+## Dùng thử nhóm 1
+
+1. Trong **Cán bộ và phân công → Danh sách cán bộ và thao tác**, chọn **Cấp PIN** hoặc **Đặt lại PIN**. Cấp riêng cho từng người và trao đổi qua kênh riêng. Tài khoản chưa đặt PIN dùng 000000 để mở bước đổi PIN. Người biết số điện thoại có thể đăng ký trước chủ tài khoản, nên chỉ dùng cách này khi diễn tập. Cấp PIN riêng trước khi dùng dữ liệu thật. Số điện thoại đăng nhập đã lưu không thể sửa. Cán bộ tự đổi trong **Không gian cá nhân**.
+2. Trong sự kiện đang mở, gửi thử tin khi mất mạng sau khi đã tải trang. Tin chờ được lưu trong IndexedDB trên thiết bị. Giữ trang mở hoặc mở lại khi có mạng nếu trình duyệt không hỗ trợ đồng bộ nền. Tin của sự kiện đã đóng không được chuyển sang sự kiện khác. Xóa tin lỗi và mã lưu trên máy dùng chung sau khi đối chiếu.
+3. Giữ kín mã tra cứu. Người có mã có thể sửa số người và trạng thái trước khi cán bộ tiếp nhận. Khi đã tiếp nhận chỉ có thể xem tiến độ. Tin cũ trước migration 028 không có mã riêng.
+4. Tại **Không gian cá nhân**, bật âm và rung cho phiên hiện tại. Đăng ký thông báo nền trên thiết bị hỗ trợ, qua HTTPS hoặc localhost. Cấu hình APP_PUBLIC_URL theo địa chỉ web và VAPID_SUBJECT bằng địa chỉ liên hệ dạng mailto của đơn vị trước thí điểm. Khóa VAPID tạo tự động trong PostgreSQL. Thử mở thông báo trên điện thoại khi đóng tab, xác nhận đúng địa bàn và vị trí. Không dùng thông báo nền làm kênh duy nhất.
+5. Ban chỉ huy xem 100 thao tác ghi gần nhất trong **Không gian cá nhân → Nhật ký**. Nhật ký ghi tài khoản, thời gian, API, mã kết quả và đối tượng nếu có. Không lưu nội dung biểu mẫu trong nhật ký. Bản sao database chứa khóa riêng, dữ liệu đăng ký thiết bị và thông tin nhạy cảm, cần giới hạn truy cập.
 
 ## Quản lý migration
 

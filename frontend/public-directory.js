@@ -1,3 +1,4 @@
+import {sendCitizen} from './priority.js';
 const publicAreaList = document.getElementById('public-area-list');
 async function loadPublicAreas() {
   publicAreaList.textContent = 'Đang tải danh mục…';
@@ -128,9 +129,7 @@ citizenForm.addEventListener('submit', async event => {
   button.disabled=true;
   result.textContent='Đang gửi…';
   try {
-    const response=await fetch('/api/cong-dan/trang-thai',{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
+    result.textContent=await sendCitizen({
         incidentId:button.dataset.incident, requestId:crypto.randomUUID(),
         status:document.getElementById('citizen-status').value,
         peopleCount:Number(document.getElementById('citizen-people').value),
@@ -139,11 +138,7 @@ citizenForm.addEventListener('submit', async event => {
         latitude:citizenCoordinates?.latitude ?? null,
         longitude:citizenCoordinates?.longitude ?? null,
         details:document.getElementById('citizen-details').value
-      })
     });
-    const payload=await response.json();
-    if(!response.ok) throw new Error(payload.message || 'Chưa gửi được trạng thái.');
-    result.textContent='Đã ghi nhận trạng thái trong bản demo. Mã xác nhận '+payload.data.id+'. Đây chưa phải xác nhận cán bộ đã tiếp nhận.';
     citizenForm.reset(); citizenCoordinates=null;
     window.dispatchEvent(new Event('statussent'));
     document.getElementById('citizen-location-status').textContent='';
@@ -171,9 +166,11 @@ async function checkIntake(){
       if(submit.disabled&&!submit.dataset.incident)document.getElementById('citizen-status-result').textContent='';
       if(!submit.dataset.incident)submit.disabled=false;
       submit.dataset.incident=payload.data.incident.id;
+      localStorage.setItem('hb-intake',submit.dataset.incident);
       label.textContent='Đang mở đợt demo · '+payload.data.incident.name;
     } else {
       delete submit.dataset.incident;
+      localStorage.removeItem('hb-intake');
       label.textContent='Hiện chưa mở đợt nhận báo trạng thái';
       submit.disabled=true;
       const result=document.getElementById('citizen-status-result');
@@ -181,6 +178,11 @@ async function checkIntake(){
     }
   } catch {
     delete submit.dataset.incident;
+    const cached=localStorage.getItem('hb-intake');
+    if(cached){
+      label.textContent='Mất kết nối · lưu tin chờ gửi theo sự kiện gần nhất';
+      submit.dataset.incident=cached;submit.disabled=false;return;
+    }
     label.textContent='Chưa kiểm tra được kết nối';
     submit.disabled=true;
     document.getElementById('citizen-status-result').textContent='Không tải được trạng thái tiếp nhận. Kiểm tra server rồi tải lại trang.';

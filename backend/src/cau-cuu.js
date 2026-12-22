@@ -1,18 +1,12 @@
+import { readJson } from './http-errors.js';
+import { lockActiveIncident } from './incident-transaction.js';
 import { pool } from './database.js';
 import { rescueTransition } from './workflow.js';
 import { notify } from './diem-so-tan.js';
-async function readBody(req) {
-  let body = '';
-  for await (const chunk of req) {
-    body += chunk.toString();
-    if (body.length > 12000) throw new Error('Nội dung quá dài.');
-  }
-  try { return JSON.parse(body); } catch { throw new Error('Nội dung gửi chưa đúng định dạng.'); }
-}
 export async function handleRescue(req, path, json, res) {
   const exerciseId = req.incidentId;
   if (path === '/api/dieu-hanh/doi' && req.method === 'GET') {
-    const r = await pool.query('SELECT id, name FROM teams WHERE is_example=false ORDER BY name');
+    const r = await pool.query("SELECT id, name FROM teams WHERE is_example=false AND availability='san_sang' ORDER BY name");
     return json(res, 200, { data: r.rows });
   }
   if (path === '/api/dieu-hanh/cau-cuu' && req.method === 'GET') {
@@ -24,28 +18,44 @@ export async function handleRescue(req, path, json, res) {
     return json(res, 200, { data: r.rows });
   }
   if (path === '/api/dieu-hanh/cau-cuu' && req.method === 'POST') {
-    const body = await readBody(req);
+    const body = await readJson(req, 12000);
     if (body.incidentId !== exerciseId) return json(res,409,{message:'Sự kiện đã thay đổi. Vui lòng tải lại.'});
-    if (typeof body.requestId !== 'string' || body.requestId.length > 100 ||
+    if (typeof body.requestId !== 'string' || !body.requestId || body.requestId.length > 100 ||
         typeof body.notes !== 'string' || !body.notes.trim() || body.notes.length > 1000 ||
         !Number.isInteger(body.peopleCount) || body.peopleCount < 1 || body.peopleCount > 1000)
       return json(res, 400, { message: 'Nhập nội dung và số người từ 1 đến 1.000.' });
-    const r = await pool.query(`INSERT INTO sos_reports
-      (incident_id, client_request_id, area_id, people_count, notes, status, received_at)
-      VALUES ($1,$2,$3,$4,$5,'moi_nhan',now())
-      ON CONFLICT (client_request_id) DO NOTHING RETURNING id`,
-      [exerciseId, body.requestId, body.areaId || null, body.peopleCount, body.notes.trim()]);
-    if (r.rowCount) await notify(pool, 'cau_cuu_moi', exerciseId);
-    return json(res, 200, { id: r.rows[0]?.id, message: r.rowCount ? 'Đã nhận tin.' : 'Tin đã được ghi nhận trước đó.' });
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      await lockActiveIncident(client, exerciseId);
+      const r = await client.query(`INSERT INTO sos_reports
+        (incident_id, client_request_id, area_id, people_count, notes, status, received_at)
+        VALUES ($1,$2,$3,$4,$5,'moi_nhan',now())
+        ON CONFLICT (client_request_id) DO NOTHING RETURNING id`,
+        [exerciseId, body.requestId, body.areaId || null, body.peopleCount, body.notes.trim()]);
+      if (r.rowCount) await notify(client, 'cau_cuu_moi', exerciseId);
+      const existing = r.rowCount ? r : await client.query(
+        'SELECT id,incident_id,area_id,people_count,notes FROM sos_reports WHERE client_request_id=$1', [body.requestId]);
+      if (!r.rowCount && (!existing.rowCount || existing.rows[0].incident_id !== exerciseId ||
+          existing.rows[0].area_id !== (body.areaId || null) || existing.rows[0].people_count !== body.peopleCount ||
+          existing.rows[0].notes !== body.notes.trim())) {
+        await client.query('ROLLBACK');
+        return json(res, 409, { message: 'Mã yêu cầu đã được dùng cho nội dung khác.' });
+      }
+      await client.query('COMMIT');
+      return json(res, 200, { id: existing.rows[0].id, message: r.rowCount ? 'Đã nhận tin.' : 'Tin đã được ghi nhận trước đó.' });
+    } catch (error) { await client.query('ROLLBACK'); throw error; }
+    finally { client.release(); }
   }
   const match = path.match(/^\/api\/dieu-hanh\/cau-cuu\/([0-9a-f-]{36})$/i);
   if (match && req.method === 'POST') {
-    const body = await readBody(req);
+    const body = await readJson(req, 12000);
     const transition = rescueTransition(body.action);
     if (!transition) return json(res, 400, { message: 'Thao tác chưa phù hợp.' });
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await lockActiveIncident(client, exerciseId);
       const [before, after] = transition;
       const changed = await client.query(`UPDATE sos_reports SET status=$1
         WHERE id=$2 AND incident_id=$3 AND status=$4 RETURNING id`, [after, match[1], exerciseId, before]);
@@ -54,8 +64,21 @@ export async function handleRescue(req, path, json, res) {
         return json(res, 409, { message: 'Tin đã thay đổi hoặc chưa đến bước này. Hãy tải lại.' });
       }
       if (body.action === 'phan_cong') {
-        if (!body.teamId) throw new Error('Chọn đội hỗ trợ.');
+        if (!body.teamId) {
+          await client.query('ROLLBACK');
+          return json(res, 400, { message: 'Chọn đội hỗ trợ.' });
+        }
+        const team = await client.query("SELECT id FROM teams WHERE id=$1 AND is_example=false AND availability='san_sang' FOR UPDATE", [body.teamId]);
+        if (!team.rowCount) {
+          await client.query('ROLLBACK');
+          return json(res, 409, { message: 'Đội hỗ trợ hiện không sẵn sàng.' });
+        }
         await client.query('INSERT INTO assignments (sos_id, team_id, assigned_at) VALUES ($1,$2,now())', [match[1], body.teamId]);
+      }
+      if (body.action === 'ket_thuc') {
+        await client.query(`UPDATE assignments SET completed_at=now()
+          WHERE id=(SELECT id FROM assignments WHERE sos_id=$1 ORDER BY assigned_at DESC LIMIT 1)
+          AND completed_at IS NULL`, [match[1]]);
       }
       await client.query(`INSERT INTO audit_events (actor_id, action, entity_type, entity_id, occurred_at, summary)
         VALUES (NULL,$1,'sos_reports',$2,now(),$3)`, [body.action, match[1], 'Thao tác điều hành']);

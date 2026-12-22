@@ -23,12 +23,19 @@ function initializeMap() {
     });
   }
 }
-async function getData(path) {
-  const response = await fetch(path);
-  const body = await response.json();
-  if (!response.ok) throw new Error(body.message || 'Chưa lấy được dữ liệu.');
+async function apiRequest(path, options = {}) {
+  const response = await fetch(path, options);
+  let body;
+  try { body = await response.json(); }
+  catch { throw new Error('Phản hồi của hệ thống chưa đúng định dạng.'); }
+  if (!response.ok) {
+    const error = new Error(body.message || 'Chưa xử lý được yêu cầu.');
+    error.status = response.status;
+    throw error;
+  }
   return body;
 }
+async function getData(path) { return apiRequest(path); }
 function renderList(id, items, describe) {
   const list = el(id);
   list.replaceChildren();
@@ -111,12 +118,9 @@ el('refresh').addEventListener('click', refresh);
 window.addEventListener('DOMContentLoaded', refresh);
 
 async function postRescue(path, body) {
-  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const result = await response.json();
-  if (!response.ok) {
-    const error = new Error(result.message || 'Chưa lưu được dữ liệu.');
-    error.status = response.status;
-    throw error;
-  }
-  return result;
+  return apiRequest(path, {
+    method:'POST',
+    headers:{ 'Content-Type':'application/json', 'X-Incident-Id':body.incidentId || activeIncident?.id || '' },
+    body:JSON.stringify(body)
+  });
 }

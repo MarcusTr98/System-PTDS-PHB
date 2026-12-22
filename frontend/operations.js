@@ -24,9 +24,18 @@ async function loadOperations() {
     const direction = document.createElement('select'); direction.add(new Option('Đến','den')); direction.add(new Option('Đi','di'));
     const save = document.createElement('button'); save.textContent = 'Ghi lượt';
     const msg = document.createElement('p'); msg.setAttribute('role','status');
+    let pendingVisit = null;
     save.onclick = async () => {
-      try { await orderPost('/api/dieu-hanh/diem/' + site.code + '/luot', {direction:direction.value,count:Number(count.value),requestId:crypto.randomUUID()}); await loadOperations(); }
-      catch(e) { msg.textContent=e.message; }
+      const values = { direction:direction.value, count:Number(count.value) };
+      if (!pendingVisit || pendingVisit.direction !== values.direction || pendingVisit.count !== values.count)
+        pendingVisit = { ...values, requestId:crypto.randomUUID() };
+      save.disabled = true;
+      try {
+        await orderPost('/api/dieu-hanh/diem/' + site.code + '/luot', pendingVisit);
+        pendingVisit = null;
+        await loadOperations();
+      } catch(e) { msg.textContent=e.message; }
+      finally { save.disabled = false; }
     };
     const category = document.createElement('select');
     for (const [v,t] of [['nuoc','Nước'],['thuc_an','Thức ăn'],['y_te','Y tế'],['dien','Điện'],['khac','Khác']]) category.add(new Option(t,v));

@@ -8,6 +8,8 @@ test('Các bước xử lý tin theo thứ tự', () => {
   assert.equal(rescueTransition('khac'), null);
 });
 test('Vòng đời lệnh yêu cầu đúng trạng thái', () => {
+  assert.deepEqual(orderTransition('huy_nhap', 'nhap'), ['nhap', 'da_dong']);
+  assert.equal(orderTransition('huy_nhap', 'da_phat'), null);
   assert.deepEqual(orderTransition('duyet', 'nhap'), ['nhap', 'da_duyet']);
   assert.deepEqual(orderTransition('phat', 'da_duyet'), ['da_duyet', 'da_phat']);
   assert.deepEqual(orderTransition('dong', 'da_phat'), ['da_phat', 'da_dong']);

@@ -96,10 +96,7 @@ el('rescue-filter-area').onchange = () => renderRescues();
 el('rescue-filter-date').onchange = () => renderRescues();
 
 async function orderPost(path, body) {
-  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.message || 'Chưa lưu được lệnh.');
-  return result;
+  return postRescue(path, body);
 }
 async function loadOrders() {
   const { data } = await getData('/api/dieu-hanh/lenh');
@@ -139,7 +136,13 @@ function renderOrders() {
       button.onclick = () => act(body);
       target.append(button);
     };
-    if (order.status === 'nhap') addButton('Duyệt lệnh', { action: 'duyet' }, card);
+    if (order.status === 'nhap') {
+      addButton('Duyệt lệnh', { action: 'duyet' }, card);
+      const cancel = document.createElement('button');
+      cancel.type = 'button'; cancel.className = 'secondary'; cancel.textContent = 'Hủy bản nháp';
+      cancel.onclick = () => { if (confirm('Hủy bản nháp này?')) act({ action:'huy_nhap' }); };
+      card.append(cancel);
+    }
     if (order.status === 'da_duyet') addButton('Phát lệnh', { action: 'phat' }, card);
     for (const recipient of order.recipients) {
       const row = document.createElement('div');
@@ -202,7 +205,7 @@ el('incident-form').addEventListener('submit',async event=>{
 });
 el('close-incident').onclick=async()=>{
   if(!confirm('Kết thúc sự kiện đang mở?'))return;
-  try{await orderPost('/api/su-kien/ket-thuc',{});await refresh();}
+  try{await orderPost('/api/su-kien/ket-thuc',{incidentId:activeIncident?.id});await refresh();}
   catch(e){el('incident-message').textContent=e.message;}
 };
 

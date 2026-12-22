@@ -21,9 +21,10 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
   let output = '';
   server.stderr.on('data', chunk => { output += chunk; });
   let opened = false;
+  let incidentId = '';
   const request = async (path, body, expected = 200) => {
     const response = await fetch(base + path, body === undefined ? {} : {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Incident-Id': incidentId }, body: JSON.stringify(body)
     });
     const result = await response.json();
     assert.equal(response.status, expected, path + ' ' + JSON.stringify(result));
@@ -45,6 +46,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     await request('/api/su-kien/hien-tai', { name: 'DEMO kiểm thử ' + randomUUID(), type: 'Mô phỏng' });
     opened = true;
     const incident = (await request('/api/su-kien/hien-tai')).data;
+    incidentId = incident.id;
     const teamName = 'DEMO ' + randomUUID();
     await request('/api/danh-muc/doi', { name: teamName });
     const team = (await request('/api/dieu-hanh/doi')).data.find(x => x.name === teamName);
@@ -52,7 +54,10 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const report = { incidentId: incident.id, requestId: randomUUID(), areaId: areas[0].id,
       peopleCount: 2, notes: 'Tin kiểm thử DEMO' };
     const created = await request('/api/dieu-hanh/cau-cuu', report);
-    await request('/api/dieu-hanh/cau-cuu', report);
+    const repeated = await request('/api/dieu-hanh/cau-cuu', report);
+    assert.equal(repeated.id, created.id);
+    await request('/api/dieu-hanh/cau-cuu', { ...report, notes:'Nội dung khác' }, 409);
+    await request('/api/su-kien/ket-thuc', { incidentId }, 409);
     const rescuePath = '/api/dieu-hanh/cau-cuu/' + created.id;
     await request(rescuePath, { action: 'xac_minh' });
     await request(rescuePath, { action: 'phan_cong', teamId: team.id });
@@ -71,15 +76,17 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     await request('/api/danh-muc/diem', { code, name: 'Điểm DEMO', capacity: 10 });
     const visitPath = '/api/dieu-hanh/diem/' + code + '/luot';
     const visit = { direction: 'den', count: 8, requestId: randomUUID() };
-    await request(visitPath, visit);
-    await request(visitPath, visit);
+    const firstVisit = await request(visitPath, visit);
+    const repeatedVisit = await request(visitPath, visit);
+    assert.equal(firstVisit.id, repeatedVisit.id);
+    await request(visitPath, { ...visit, count:7 }, 409);
     await request(visitPath, { direction: 'den', count: 3, requestId: randomUUID() }, 409);
     await request(visitPath, { direction: 'di', count: 2, requestId: randomUUID() });
     const site = (await request('/api/dieu-hanh/diem')).data.find(x => x.code === code);
     assert.equal(site.occupied, 6);
   } finally {
     if (opened) {
-      try { await request('/api/su-kien/ket-thuc', {}); } finally { server.kill(); }
+      try { await request('/api/su-kien/ket-thuc', { incidentId }); } finally { server.kill(); }
     } else server.kill();
     if (server.exitCode === null && server.signalCode === null) await once(server, 'exit');
   }

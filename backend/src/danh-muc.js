@@ -1,3 +1,4 @@
+import { readJson } from './http-errors.js';
 import { pool } from './database.js';
 export async function handleDirectory(req,path,json,res) {
   if (!['/api/danh-muc/diem','/api/danh-muc/doi'].includes(path)) return false;
@@ -9,8 +10,7 @@ export async function handleDirectory(req,path,json,res) {
     return json(res,200,{data:r.rows});
   }
   if (req.method!=='POST') return false;
-  let raw=''; for await(const chunk of req){raw+=chunk.toString();if(raw.length>4000)throw Error('Nội dung quá dài.');}
-  const b=JSON.parse(raw);
+  const b = await readJson(req, 4000);
   if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200)
     return json(res,400,{message:'Nhập tên danh mục.'});
   if(sites){

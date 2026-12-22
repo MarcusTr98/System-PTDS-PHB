@@ -1,0 +1,19 @@
+export class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+export async function readJson(req, limit = 16000) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    const bytes = Buffer.from(chunk);
+    size += bytes.length;
+    if (size > limit) throw new HttpError(413, 'Nội dung quá dài.');
+    chunks.push(bytes);
+  }
+  let value;
+  try { value = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
+  catch { throw new HttpError(400, 'Nội dung gửi chưa đúng định dạng.'); }
+  if (!value || typeof value !== 'object' || Array.isArray(value))
+    throw new HttpError(400, 'Nội dung gửi phải là một đối tượng.');
+  return value;
+}

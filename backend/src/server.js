@@ -1,3 +1,5 @@
+import { HttpError } from './http-errors.js';
+import { IncidentConflict } from './incident-transaction.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { pool } from './database.js';
@@ -83,8 +85,9 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/api/dieu-hanh/')) {
       const incident = await currentIncident();
       req.incidentId = incident?.id || null;
-      if (req.method === 'POST' && !incident && !path.startsWith('/api/dieu-hanh/can-bo'))
-        return json(res,409,{message:'Chưa mở sự kiện điều hành.'});
+      if (req.method === 'POST' && !path.startsWith('/api/dieu-hanh/can-bo') &&
+          (!incident || req.headers['x-incident-id'] !== incident.id))
+        throw new IncidentConflict();
     }
     if (path.startsWith('/api/dieu-hanh/diem') || path.startsWith('/api/dieu-hanh/thong-bao')) {
       const handled = await handleSites(req, path, json, res);
@@ -135,8 +138,11 @@ const server = createServer(async (req, res) => {
     }
     return json(res, 404, { message: 'Không tìm thấy trang.' });
   } catch (error) {
+    if (error instanceof HttpError || error instanceof IncidentConflict) return json(res, error.status, { message: error.message });
+    if (['ECONNREFUSED','ETIMEDOUT','57P01','08006','08001'].includes(error.code))
+      return json(res, 503, { message: 'Dịch vụ dữ liệu tạm thời chưa sẵn sàng.' });
     console.error(error.message);
-    return json(res, 503, { message: 'Chưa lấy được dữ liệu. Vui lòng kiểm tra kết nối cơ sở dữ liệu.' });
+    return json(res, 500, { message: 'Chưa xử lý được yêu cầu. Vui lòng thử lại.' });
   }
 });
 server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => {

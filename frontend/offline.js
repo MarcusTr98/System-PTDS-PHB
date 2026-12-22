@@ -42,16 +42,18 @@ async function updateConnection() {
   }
 }
 let syncing = false;
-async function syncPending() {
+async function syncPending(retryBlocked = false) {
   if (syncing || !navigator.onLine) return;
   syncing = true;
   try {
     for (const body of await queueChange('all')) {
+      if (body.blocked && !retryBlocked) continue;
       try {
         await postRescue('/api/dieu-hanh/cau-cuu', body);
         await queueChange('delete', body.requestId);
       } catch (error) {
-        await queueChange('put', { ...body, queueError: error.message || 'Chưa gửi được.' });
+        await queueChange('put', { ...body, blocked: error.status === 409 || error.status === 400,
+          queueError: error.message || 'Chưa gửi được.' });
         if (error instanceof TypeError) break;
       }
     }
@@ -60,5 +62,5 @@ async function syncPending() {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 window.addEventListener('online', () => { updateConnection(); syncPending(); });
 window.addEventListener('offline', updateConnection);
-document.getElementById('sync-pending').onclick = async () => { await syncPending(); if(navigator.onLine) await loadRescues().catch(()=>{}); };
+document.getElementById('sync-pending').onclick = async () => { await syncPending(true); if(navigator.onLine) await loadRescues().catch(()=>{}); };
 updateConnection().then(syncPending).catch(() => {});

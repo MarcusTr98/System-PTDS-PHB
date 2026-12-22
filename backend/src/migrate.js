@@ -1,12 +1,10 @@
-import { readFile } from 'node:fs/promises';
 import { pool } from './database.js';
+import { runMigrations } from './migrations.js';
 try {
-  const sql = await readFile(new URL('../../database/001_schema.sql', import.meta.url), 'utf8');
-  await pool.query(sql);
-  console.log('Đã tạo các bảng cơ sở dữ liệu.');
-} catch (error) {
-  console.error('Chưa tạo được bảng:', error.message);
-  process.exitCode = 1;
-} finally {
-  await pool.end();
-}
+  const argument = process.argv.slice(2);
+  if (argument.length > 1 || (argument.length && !/^--baseline=\d{3}$/.test(argument[0])))
+    throw new Error('Tham số hợp lệ: --baseline=NNN');
+  await runMigrations(pool, { baseline: argument[0]?.split('=')[1] });
+  console.log('Migration hoàn tất.');
+} catch (error) { console.error('Migration thất bại:', error.message); process.exitCode = 1; }
+finally { await pool.end(); }

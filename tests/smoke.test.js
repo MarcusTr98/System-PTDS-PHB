@@ -1,19 +1,25 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { setTimeout as delay } from 'node:timers/promises';
 const base = 'http://127.0.0.1:3198';
 let server;
 test('Trang và API đọc dữ liệu phát triển', async () => {
   server = spawn(process.execPath, ['backend/src/server.js'], {
-    env: { ...process.env, PORT: '3198' }, stdio: 'ignore'
+    env: { ...process.env, PORT: '3198' }, stdio: ['ignore','pipe','pipe']
   });
   try {
-    let ready = false;
-    for (let i = 0; i < 50; i++) {
-      try { await fetch(base); ready = true; break; } catch { await delay(100); }
-    }
-    assert.ok(ready, 'Ứng dụng khởi động được');
+    let output = '';
+    server.stderr.on('data', chunk => { output += chunk; });
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Server chưa sẵn sàng: ' + output)), 5000);
+      server.stdout.on('data', chunk => {
+        if (chunk.toString().includes('Ứng dụng đang chạy')) { clearTimeout(timer); resolve(); }
+      });
+      server.once('exit', code => {
+        clearTimeout(timer);
+        reject(new Error('Server dừng: ' + code + ' ' + output));
+      });
+    });
     for (const path of ['/', '/public-directory.js', '/workspaces.js', '/navigation.js', '/style.css', '/api/to-dan-pho', '/api/diem-so-tan', '/app.js', '/workflows.js', '/view-data.js', '/operations.js', '/offline.js', '/sw.js',
       '/manifest.webmanifest', '/icon-192.png', '/leaflet.js', '/api/tong-quan',
       '/api/su-kien/hien-tai', '/api/dieu-hanh/chi-so', '/api/dieu-hanh/can-bo', '/api/dieu-hanh/diem',

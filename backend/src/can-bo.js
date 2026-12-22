@@ -1,3 +1,4 @@
+import { readJson } from './http-errors.js';
 import { pool } from './database.js';
 export async function handleStaff(req, path, json, res) {
   const base = '/api/dieu-hanh/can-bo';
@@ -13,9 +14,7 @@ export async function handleStaff(req, path, json, res) {
     return json(res,200,{staff:staff.rows,roles:roles.rows,areas:areas.rows});
   }
   if (path === base && req.method === 'POST') {
-    let raw = '';
-    for await (const chunk of req) { raw += chunk.toString(); if (raw.length > 8000) throw new Error('Nội dung quá dài.'); }
-    const b = JSON.parse(raw);
+    const b = await readJson(req, 8000);
     if (typeof b.name !== 'string' || !b.name.trim() || b.name.length > 150 ||
         typeof b.role !== 'string' || (b.areaId && typeof b.areaId !== 'string'))
       return json(res,400,{message:'Nhập tên và vai trò.'});

@@ -1,15 +1,9 @@
+import { readJson } from './http-errors.js';
+import { lockActiveIncident, withIncidentTransaction } from './incident-transaction.js';
 import { pool } from './database.js';
 import QRCode from 'qrcode';
 import { visitTotalAfter } from './workflow.js';
 const operator = "NULL::uuid";
-async function bodyOf(req) {
-  let s = '';
-  for await (const chunk of req) {
-    s += chunk.toString();
-    if (s.length > 12000) throw new Error('Nội dung quá dài.');
-  }
-  return JSON.parse(s);
-}
 export async function notify(client, type, incident, channel = 'trong_ung_dung') {
   await client.query(`INSERT INTO notifications (incident_id,event_type,recipient_ref,channel,status,sent_at)
     VALUES ($1,$2,'can_bo',$3,'moi',now())`, [incident, type, channel]);
@@ -33,18 +27,25 @@ export async function handleSites(req, path, json, res) {
   }
   const visit = path.match(/^\/api\/dieu-hanh\/diem\/([A-Za-z0-9_-]+)\/luot$/);
   if (visit && req.method === 'POST') {
-    const b = await bodyOf(req);
+    const b = await readJson(req, 12000);
     if (!['den','di'].includes(b.direction) || !Number.isInteger(b.count) || b.count < 1 || b.count > 1000 ||
         typeof b.requestId !== 'string' || !b.requestId || b.requestId.length > 100)
       return json(res, 400, { message: 'Kiểm tra loại lượt và số người.' });
     const c = await pool.connect();
     try {
       await c.query('BEGIN');
+      await lockActiveIncident(c, incident);
       const site = await c.query('SELECT id,capacity FROM sites WHERE code=$1 AND is_example=false FOR UPDATE', [visit[1]]);
       if (!site.rowCount) { await c.query('ROLLBACK'); return json(res,404,{message:'Không tìm thấy điểm.'}); }
       const id = site.rows[0].id;
-      const old = await c.query('SELECT id FROM shelter_visits WHERE client_request_id=$1', [b.requestId]);
-      if (old.rowCount) { await c.query('ROLLBACK'); return json(res,200,{message:'Lượt đã được ghi nhận.'}); }
+      const old = await c.query('SELECT id,incident_id,site_id,direction,count FROM shelter_visits WHERE client_request_id=$1', [b.requestId]);
+      if (old.rowCount) {
+        const prior = old.rows[0];
+        await c.query('ROLLBACK');
+        if (prior.incident_id !== incident || prior.site_id !== id || prior.direction !== b.direction || prior.count !== b.count)
+          return json(res,409,{message:'Mã yêu cầu đã được dùng cho nội dung khác.'});
+        return json(res,200,{id:prior.id,message:'Lượt đã được ghi nhận.'});
+      }
       const total = await c.query(`SELECT COALESCE(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int AS n
         FROM shelter_visits WHERE incident_id=$1 AND site_id=$2`, [incident,id]);
       const result = visitTotalAfter(total.rows[0].n, b.direction, b.count, site.rows[0].capacity);
@@ -52,22 +53,26 @@ export async function handleSites(req, path, json, res) {
       if (!result.valid) {
         await c.query('ROLLBACK'); return json(res,409,{message:'Số người sau cập nhật vượt sức chứa hoặc nhỏ hơn 0.'});
       }
-      await c.query(`INSERT INTO shelter_visits (incident_id,site_id,direction,count,client_request_id,recorded_at,operator_id)
-        VALUES ($1,$2,$3,$4,$5,now(),${operator})`, [incident,id,b.direction,b.count,b.requestId]);
-      if (site.rows[0].capacity && after >= site.rows[0].capacity * .9)
+      const inserted = await c.query(`INSERT INTO shelter_visits (incident_id,site_id,direction,count,client_request_id,recorded_at,operator_id)
+        VALUES ($1,$2,$3,$4,$5,now(),${operator}) ON CONFLICT (client_request_id) DO NOTHING RETURNING id`, [incident,id,b.direction,b.count,b.requestId]);
+      if (!inserted.rowCount) {
+        await c.query('ROLLBACK');
+        return json(res,409,{message:'Mã yêu cầu đã được dùng. Vui lòng kiểm tra lượt đã ghi.'});
+      }
+      if (site.rows[0].capacity && total.rows[0].n < site.rows[0].capacity * .9 && after >= site.rows[0].capacity * .9)
         await notify(c, 'diem_gan_day', incident);
       await c.query('COMMIT');
-      return json(res,200,{message:'Đã ghi nhận lượt.'});
+      return json(res,200,{id:inserted.rows[0].id,message:'Đã ghi nhận lượt.'});
     } catch(e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
   }
   const need = path.match(/^\/api\/dieu-hanh\/diem\/([A-Za-z0-9_-]+)\/nhu-cau$/);
   if (need && req.method === 'POST') {
-    const b = await bodyOf(req);
+    const b = await readJson(req, 12000);
     if (!['nuoc','thuc_an','y_te','dien','khac'].includes(b.category) ||
       !Number.isInteger(b.quantity) || b.quantity < 1 || typeof b.unit !== 'string' || !b.unit.trim() || b.unit.length > 30)
       return json(res,400,{message:'Kiểm tra nhóm, số lượng và đơn vị.'});
-    const r = await pool.query(`INSERT INTO site_needs (incident_id,site_id,category,quantity,unit,status)
-      SELECT $1,id,$2,$3,$4,'moi' FROM sites WHERE code=$5 AND is_example=false RETURNING id`, [incident,b.category,b.quantity,b.unit.trim(),need[1]]);
+    const r = await withIncidentTransaction(pool, incident, c => c.query(`INSERT INTO site_needs (incident_id,site_id,category,quantity,unit,status)
+      SELECT $1,id,$2,$3,$4,'moi' FROM sites WHERE code=$5 AND is_example=false RETURNING id`, [incident,b.category,b.quantity,b.unit.trim(),need[1]]));
     return json(res,r.rowCount ? 200 : 404,{message:r.rowCount ? 'Đã ghi nhu cầu.' : 'Không tìm thấy điểm.'});
   }
   if (path === '/api/dieu-hanh/thong-bao' && req.method === 'GET') {
@@ -77,7 +82,7 @@ export async function handleSites(req, path, json, res) {
   }
   const read = path.match(/^\/api\/dieu-hanh\/thong-bao\/([0-9a-f-]{36})$/i);
   if (read && req.method === 'POST') {
-    await pool.query("UPDATE notifications SET status='da_doc' WHERE id=$1 AND incident_id=$2 AND channel='trong_ung_dung'", [read[1],incident]);
+    await withIncidentTransaction(pool, incident, c => c.query("UPDATE notifications SET status='da_doc' WHERE id=$1 AND incident_id=$2 AND channel='trong_ung_dung'", [read[1],incident]));
     return json(res,200,{message:'Đã đánh dấu đã đọc.'});
   }
   return false;

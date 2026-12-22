@@ -2,6 +2,7 @@ const reportStatus = document.getElementById('report-status');
 const reportContent = document.getElementById('report-content');
 const exportReport = document.getElementById('export-report');
 let reportData = null;
+let reportRequest = 0;
 const reportIncident = document.getElementById('report-incident');
 async function loadReportIncidents() {
   try {
@@ -31,6 +32,7 @@ function reportTable(headers, rows) {
   return table;
 }
 async function loadPreliminaryReport() {
+  const request = ++reportRequest;
   reportData = null; exportReport.disabled = true;
   if (!reportIncident.value) { reportStatus.textContent = 'Chọn sự kiện để tổng hợp.'; return; }
   reportContent.replaceChildren(); reportStatus.textContent = 'Đang tổng hợp…';
@@ -38,6 +40,7 @@ async function loadPreliminaryReport() {
     const response = await fetch('/api/bao-cao/so-bo?incident=' + encodeURIComponent(reportIncident.value));
     const result = await response.json();
     if (!response.ok) throw new Error(result.message || 'Chưa tải được báo cáo.');
+    if (request !== reportRequest) return;
     reportData = result.data;
     const { incident, sites, reports, updatedAt } = reportData;
     reportStatus.textContent = incident.name + ' · Cập nhật ' + new Date(updatedAt).toLocaleString('vi-VN');
@@ -47,7 +50,7 @@ async function loadPreliminaryReport() {
       sites.map(s => [s.code,s.name,s.capacity,s.arrivals,s.departures,s.arrivals-s.departures])),
       rescueTitle, reportTable(['Trạng thái','Số tin'], reports.map(r => [reportLabels[r.status] || r.status,r.count])));
     exportReport.disabled = false;
-  } catch (error) { reportStatus.textContent = error.message || 'Chưa tải được báo cáo.'; }
+  } catch (error) { if (request === reportRequest) reportStatus.textContent = error.message || 'Chưa tải được báo cáo.'; }
 }
 document.getElementById('refresh-report').onclick = loadReportIncidents;
 reportIncident.onchange = loadPreliminaryReport;

@@ -5,6 +5,7 @@ const rescueTransitions = Object.freeze({
   ket_thuc: ['da_phan_cong', 'da_ket_thuc']
 });
 const orderTransitions = Object.freeze({
+  huy_nhap: ['nhap', 'da_dong'],
   duyet: ['nhap', 'da_duyet'],
   phat: ['da_duyet', 'da_phat'],
   dong: ['da_phat', 'da_dong']

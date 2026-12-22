@@ -1,15 +1,9 @@
+import { readJson } from './http-errors.js';
+import { lockActiveIncident } from './incident-transaction.js';
 import { pool } from './database.js';
 import { orderTransition } from './workflow.js';
 import { notify } from './diem-so-tan.js';
 const actor = "NULL::uuid";
-async function bodyOf(req) {
-  let text = '';
-  for await (const chunk of req) {
-    text += chunk.toString();
-    if (text.length > 16000) throw new Error('Nội dung quá dài.');
-  }
-  try { return JSON.parse(text); } catch { throw new Error('Nội dung chưa đúng định dạng.'); }
-}
 async function audit(client, action, id) {
   await client.query(`INSERT INTO audit_events (actor_id, action, entity_type, entity_id, occurred_at, summary)
     VALUES (${actor}, $1, 'orders', $2, now(), 'Lệnh điều hành')`, [action, id]);
@@ -29,7 +23,7 @@ export async function handleOrders(req, path, json, res) {
   }
   if (req.method !== 'POST') return false;
   if (path === base) {
-    const b = await bodyOf(req);
+    const b = await readJson(req);
     if (typeof b.title !== 'string' || !b.title.trim() || b.title.length > 200 ||
         typeof b.summary !== 'string' || !b.summary.trim() || b.summary.length > 2000 ||
         !Array.isArray(b.areaIds) || !b.areaIds.length || b.areaIds.length > 100 ||
@@ -38,6 +32,7 @@ export async function handleOrders(req, path, json, res) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
+      await lockActiveIncident(client, incident);
       const ids = [...new Set(b.areaIds)];
       const found = await client.query('SELECT id FROM areas WHERE id=ANY($1::uuid[])', [ids]);
       if (found.rowCount !== ids.length) {
@@ -57,10 +52,11 @@ export async function handleOrders(req, path, json, res) {
   }
   const match = path.match(/^\/api\/dieu-hanh\/lenh\/([0-9a-f-]{36})$/i);
   if (!match) return false;
-  const b = await bodyOf(req);
+  const b = await readJson(req);
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
+      await lockActiveIncident(client, incident);
     const row = await client.query('SELECT status FROM orders WHERE id=$1 AND incident_id=$2 FOR UPDATE', [match[1], incident]);
     if (!row.rowCount) { await client.query('ROLLBACK'); return json(res, 404, { message: 'Không tìm thấy lệnh.' }); }
     const status = row.rows[0].status;

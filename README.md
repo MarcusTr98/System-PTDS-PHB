@@ -19,21 +19,21 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 5. Với cơ sở dữ liệu đã có từ phiên bản trước, xem mục cập nhật bên dưới.
 6. Chạy `npm test` rồi `npm start`. Mở http://localhost:3000.
 
-## Cập nhật cơ sở dữ liệu cũ
+## Quản lý migration
 
-Với cơ sở dữ liệu hiện có, sao lưu trước khi cập nhật. Kiểm tra bằng Query Tool:
+Với cơ sở dữ liệu trống, `npm run db:setup:dev` áp dụng toàn bộ migration và ghi lịch sử vào `schema_migrations`. Có thể dùng `npm run db:migrate` để áp dụng các phiên bản còn thiếu. Runner kiểm tra checksum và chạy trong một giao dịch.
 
-```sql
-SELECT to_regclass('public.areas') AS areas,
-       to_regclass('public.work_roles') AS work_roles,
-       to_regclass('public.staff_work_roles') AS staff_work_roles,
-       to_regclass('public.public_notices') AS public_notices,
-       to_regclass('public.map_features') AS map_features;
+Với cơ sở dữ liệu cũ chưa có lịch sử, hãy sao lưu và đối chiếu các bảng, cột và nội dung SQL đã chạy. Chỉ sau khi xác nhận phiên bản cuối cùng đã áp dụng, truyền baseline tương ứng. Ví dụ với cơ sở dữ liệu đã chạy đến 016.
+
+```sh
+npm run db:migrate -- --baseline=016
 ```
 
-Với kết quả areas, work_roles và staff_work_roles đã tồn tại, giữ nguyên danh sách TDP. Chạy `012_danh_muc_van_hanh.sql` nếu còn thiếu các cột bổ sung, sau đó chạy `014_thong_bao_cong_khai.sql` và `015_doi_tuong_ban_do.sql` nếu hai bảng tương ứng chưa có. Không chạy lại `001_schema.sql` trên database hiện có.
+Baseline ghi nhận các phiên bản đến mốc đã chọn và chạy phần còn lại. Kiểm tra tự động chỉ xác nhận một số bảng và cột. Nếu lược đồ cũ khác SQL, cần đối chiếu thủ công trước khi nhận baseline. Migration 017 yêu cầu tối đa một sự kiện thực đang mở.
 
-Kiểm tra cột bằng `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema='public' AND column_name IN ('is_example','type','actor_id','operator_id') ORDER BY table_name, column_name;`.
+## Vòng đời sự kiện
+
+Các thao tác điều hành gửi mã sự kiện đang xem qua `X-Incident-Id`. Giao dịch ghi giữ khóa sự kiện đến khi hoàn tất. Kết thúc sự kiện yêu cầu các tin và lệnh đã đóng. Bản nháp có thể hủy từ danh sách lệnh. Tin chờ thuộc sự kiện đã đóng cần được xem xét thủ công trên thiết bị.
 
 ## Danh mục và dữ liệu
 

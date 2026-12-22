@@ -1,3 +1,5 @@
+import { readJson } from './http-errors.js';
+import { IncidentConflict } from './incident-transaction.js';
 import { pool } from './database.js';
 export async function currentIncident() {
   const r = await pool.query(`SELECT id,name,type,starts_at FROM incidents
@@ -9,17 +11,25 @@ export async function handleIncidents(req, path, json, res) {
   if (path === '/api/su-kien/hien-tai' && req.method === 'GET')
     return json(res,200,{data:await currentIncident()});
   if (req.method !== 'POST') return false;
+  const body = await readJson(req, 2000);
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
     await c.query('LOCK TABLE incidents IN SHARE ROW EXCLUSIVE MODE');
-    const active = await c.query("SELECT id FROM incidents WHERE mode='thuc' AND status='dang_dien_ra'");
+    const active = await c.query("SELECT id FROM incidents WHERE mode='thuc' AND status='dang_dien_ra' FOR UPDATE");
     if (path === '/api/su-kien/ket-thuc') {
+      if (active.rowCount === 1 && body.incidentId !== active.rows[0].id) throw new IncidentConflict();
       if (active.rowCount !== 1) { await c.query('ROLLBACK'); return json(res,409,{message:'Chưa có một sự kiện đang mở.'}); }
+      const pending = await c.query(`SELECT
+        (SELECT count(*)::int FROM sos_reports WHERE incident_id=$1 AND status <> 'da_ket_thuc') AS reports,
+        (SELECT count(*)::int FROM orders WHERE incident_id=$1 AND status <> 'da_dong') AS orders`, [active.rows[0].id]);
+      if (pending.rows[0].reports || pending.rows[0].orders) {
+        await c.query('ROLLBACK');
+        return json(res, 409, { message: 'Còn tin hoặc lệnh chưa kết thúc. Hoàn tất trước khi kết thúc sự kiện.', pending: pending.rows[0] });
+      }
       await c.query("UPDATE incidents SET status='da_ket_thuc',ends_at=now() WHERE id=$1",[active.rows[0].id]);
     } else {
-      let raw=''; for await (const chunk of req) { raw+=chunk.toString(); if(raw.length>2000) throw Error('Nội dung quá dài.'); }
-      const b=JSON.parse(raw);
+      const b = body;
       if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200||typeof b.type!=='string'||!b.type.trim()||b.type.length>80) {
         await c.query('ROLLBACK'); return json(res,400,{message:'Nhập tên và loại sự kiện.'});
       }

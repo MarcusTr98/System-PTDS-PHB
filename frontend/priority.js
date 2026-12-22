@@ -1,8 +1,9 @@
 import {ask} from './ui.js';
 import {el,getData,postRescue} from './core.js';
 import './outbox.js';
-function element(tag,text){
+function element(tag,text,cls){
   const e=document.createElement(tag);
+  if(cls)e.className=cls;
   if(text)e.textContent=text;
   return e;
 }
@@ -179,15 +180,34 @@ export function setupPriority(session){
   if(session.group==='command'){
     const logs=element('details'),body=element('div');logs.className='csv-panel';
     logs.id='activity-log';
+    if(session.staff.login==='admin'){
+      el('backup-panel').hidden=false;
+      const backup=el('backup-now'),result=el('backup-result');
+      backup.onclick=async()=>{
+        if(!await ask('Tạo bản sao mới và thay hai tệp SQL hiện tại sau khi kiểm tra thành công?'))return;
+        backup.disabled=true;
+        result.textContent='Đang sao lưu và đối chiếu dữ liệu…';
+        try{
+          const response=await fetch('/api/admin/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+          const data=await response.json();
+          result.textContent=data.message;
+        }catch{result.textContent='Mất kết nối. Kiểm tra nhật ký trước khi thử lại.';}
+        finally{backup.disabled=false;void load();}
+      };
+    }
     const tools=element('form'),query=element('input'),kind=element('select'),status=element('p');
     query.type='search';query.maxLength=80;query.placeholder='Tài khoản, mã hoặc thao tác';
     query.setAttribute('aria-label','Tìm nhật ký');
     kind.setAttribute('aria-label','Loại thao tác');
-    for(const [k,v] of [['','Tất cả'],['csv','Nhập và xuất CSV'],['delete','Xóa'],['error','Không thành công']])kind.add(new Option(v,k));
+    const actions={visit:'Xem trang',login:'Đăng nhập',create:'Thêm mới',update:'Cập nhật',delete:'Xóa',import:'Nhập CSV',export:'Xuất CSV',other:'Nghiệp vụ khác'};
+    for(const [k,v] of Object.entries({'':'Tất cả thao tác',...actions,login:'Đăng nhập / đăng xuất',error:'Không thành công'}))kind.add(new Option(v,k));
     const more=button('Xem thêm',()=>load(true));
     more.hidden=true;status.role='status';
     tools.append(query,kind,element('button','Tra cứu'));
-    logs.append(element('summary','Nhật ký thao tác'),tools,status,body,more);
+    const headings=element('div',null,'audit-head');
+    for(const text of ['Thời gian','Người thực hiện','Thao tác','Chi tiết','Kết quả'])headings.append(element('span',text));
+    body.className='audit-list';
+    logs.append(element('summary','Nhật ký thao tác'),tools,status,headings,body,more);
     let cursor,seq=0,params;
     async function load(next=false){
       const current=++seq;
@@ -201,23 +221,33 @@ export function setupPriority(session){
         if(seq!==current)return;
         for(const r of result.data){
           const row=element('article');
-          const label=r.route==='/api/xuat-csv'?'Yêu cầu xuất':r.method;
-          row.append(element('strong',r.actor+' · '+label+' · '+r.status),
-            element('small',new Date(r.at).toLocaleString('vi-VN')),element('span',[r.route,r.target].filter(Boolean).join(' · ')));
+          const label=r.route==='/api/admin/logout'?'Đăng xuất':r.route==='/api/admin/backup'?'Sao lưu hệ thống':actions[r.kind];
+          const subject=r.target||({'/api/admin/phone':'Cán bộ tổ','/api/admin/login':'Ban chỉ huy','/api/admin/users':'Tài khoản','/api/admin/password':'Mật khẩu','/api/admin/pin':'PIN cán bộ','/api/admin/my-pin':'PIN cá nhân','/api/tu-cuu-ho':'Kho vật tư','/api/admin/catalog':'Danh mục','/api/cong-dan/trang-thai':'Tình trạng người dân','/api/nguy-co':'Tin nguy cơ','/api/nhan-tin':'Tiếp nhận tin'})[r.route]||'';
+          const date=new Date(r.at);
+          const time=element('time',date.toLocaleTimeString('vi-VN')+' · '+date.toLocaleDateString('vi-VN'));
+          time.dateTime=r.at;
+          row.append(time,element('span',r.actor,'actor'),element('span',label,'operation'),
+            element('span',subject||'—','subject'),element('span',r.status>=400?'Lỗi '+r.status:'Thành công','outcome'));
           if(r.status>=400)row.className='failed';
           body.append(row);
         }
         cursor=result.data.at(-1)?.id;
         more.hidden=!result.more;
-        status.textContent=body.childElementCount?'Đã hiển thị '+body.childElementCount+' thao tác.':'Không tìm thấy thao tác.';
+        status.textContent=body.childElementCount?body.childElementCount+' thao tác':'Không tìm thấy thao tác.';
       }catch(e){if(current===seq)status.textContent=e.message;}
     }
     tools.onsubmit=e=>{e.preventDefault();void load();};
     kind.onchange=()=>load();
     logs.ontoggle=()=>{if(logs.open)void load();};
     window.addEventListener('activitychanged',()=>{
-      if(logs.open&&document.body.dataset.page==='workspaces'&&!params?.has('before'))void load();
+      if(logs.open&&document.body.dataset.page==='system'&&!params?.has('before'))void load();
     });
-    el('notifications').closest('section').after(logs);
+    el('system-history').append(logs);
+    window.addEventListener('pagechanged',({detail})=>{
+      if(detail==='system'){
+        if(logs.open)void load();
+        else logs.open=true;
+      }
+    });
   }
 }

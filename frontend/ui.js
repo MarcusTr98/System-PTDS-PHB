@@ -9,7 +9,10 @@ export function ask(message,notice=false){
     const [cancel,ok]=dialog.querySelectorAll('button');
     cancel.hidden=notice;
     ok.textContent=notice?'Đóng':'Xác nhận';
-    if(/^Xóa|^Gỡ|^Hủy bản/i.test(message))ok.dataset.action='delete';
+    if(/^Xóa|^Gỡ|^Hủy bản/i.test(message)){
+      ok.dataset.action='delete';
+      if(message.startsWith('Xóa'))ok.textContent='Xác nhận xóa';
+    }
     dialog.onclose=()=>{resolve(dialog.returnValue==='yes');dialog.remove();};
     document.body.append(dialog);dialog.showModal();
   });

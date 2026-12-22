@@ -187,9 +187,6 @@ function renderOrders() {
 el('order-filter-status').onchange = renderOrders;
 el('order-filter-area').onchange = renderOrders;
 el('order-filter-date').onchange = renderOrders;
-el('select-all-areas').onclick = () => {
-  for (const option of el('order-areas').options) option.selected = true;
-};
 el('order-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;

@@ -53,6 +53,7 @@
       </details>
       <a href="#page/reports" data-nav="reports"><svg><use href="#i-file"/></svg>Báo cáo sơ bộ</a>
       <a href="#page/staff" data-nav="staff"><svg><use href="#i-users"/></svg>Cán bộ</a>
+      <a href="#page/system" data-nav="system" hidden><svg><use href="#i-file"/></svg>Nhật ký và sao lưu</a>
       <a href="#page/login" data-nav="login"><svg><use href="#i-users"/></svg>Đăng nhập</a>
       <a href="#page/public" data-nav="public"><svg><use href="#i-building"/></svg>Cổng thông tin</a>
     </nav>
@@ -254,19 +255,6 @@
       <div data-view="map" class="page-heading" hidden><p class="eyebrow">ĐỊA BÀN</p><h1>Bản đồ chung</h1></div>
       <section aria-label="Bản đồ chung" class="map-panel shared-map" id="shared-map" hidden>
 
-        <nav class="work-tabs" aria-label="Các mục làm việc trên bản đồ">
-          <a href="#page/map" data-worktab="map">Bản đồ</a>
-          <a href="#page/rescue" data-worktab="rescue" hidden>Cầu cứu</a>
-      <details class="area-menu" data-worktab="areas" hidden>
-        <summary>Địa bàn và cứu hộ</summary>
-        <div>
-          <a data-section="areas" href="#page/areas">Tổ dân phố</a>
-          <a data-section="sites" href="#page/areas/sites">Điểm sơ tán</a>
-          <a data-section="cabinets" href="#page/areas/cabinets">Tủ cứu hộ tại cầu</a>
-        </div>
-      </details>
-          <a href="#page/reports" data-worktab="reports" hidden>Báo cáo</a>
-        </nav>
         <div class="quick-jump">
           <button type="button" data-view="sites" id="jump-sites" hidden>Tìm điểm và xem số chỗ ↓</button>
           <button type="button" data-view="map" id="jump-map" hidden>Đến bản đồ ↓</button>
@@ -443,6 +431,16 @@
           <button class="secondary" id="stock-more" hidden>Xem thêm</button>
         </section>
       </div>
+      <div data-view="system" hidden>
+        <div class="page-heading"><p class="eyebrow">QUẢN TRỊ</p><h1>Nhật ký và sao lưu</h1></div>
+        <section id="backup-panel" hidden>
+          <h2>Sao lưu hệ thống</h2>
+          <p>Hai tệp SQL trên máy chủ chỉ được thay sau khi phục hồi thử thành công.</p>
+          <button id="backup-now" type="button">Sao lưu hệ thống</button>
+          <p id="backup-result" role="status"></p>
+        </section>
+        <section id="system-history"></section>
+      </div>
       <div data-view="staff" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Cán bộ và phân công</h1></div>
         <section class="staff-controls">
@@ -451,6 +449,7 @@
           <div id="org-tree"></div>
           <details class="directory-list"><summary>Danh sách cán bộ và thao tác</summary>
             <div id="staff-files" class="file-actions"><button class="secondary" id="staff-upload" title="Dùng tệp xuất làm mẫu. Giữ ID để sửa, bỏ trống để thêm.">Nhập CSV cán bộ</button><button class="secondary" id="staff-download">Xuất CSV cán bộ</button></div>
+          <a href="#page/system">Xem nhật ký thao tác →</a>
           <p id="staff-feedback" role="status"></p>
           <div id="staff-list"><table id="person-table">
             <thead><tr><th>Họ và tên</th><th>Chức danh</th><th>Địa bàn</th><th>Điện thoại</th><th>Hành động <button id="add-person">+ Thêm</button></th></tr></thead>

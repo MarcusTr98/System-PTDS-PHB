@@ -24,6 +24,7 @@ const files = new Map([
   ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],
   ['/csv-import.js', ['csv-import.js', 'text/javascript; charset=utf-8']],
   ['/map-editor.js', ['map-editor.js', 'text/javascript; charset=utf-8']],
+  ['/situation.js', ['situation.js', 'text/javascript; charset=utf-8']],
   ['/login-ui.js', ['login-ui.js', 'text/javascript; charset=utf-8']],
   ['/workspaces.js', ['workspaces.js', 'text/javascript; charset=utf-8']],
   ['/public-directory.js', ['public-directory.js', 'text/javascript; charset=utf-8']],
@@ -69,6 +70,14 @@ const server = createServer(async (req, res) => {
         return json(res, 415, { message:'API yêu cầu Content-Type application/json.' });
     }
     if (path.startsWith('/api/') && await adminGate(req,path,json,res) !== false) return;
+    if (path==='/api/tinh-hinh' && req.method==='GET'){
+      const incident=await currentIncident();
+      const rows=incident?(await pool.query(`SELECT r.id,r.status,r.people_count,r.completed_at,r.latitude,r.longitude,
+        r.landmark,r.created_at,a.name AS area FROM citizen_status_reports r
+        LEFT JOIN areas a ON a.id=r.area_id WHERE r.incident_id=$1 AND ($2::boolean OR r.area_id=$3)
+        ORDER BY r.created_at DESC`,[incident.id,req.user.access_group==='command',req.user.area_id])).rows:[];
+      return json(res,200,{incident,rows});
+    }
     if (path === '/api/bao-cao/su-kien' && req.method === 'GET') {
       const result = await pool.query("SELECT id,name,status,starts_at FROM incidents WHERE mode='thuc' ORDER BY starts_at DESC LIMIT 100");
       return json(res, 200, { data:result.rows });

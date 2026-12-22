@@ -52,6 +52,7 @@ async function loadSites() {
       try { await orderPost('/api/dieu-hanh/diem/' + site.code + '/nhu-cau',{category:category.value,quantity:Number(quantity.value),unit:unit.value}); msg.textContent='Đã ghi nhu cầu.'; }
       catch(e){msg.textContent=e.message;}
     };
+    if(document.body.dataset.group==='staff'){card.append(title);container.append(card);continue;}
     card.append(title,document.createElement('br'),qr,document.createElement('br'),count,direction,save,document.createElement('br'),category,quantity,unit,need,msg);
     container.append(card);
   }
@@ -65,7 +66,7 @@ async function loadNotifications() {
   if (!notifications.data.length) inbox.textContent='Chưa có thông báo.';
   for(const n of notifications.data){
     const row=document.createElement('p'); row.textContent=(labels[n.event_type]||n.event_type)+' · '+new Date(n.created_at).toLocaleString('vi-VN');
-    if(n.status==='moi'){const b=document.createElement('button');b.textContent='Đã đọc';b.onclick=async()=>{try{await orderPost('/api/dieu-hanh/thong-bao/'+n.id,{});await loadNotifications();}catch(e){row.append(e.message);}};row.append(b);}
+    if(n.status==='moi'&&document.body.dataset.group==='command'){const b=document.createElement('button');b.textContent='Đã đọc';b.onclick=async()=>{try{await orderPost('/api/dieu-hanh/thong-bao/'+n.id,{});await loadNotifications();}catch(e){row.append(e.message);}};row.append(b);}
     inbox.append(row);
   }
 }

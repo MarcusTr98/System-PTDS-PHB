@@ -200,6 +200,7 @@ el('order-form').addEventListener('submit', async event => {
 export async function loadIncident() {
   const result=await getData('/api/su-kien/hien-tai');
   state.activeIncident=result.data;
+  window.dispatchEvent(new Event("incidentchange"));
   if(state.activeIncident) localStorage.setItem('hong-bang-active-incident',JSON.stringify(state.activeIncident));
   else localStorage.removeItem('hong-bang-active-incident');
   el('incident-name').textContent=state.activeIncident ? state.activeIncident.name : 'Chưa mở sự kiện';

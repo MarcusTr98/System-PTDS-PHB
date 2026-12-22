@@ -1,6 +1,6 @@
 import { map } from './app.js';
 import { mapSymbol } from './map-editor.js';
-import { applyGroup, showPage } from './navigation.js';
+
 const locationLayer = L.layerGroup().addTo(map);
 const sharedLocationLayer = L.layerGroup().addTo(map);
 const locationStatus = document.getElementById('location-status');
@@ -56,6 +56,7 @@ stopLocation.onclick = async () => {
   catch { locationStatus.textContent = 'Chưa dừng được chia sẻ. Hãy thử lại.'; }
 };
 async function refreshSharedLocations() {
+  if(document.body.dataset.group!=='command') return;
   try {
     const response = await fetch('/api/vi-tri-chia-se');
     if (!response.ok) return;
@@ -72,11 +73,7 @@ document.getElementById('show-shared-location').onchange = event => {
   if (event.target.checked) sharedLocationLayer.addTo(map); else map.removeLayer(sharedLocationLayer);
 };
 document.getElementById('open-map-editor').onclick = () => {
-  if (document.body.dataset.group === 'public') {
-    applyGroup('command');
-    location.hash = 'page/map';
-    showPage();
-  }
+  if(document.body.dataset.group!=='command') return;
   document.getElementById('map-editor').scrollIntoView({ block: 'nearest' });
 };
 refreshSharedLocations();

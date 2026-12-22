@@ -1,12 +1,20 @@
 import { refresh } from './app.js';
 
 // Khởi tạo các biểu mẫu sau khi bản đồ và trạng thái chung đã sẵn sàng.
+let session={group:'public'};
+try{
+  const response=await fetch('/api/admin/session',{cache:'no-store'});
+  if(response.ok)session=await response.json();
+}catch{}
+document.body.dataset.group=session.group;
+document.body.dataset.role=session.staff?.role||'';
 await import('./workflows.js');
 await import('./operations.js');
 await import('./offline.js');
 await import('./public-directory.js');
 await import('./workspaces.js');
-await import('./login-ui.js');
+const {initLogin}=await import('./login-ui.js');
+await initLogin(session);
 const { loadMapFeatures } = await import('./map-editor.js');
 await import('./map-location.js');
 await import('./csv-import.js');
@@ -18,3 +26,8 @@ void loadPublicNotices();
 showPage();
 void loadMapFeatures();
 void refresh();
+if(session.group!=='public'){
+  const {startSituation}=await import('./situation.js');
+  startSituation();
+}
+window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});

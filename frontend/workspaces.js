@@ -1,56 +1,20 @@
-import { getData } from './core.js';
-
-// Mã vai trò lấy từ danh mục work_roles. Nhãn hiển thị do danh mục cung cấp.
-const tasks = {
-  CHI_HUY_TRUONG: { links:[['overview','Tổng quan địa bàn'],['orders','Theo dõi lệnh'],['staff','Cán bộ và phân công']], metrics:['sos','orders','people'] },
-  CHI_HUY_PHO: { links:[['overview','Tổng quan địa bàn'],['orders','Theo dõi lệnh']], metrics:['sos','orders'] },
-  TRUC_BAN: { links:[['rescue','Tiếp nhận cầu cứu'],['notifications','Thông báo'],['overview','Tổng quan']], metrics:['sos'] },
-  TO_TRUONG: { links:[['orders','Xem xác nhận và báo cáo'],['notifications','Thông báo']], metrics:['orders'] },
-  DOI_HO_TRO: { links:[['rescue','Theo dõi tin'],['notifications','Thông báo']], metrics:['sos'] },
-  QUAN_LY_DIEM: { links:[['sites','Ghi lượt và nhu cầu'],['notifications','Thông báo']], metrics:['people'] }
-};
-const labels = { sos:'Tin đang mở', orders:'Lệnh đã phát', people:'Người tại điểm' };
-const role = document.getElementById('workspace-role');
-let roleRequest = 0;
-let summaryRequest = 0;
-
-function renderWorkspace() {
-  const links = document.getElementById('role-workspace-links');
+import {getData} from './core.js';
+export async function loadWorkspace(){
+  const roles=await getData('/api/danh-muc/vai-tro');
+  const role=roles.data.find(r=>r.code===document.body.dataset.role);
+  document.getElementById('role-workspace-title').textContent=role?.name||'Ban chỉ huy';
+  const links=document.getElementById('role-workspace-links');
   links.replaceChildren();
-  document.getElementById('role-workspace-title').textContent = 'Công việc · ' + (role.selectedOptions[0]?.textContent || 'Vai trò');
-  for (const [page, label] of tasks[role.value]?.links || []) {
-    const link = document.createElement('a');
-    link.href = '#page/' + page; link.textContent = label; links.append(link);
+  const pages=[['map','Tình hình trên bản đồ'],['notifications','Thông báo'],['sites','Điểm sơ tán']];
+  if(document.body.dataset.group==='command') pages.push(['staff','Quản lý danh mục'],['reports','Báo cáo']);
+  for(const [page,label] of pages){
+    const link=document.createElement('a');
+    link.href='#page/'+page;
+    link.textContent=label;
+    links.append(link);
   }
+  const {incident,rows}=await getData('/api/tinh-hinh');
+  const pending=rows.filter(r=>r.status==='can_ho_tro'&&!r.completed_at);
+  document.getElementById('workspace-summary').textContent=incident?
+    incident.name+' · '+pending.length+' tin cần hỗ trợ trong phạm vi phụ trách':'Chưa mở sự kiện.';
 }
-export async function loadWorkspaceSummary() {
-  const request = ++summaryRequest;
-  const summary = document.getElementById('workspace-summary');
-  const metrics = tasks[role.value]?.metrics || [];
-  summary.textContent = 'Đang tải số liệu…';
-  try {
-    const result = await getData('/api/dieu-hanh/chi-so');
-    if (request !== summaryRequest) return;
-    summary.replaceChildren();
-    for (const key of metrics) {
-      const item = document.createElement('article');
-      const title = document.createElement('span'); title.textContent = labels[key];
-      const value = document.createElement('strong'); value.textContent = result.data[key];
-      item.append(title, value); summary.append(item);
-    }
-  } catch {
-    if (request === summaryRequest) summary.textContent = 'Chưa tải được số liệu sự kiện.';
-  }
-}
-export async function loadWorkspace() {
-  const request = ++roleRequest;
-  const result = await getData('/api/danh-muc/vai-tro');
-  if (request !== roleRequest) return;
-  const selected = role.value;
-  role.replaceChildren();
-  for (const item of result.data) role.add(new Option(item.name, item.code));
-  if (result.data.some(item => item.code === selected)) role.value = selected;
-  renderWorkspace();
-  await loadWorkspaceSummary();
-}
-role.addEventListener('change', () => { renderWorkspace(); void loadWorkspaceSummary(); });

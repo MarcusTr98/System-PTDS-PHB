@@ -26,7 +26,7 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
       '/api/dieu-hanh/diem/TEST/qr', '/api/dieu-hanh/thong-bao',
       '/api/dieu-hanh/cau-cuu', '/api/dieu-hanh/lenh']) {
       const response = await fetch(base + path);
-      assert.equal(response.status, 200, path);
+      assert.equal(response.status, path.startsWith('/api/dieu-hanh/')||path.startsWith('/api/su-kien/')?403:200, path);
     }
   } finally { server.kill(); }
 });

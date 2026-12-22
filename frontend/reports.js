@@ -111,9 +111,9 @@ async function loadPreliminaryReport() {
 document.getElementById('refresh-report').onclick = loadReportIncidents;
 reportIncident.onchange = loadPreliminaryReport;
 window.addEventListener('hashchange', () => {
-  if (location.hash === '#page/reports') loadReportIncidents();
+  if (document.body.dataset.group==='command' && location.hash === '#page/reports') loadReportIncidents();
 });
-if (location.hash === '#page/reports') loadReportIncidents();
+if (document.body.dataset.group==='command' && location.hash === '#page/reports') loadReportIncidents();
 exportReport.onclick = () => {
   if (!reportData) return;
   const rows = [

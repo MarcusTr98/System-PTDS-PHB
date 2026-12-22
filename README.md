@@ -1,4 +1,4 @@
-# Trung tâm điều hành phòng thủ dân sự Hồng Bàng
+# Hệ thống Phòng thủ dân sự phường Hồng Bàng, Hải Phòng
 
 Ứng dụng web tiếng Việt cho máy tính và điện thoại. Giao diện có tổng quan, bản đồ, tiếp nhận cầu cứu, lệnh điều hành, điểm sơ tán, danh mục địa bàn, cán bộ và thông báo.
 
@@ -6,11 +6,11 @@
 
 Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễn tập. Dữ liệu minh họa cũ được giữ trong cơ sở dữ liệu và loại khỏi danh mục điều hành. Ứng dụng sử dụng sự kiện đang mở để tổng hợp lệnh, cầu cứu và lượt tại điểm.
 
-**Chưa dùng để tiếp nhận cầu cứu hoặc phát lệnh thực tế.** Đã có đăng nhập Super Admin cục bộ. Chưa có tài khoản riêng từng cán bộ, xác định người thao tác thực tế, thông báo ngoài ứng dụng hoặc nghiệm thu vận hành. Cần chủ quản xác nhận dữ liệu và quy trình trước khi triển khai.
+**Chưa dùng để tiếp nhận cầu cứu hoặc phát lệnh thực tế.** Đã có tài khoản liên kết hồ sơ cán bộ. Đăng nhập bằng số điện thoại chỉ đối chiếu số đã đăng ký, chưa xác thực người sở hữu. Chưa có thông báo ngoài ứng dụng hoặc nghiệm thu thực địa. Cần chủ quản xác nhận dữ liệu và quy trình trước khi triển khai.
 
-[Hướng dẫn đồ án, kiến trúc, API và kịch bản bảo vệ](docs/HUONG_DAN_DO_AN.md)
+[Kiến trúc, API và kịch bản dùng thử](docs/HUONG_DAN_DO_AN.md)
 
-[Kế hoạch dự thi và thí điểm với tài nguyên miễn phí](docs/KE_HOACH_DU_THI_VA_THI_DIEM.md)
+[Kế hoạch tiếp theo và điều kiện thí điểm](docs/KE_HOACH_DU_THI_VA_THI_DIEM.md)
 
 ## Chạy trên Mac
 
@@ -25,9 +25,16 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 
 Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Đăng nhập số điện thoại chỉ dùng xem thử.
 
-Trong Cán bộ → Quản lý danh mục, có thể thêm, sửa, xóa, xuất và nhập CSV cho tổ dân phố, điểm sơ tán, tủ cứu hộ, cán bộ, đội hỗ trợ, ghim và đường, thông báo công khai. Dùng Xuất CSV tại đây để lấy mẫu nhập, giữ ID cho dòng cập nhật, xóa ID cho dòng tạo mới. Giữ số điện thoại ở định dạng văn bản. Nhập tối đa 1.000 dòng mỗi lần. Tệp tải nhanh trên bản đồ dùng để tra cứu. Phiên hết hạn sau một giờ. Các thao tác ghi API ngoài gửi trạng thái người dân và đăng nhập, đăng xuất yêu cầu phiên quản trị. Các màn hình xem trước và API đọc nghiệp vụ vẫn mở cho demo cục bộ.
+Trong Cán bộ → Quản lý danh mục, có thể thêm, sửa, xóa, xuất và nhập CSV cho tổ dân phố, điểm sơ tán, tủ cứu hộ, cán bộ, đội hỗ trợ, ghim và đường, thông báo công khai. Dùng Xuất CSV tại đây để lấy mẫu nhập, giữ ID cho dòng cập nhật, xóa ID cho dòng tạo mới. Giữ số điện thoại ở định dạng văn bản. Nhập tối đa 1.000 dòng mỗi lần. Tệp tải nhanh trên bản đồ dùng để tra cứu. Phiên hết hạn sau một giờ. Các thao tác ghi API ngoài gửi trạng thái người dân và đăng nhập, đăng xuất yêu cầu phiên quản trị. Máy chủ kiểm tra tài khoản và quyền truy cập khi gọi API nội bộ.
 
 Sau migration, chạy npm run db:seed:demo trên cơ sở dữ liệu demo riêng. Quy mô, khoảng sức chứa và ghi chú của 5 trường là giả định. Cột capacity dành riêng cho số liệu đã xác nhận.
+
+## Đăng nhập và bản đồ nội bộ
+
+- Bảng `users` liên kết với `staff`. Bộ mẫu gồm 3 tài khoản chỉ huy dùng mật khẩu và 76 cán bộ tổ đăng nhập bằng số mẫu. Tài khoản cán bộ được tạo cùng hồ sơ. Đổi chức danh không tự cấp quyền chỉ huy.
+- Mở **Cán bộ → Tài khoản đăng nhập** để tìm, khóa hoặc mở tài khoản cán bộ tổ. Sau khi khóa, phiên cũ không được dùng lại. Phiên đăng nhập lưu trong bộ nhớ máy chủ và mất khi khởi động lại.
+- Thử số mẫu `0000000101` cho tổ đầu tiên trên database demo. Cán bộ chỉ thấy tin người dân của tổ mình. Ban chỉ huy xem toàn phường. Không đưa dữ liệu cá nhân thật vào bản dùng thử.
+- Bản đồ nội bộ cập nhật tin của sự kiện đang mở mỗi 5 giây khi tab hiển thị. Tin thiếu tọa độ chỉ hiện ở danh sách. Tìm theo tổ, mốc hoặc mã tin. Số người là tổng theo tin khai báo, có thể trùng.
 
 ## Quản lý migration
 
@@ -63,14 +70,7 @@ Danh mục tổ dân phố được nhập theo dữ liệu thực tế do ngư�
 
 ## Kiểm tra
 
-`npm test` chạy kiểm thử đọc trang và API với PostgreSQL đã khởi tạo. Lược đồ DBML nằm tại `database/schema.dbml`. Các tài liệu bước cũ trong `docs/` lưu lịch sử phát triển.
-
-## Việc còn lại
-
-- Danh sách cán bộ, đội hỗ trợ, điểm sơ tán và bản đồ chính thức.
-- Tích hợp đăng nhập và quản lý tài khoản theo phương án của đơn vị chủ quản.
-- Xác định người thực hiện thực tế cho lịch sử thao tác.
-- Kênh thông báo ngoài ứng dụng, kiểm thử trên điện thoại và nghiệm thu thực địa.
+`npm test` chạy kiểm thử đọc trang và API với PostgreSQL đã khởi tạo. Lược đồ DBML nằm tại `database/schema.dbml`. Xem [từ điển dữ liệu nền](docs/TU_DIEN_DU_LIEU.md) cùng các migration bổ sung trong database/.
 
 ## Sao lưu dữ liệu cục bộ
 

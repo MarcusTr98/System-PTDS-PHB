@@ -40,7 +40,7 @@ async function addStaff(name, role, code='', area=null) {
 }
 try {
   await db.query('BEGIN');
-  await addStaff('Trần Văn A','CHI_HUY_TRUONG');
+  await addStaff('Trần Quang Bằng','CHI_HUY_TRUONG');
   await addStaff('Ngô Văn B','CHI_HUY_PHO');
   await addStaff('Vũ Văn C','THU_KY');
   for (const [i,line] of rows.entries()) {

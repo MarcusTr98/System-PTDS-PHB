@@ -27,7 +27,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
   let areaId;
   let incidentId = '';
   const request = async (path, body, expected = 200) => {
-    const response = await fetch(base + path, body === undefined ? {} : {
+    const response = await fetch(base + path, body === undefined ? {headers:{Cookie:cookie}} : {
       method: 'POST', headers: { Cookie:cookie, 'Content-Type': 'application/json', 'X-Incident-Id': incidentId, Origin:base }, body: JSON.stringify(body)
     });
     const result = await response.json();
@@ -45,13 +45,9 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
       new Promise((_, reject) => setTimeout(() => reject(new Error('Server chưa sẵn sàng')), 10000).unref())
     ]);
     await request('/api/danh-muc/doi',{name:'unauthorized'},403);
-    const phoneLogin=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'0000000101'})});
-    if(phoneLogin.ok){
-      const staffCookie=phoneLogin.headers.get('set-cookie').split(';')[0];
-      assert.equal((await phoneLogin.json()).active,false);
-      const denied=await fetch(base+'/api/admin/position',{method:'PATCH',headers:{Cookie:staffCookie,'Content-Type':'application/json'},body:'{}'});
-      assert.equal(denied.status,403);
-    } else assert.equal(phoneLogin.status,401);
+    await request('/api/tinh-hinh',undefined,403);
+    await request('/api/admin/users',undefined,403);
+    await request('/api/admin/login',{username:'admin',password:randomUUID()},401);
     const login=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password})});
     assert.equal(login.status,200);
     cookie=login.headers.get('set-cookie').split(';')[0];
@@ -111,6 +107,32 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal(people.length,2);
     assert.equal(people.find(r=>r.completed_at).people_count,3);
     assert.equal(people.find(r=>r.status==='an_toan').people_count,5);
+    const loginPhone='000'+String(Math.floor(Math.random()*10000000)).padStart(7,'0');
+    const person={name:'Kiểm thử tài khoản',active:true,role:'TO_TRUONG',area:areaId,login_phone:loginPhone};
+    const newAccount=await mutate('POST',{table:'staff',rows:[person]});
+    assert.equal(newAccount.status,200);
+    const staffId=(await newAccount.json()).id;
+    const getUsers=async()=> (await request('/api/admin/users')).rows;
+    const account=(await getUsers()).find(u=>u.login===loginPhone);
+    assert.equal(account.access_group,'staff');
+    const phoneLogin=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone})});
+    assert.equal(phoneLogin.status,200);
+    const staffCookie=phoneLogin.headers.get('set-cookie').split(';')[0];
+    const readAsStaff=path=>fetch(base+path,{headers:{Cookie:staffCookie}});
+    assert.equal((await readAsStaff('/api/admin/users')).status,403);
+    assert.equal((await readAsStaff('/api/bao-cao/su-kien')).status,403);
+    assert.equal((await mutate('DELETE',{table:'staff',id:staffId},staffCookie)).status,403);
+    await request(statusPath,{...citizen,requestId:randomUUID(),areaId:null,status:'an_toan'},201);
+    assert.equal((await request('/api/tinh-hinh')).rows.length,3);
+    assert.equal((await (await readAsStaff('/api/tinh-hinh')).json()).rows.length,2);
+    const changeAccess=enabled=>fetch(base+'/api/admin/users',{method:'PATCH',headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({id:account.id,enabled})});
+    assert.equal((await changeAccess(false)).status,200);
+    assert.equal((await readAsStaff('/api/tinh-hinh')).status,403);
+    await request('/api/admin/phone',{phone:loginPhone},401);
+    assert.equal((await changeAccess(true)).status,200);
+    assert.equal((await readAsStaff('/api/tinh-hinh')).status,403);
+    assert.equal((await mutate('DELETE',{table:'staff',id:staffId})).status,200);
+    assert.equal((await getUsers()).some(u=>u.id===account.id),false);
     const teamName = 'DEMO ' + randomUUID();
     await request('/api/danh-muc/doi', { name: teamName });
     const team = (await request('/api/dieu-hanh/doi')).data.find(x => x.name === teamName);

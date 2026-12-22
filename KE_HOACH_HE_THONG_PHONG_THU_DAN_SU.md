@@ -1,5 +1,7 @@
 # Kế hoạch hệ thống điều hành phòng thủ dân sự phường Hồng Bàng
 
+> Bản đề xuất ban đầu được giữ để đối chiếu. Xem [kế hoạch đang áp dụng](docs/KE_HOACH_DU_THI_VA_THI_DIEM.md) để theo dõi công việc hiện tại.
+
 ## 1. Mục tiêu và phạm vi
 
 Xây dựng ứng dụng web cài được dạng PWA, dùng trên máy tính, máy tính bảng và điện thoại. Ban chỉ huy theo dõi tình hình, phát lệnh và tiếp nhận xác nhận. Trực ban tiếp nhận SOS, xác minh và phân công. Tổ dân phố rà soát, báo cáo; điểm sơ tán ghi nhận người đến/đi. Người dân xem cảnh báo và gửi yêu cầu hỗ trợ không cần tài khoản.

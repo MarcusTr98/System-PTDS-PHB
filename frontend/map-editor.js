@@ -35,7 +35,7 @@ document.getElementById('draw-line').onclick = () => startDrawing('line');
 document.getElementById('draw-cancel').onclick = () => { clearDrawing(); editorStatus.textContent = 'Đã hủy.'; };
 document.getElementById('draw-undo').onclick = () => { vertices.pop(); redrawDraft(); };
 map.on('click', event => {
-  if (!drawMode || document.body.dataset.group === 'public') return;
+  if (!drawMode || document.body.dataset.group !== 'command') return;
   const point = [event.latlng.lat, event.latlng.lng];
   if (drawMode === 'point') vertices = [point];
   else if (vertices.length < 1000) vertices.push(point);
@@ -45,7 +45,7 @@ map.on('click', event => {
 });
 export async function loadMapFeatures() {
   const request = ++featureRequest;
-  const isPublic = document.body.dataset.group === 'public';
+  const isPublic = document.body.dataset.group !== 'command';
   editor.hidden = isPublic;
   document.getElementById('map-draw-toolbar').hidden = isPublic;
   if (isPublic) clearDrawing();

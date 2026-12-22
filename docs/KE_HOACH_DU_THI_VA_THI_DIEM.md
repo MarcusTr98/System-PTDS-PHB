@@ -1,40 +1,24 @@
-# PTDS Hồng Bàng · Kế hoạch dự thi và thí điểm
+# Kế hoạch hoàn thiện PTDS Hồng Bàng
 
-Phạm vi chính là thông báo và nắm tình hình. Người dân báo an toàn hoặc cần hỗ trợ. Cán bộ tìm tin và cập nhật kết quả. Chỉ huy xem số người tại từng điểm và xuất báo cáo sự kiện. Không bắt buộc giao nhiệm vụ hay phát lệnh cho tin người dân.
+Ưu tiên thông báo, tìm người báo cần hỗ trợ, theo dõi điểm trú ẩn và xuất báo cáo. Dùng máy và tài nguyên miễn phí hiện có. Chỉ xem xét dịch vụ trả phí sau khi được duyệt.
 
-## Nguyên tắc chi phí
+## Kết quả kiểm thử
 
-- [ ] Dùng máy, điện thoại và mạng có sẵn. Giữ Node.js, PostgreSQL, Leaflet và PWA. Chạy kiểm thử tại máy. Không thuê máy chủ, mua tên miền, dùng dịch vụ yêu cầu thẻ, dùng thử có tự gia hạn hoặc phát sinh phí vượt hạn mức.
-- [ ] Trình diễn trên máy cục bộ. Nếu cần điện thoại truy cập trực tiếp, thử trước đường kết nối HTTPS trên thiết bị thật. Nếu chưa có, dùng video quay sẵn kèm demo trực tiếp trên máy tính. Không mở máy phát triển ra Internet.
-- [ ] Bản đồ nền trực tuyến hiện phụ thuộc mạng. Chuẩn bị lớp điểm, ranh giới được phép dùng và danh sách địa điểm có thể đọc khi thiếu bản đồ nền. Không tải hàng loạt ô bản đồ. Ghi nguồn và quyền sử dụng trong hồ sơ.
-- [ ] Nếu thể lệ yêu cầu URL công khai, đánh giá riêng phương án miễn phí cho dữ liệu giả. Chỉ xem xét chi phí sau phê duyệt riêng. Thiếu hạ tầng phù hợp thì giữ phạm vi diễn tập.
+Đã thử Chromium ở chiều rộng 1366 và 390 px, tải CSV của 7 danh mục, nhập lại danh sách đội, đăng nhập hai nhóm, khóa tài khoản, lọc bản đồ và đối chiếu tin thiếu tọa độ. Đã kiểm thử CRUD qua API, tạo database trống, nạp dữ liệu hai lần và đối chiếu bản khôi phục. Còn thử trên thiết bị thật.
 
-## Chặng A · Bản dùng thử
+## Thứ tự thực hiện
 
-- [x] Seed cục bộ 79 hồ sơ, 38 mốc tham khảo và 5 trường dự kiến. Chạy `npm run db:migrate` rồi `npm run db:seed:demo` trên cơ sở dữ liệu demo riêng. Dữ liệu này hiển thị trong danh mục ứng dụng. Chạy lại không ghi đè tên đã sửa.
-- [x] Tìm theo mã tin, tổ, mốc, nội dung và lọc trạng thái trong Báo cáo sơ bộ. Xác nhận hoàn thành cho cả nhóm trong một tin. Tổng hợp CSV theo sự kiện, tính người theo từng tin và tách số đang trú ẩn.
-- [ ] Tài khoản chỉ huy trưởng quản trị, sửa hồ sơ và nhập danh sách. Xác nhận quyền các vai trò khác.
-- [ ] Kiểm thử nhận thông báo, tìm tin và xuất báo cáo trên điện thoại. Đối chiếu số liệu khi có nhiều tin từ cùng một nhóm người.
-- [ ] Xác minh các điểm trú ẩn, tọa độ và sức chứa trước khi công bố.
+| Bước | Công việc | Điều kiện hoàn thành |
+|---|---|---|
+| 1 | Chạy [kịch bản dùng thử](HUONG_DAN_DO_AN.md) trên máy tính và điện thoại | Ghi lại thiết bị, trình duyệt và lỗi. Thử chạm để xem tên ghim, đổi tab, tải CSV, sửa và nhập lại trên cả 7 danh mục |
+| 2 | Kiểm tra bản đồ nội bộ trên thiết bị thật | Ban chỉ huy thấy tin mới khi đang mở ứng dụng, lọc theo tổ và trạng thái, mở được vị trí nếu có. Tin thiếu tọa độ vẫn hiện trong danh sách |
+| 3 | Chốt quy tắc đếm người và hoàn thiện báo cáo | Gửi lại cùng một tin không tăng số đếm. Phân biệt tin và người, hoàn thành và an toàn. Số tại điểm bằng lượt đến trừ lượt đi. CSV khớp giao diện theo từng sự kiện |
+| 4 | Kiểm tra phân quyền và nhật ký trước khi nhập dữ liệu thật | Người chưa đăng nhập không mở được API nội bộ. Tài khoản ngừng hoạt động mất quyền. Truy được người sửa, xóa, nhập và xuất. Số điện thoại tự khai chỉ dùng cho demo |
+| 5 | Thử mất mạng và khôi phục | Phân biệt tin chờ với tin đã lưu. Không gửi nhầm sang sự kiện mới. Thử khôi phục bản sao trên cơ sở dữ liệu riêng và đối chiếu kết quả |
+| 6 | Diễn tập một tổ với dữ liệu giả | Đối soát từng tin, số người và lượt tại điểm với sổ trực. Ghi thời gian xử lý và lỗi, thử lại các tình huống sai lệch |
 
-## Chặng B · Diễn tập nội bộ trước khi dùng thật
+## Trước khi thí điểm
 
-Dự kiến 1–2 tuần sau bản thi, tùy thời gian phối hợp. Bắt đầu với một tổ, một trực ban, một người chỉ huy và một đội hỗ trợ. Dùng dữ liệu giả trong buổi diễn tập.
-
-- [ ] Đơn vị xác nhận người phụ trách, phạm vi, ca trực, kênh chính thức, thời hạn xác nhận và cách chuyển cấp khi không có phản hồi.
-- [ ] Kiểm tra dữ liệu bằng [mẫu cán bộ](bieu_mau/can_bo.csv), [mẫu đội hỗ trợ](bieu_mau/doi_ho_tro.csv) và [mẫu điểm sơ tán](bieu_mau/diem_so_tan.csv). Đánh dấu dữ liệu được phép công bố. Chỉ nhập dữ liệu thật vào môi trường đã được duyệt.
-- [ ] Tách môi trường thi và thử nghiệm, bỏ tài khoản mẫu, cấp tài khoản cá nhân. Kiểm tra HTTPS, cấu hình Origin, phân quyền theo tổ, nhật ký, giới hạn gửi, thu hồi tài khoản và xử lý dữ liệu lưu trên thiết bị.
-- [ ] Thống nhất dữ liệu được thu thập, người được xem, thời hạn lưu và cách xóa. Thử sao lưu, phục hồi, mất điện, mất mạng, đổi ca, gửi trùng, sự kiện đóng giữa lúc gửi và trực ban không phản hồi.
-- [ ] Đối soát từng yêu cầu với sổ trực. Lưu biên bản, sửa và thử lại mọi lỗi làm mất tin, sai quyền hoặc sai trạng thái. Đơn vị quyết định có cho phép thử thực tế hay không.
-
-## Chặng C · Nếu có thiên tai và đã được phép thí điểm
-
-Chỉ dùng để một nhóm cán bộ đối chiếu, tổng hợp các việc đã nhận qua kênh chính thức. Chưa mở cổng nhận cầu cứu thật cho người dân trong đợt này. Không phụ thuộc vào ứng dụng để phát lệnh hoặc xác nhận cứu hộ.
-
-- [ ] Trước ca, người phụ trách xác nhận hệ thống, kết nối, danh sách người trực và phương án dự phòng đang hoạt động. Nếu chưa đạt chặng B, không bắt đầu.
-- [ ] Trong ca, dừng thử ngay nếu mất tin, lệch số liệu, không rõ người nhận, lộ dữ liệu hoặc làm chậm trực ban. Báo người phụ trách và đối soát theo sổ trực chính thức.
-- [ ] Sau ca, tổng hợp số yêu cầu, sai lệch, thời gian thao tác và phản hồi cán bộ. Chỉ mở rộng phạm vi sau khi đơn vị đánh giá.
-
-## Việc chưa đưa vào phạm vi
-
-AI, ứng dụng di động riêng, camera, cảm biến, quản lý kho chuyên sâu, SMS trả phí và triển khai đồng loạt 38 tổ. Sau khi được duyệt mới lập đề xuất nâng cấp dựa trên số liệu thử nghiệm.
+- [ ] Đơn vị xác nhận [dữ liệu địa bàn](DU_LIEU_CAN_CUNG_CAP.md), quyền công bố, ca trực và đầu mối xử lý khi không có phản hồi.
+- [ ] Tách dữ liệu trình diễn, kiểm tra kết nối HTTPS, quyền xem vị trí, thời hạn lưu dữ liệu và phương án dự phòng.
+- [ ] Sau khi được phép, thử đối chiếu nội bộ song song với kênh chính thức. Dừng thử nếu mất tin, sai số, lộ dữ liệu hoặc làm chậm trực ban. Chưa mở tiếp nhận cầu cứu thật qua bản demo.

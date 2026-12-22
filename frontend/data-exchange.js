@@ -69,7 +69,7 @@ download.onclick=async()=>{
   download.disabled=true;
   try{
     const features=key==='map_features';
-    const publicView=document.body.dataset.group==='public';
+    const publicView=document.body.dataset.group!=='command';
     const response=await fetch(features?(publicView?'/api/ban-do/cong-khai':'/api/ban-do'):'/api/tong-quan');
     if(!response.ok)throw Error();
     const data=await response.json();

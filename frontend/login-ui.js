@@ -111,6 +111,7 @@ async function reloadDirectory(id,message){
   catalog=await api('catalog');
   selectRecord(id);
   status.textContent=message;
+  if(el('accounts').open)await loadAccounts();
   const {refresh}=await import('./app.js');
   await refresh();
   const {loadMapFeatures}=await import('./map-editor.js');
@@ -208,35 +209,82 @@ el('login-ui').onsubmit=async event=>{
   try{
     await api('login',Object.fromEntries(new FormData(login)));
     login.reset();
-    await openDirectory();
-    location.hash='page/staff';
+    history.replaceState(null,'','/#page/overview');
+    location.reload();
   }catch(error){el('login-ui-status').textContent=error.message;}
 };
-el('admin-logout').onclick=async()=>{
-  try{await api('logout',{});location.replace('/');location.reload();}
+el('staff-logout').onclick=async()=>{
+  try{await api('logout',{});history.replaceState(null,'','/#page/public');location.reload();}
   catch(error){status.textContent=error.message;}
 };
 function showStaff(staff){
   if(!staff) return;
   el('staff-logout').hidden=false;
-  el('staff-logout').textContent=staff.name+' · Đăng xuất';
-  el('staff-logout').onclick=el('admin-logout').onclick;
+  const username=document.createElement('span');
+  username.textContent=staff.name+' · ';
+  el('staff-logout').replaceChildren(username,'Đăng xuất');
+
 }
 el('phone-login').onsubmit=async event=>{
   event.preventDefault();
   try{
     const result=await api('phone',Object.fromEntries(new FormData(event.currentTarget)));
     showStaff(result.staff);
-    location.hash='page/workspaces';
+    history.replaceState(null,'','/#page/workspaces');
     location.reload();
   }catch(error){el('login-ui-status').textContent=error.message;}
 };
-api('session').then(session=>session.active?openDirectory():showStaff(session.staff)).catch(error=>{
-  el('login-ui-status').textContent=error.message;
-});
+export async function initLogin(session){
+  showStaff(session.staff);
+  if(session.active){
+    try{await openDirectory();}
+    catch(error){status.textContent=error.message;el('admin-directory').hidden=false;}
+  }
+}
 window.addEventListener('positionchanged',async()=>{
   try {
     catalog=await api('catalog');
     selectRecord(records.value);
   } catch(error){status.textContent=error.message;}
 });
+
+let accounts=[];
+function renderAccounts(){
+  const tbody=el('account-table').tBodies[0];
+  tbody.replaceChildren();
+  const search=el('account-search').value.trim().toLowerCase();
+  for(const user of accounts){
+    if(![user.name,user.area,user.login].join(' ').toLowerCase().includes(search))continue;
+    const row=tbody.insertRow();
+    const command=user.access_group==='command';
+    const status=!user.enabled?'Đã khóa':user.active===false?'Ngừng công tác':!user.login?'Thiếu số điện thoại':'Hoạt động';
+    for(const value of [user.name||user.login,user.area||(command?'Toàn phường':'Chưa phân tổ'),user.login||'—',
+      user.last_login_at?new Date(user.last_login_at).toLocaleString('vi-VN'):'Chưa đăng nhập',status])
+      row.insertCell().textContent=value;
+    const cell=row.insertCell();
+    if(command)continue;
+    const action=document.createElement('button');
+    action.type='button';
+    action.className='secondary';
+    action.textContent=user.enabled?'Khóa':'Mở khóa';
+    action.onclick=async()=>{
+      if(!confirm(action.textContent+' tài khoản '+user.name+'?'))return;
+      action.disabled=true;
+      try{
+        await api('users',{id:user.id,enabled:!user.enabled},'PATCH');
+        await loadAccounts();
+      }catch(error){el('account-status').textContent=error.message;}
+      finally{action.disabled=false;}
+    };
+    cell.append(action);
+  }
+  el('account-status').textContent=tbody.rows.length+' / '+accounts.length+' tài khoản';
+}
+async function loadAccounts(){
+  try{
+    accounts=(await api('users')).rows;
+    renderAccounts();
+  }catch(error){el('account-status').textContent=error.message;}
+}
+el('accounts').ontoggle=()=>{if(el('accounts').open)void loadAccounts();};
+el('account-search').oninput=renderAccounts;

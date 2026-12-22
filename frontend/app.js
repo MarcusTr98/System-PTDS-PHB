@@ -142,7 +142,7 @@ export async function refresh() {
   try {
     const data = await getData('/api/tong-quan');
     const { loadIncident } = await import('./workflows.js');
-    await loadIncident();
+    if(document.body.dataset.group!=='public') await loadIncident();
     for (const key of ['areas', 'sites', 'cabinets']) el('count-' + key).textContent = data.counts[key];
     renderList('areas', data.areas, x => x.code + ' · ' + x.name);
     renderList('sites', data.sites, x => x.code + ' · ' + x.name + (x.capacity == null ? ' · Chưa khảo sát sức chứa' : ' · ' + x.capacity + ' chỗ'));

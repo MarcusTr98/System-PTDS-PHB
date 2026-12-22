@@ -69,6 +69,8 @@ async function update(b,client) {
       const old=(await client.query('SELECT role FROM staff WHERE id=$1 FOR UPDATE',[b.id])).rows[0];
       if(!old||typeof b.role!=='string'||!(await client.query('SELECT 1 FROM work_roles WHERE code=$1',[b.role])).rowCount) invalid();
       if(b.area&&!(await client.query('SELECT 1 FROM areas WHERE id::text=$1 AND NOT is_example',[b.area])).rowCount) invalid();
+      if(!b.active&&(await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND username='admin'",[b.id])).rowCount)
+        throw new HttpError(409,'Không thể vô hiệu hóa Chỉ huy trưởng.');
       const result=await client.query('UPDATE staff SET name=$2,active=$3,role=$4,login_phone=$5 WHERE id=$1',[...args,b.active,b.role,phone]);
       if(old.role!==b.role){
         await client.query('DELETE FROM staff_work_roles WHERE staff_id=$1 AND role_code=$2',[b.id,old.role]);
@@ -137,6 +139,8 @@ async function saveCatalog(req){
       if(!old.rowCount) throw new HttpError(404,'Không tìm thấy bản ghi.');
       if(req.method==='DELETE'){
         if(table==='staff'){
+          if((await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND access_group='command'",[b.id])).rowCount)
+            throw new HttpError(409,'Không thể xóa hồ sơ liên kết tài khoản chỉ huy.');
           await client.query('DELETE FROM staff_work_roles WHERE staff_id=$1',[b.id]);
           await client.query('DELETE FROM staff_assignments WHERE staff_id=$1',[b.id]);
         }
@@ -163,11 +167,25 @@ function normalizePhone(value){
   const phone=typeof value==='string'?value.replace(/[ .-]/g,'').replace(/^\+84/,'0'):'';
   return /^0\d{9}$/.test(phone)?phone:null;
 }
+const accountSql=`SELECT u.id,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
+  (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.ends_at IS NULL
+   ORDER BY starts_at DESC LIMIT 1) AS area_id
+  FROM users u LEFT JOIN staff s ON s.id=u.staff_id
+  WHERE u.enabled AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example))`;
+function profile(user){
+  if(!user) return {active:false,staff:null,group:'public'};
+  return {active:user.access_group==='command',group:user.access_group,
+    staff:{id:user.staff_id,name:user.name||user.username,role:user.role,area:user.area_id}};
+}
+const publicReads=new Set(['/api/tong-quan','/api/to-dan-pho','/api/diem-so-tan','/api/thong-bao-cong-khai',
+  '/api/ban-do/cong-khai','/api/cong-dan/trang-thai']);
+const staffReads=new Set(['/api/tinh-hinh','/api/dieu-hanh/thong-bao','/api/dieu-hanh/diem',
+  '/api/dieu-hanh/chi-so','/api/danh-muc/vai-tro','/api/su-kien/hien-tai']);
 export async function adminGate(req,path,json,res){
   const token=req.headers.cookie?.match(/(?:^|;\s*)hb_admin=([a-f0-9]{64})(?:;|$)/)?.[1];
   const now=Date.now();
   const session=sessions.get(token);
-  const active=session?.expires>now && session.admin;
+  res.setHeader('Cache-Control','no-store');
   const cookie=(value,age)=>res.setHeader('Set-Cookie',
     'hb_admin='+value+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+(req.socket.encrypted?'; Secure':''));
   if(path.startsWith('/api/admin/')) res.setHeader('Cache-Control','no-store');
@@ -179,9 +197,11 @@ export async function adminGate(req,path,json,res){
       ['chihuypho',process.env.DEPUTY_PASSWORD],['thuky',process.env.SECRETARY_PASSWORD]]).get(b.username);
     const admin=path==='/api/admin/login';
     const phone=normalizePhone(b.phone);
-    const staff=!admin&&phone&&(await pool.query(
-      "SELECT id,name FROM staff WHERE active AND NOT is_example AND role<>'CHI_HUY_TRUONG' AND login_phone=$1",[phone])).rows[0];
-    if(admin?(!secret||typeof b.password!=='string'||!timingSafeEqual(digest(secret),digest(b.password))):!staff){
+    const valid=admin?secret&&typeof b.password==='string'&&timingSafeEqual(digest(secret),digest(b.password)):phone;
+    const user=valid&&(await pool.query(accountSql+(admin?
+      " AND u.access_group='command' AND u.username=$1":
+      " AND u.access_group='staff' AND s.login_phone=$1"),[admin?b.username:phone])).rows[0];
+    if(!user){
       failures++;
       throw new HttpError(401,'Thông tin đăng nhập không hợp lệ.');
     }
@@ -189,16 +209,40 @@ export async function adminGate(req,path,json,res){
     for(const [key,expires] of sessions) if(expires.expires<=now) sessions.delete(key);
     sessions.delete(token);
     const key=randomBytes(32).toString('hex');
-    sessions.set(key,{expires:now+3600000,admin,staff}); cookie(key,3600);
-    return json(res,200,{active:admin,staff});
+    await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
+    sessions.set(key,{expires:now+3600000,id:user.id,phone:user.login_phone});
+    cookie(key,3600);
+    return json(res,200,profile(user));
   }
-  if(path==='/api/admin/session'&&req.method==='GET') return json(res,200,{active,staff:session?.expires>now?session.staff:null});
   if(path==='/api/admin/logout'&&req.method==='POST'){
     sessions.delete(token);cookie('',0);return json(res,200,{active:false});
   }
-  const write=!['GET','HEAD','OPTIONS'].includes(req.method);
-  if(!active&&(path.startsWith('/api/admin/')||(write&&path!=='/api/cong-dan/trang-thai')))
-    throw new HttpError(403,'Cần đăng nhập Ban chỉ huy.');
+  const read=req.method==='GET';
+  if((read&&publicReads.has(path))||(req.method==='POST'&&path==='/api/cong-dan/trang-thai'))return false;
+  let user=session?.expires>now?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
+  if(user?.access_group==='staff'&&(!user.login_phone||user.login_phone!==session.phone)) user=null;
+  if(!user&&token){sessions.delete(token);cookie('',0);}
+  if(path==='/api/admin/session'&&read) return json(res,200,profile(user));
+  if(!user||user.access_group!=='command'&&!(read&&staffReads.has(path)))
+    throw new HttpError(403,'Tài khoản không có quyền truy cập.');
+  req.user=user;
+  if(path==='/api/admin/users'&&read){
+    const {rows}=await pool.query(`SELECT u.id,u.access_group,u.enabled,u.last_login_at,s.name,s.active,
+      CASE WHEN u.access_group='command' THEN u.username ELSE s.login_phone END AS login,
+      a.name AS area FROM users u LEFT JOIN staff s ON s.id=u.staff_id
+      LEFT JOIN LATERAL (SELECT area_id FROM staff_assignments WHERE staff_id=s.id AND ends_at IS NULL
+        ORDER BY starts_at DESC LIMIT 1) sa ON true LEFT JOIN areas a ON a.id=sa.area_id
+      ORDER BY u.access_group,a.code,s.name`);
+    return json(res,200,{rows});
+  }
+  if(path==='/api/admin/users'&&req.method==='PATCH'){
+    const {id,enabled}=await readJson(req);
+    if(typeof id!=='string'||typeof enabled!=='boolean') throw new HttpError(400,'Kiểm tra tài khoản.');
+    const result=await pool.query("UPDATE users SET enabled=$2 WHERE id::text=$1 AND access_group='staff'",[id,enabled]);
+    if(!result.rowCount)throw new HttpError(409,'Chỉ được khóa hoặc mở tài khoản cán bộ.');
+    if(!enabled)for(const [key,value] of sessions)if(value.id===id)sessions.delete(key);
+    return json(res,200,{enabled});
+  }
   if(path==='/api/admin/position'&&req.method==='PATCH'){
     const {id,latitude,longitude,site,cabinet}=await readJson(req);
     if(typeof id!=='string'||typeof site!=='boolean'||!Number.isFinite(latitude)||Math.abs(latitude)>90||

@@ -44,7 +44,7 @@ async function updateConnection() {
 }
 let syncing = false;
 async function syncPending(retryBlocked = false) {
-  if (syncing || !navigator.onLine) return;
+  if (document.body.dataset.group!=='command'||syncing || !navigator.onLine) return;
   syncing = true;
   try {
     for (const body of await queueChange('all')) {

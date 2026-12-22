@@ -58,7 +58,7 @@ export async function priority(req,path,json,res){
   if(req.method==='GET'&&path==='/api/nhat-ky'){
     const q=new URL(req.url,'http://localhost').searchParams;
     const before=q.get('before'),term=(q.get('q')||'').trim(),kind=q.get('kind')||'';
-    if((before&&!/^\d{1,18}$/.test(before))||term.length>80||!['','visit','login','create','update','delete','import','export','csv','error','other'].includes(kind))
+    if((before&&!/^\d{1,18}$/.test(before))||term.length>80||!['','business','visit','login','create','update','delete','import','export','csv','error','other'].includes(kind))
       throw new HttpError(400,'Kiểm tra bộ lọc nhật ký.');
     const result=await pool.query(`WITH entries AS (
       SELECT *,CASE
@@ -67,12 +67,14 @@ export async function priority(req,path,json,res){
         WHEN route='/api/xuat-csv' THEN 'export'
         WHEN target LIKE 'Nhập CSV%' THEN 'import'
         WHEN method='DELETE' THEN 'delete'
+        WHEN route LIKE '/api/dieu-hanh/lenh/%' OR route LIKE '/api/dieu-hanh/cau-cuu/%' THEN 'update'
+        WHEN route='/api/dieu-hanh/phieu-tu-tin' THEN 'create'
         WHEN method IN ('PATCH','PUT') OR route IN ('/api/admin/pin','/api/admin/my-pin','/api/nhan-tin','/api/duyet') THEN 'update'
         WHEN route IN ('/api/admin/catalog','/api/dieu-hanh/can-bo','/api/dieu-hanh/lenh','/api/dieu-hanh/cau-cuu','/api/cong-dan/trang-thai','/api/thong-bao-cong-khai','/api/nguy-co','/api/danh-muc/diem','/api/danh-muc/doi') THEN 'create'
         ELSE 'other' END AS kind FROM activity_log
         WHERE route NOT IN ('/api/push','/api/da-doc') AND ($1::bigint IS NULL OR id<$1))
       SELECT * FROM entries WHERE strpos(lower(concat_ws(' ',actor,method,route,target,status)),lower($2))>0
-      AND ($3='' OR ($3='error' AND status>=400) OR kind=$3 OR ($3='csv' AND kind IN ('import','export')))
+      AND ($3='' OR ($3='error' AND status>=400) OR ($3='business' AND kind<>'visit') OR kind=$3 OR ($3='csv' AND kind IN ('import','export')))
       ORDER BY id DESC LIMIT 51`,[before||null,term,kind]);
     return json(res,200,{data:result.rows.slice(0,50),more:result.rowCount>50});
   }

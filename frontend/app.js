@@ -32,10 +32,24 @@ export function markerGroup(type){
 function initializeMap() {
   map = L.map('map', { zoomControl: false }).setView([20.86, 106.68], 11);
   L.control.zoom({ zoomInTitle: 'Phóng to', zoomOutTitle: 'Thu nhỏ', zoomInText: '+', zoomOutText: '−' }).addTo(map);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     attribution: '&copy; Những người đóng góp OpenStreetMap',
     maxZoom: 19
-  }).addTo(map);
+  });
+  const warning=el('tile-warning');
+  let tileTimer,failed=false;
+  tiles.on('loading',()=>{
+    failed=false;
+    clearTimeout(tileTimer);
+    tileTimer=setTimeout(()=>{warning.hidden=false;},8000);
+  }).on('tileerror',()=>{failed=true;warning.hidden=false;})
+    .on('load',()=>{clearTimeout(tileTimer);warning.hidden=!failed;}).addTo(map);
+  el('tile-retry').onclick=()=>{warning.hidden=true;tiles.redraw();};
+  el('tile-directory').onclick=()=>{
+    const directory=el('tile-addresses');
+    directory.hidden=!directory.hidden;
+    el('tile-directory').setAttribute('aria-expanded',String(!directory.hidden));
+  };
   layers=Object.fromEntries(['areas','sites','cabinets'].map(k=>[k,markerGroup(k).addTo(map)]));
   const full=L.control({position:'topright'});
   full.onAdd=()=>{
@@ -149,7 +163,7 @@ function renderMap(data) {
       if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) ||
           Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
       const label = document.createElement('span');
-      label.textContent=item.name;
+      label.textContent=item.name+(item.assumptions||item.code?.startsWith('DEMO-')?' · Vị trí tham khảo':'');
       if(key==='cabinets') label.textContent='Tủ cứu hộ · '+item.name;
       const color={sites:'#087064',cabinets:'#db580e'}[key];
       const pin=L.marker([lat,lng],{icon:mapSymbol(key,color)})
@@ -192,6 +206,14 @@ export async function refresh() {
     for (const key of ['areas', 'sites', 'cabinets']) el('count-' + key).textContent = data.counts[key];
     renderList('areas', data.areas, x => x.code + ' · ' + x.name);
     renderMap(data);
+    const directory=el('tile-addresses');
+    directory.replaceChildren();
+    for(const site of data.sites){
+      const entry=document.createElement('li');
+      entry.textContent=[site.name,site.address,locationConflict(site)?'Cần xác minh địa chỉ':''].filter(Boolean).join(' · ');
+      directory.append(entry);
+    }
+    if(!data.sites.length)directory.textContent='Chưa có điểm sơ tán được công bố.';
     localStorage.setItem('hong-bang-areas', JSON.stringify(data.areas.map(({id,name}) => ({id,name}))));
     const select = el('rescue-area');
     select.replaceChildren(new Option('Chưa xác định', ''));
@@ -306,7 +328,7 @@ export async function loadStaffDirectory(){
       };
       action('Sửa','edit');
       if(p.access_group!=='command'){
-        if(p.user_id&&document.body.dataset.operator==='admin')action(p.has_pin?'Đặt lại PIN':'Cấp PIN','pin');
+        if(p.active&&p.enabled&&p.user_id&&document.body.dataset.operator==='admin')action(p.has_pin?'Cấp lại mã':'Cấp mã kích hoạt','pin');
         if(p.user_id&&document.body.dataset.operator==='admin')action(p.enabled?'Khóa':'Mở khóa','lock');
         action('Xóa','delete');
       }

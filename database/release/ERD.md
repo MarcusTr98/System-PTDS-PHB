@@ -42,6 +42,7 @@ erDiagram
     timestamp_with_time_zone occurred_at
     text summary
     timestamp_with_time_zone created_at
+    uuid former_actor_id
   }
   staff |o--o{ audit_events : actor_id
   cabinet_items {
@@ -197,9 +198,15 @@ erDiagram
     text report
     timestamp_with_time_zone reported_at
     timestamp_with_time_zone created_at
+    uuid acknowledged_by
+    uuid reported_by
+    uuid ack_staff
+    uuid report_staff
   }
+  users |o--o{ order_recipients : acknowledged_by
   areas ||--o{ order_recipients : area_id
   orders ||--o{ order_recipients : order_id
+  users |o--o{ order_recipients : reported_by
   order_templates {
     uuid id
     text name
@@ -371,8 +378,11 @@ erDiagram
     uuid parent_id
     timestamp_with_time_zone received_at
     timestamp_with_time_zone created_at
+    uuid citizen_report_id
+    text outcome
   }
   areas |o--o{ sos_reports : area_id
+  citizen_status_reports |o--o| sos_reports : citizen_report_id
   incidents ||--o{ sos_reports : incident_id
   sos_reports |o--o{ sos_reports : parent_id
   staff {
@@ -421,6 +431,8 @@ erDiagram
     text password_hash
     text totp_secret
     bigint totp_step
+    timestamp_with_time_zone activation_until
+    bigint auth_version
   }
   staff |o--o| users : staff_id
   work_roles {

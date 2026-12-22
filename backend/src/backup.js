@@ -1,5 +1,6 @@
+import {publishPair} from './backup-pair.js';
 import {execFileSync} from 'node:child_process';
-import {existsSync,mkdirSync,renameSync,openSync,closeSync,appendFileSync,unlinkSync} from 'node:fs';
+import {existsSync,mkdirSync,openSync,closeSync,appendFileSync,unlinkSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import {pool} from './database.js';
@@ -50,6 +51,8 @@ try {
   try {
     for(const file of [a,b])appendFileSync(file,'-- Hong Bang backup '+id+'\n');
     dump('--schema-only',a);
+    appendFileSync(a,'\nCREATE TABLE public.hb_pair_'+id+' (guard integer);\n');
+    appendFileSync(b,'\nDROP TABLE public.hb_pair_'+id+';\n');
     // Suspend only the two application triggers during import, leaving FK checks active.
     const triggers=action=>{
       appendFileSync(b,'\nALTER TABLE public.staff '+action+' TRIGGER staff_user_insert;\n');
@@ -69,8 +72,8 @@ try {
       await restored.end();
       await pool.query('DROP DATABASE '+name);
     }
-    renameSync(a,schema);
-    renameSync(b,data);
+    if(process.env.BACKUP_MIRROR_DIR)publishPair(process.env.BACKUP_MIRROR_DIR,[a,b]);
+    publishPair('backups',[a,b]);
     console.log(schema,data);
   } finally {
     for(const file of [a,b])if(existsSync(file))unlinkSync(file);

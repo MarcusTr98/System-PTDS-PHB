@@ -49,6 +49,7 @@ Table audit_events {
   occurred_at "timestamp with time zone" [not null]
   summary "text" [not null]
   created_at "timestamp with time zone" [not null]
+  former_actor_id "uuid"
   indexes {
     id [pk]
   }
@@ -251,6 +252,10 @@ Table order_recipients {
   report "text"
   reported_at "timestamp with time zone"
   created_at "timestamp with time zone" [not null]
+  acknowledged_by "uuid"
+  reported_by "uuid"
+  ack_staff "uuid"
+  report_staff "uuid"
   indexes {
     id [pk]
   }
@@ -467,8 +472,11 @@ Table sos_reports {
   parent_id "uuid"
   received_at "timestamp with time zone" [not null]
   created_at "timestamp with time zone" [not null]
+  citizen_report_id "uuid"
+  outcome "text"
   indexes {
     id [pk]
+    citizen_report_id [unique]
     client_request_id [unique]
   }
 }
@@ -533,6 +541,8 @@ Table users {
   password_hash "text"
   totp_secret "text"
   totp_step "bigint"
+  activation_until "timestamp with time zone"
+  auth_version "bigint" [not null]
   indexes {
     id [pk]
     staff_id [unique]
@@ -563,8 +573,10 @@ Ref: households.area_id > areas.id
 Ref: landmarks.area_id > areas.id
 Ref: map_features.demo_area_id > areas.id
 Ref: notifications.incident_id > incidents.id
+Ref: order_recipients.acknowledged_by > users.id
 Ref: order_recipients.area_id > areas.id
 Ref: order_recipients.order_id > orders.id
+Ref: order_recipients.reported_by > users.id
 Ref: orders.approved_by > staff.id
 Ref: orders.incident_id > incidents.id
 Ref: orders.supersedes_id > orders.id
@@ -590,6 +602,7 @@ Ref: site_needs.incident_id > incidents.id
 Ref: site_needs.site_id > sites.id
 Ref: sites.manager_id > staff.id
 Ref: sos_reports.area_id > areas.id
+Ref: sos_reports.citizen_report_id > citizen_status_reports.id
 Ref: sos_reports.incident_id > incidents.id
 Ref: sos_reports.parent_id > sos_reports.id
 Ref: staff_assignments.area_id > areas.id

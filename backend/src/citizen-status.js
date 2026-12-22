@@ -56,9 +56,13 @@ export async function handleCitizenStatus(req, path, json, res) {
 }
 
 export async function completeCitizenReport(req, id, json, res) {
-  const result = await withIncidentTransaction(pool,req.incidentId, client => client.query(
-    `UPDATE citizen_status_reports SET completed_at=now()
-     WHERE id=$1 AND incident_id=$2 AND status='can_ho_tro' AND completed_at IS NULL`,[id,req.incidentId]));
+  const result = await withIncidentTransaction(pool,req.incidentId, async client => {
+    await client.query('SELECT id FROM citizen_status_reports WHERE id=$1 AND incident_id=$2 FOR UPDATE',[id,req.incidentId]);
+    return client.query(`UPDATE citizen_status_reports SET completed_at=now()
+      WHERE id=$1 AND incident_id=$2 AND status='can_ho_tro' AND accepted_at IS NOT NULL AND completed_at IS NULL
+      AND NOT EXISTS(SELECT FROM sos_reports WHERE citizen_report_id=$1)`,[id,req.incidentId]);
+  });
+  req.auditTarget='Hỗ trợ tại chỗ · '+id;
   return result.rowCount ? json(res,200,{message:'Đã hoàn thành.'})
     : json(res,409,{message:'Tin không còn chờ hỗ trợ.'});
 }

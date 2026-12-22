@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 export const migrationFiles = Object.freeze([
   '001_schema.sql', '004_vai_tro_nghiep_vu.sql', '012_danh_muc_van_hanh.sql',
   '014_thong_bao_cong_khai.sql', '015_doi_tuong_ban_do.sql', '016_bieu_tuong_ban_do.sql',
-  '017_mot_su_kien_dang_mo.sql', '018_bao_trang_thai_nguoi_dan.sql', '019_theo_doi.sql', '020_gia_dinh.sql', '021_can_bo.sql', '022_cau.sql', '023_tu_cuu_ho.sql', '024_users.sql', '025_ten_chi_huy_truong.sql', '026_password.sql', '027_field.sql','028_priority.sql','029_operations.sql','030_auth_directory.sql'
+  '017_mot_su_kien_dang_mo.sql', '018_bao_trang_thai_nguoi_dan.sql', '019_theo_doi.sql', '020_gia_dinh.sql', '021_can_bo.sql', '022_cau.sql', '023_tu_cuu_ho.sql', '024_users.sql', '025_ten_chi_huy_truong.sql', '026_password.sql', '027_field.sql','028_priority.sql','029_operations.sql','030_auth_directory.sql','031_field_readiness.sql'
 ]);
 export function migrationSql(source) {
   // Các tệp cũ có BEGIN/COMMIT riêng. Runner quản lý giao dịch và lịch sử.

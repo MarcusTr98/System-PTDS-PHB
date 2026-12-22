@@ -53,6 +53,7 @@ export async function field(req,path,json,res){
        AND accepted_at IS NULL AND completed_at IS NULL AND status='can_ho_tro'
        AND incident_id IN (SELECT id FROM incidents WHERE status='dang_dien_ra' AND mode='thuc')`,[id,req.user.id,incidentId]));
     if(!result.rowCount)throw new HttpError(409,'Tin đã được tiếp nhận hoặc đã đóng.');
+    req.auditTarget='Tiếp nhận tin · '+id;
     return send(true);
   }
   if(path==='/api/kho'&&(post||req.method==='GET')){

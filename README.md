@@ -23,7 +23,7 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 
 ## Quản trị bản demo
 
-Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Cán bộ tổ chưa đặt PIN dùng `000000` lần đầu. Máy chủ chỉ cho đổi PIN trong 5 phút, sau đó cần đăng nhập lại bằng PIN cá nhân. Tài khoản đã có PIN giữ nguyên. Chỉ sử dụng PIN chung trong môi trường kiểm soát vì người biết số điện thoại có thể kích hoạt trước chủ tài khoản. Nên cấp PIN riêng trước khi mở truy cập công khai.
+Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Cán bộ chưa có PIN cần mã kích hoạt riêng từ admin. Mã chỉ hiển thị khi cấp, có hạn 15 phút và được dùng một lần để mở phiên đặt PIN dài 5 phút. Nếu hủy hoặc quá hạn, cần cấp lại mã. Đổi PIN sẽ thu hồi các phiên và đăng ký thông báo nền cũ. PIN cá nhân đã đặt vẫn dùng được, trừ 000000.
 
 ### Xác thực hai bước
 
@@ -35,7 +35,7 @@ Mật khẩu trong .env chỉ dùng khi tài khoản chưa đổi mật khẩu. 
 
 Trong Cán bộ và phân công, có thể thêm, sửa, xóa, xuất và nhập CSV cho tổ dân phố, điểm sơ tán, tủ cứu hộ, cán bộ, đội hỗ trợ, ghim và đường, thông báo công khai. Dùng Xuất CSV tại đây để lấy mẫu nhập, giữ ID cho dòng cập nhật, xóa ID cho dòng tạo mới. Giữ số điện thoại ở định dạng văn bản. Nhập tối đa 1.000 dòng mỗi lần. Tệp tải nhanh trên bản đồ dùng để tra cứu. Phiên hết hạn sau một giờ. Người dân có thể gửi trạng thái, báo nguy cơ và dùng mã riêng để tra cứu hoặc cập nhật tin chưa tiếp nhận. Máy chủ kiểm tra tài khoản và quyền truy cập khi gọi API nội bộ.
 
-Sau migration, chạy npm run db:seed:demo trên cơ sở dữ liệu demo riêng. Quy mô, khoảng sức chứa và ghi chú của 4 trường là giả định. Cột capacity dành riêng cho số liệu đã xác nhận.
+Sau migration, chạy npm run db:seed:demo trên PostgreSQL cục bộ có tên kết thúc bằng `_demo` hoặc `_test`. Khi vận hành, đặt `NODE_ENV=production` để chặn khởi động trên DB thử hoặc có dấu vết seed. Quy mô, khoảng sức chứa và ghi chú của 4 trường là giả định. Cột capacity dành riêng cho số liệu đã xác nhận.
 
 ## Đăng nhập và bản đồ nội bộ
 
@@ -52,7 +52,7 @@ Chọn Tổ dân phố, Điểm sơ tán hoặc Tủ cứu hộ tại cầu tron
 
 ## Dùng thử nhóm 1
 
-1. Trong **Cán bộ và phân công → Danh sách cán bộ và thao tác**, chọn **Cấp PIN** hoặc **Đặt lại PIN**. Cấp riêng cho từng người và trao đổi qua kênh riêng. Chỉ admin được cấp PIN và quản lý khóa tài khoản. Số điện thoại đăng nhập đã lưu không thể sửa. Cán bộ tự đổi trong **Hồ sơ và công việc**.
+1. Trong **Cán bộ và phân công → Danh sách cán bộ và thao tác**, chọn **Cấp mã kích hoạt** hoặc **Cấp lại mã**. Cấp riêng cho từng người và trao đổi qua kênh riêng. Chỉ admin được cấp mã và quản lý khóa tài khoản. Số điện thoại đăng nhập đã lưu không thể sửa. Cán bộ tự đổi trong **Hồ sơ và công việc**.
 2. Trong sự kiện đang mở, gửi thử tin khi mất mạng sau khi đã tải trang. Tin chờ được lưu trong IndexedDB trên thiết bị. Giữ trang mở hoặc mở lại khi có mạng nếu trình duyệt không hỗ trợ đồng bộ nền. Tin của sự kiện đã đóng không được chuyển sang sự kiện khác. Xóa tin lỗi và mã lưu trên máy dùng chung sau khi đối chiếu.
 3. Giữ kín mã tra cứu. Người có mã có thể sửa số người và trạng thái trước khi cán bộ tiếp nhận. Khi đã tiếp nhận chỉ có thể xem tiến độ. Tin cũ trước migration 028 không có mã riêng.
 4. Tại **Hồ sơ và công việc**, bật âm và rung cho phiên hiện tại. Dùng **Kiểm tra thông báo** để xem quyền trình duyệt và đăng ký của tài khoản trên máy này. Nút này không gửi thông báo thử. Đăng ký thông báo nền trên thiết bị hỗ trợ, qua HTTPS hoặc localhost. Cấu hình APP_PUBLIC_URL theo địa chỉ web và VAPID_SUBJECT bằng địa chỉ liên hệ dạng mailto của đơn vị trước thí điểm. Khóa VAPID tạo tự động trong PostgreSQL. Thử mở thông báo trên điện thoại khi đóng tab, xác nhận đúng địa bàn và vị trí. Không dùng thông báo nền làm kênh duy nhất.
@@ -115,3 +115,13 @@ Khi mất mạng, tin ghi hộ được giữ theo tài khoản trên trình duy
 
 - [Hồ sơ chào giá và mô tả chức năng](docs/Chao-gia-he-thong-PTDS-Hong-Bang.docx).
 - [Cài đặt, dữ liệu, kiểm tra và phục hồi](database/release/README.md). Dùng [DBML cập nhật](database/release/current.dbml) hoặc [ERD](database/release/ERD.md) cho toàn bộ migration thay cho sơ đồ nền.
+
+## Triển khai bản 031
+
+1. Dừng ghi, giữ bản sao đã kiểm tra của phiên bản trước và lưu cấu hình bí mật riêng. Chạy `npm run db:backup` khi PostgreSQL cục bộ và công cụ sao lưu đã sẵn sàng. Cất cặp SQL trước nâng cấp ở nơi được kiểm soát vì lần sao lưu sau sẽ thay thế cặp hiện hành.
+2. Kiểm tra đích DATABASE_URL, chạy `npm run db:migrate`, sau đó `npm run db:readiness`. Lệnh rà soát chỉ đọc dữ liệu, có thể in mã hồ sơ nội bộ. Kiểm tra cả các tài khoản chỉ huy chưa liên kết hồ sơ. Trên DB sạch, quản trị DB phải liên kết đúng hồ sơ được duyệt với tài khoản chỉ huy trước khi phát lệnh. Không gán quyền theo tên hiển thị.
+3. Khởi động lại máy chủ, kiểm tra đăng nhập từng vai trò. Cán bộ tổ vào **Hồ sơ và công việc → Lệnh gửi đến tổ** để xác nhận và báo cáo. Ban chỉ huy có thể ghi hộ, xem người thao tác và phân biệt phản hồi trực tiếp.
+4. Trong **Cầu cứu**, tiếp nhận tin rồi chọn **Lập phiếu cứu hộ** hoặc **Hoàn thành tại chỗ**. Phiếu cần xác minh, phân công đội và nhập kết quả trước khi đóng. Lượt đến điểm sơ tán được ghi riêng.
+5. Nếu phải quay lui, giữ lại dữ liệu phát sinh để đối soát, phục hồi cặp trước nâng cấp sang DB mới, kiểm tra báo cáo rồi chuyển cấu hình và mã nguồn về phiên bản tương ứng. Không chạy bản mới trên DB thiếu migration 031.
+
+`npm run test:drill` kiểm tra nghiệp vụ, khôi phục, lỗi ghép cặp SQL và lỗi thay tệp. `npm run test:browser` cần Playwright và Chromium đã cài, có thể chỉ định đường dẫn module bằng PLAYWRIGHT_MODULE. Dùng cổng 3291 trống và PostgreSQL cục bộ có quyền tạo DB. Phép thử chủ động chặn tải nền bản đồ và tắt service worker để kiểm tra hàng chờ ở trang đang mở.

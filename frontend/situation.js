@@ -112,6 +112,7 @@ export function startSituation(){
     }
     running=true;
     const batch=new Set(changes);
+    if(batch.has('orders'))batch.add('operations');
     changes.clear();
     retry.hidden=true;
     try{

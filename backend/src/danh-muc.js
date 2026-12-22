@@ -17,6 +17,7 @@ export async function handleDirectory(req,path,json,res) {
   const b = await readJson(req, 4000);
   if(typeof b.name!=='string'||!b.name.trim()||b.name.length>200)
     return json(res,400,{message:'Nhập tên danh mục.'});
+  let id;
   if(sites){
     if(typeof b.code!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(b.code)||
       (b.address!=null&&(typeof b.address!=='string'||b.address.length>300))||
@@ -29,6 +30,8 @@ export async function handleDirectory(req,path,json,res) {
       VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(code) DO NOTHING RETURNING id`,
       [b.code,b.name.trim(),b.address||null,b.capacity??null,b.latitude??null,b.longitude??null]);
     if(!r.rowCount)return json(res,409,{message:'Mã điểm đã tồn tại.'});
-  }else await pool.query('INSERT INTO teams(name,availability) VALUES($1,\'san_sang\')',[b.name.trim()]);
+    id=r.rows[0].id;
+  }else id=(await pool.query('INSERT INTO teams(name,availability) VALUES($1,\'san_sang\') RETURNING id',[b.name.trim()])).rows[0].id;
+  req.auditTarget=(b.source==='csv'?'Nhập CSV · ':'')+(sites?'Điểm sơ tán':'Đội hỗ trợ')+' · '+b.name.trim()+' · '+id;
   return json(res,200,{message:'Đã thêm danh mục.'});
 }

@@ -1,7 +1,7 @@
 import {manageOtp,verifyOtp} from './mfa.js';
 import {validGeometry} from './geometry.js';
 import {promisify} from 'node:util';
-import {scrypt,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
+import {scrypt,randomInt,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
 import {pool} from './database.js';
 import {readJson,HttpError} from './http-errors.js';
 
@@ -27,6 +27,7 @@ const initial=new Map([['admin',process.env.SUPER_ADMIN_PASSWORD],
 async function matches(user,value){
   if(typeof value!=='string'||!value)return false;
   if(!user.password_hash){
+    if(!user.username||user.access_group!=='command')return false;
     const secret=initial.get(user.username);
     return !!secret&&timingSafeEqual(digest(secret),digest(value));
   }
@@ -94,7 +95,7 @@ async function update(b,client) {
     if(typeof b.active!=='boolean') invalid();
     const phone=normalizePhone(b.login_phone);
     if(b.login_phone && !phone) throw new HttpError(400,'Số điện thoại cần 10 chữ số, bắt đầu bằng 0.');
-      const old=(await client.query('SELECT role,login_phone FROM staff WHERE id=$1 FOR UPDATE',[b.id])).rows[0];
+      const old=(await client.query('SELECT active,role,login_phone FROM staff WHERE id=$1 FOR UPDATE',[b.id])).rows[0];
       if(!old||typeof b.role!=='string'||!(await client.query('SELECT 1 FROM work_roles WHERE code=$1',[b.role])).rowCount) invalid();
       if(b.area&&!(await client.query('SELECT 1 FROM areas WHERE id::text=$1 AND NOT is_example',[b.area])).rowCount) invalid();
       if(b.active&&['TO_TRUONG','THUONG_TRUC_DAN_SU'].includes(b.role)&&(!b.area||!phone))
@@ -115,7 +116,12 @@ async function update(b,client) {
         await client.query('INSERT INTO staff_work_roles VALUES($1,$2) ON CONFLICT DO NOTHING',[b.id,b.role]);
       }
       const area=(await client.query('SELECT area_id FROM staff_assignments WHERE staff_id=$1 AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1',[b.id])).rows[0]?.area_id;
-      if((area||'')!==b.area||old.role!==b.role){
+      if(old.active!==b.active||old.role!==b.role||old.login_phone!==phone||(area||null)!==(b.area||null)){
+        await client.query(`UPDATE users SET auth_version=auth_version+1,
+          activation_until=CASE WHEN activation_until IS NOT NULL THEN '-infinity'::timestamptz END WHERE staff_id=$1`,[b.id]);
+        await client.query('DELETE FROM push_devices WHERE user_id IN (SELECT id FROM users WHERE staff_id=$1)',[b.id]);
+      }
+      if((area||null)!==(b.area||null)||old.role!==b.role){
         await client.query('UPDATE staff_assignments SET ends_at=now() WHERE staff_id=$1 AND ends_at IS NULL',[b.id]);
         if(b.area) await client.query('INSERT INTO staff_assignments(staff_id,area_id,role,starts_at) VALUES($1,$2,$3,now())',[b.id,b.area,b.role]);
       }
@@ -201,6 +207,7 @@ export async function saveCatalog(req,provided){
           if((await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND access_group='command'",[b.id])).rowCount)
             throw new HttpError(409,'Không thể xóa hồ sơ liên kết tài khoản chỉ huy.');
           req.auditTarget='Cán bộ · '+old.rows[0].name+' · '+b.id;
+          await client.query('UPDATE audit_events SET former_actor_id=actor_id,actor_id=NULL WHERE actor_id=$1',[b.id]);
           await client.query('DELETE FROM staff_work_roles WHERE staff_id=$1',[b.id]);
           await client.query('DELETE FROM staff_assignments WHERE staff_id=$1',[b.id]);
         }
@@ -245,7 +252,7 @@ function normalizePhone(value){
   const phone=typeof value==='string'?value.replace(/[ .-]/g,'').replace(/^\+84/,'0'):'';
   return /^0\d{9}$/.test(phone)?phone:null;
 }
-const accountSql=`SELECT u.id,u.password_hash,u.totp_secret,u.last_login_at,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
+const accountSql=`SELECT u.id,u.password_hash,u.activation_until,u.auth_version,u.totp_secret,u.last_login_at,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
   (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.starts_at<=now() AND (a.ends_at IS NULL OR a.ends_at>now())
    ORDER BY starts_at DESC LIMIT 1) AS area_id
   FROM users u LEFT JOIN staff s ON s.id=u.staff_id
@@ -281,13 +288,21 @@ export async function adminGate(req,path,json,res){
     const user=valid&&(await pool.query(accountSql+(admin?
       " AND u.access_group='command' AND u.username=$1":
       " AND u.access_group='staff' AND s.login_phone=$1"),[admin?b.username:phone])).rows[0];
-    const initialPin=user&&!admin&&!user.password_hash;
-    if(!user||(initialPin?b.pin!=='000000':!await matches(user,admin?b.password:b.pin))){
+    const initialPin=user&&!admin&&user.activation_until!=null;
+    if(!user||(!admin&&(!user.password_hash||b.pin==='000000'||!/^\d{6}$/.test(b.pin)))||
+        (initialPin&&!(user.activation_until>now))||!await matches(user,admin?b.password:b.pin)){
       throw new HttpError(401,'Thông tin đăng nhập không hợp lệ.');
     }
     if(user.totp_secret){
       if(!b.otp){req.auditSaved=true;return json(res,200,{requireOtp:true});}
       await verifyOtp(user,b.otp);
+    }
+    if(initialPin){
+      // Only one concurrent login can claim this activation code.
+      const used=await pool.query(`UPDATE users SET activation_until='-infinity'
+        WHERE id=$1 AND enabled AND password_hash=$2 AND auth_version=$3 AND activation_until>clock_timestamp()`,
+        [user.id,user.password_hash,user.auth_version]);
+      if(!used.rowCount)throw new HttpError(401,'Mã đã dùng hoặc hết hạn.');
     }
     attempts.delete(account);req.user=user;
     req.auditTarget=initialPin?'Đổi PIN lần đầu':user.name||user.username;
@@ -295,7 +310,7 @@ export async function adminGate(req,path,json,res){
     sessions.delete(token);
     const key=randomBytes(32).toString('hex');
     await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
-    sessions.set(key,{username:user.username,credential:user.password_hash,factor:user.totp_secret,expires:now+(initialPin?300000:3600000),id:user.id,phone:user.login_phone});
+    sessions.set(key,{initialPin,version:user.auth_version,area:user.area_id,role:user.role,username:user.username,credential:user.password_hash,factor:user.totp_secret,expires:now+(initialPin?300000:3600000),id:user.id,phone:user.login_phone});
     cookie(key,initialPin?300:3600);
     if(initialPin)return json(res,200,{mustChange:true});
     return json(res,200,profile(user));
@@ -309,16 +324,18 @@ export async function adminGate(req,path,json,res){
   if(read&&publicReads.has(path))return false;
   const guestWrite=req.method==='POST'&&['/api/visit','/api/xuat-csv','/api/diem-danh','/api/cong-dan/trang-thai','/api/nguy-co','/api/tra-cuu'].includes(path);
   let user=session?.expires>now?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
-  if(user&&(user.password_hash!==session.credential||user.totp_secret!==session.factor))user=null;
+  if(user&&(user.auth_version!==session.version||user.area_id!==session.area||user.role!==session.role||user.password_hash!==session.credential||user.totp_secret!==session.factor))user=null;
   if(user?.access_group==='staff'&&(!user.login_phone||user.login_phone!==session.phone)) user=null;
   if(!user&&token){sessions.delete(token);cookie('',0);}
-  if(guestWrite){req.user=user?.access_group==='staff'&&!user.password_hash?null:user;return false;}
-  if(user?.access_group==='staff'&&!user.password_hash&&path!=='/api/admin/my-pin'){
+  if(guestWrite){req.user=user?.access_group==='staff'&&session.initialPin?null:user;return false;}
+  if(user?.access_group==='staff'&&session.initialPin&&path!=='/api/admin/my-pin'){
     if(path==='/api/admin/session')return json(res,200,profile(null));
     throw new HttpError(403,'Đổi PIN ban đầu trước khi sử dụng.');
   }
   if(path==='/api/admin/session'&&read) return json(res,200,profile(user));
-  if(!user||user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
+  const staffOrder=user?.access_group==='staff'&&user.area_id&&
+    ((read&&path==='/api/dieu-hanh/lenh')||(req.method==='POST'&&/^\/api\/dieu-hanh\/lenh\/[a-f0-9-]{36}$/i.test(path)));
+  if(!user||!staffOrder&&user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
     throw new HttpError(403,'Tài khoản không có quyền truy cập.');
   req.user=user;
   if(path==='/api/admin/backup'&&req.method==='POST')return json(res,200,await backup(req));
@@ -338,23 +355,34 @@ export async function adminGate(req,path,json,res){
     throw new HttpError(403,'Chỉ Chỉ huy trưởng được quản lý tài khoản.');
   if(['/api/admin/pin','/api/admin/my-pin'].includes(path)&&req.method==='POST'){
     const self=path.endsWith('my-pin');
-    const {id,current,pin}=await readJson(req,1024);
-    if(self&&(user.access_group!=='staff'||(user.password_hash?!await matches(user,current):current!=='000000'))){
+    const {id,current,pin:requested}=await readJson(req,1024);
+    if(!self&&requested!==undefined)throw new HttpError(400,'Hệ thống tự tạo mã kích hoạt riêng.');
+    const pin=self?requested:String(randomInt(100000,1000000));
+    if(self&&(user.access_group!=='staff'||!await matches(user,current))){
       session.attempts=(session.attempts||0)+1;
       if(session.attempts>=5)sessions.delete(token);
       throw new HttpError(400,'PIN hiện tại chưa đúng.');
     }
     if(typeof pin!=='string'||!/^\d{6}$/.test(pin)||pin===current)throw new HttpError(400,'Nhập PIN mới gồm 6 chữ số.');
     const target=self?user.id:id;
-    const prior=(await pool.query("SELECT password_hash FROM users WHERE id::text=$1 AND access_group='staff'",[target])).rows[0];
-    if(!prior||pin==='000000'||(prior.password_hash&&await matches(prior,pin)))
+    const prior=self?user:(await pool.query(`SELECT u.password_hash,u.auth_version FROM users u JOIN staff s ON s.id=u.staff_id
+      WHERE u.id::text=$1 AND u.access_group='staff' AND u.enabled AND s.active AND s.login_phone IS NOT NULL`,[target])).rows[0];
+    if(!prior)throw new HttpError(400,'Chọn cán bộ đang công tác có số điện thoại và tài khoản đang mở.');
+    if(pin==='000000'||(prior.password_hash&&await matches(prior,pin)))
       throw new HttpError(400,'PIN mới không được là 000000 hoặc trùng PIN cũ.');
     const salt=randomBytes(16).toString('hex');
     const hash=salt+':'+(await derive(pin,salt,64)).toString('hex');
-    const updated=await pool.query("UPDATE users SET password_hash=$2 WHERE id::text=$1 AND access_group='staff' AND password_hash IS NOT DISTINCT FROM $3 RETURNING username",[target,hash,self?user.password_hash:prior.password_hash]);
+    const updated=await pool.query(`WITH changed AS (
+      UPDATE users SET password_hash=$2,auth_version=auth_version+1,
+        activation_until=CASE WHEN $4::boolean THEN NULL ELSE now()+interval '15 minutes' END
+      WHERE id::text=$1 AND enabled AND access_group='staff' AND auth_version=$3 RETURNING id,activation_until
+    ), removed AS (DELETE FROM push_devices WHERE user_id IN (SELECT id FROM changed))
+    SELECT * FROM changed`,[target,hash,prior.auth_version,self]);
     if(!updated.rowCount)throw new HttpError(400,'Chọn tài khoản cán bộ tổ.');
-    await pool.query('DELETE FROM push_devices WHERE user_id=$1',[target]);
+    req.auditTarget=(self?'Đổi PIN cá nhân':'Cấp mã kích hoạt')+' · '+target;
     for(const [k,v] of sessions)if(v.id===target)sessions.delete(k);
+    if(!self)return json(res,200,{activationCode:pin,expiresAt:updated.rows[0].activation_until});
+    cookie('',0);
     return json(res,200,{message:'Đã cập nhật PIN. Cán bộ cần đăng nhập lại.'});
   }
   if(path==='/api/admin/password'&&req.method==='PATCH'){
@@ -387,9 +415,10 @@ export async function adminGate(req,path,json,res){
   if(path==='/api/admin/users'&&req.method==='PATCH'){
     const {id,enabled}=await readJson(req);
     if(typeof id!=='string'||typeof enabled!=='boolean') throw new HttpError(400,'Kiểm tra tài khoản.');
-    const result=await pool.query("UPDATE users SET enabled=$2 WHERE id::text=$1 AND access_group='staff'",[id,enabled]);
+    const result=await pool.query("UPDATE users SET enabled=$2,auth_version=auth_version+1,activation_until=CASE WHEN NOT $2 AND activation_until IS NOT NULL THEN '-infinity'::timestamptz ELSE activation_until END WHERE id::text=$1 AND access_group='staff'",[id,enabled]);
     if(!result.rowCount)throw new HttpError(409,'Chỉ được khóa hoặc mở tài khoản cán bộ.');
     if(!enabled)await pool.query('DELETE FROM push_devices WHERE user_id=$1',[id]);
+    req.auditTarget=(enabled?'Mở khóa':'Khóa')+' tài khoản · '+id;
     if(!enabled)for(const [key,value] of sessions)if(value.id===id)sessions.delete(key);
     return json(res,200,{enabled});
   }

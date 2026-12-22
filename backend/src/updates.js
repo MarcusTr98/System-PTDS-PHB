@@ -9,6 +9,7 @@ function topic(path){
   if(/^\/api\/(admin\/(catalog|position)|danh-muc|tu-cuu-ho|dieu-hanh\/can-bo)/.test(path))return 'directory';
   if(/^\/api\/(cong-dan|tra-cuu|nhan-tin|dieu-hanh\/trang-thai)/.test(path))return 'intake';
   if(/^\/api\/(diem-danh|dieu-hanh\/diem)/.test(path))return 'sites';
+  if(path.startsWith('/api/dieu-hanh/lenh/'))return 'orders';
   if(/^\/api\/(dieu-hanh|nguy-co|kho|bao-cao|admin\/(users|pin))/.test(path))return 'operations';
 }
 const shared=new Set(['incident','directory','map','notices']);
@@ -36,7 +37,7 @@ export function watchChanges(req,res,path){
     timer=setTimeout(()=>{
       timer=null;
       for(const [client,group] of streams){
-        const allowed=[...pending].filter(t=>group==='command'||shared.has(t)||(group==='staff'&&t==='sites'));
+        const allowed=[...pending].filter(t=>group==='command'||shared.has(t)||(group==='staff'&&['sites','orders'].includes(t)));
         if(allowed.length&&!client.writableNeedDrain)client.write('data: refresh '+allowed.join(' ')+'\n\n');
       }
       pending.clear();

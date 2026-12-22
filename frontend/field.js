@@ -47,7 +47,7 @@ function siteInfo(item,s,popup=false){
     const sample=[[20.8698,106.6492],[20.8612,106.6738],[20.8768,106.6415],[20.8685,106.6715]].some(([lat,lng])=>lat===dest[0]&&lng===dest[1]);
     const address=s.name.includes('Lương Thế Vinh')?'Đường số 7, KĐT Him Lam, Hồng Bàng':s.address;
     const destination=sample?[s.name,address,'Hải Phòng, Việt Nam'].filter(Boolean).join(', '):dest.join(',');
-    if(sample)item.append(node('small','Google Maps tra theo tên và địa chỉ. Ghim nội bộ và khoảng cách chỉ là ước tính.'));
+    if(sample)item.append(node('br'),node('small','Google Maps tra theo tên và địa chỉ. Ghim nội bộ và khoảng cách chỉ là ước tính.'));
     if(!popup&&dest.every(Number.isFinite)){
       const frame=node('iframe',null,'school-map');
       frame.loading='lazy';
@@ -119,7 +119,7 @@ function recipients(areas){
 function inbox(command){
   const personal=node('div'),banner=node('button',null,'help-banner');
   banner.hidden=true;banner.setAttribute('role','alert');
-  document.body.append(banner);
+  document.querySelector('.topbar').after(banner);
   el('notifications').before(node('h3','Tin cần hỗ trợ tại địa bàn'),personal);
   function view(r){
     location.hash='page/map';
@@ -168,8 +168,17 @@ function inbox(command){
         if(r.latitude!=null)row.append(button('Xem vị trí',()=>{mark(r);view(r);}));
         else row.append(node('span','Chưa có tọa độ '));
         if(!r.seen)row.append(button('Đã đọc',()=>mark(r)));
-        if(command)row.append(button(r.accepted_at?'Hoàn thành':'✓ Tiếp nhận',async()=>{
-          if(r.accepted_at&&!await ask('Xác nhận đã hỗ trợ xong?'))return;
+        if(command&&r.accepted_at)row.append(button(r.ticket_id?'Mở phiếu cứu hộ':'Lập phiếu cứu hộ',async()=>{
+          const ticket=r.ticket_id?{id:r.ticket_id}:await postRescue('/api/dieu-hanh/phieu-tu-tin',{incidentId:incident.id,id:r.id});
+          if(location.hash!=='#page/rescue')location.hash='page/rescue';
+          for(const key of ['status','area','date'])el('rescue-filter-'+key).value='';
+          const {loadRescues}=await import('./workflows.js');
+          await loadRescues();
+          el('situation-refresh').click();
+          el('ticket-'+ticket.id)?.scrollIntoView({block:'center'});
+        }));
+        if(command&&!r.ticket_id)row.append(button(r.accepted_at?'Hoàn thành tại chỗ':'✓ Tiếp nhận',async()=>{
+          if(r.accepted_at&&!await ask('Đã hỗ trợ xong tại chỗ, không cần điều đội cứu hộ?'))return;
           await postRescue(r.accepted_at?'/api/dieu-hanh/trang-thai/'+r.id:'/api/nhan-tin',{incidentId:incident.id,id:r.id});
           el('situation-refresh').click();
         }));

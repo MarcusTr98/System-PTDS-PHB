@@ -16,6 +16,15 @@ globalThis.citizenBox=(()=>{
   const put=item=>transaction('readwrite',s=>s.put(item));
   const remove=code=>transaction('readwrite',s=>s.delete(code));
   const list=()=>transaction('readonly',s=>s.getAll());
+  // A late retry must not restore a deleted message or overwrite a receipt.
+  const settle=(item,next)=>transaction('readwrite',store=>{
+    const req=store.get(item.code);
+    req.onsuccess=()=>{
+      const current=req.result;
+      if(current?.body&&current.body.requestId===item.body.requestId)store.put(next);
+    };
+    return req;
+  });
   async function deliver(item){
     let response,data;
     try{
@@ -24,11 +33,11 @@ globalThis.citizenBox=(()=>{
       data=await response.json();
     }catch{return false;}
     if(response.ok&&data.data?.id){
-      await put({code:item.code,time:Date.now(),sent:true});
+      await settle(item,{code:item.code,time:Date.now(),sent:true});
       return true;
     }
     if(response.status>=400&&response.status<500&&response.status!==429){
-      await put({...item,error:data.message||'Kiểm tra lại tin.'});
+      await settle(item,{...item,error:data.message||'Kiểm tra lại tin.'});
       return false;
     }
     return false;

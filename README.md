@@ -40,11 +40,11 @@ Sau migration, chạy npm run db:seed:demo trên cơ sở dữ liệu demo riên
 
 ## Dùng thử nhóm 1
 
-1. Trong **Cán bộ và phân công → Danh sách cán bộ và thao tác**, chọn **Cấp PIN** hoặc **Đặt lại PIN**. Cấp riêng cho từng người và trao đổi qua kênh riêng. Tài khoản chưa đặt PIN dùng 000000 để mở bước đổi PIN. Người biết số điện thoại có thể đăng ký trước chủ tài khoản, nên chỉ dùng cách này khi diễn tập. Cấp PIN riêng trước khi dùng dữ liệu thật. Số điện thoại đăng nhập đã lưu không thể sửa. Cán bộ tự đổi trong **Không gian cá nhân**.
+1. Trong **Cán bộ và phân công → Danh sách cán bộ và thao tác**, chọn **Cấp PIN** hoặc **Đặt lại PIN**. Cấp riêng cho từng người và trao đổi qua kênh riêng. Tài khoản chưa đặt PIN dùng 000000 để mở bước đổi PIN. Người biết số điện thoại có thể đăng ký trước chủ tài khoản, nên chỉ dùng cách này khi diễn tập. Cấp PIN riêng trước khi dùng dữ liệu thật. Số điện thoại đăng nhập đã lưu không thể sửa. Cán bộ tự đổi trong **Hồ sơ và công việc**.
 2. Trong sự kiện đang mở, gửi thử tin khi mất mạng sau khi đã tải trang. Tin chờ được lưu trong IndexedDB trên thiết bị. Giữ trang mở hoặc mở lại khi có mạng nếu trình duyệt không hỗ trợ đồng bộ nền. Tin của sự kiện đã đóng không được chuyển sang sự kiện khác. Xóa tin lỗi và mã lưu trên máy dùng chung sau khi đối chiếu.
 3. Giữ kín mã tra cứu. Người có mã có thể sửa số người và trạng thái trước khi cán bộ tiếp nhận. Khi đã tiếp nhận chỉ có thể xem tiến độ. Tin cũ trước migration 028 không có mã riêng.
-4. Tại **Không gian cá nhân**, bật âm và rung cho phiên hiện tại. Đăng ký thông báo nền trên thiết bị hỗ trợ, qua HTTPS hoặc localhost. Cấu hình APP_PUBLIC_URL theo địa chỉ web và VAPID_SUBJECT bằng địa chỉ liên hệ dạng mailto của đơn vị trước thí điểm. Khóa VAPID tạo tự động trong PostgreSQL. Thử mở thông báo trên điện thoại khi đóng tab, xác nhận đúng địa bàn và vị trí. Không dùng thông báo nền làm kênh duy nhất.
-5. Ban chỉ huy xem 100 thao tác ghi gần nhất trong **Không gian cá nhân → Nhật ký**. Nhật ký ghi tài khoản, thời gian, API, mã kết quả và đối tượng nếu có. Không lưu nội dung biểu mẫu trong nhật ký. Bản sao database chứa khóa riêng, dữ liệu đăng ký thiết bị và thông tin nhạy cảm, cần giới hạn truy cập.
+4. Tại **Hồ sơ và công việc**, bật âm và rung cho phiên hiện tại. Dùng **Kiểm tra thông báo** để xem quyền trình duyệt và đăng ký của tài khoản trên máy này. Nút này không gửi thông báo thử. Đăng ký thông báo nền trên thiết bị hỗ trợ, qua HTTPS hoặc localhost. Cấu hình APP_PUBLIC_URL theo địa chỉ web và VAPID_SUBJECT bằng địa chỉ liên hệ dạng mailto của đơn vị trước thí điểm. Khóa VAPID tạo tự động trong PostgreSQL. Thử mở thông báo trên điện thoại khi đóng tab, xác nhận đúng địa bàn và vị trí. Không dùng thông báo nền làm kênh duy nhất.
+5. Ban chỉ huy tra cứu **Hồ sơ và công việc → Nhật ký thao tác** theo tài khoản, mã, lỗi, xóa hoặc nhập và xuất CSV. Mỗi lần tải tối đa 50 dòng. Nhật ký xuất CSV ghi nhận yêu cầu từ giao diện, không xác nhận tệp đã được lưu trên máy. Nhật ký ghi tài khoản, thời gian, API, mã kết quả và đối tượng nếu có. Không lưu nội dung biểu mẫu trong nhật ký. Bản sao database chứa khóa riêng, dữ liệu đăng ký thiết bị và thông tin nhạy cảm, cần giới hạn truy cập.
 
 ## Quản lý migration
 
@@ -94,3 +94,9 @@ Danh mục tổ dân phố được nhập theo dữ liệu thực tế do ngư�
 - Trước khi in mã, đặt `APP_PUBLIC_URL` thành địa chỉ HTTPS mà điện thoại truy cập được qua proxy đến ứng dụng cục bộ. Khởi động lại ứng dụng và quét thử từng mã. Khi đổi địa chỉ, cần in lại mã.
 - Trong sự kiện đang mở, mỗi trình duyệt ghi một nhóm 1–100 người. Quét lại để ghi số người rời điểm. Đổi thiết bị hoặc xóa dữ liệu trình duyệt có thể gây đếm trùng. Cán bộ cần đối chiếu tại chỗ. Lượt đi nhập tay chỉ trừ người đã ghi tay.
 - Chọn tủ và từng loại vật tư để kiểm kê lần đầu. Sau đó ghi số lượng nhập hoặc xuất. Nếu tồn kho đã thay đổi, cập nhật danh sách và kiểm tra lại trước khi ghi.
+
+### Diễn tập cục bộ
+
+Chạy `npm run test:drill` với PostgreSQL cục bộ, tài khoản có quyền tạo database và cổng 3199 còn trống. Lệnh tạo database tạm, áp dụng migration, nạp dữ liệu mẫu, kiểm tra nghiệp vụ rồi xóa database tạm. Kịch bản thử ba lần gửi cùng một tin, hai chỉ huy tiếp nhận đồng thời và hai nhóm quét QR khi chỉ còn chỗ cho một nhóm.
+
+Khi mất mạng, tin ghi hộ được giữ theo tài khoản trên trình duyệt. Trang đang mở thử lại khi có mạng và mỗi 30 giây khi đang hiển thị. Tin đã bị từ chối do sai sự kiện cần đối chiếu trước khi xử lý. Tin cũ chưa có thông tin tài khoản chỉ hiện cho admin và cần xác nhận trước khi gửi lại. Không xóa dữ liệu trình duyệt khi còn tin chờ.

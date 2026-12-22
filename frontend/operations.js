@@ -1,14 +1,42 @@
 import {siteSummary} from './logistics.js';
-import { el, getData } from './core.js';
+import { el, getData, state } from './core.js';
 import { orderPost } from './workflows.js';
 import { refresh } from './app.js';
 export async function loadMetrics() {
   const metrics = await getData('/api/dieu-hanh/chi-so');
   for (const key of ['sos','orders','people']) el('metric-' + key).textContent = metrics.data[key];
 }
-export async function loadSites() {
-  const sites = await getData('/api/dieu-hanh/diem');
-  const container = el('site-operations');
+let generation=0,polling=false;
+async function pollSites(){
+  if(document.hidden||document.body.dataset.page!=='sites'||polling)return;
+  polling=true;
+  try{await loadSites(true);}
+  catch{el('sites-time').textContent='Chưa cập nhật được. Số liệu có thể đã cũ.';}
+  finally{polling=false;}
+}
+setInterval(pollSites,10000);
+document.addEventListener('visibilitychange',pollSites);
+export async function loadSites(background=false) {
+  const container=el('site-operations');
+  if(background&&!container.dataset.ready)return;
+  const current=background?generation:++generation;
+  const sites=await getData('/api/dieu-hanh/diem');
+  if(current!==generation)return;
+  const equalEvent=sites.incidentId===(state.activeIncident?.id??null);
+  el('sites-time').textContent=equalEvent?'Số người và nhu cầu · '+new Date().toLocaleTimeString('vi-VN')+' · Tự cập nhật mỗi 10 giây':'Sự kiện đã thay đổi. Bấm Cập nhật trước khi ghi lượt.';
+  container.inert=!equalEvent;
+  if(!equalEvent)return;
+  if(background){
+    for(const site of sites.data){
+      const card=document.getElementById('site-'+site.code);
+      if(!card)continue;
+      card.querySelector(":scope > strong").textContent=site.name+' · '+site.occupied+' người';
+      siteSummary(card,site);
+      card.dispatchEvent(new CustomEvent('needsupdated',{detail:site.needs}));
+    }
+    return;
+  }
+  container.dataset.ready='true';
   container.replaceChildren();
   if (!sites.data.length) container.textContent='Chưa có điểm sơ tán trong danh mục.';
   if (sites.data.length && !sites.qrReady) {
@@ -51,8 +79,10 @@ export async function loadSites() {
     const need = document.createElement('button'); need.dataset.action='save';need.textContent='Ghi nhu cầu';
     need.onclick = async () => {
       if(!quantity.reportValidity()||!unit.reportValidity())return;
+      if(need.disabled)return;
+      need.disabled=true;
       try { await orderPost('/api/dieu-hanh/diem/' + site.code + '/nhu-cau',{category:category.value,quantity:Number(quantity.value),unit:unit.value}); await loadSites(); }
-      catch(e){msg.textContent=e.message;}
+      catch(e){msg.textContent=e.message;}finally{need.disabled=false;}
     };
     if(document.body.dataset.group==='staff'){container.append(card);continue;}
     const tools=document.createElement('details');

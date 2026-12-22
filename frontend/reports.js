@@ -1,3 +1,5 @@
+import {csvDownload} from './data-exchange.js';
+import {map} from './app.js';
 import {ask} from './ui.js';
 const reportStatus = document.getElementById('report-status');
 const reportContent = document.getElementById('report-content');
@@ -12,7 +14,7 @@ async function loadReportIncidents() {
     const { data } = await response.json();
     const selected = reportIncident.value;
     reportIncident.replaceChildren();
-    for (const item of data) reportIncident.add(new Option(item.name, item.id));
+    for (const item of data) reportIncident.add(new Option(item.name+' · '+new Date(item.starts_at).toLocaleString('vi-VN')+' · '+(item.status==='dang_dien_ra'?'Đang mở':'Đã kết thúc'), item.id));
     if (data.some(item => item.id === selected)) reportIncident.value = selected;
     if (!data.length) { reportStatus.textContent = 'Chưa có sự kiện để tổng hợp.'; return; }
     await loadPreliminaryReport();
@@ -41,6 +43,41 @@ function summary({citizens,sites}) {
     ['Còn cần hỗ trợ',count(r=>r.status==='can_ho_tro' && !r.completed_at)],
     ['Đang trú ẩn',sites.reduce((n,s)=>n+s.arrivals-s.departures,0)]
   ];
+}
+const caution='Một người có thể xuất hiện trong nhiều tin. Không cộng tin ghi hộ với tin người dân gửi. Số đang trú tính riêng bằng lượt đến trừ lượt đi.';
+function sections({sites,reports,areas}) {
+  const check=s=>{
+    const current=s.arrivals-s.departures;
+    if(current<0||s.qr<0||s.manual<0||current!==s.qr+s.manual)return 'Kiểm tra lượt';
+    if(s.capacity==null)return 'Chưa có sức chứa';
+    return current>s.capacity?'Vượt sức chứa':current===s.capacity?'Đã đầy':'Còn '+(s.capacity-current)+' chỗ';
+  };
+  return [
+    ['Tin người dân theo tổ',['Tổ dân phố','Số tin','Còn cần hỗ trợ (người)','Đã hỗ trợ (người)','An toàn (người)','Tin thiếu tọa độ'],
+      areas.map(a=>[a.name,a.tickets,a.waiting,a.done,a.safe,a.noLocation])],
+    ['Đối soát điểm sơ tán',['Mã','Điểm','Sức chứa','Đến','Đi','Đang trú','Trong đó QR','Ghi tay','Đối soát'],
+      sites.map(s=>[s.code,s.name,s.capacity??'Chưa rõ',s.arrivals,s.departures,s.arrivals-s.departures,s.qr,s.manual,check(s)])],
+    ['Tin cán bộ ghi hộ',['Trạng thái','Số tin','Số người đã khai','Tin thiếu số người'],
+      reports.map(r=>[reportLabels[r.status]||r.status,r.count,r.people??'Chưa rõ',r.missing])]
+  ];
+}
+function reconcile(data){
+  const heading=document.createElement('h3');
+  heading.textContent='Đối soát theo sự kiện';
+  const note=document.createElement('p');
+  note.className='report-note';
+  note.textContent=caution;
+  reportContent.append(heading,note);
+  for(const [title,headers,rows] of sections(data)){
+    const block=document.createElement('details'),label=document.createElement('summary');
+    label.textContent=title+' · '+rows.length;
+    const wrap=document.createElement('div');
+    wrap.className='report-scroll';
+    wrap.append(rows.length?reportTable(headers,rows):'Chưa có dữ liệu.');
+    block.open=rows.length>0;
+    block.append(label,wrap);
+    reportContent.append(block);
+  }
 }
 function showCitizens(data) {
   const title = document.createElement('h3');
@@ -93,11 +130,7 @@ function showCitizens(data) {
       document.getElementById('public-notice-form').scrollIntoView({block:'center'});
     }),{once:true});
   };
-  const note=document.createElement('p');
-  note.className='report-note';
-  note.textContent='Số người có thể trùng giữa các tin. Số đang trú ẩn tính riêng theo lượt đến và đi.';
-  reportContent.append(title,publish,reportTable(['Theo tin khai báo','Số người'],summary(data)),
-    note,search,filter,list);
+  reportContent.append(title,publish,reportTable(['Theo tin khai báo','Số người'],summary(data)),search,filter,list);
 }
 async function loadPreliminaryReport() {
   const request = ++reportRequest;
@@ -110,37 +143,33 @@ async function loadPreliminaryReport() {
     if (!response.ok) throw new Error(result.message || 'Chưa tải được báo cáo.');
     if (request !== reportRequest) return;
     reportData = result.data;
-    const { incident, sites, reports, updatedAt } = reportData;
+    const { incident, sites, updatedAt } = reportData;
+    if(document.body.dataset.page==='reports'){
+      const shared=document.getElementById('shared-map');
+      shared.hidden=incident.status!=='dang_dien_ra';
+      if(!shared.hidden)requestAnimationFrame(()=>map.invalidateSize());
+    }
     reportStatus.textContent = incident.name + ' · Cập nhật ' + new Date(updatedAt).toLocaleString('vi-VN');
-    const siteTitle = document.createElement('h3'); siteTitle.textContent = 'Số người tại các điểm';
-    const rescueTitle = document.createElement('h3'); rescueTitle.textContent = 'Cầu cứu theo trạng thái';
-    window.dispatchEvent(new CustomEvent('reportloaded',{detail:{incident,sites,totals:summary(reportData)}}));
+    reconcile(reportData);
+    window.dispatchEvent(new CustomEvent('reportloaded',{detail:{incident,sites,revision:reportData.revision,totals:summary(reportData)}}));
     showCitizens(reportData);
-    reportContent.append(siteTitle, reportTable(['Mã điểm','Tên điểm','Sức chứa','Người đến','Người đi','Hiện có'],
-      sites.map(s => [s.code,s.name,s.capacity,s.arrivals,s.departures,s.arrivals-s.departures])),
-      rescueTitle, reportTable(['Trạng thái','Số tin'], reports.map(r => [reportLabels[r.status] || r.status,r.count])));
     exportReport.disabled = false;
   } catch (error) { if (request === reportRequest) reportStatus.textContent = error.message || 'Chưa tải được báo cáo.'; }
 }
 document.getElementById('refresh-report').onclick = loadReportIncidents;
 reportIncident.onchange = loadPreliminaryReport;
-window.addEventListener('hashchange', () => {
+window.addEventListener('pagechanged', () => {
   if (document.body.dataset.group==='command' && location.hash === '#page/reports') loadReportIncidents();
 });
-if (document.body.dataset.group==='command' && location.hash === '#page/reports') loadReportIncidents();
-exportReport.onclick = () => {
+exportReport.onclick = async () => {
   if (!reportData) return;
   const rows = [
     ['Báo cáo sơ bộ', reportData.incident.name],
     ['Thời điểm tổng hợp', new Date(reportData.updatedAt).toLocaleString('vi-VN')],
     ['Theo tin khai báo','Số người'], ...summary(reportData), [],
-    ['Mã điểm','Tên điểm','Sức chứa','Người đến','Người đi','Hiện có'],
-    ...reportData.sites.map(s => [s.code,s.name,s.capacity,s.arrivals,s.departures,s.arrivals-s.departures]),
-    [], ['Trạng thái cầu cứu','Số tin'],
-    ...reportData.reports.map(r => [reportLabels[r.status] || r.status,r.count])
+    ['Mã sự kiện',reportData.incident.id], [caution],
+    ...sections(reportData).flatMap(([title,headers,rows])=>[[],[title],headers,...rows])
   ];
-  const csv = rows.map(row => row.map(value => '"' + String(value ?? '').replace(/"/g,'""') + '"').join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type:'text/csv;charset=utf-8' }));
-  const link = document.createElement('a'); link.href = url; link.download = 'bao-cao-so-bo.csv'; link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try{await csvDownload('bao-cao-'+reportData.incident.id.slice(0,8)+'-'+new Date(reportData.updatedAt).toISOString().slice(0,10).replaceAll('-','')+'.csv',rows,'reports',reportData.incident.id);}
+  catch(error){reportStatus.textContent=error.message;}
 };

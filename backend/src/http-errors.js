@@ -17,5 +17,6 @@ export async function readJson(req, limit = 16000) {
     throw new HttpError(400, 'Nội dung gửi phải là một đối tượng.');
   if(typeof value.id==='string'&&/^[a-f0-9-]{36}$/i.test(value.id))req.auditTarget=value.id;
   if(typeof value.table==='string'&&/^[a-z_]{1,32}$/.test(value.table))req.auditTarget=value.table+' '+(req.auditTarget||'');
+  if(value.source==='csv'&&req.user?.access_group==='command')req.auditTarget='Nhập CSV · '+(req.auditTarget||'1 dòng');
   return value;
 }

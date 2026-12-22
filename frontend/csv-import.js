@@ -102,7 +102,7 @@ for (const config of csvForms) {
       try {
         const payload = config.payload(record);
         const response = await fetch(config.endpoint, { method:'POST', headers:{'Content-Type':'application/json'},
-          body:JSON.stringify(payload) });
+          body:JSON.stringify({...payload,source:"csv"}) });
         const result = await response.json();
         if (!response.ok) throw new Error(result.message || 'Chưa nhập được.');
         done++;

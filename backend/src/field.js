@@ -62,11 +62,13 @@ export async function field(req,path,json,res){
       throw new HttpError(400,'Chọn sự kiện.');
     if(post){
       if(typeof b.content!=='string'||!b.content.trim()||b.content.length>10000)throw new HttpError(400,'Nhập nội dung báo cáo tối đa 10.000 ký tự.');
-      const {sites,reports,incident,updatedAt,citizens}=await reportSnapshot(id);
+      const {sites,reports,incident,updatedAt,citizens,areas,revision}=await reportSnapshot(id);
+      if(b.revision!==undefined&&b.revision!==revision)
+        throw new HttpError(409,'Số liệu đã thay đổi. Bấm Cập nhật báo cáo và đối chiếu lại trước khi lưu.');
       const totals={an_toan:0,can_ho_tro:0,done:0};
       for(const r of citizens)totals[r.completed_at?'done':r.status]+=r.people_count;
       await pool.query('INSERT INTO report_versions(incident_id,author,content,snapshot) VALUES($1,$2,$3,$4)',
-        [id,actor,b.content.trim(),{sites,reports,incident,updatedAt,totals}]);
+        [id,actor,b.content.trim(),{sites,reports,incident,updatedAt,totals,areas}]);
     }
     return send((await pool.query('SELECT * FROM report_versions WHERE incident_id=$1 ORDER BY created_at DESC',[id])).rows);
   }

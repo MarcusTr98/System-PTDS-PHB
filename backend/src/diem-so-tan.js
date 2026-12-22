@@ -19,7 +19,7 @@ export async function handleSites(req, path, json, res) {
       FROM sites s LEFT JOIN shelter_visits v ON v.site_id=s.id AND v.incident_id=$1
       WHERE s.is_example=false GROUP BY s.id ORDER BY s.code`, [incident]);
     const qrReady = /^https:\/\//i.test(process.env.APP_PUBLIC_URL || '');
-    return json(res, 200, { data: r.rows, qrReady });
+    return json(res, 200, { data: r.rows, qrReady, incidentId:incident });
   }
   const qr = path.match(/^\/api\/dieu-hanh\/diem\/([A-Za-z0-9_-]+)\/qr$/);
   if (qr && req.method === 'GET') {

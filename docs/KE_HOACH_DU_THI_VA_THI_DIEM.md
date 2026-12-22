@@ -26,6 +26,15 @@
 | 5 | Thử mất mạng và khôi phục | Phân biệt tin chờ với tin đã lưu. Không gửi nhầm sang sự kiện mới. Thử khôi phục bản sao trên cơ sở dữ liệu riêng và đối chiếu kết quả |
 | 6 | Diễn tập một tổ với dữ liệu giả | Đối soát từng tin, số người và lượt tại điểm với sổ trực. Ghi thời gian xử lý và lỗi, thử lại các tình huống sai lệch |
 
+## Kiểm tra trên điện thoại thật
+
+Dùng dữ liệu giả và một sự kiện diễn tập riêng. Tắt thông báo thử sau khi kết thúc.
+
+1. Đăng nhập hai cán bộ cùng tổ trên hai máy, thêm một cán bộ tổ khác làm đối chứng. Kiểm tra đăng ký thông báo của từng máy, sau đó đóng tab.
+2. Gửi một tin cần hỗ trợ có tọa độ. Ghi giờ gửi và giờ nhận của từng máy. Hai cán bộ đúng tổ và ban chỉ huy phải nhận được tin. Máy của tổ khác không được nhận. Mở thông báo để kiểm tra vị trí.
+3. Chuyển sang chế độ máy bay sau khi tải biểu mẫu. Gửi một tin khác, ghi mã tra cứu và kiểm tra trạng thái chờ. Bật lại mạng, đối chiếu mã và xác nhận chỉ có một bản ghi.
+4. Đối chiếu số người với sổ trực và báo cáo CSV. Ghi riêng lỗi thông báo nền, sai vị trí, tin trùng và thời gian chờ. Không dùng số liệu diễn tập làm dữ liệu thật.
+
 ## Trước khi thí điểm
 
 - [ ] Đơn vị xác nhận [dữ liệu địa bàn](DU_LIEU_CAN_CUNG_CAP.md), quyền công bố, ca trực và đầu mối xử lý khi không có phản hồi.

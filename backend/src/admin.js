@@ -162,6 +162,14 @@ export async function saveCatalog(req,provided){
         ['staff','areas','sites','teams'].includes(table)?' AND NOT is_example':'';
       const old=await client.query('SELECT * FROM '+table+' WHERE id::text=$1'+where+' FOR UPDATE',[b.id]);
       if(!old.rowCount) throw new HttpError(404,'Không tìm thấy bản ghi.');
+      if(row.id&&req.method!=='DELETE'&&req.user.username!=='admin'&&['areas','sites','cabinets'].includes(table)){
+        const point=table==='areas'?(await client.query(`SELECT geometry->'coordinates'->0 AS longitude,geometry->'coordinates'->1 AS latitude FROM map_features WHERE demo_area_id=$1`,[b.id])).rows[0]:old.rows[0];
+        for(const key of ['latitude','longitude']){
+          const previous=point?.[key]??null;
+          if((previous===null?null:Number(previous))!==b[key])
+            throw new HttpError(403,'Chỉ tài khoản Chỉ huy trưởng được đổi tọa độ đã lưu.');
+        }
+      }
       if(req.method==='DELETE'){
         if(table==='staff'){
           if((await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND access_group='command'",[b.id])).rowCount)
@@ -190,6 +198,7 @@ export async function saveCatalog(req,provided){
       }
     }
     await client.query('COMMIT');
+    req.auditTarget=(body.source==='csv'?'Nhập CSV · ':'')+table+' · '+(ids.size===1?[...ids][0]:ids.size+' dòng');
     return {message:'Đã lưu '+ids.size+' bản ghi.',id:[...ids][0]};
   }catch(error){
     await client.query('ROLLBACK');
@@ -332,6 +341,7 @@ export async function adminGate(req,path,json,res){
     return json(res,200,{enabled});
   }
   if(path==='/api/admin/position'&&req.method==='PATCH'){
+    if(user.username!=='admin')throw new HttpError(403,'Chỉ tài khoản Chỉ huy trưởng được đổi vị trí.');
     const {id,latitude,longitude,site,cabinet}=await readJson(req);
     if(typeof id!=='string'||typeof site!=='boolean'||!Number.isFinite(latitude)||Math.abs(latitude)>90||
        !Number.isFinite(longitude)||Math.abs(longitude)>180) invalid();

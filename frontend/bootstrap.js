@@ -7,6 +7,7 @@ try{
   if(response.ok)session=await response.json();
 }catch{}
 document.body.dataset.group=session.group;
+if(session.group==='command')document.body.dataset.operator=session.staff.login;
 const {initUI}=await import('./ui.js');
 initUI(session);
 document.body.dataset.role=session.staff?.role||'';

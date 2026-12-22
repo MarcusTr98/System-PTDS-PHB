@@ -16,12 +16,19 @@ async function queueChange(method, value) {
     tx.onerror = () => reject(tx.error);
   });
 }
+const operator=document.body.dataset.operator;
+async function ownPending(){
+  if(!operator)return [];
+  const rows=await queueChange('all');
+  return rows.filter(r=>r.operator===operator||(!r.operator&&operator==='admin'));
+}
 export async function savePendingRescue(body) {
-  await queueChange('put', body);
+  await queueChange('put', {...body,operator,queuedAt:Date.now()});
   await updateConnection();
 }
 async function updateConnection() {
-  const pending = await queueChange('all');
+  const pending = await ownPending();
+  document.getElementById('sync-pending').hidden=!operator||!pending.length;
   const banner = document.getElementById('connection-status');
   banner.textContent = (navigator.onLine ? 'Có kết nối mạng' : 'Đang ngoại tuyến') +
     ' · ' + pending.length + ' tin chờ gửi';
@@ -33,7 +40,8 @@ async function updateConnection() {
   for (const item of pending) {
     const row = document.createElement('div'); row.className = 'pending-item';
     const text = document.createElement('p');
-    text.textContent = (item.notes || 'Tin cầu cứu') + ' · ' + (item.queueError || 'Chưa được tiếp nhận');
+    const when=item.queuedAt?new Date(item.queuedAt).toLocaleString('vi-VN'):'Chưa rõ giờ gửi';
+    text.textContent = when+' · '+item.peopleCount+' người · '+(item.notes || 'Tin cầu cứu') + ' · ' + (item.queueError || (item.operator?'Chưa được tiếp nhận':'Tin cũ chưa rõ tài khoản. Kiểm tra trước khi gửi lại.'));
     const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'secondary';
     remove.textContent = 'Xóa tin chờ';
     remove.onclick = async () => {
@@ -48,10 +56,13 @@ async function syncPending(retryBlocked = false) {
   if (document.body.dataset.group!=='command'||syncing || !navigator.onLine) return;
   syncing = true;
   try {
-    for (const body of await queueChange('all')) {
+    const queue=await ownPending();
+    if(retryBlocked&&queue.some(r=>!r.operator)&&!await ask('Có tin cũ chưa rõ người ghi. Xác nhận gửi lại bằng tài khoản này?'))return;
+    for (const body of queue) {
+      if(!body.operator&&!retryBlocked)continue;
       if (body.blocked && !retryBlocked) continue;
       try {
-        await postRescue('/api/dieu-hanh/cau-cuu', body);
+        await postRescue('/api/dieu-hanh/cau-cuu', {...body,operator});
         await queueChange('delete', body.requestId);
       } catch (error) {
         await queueChange('put', { ...body, blocked: error.status === 409 || error.status === 400,
@@ -64,5 +75,6 @@ async function syncPending(retryBlocked = false) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 window.addEventListener('online', () => { updateConnection(); syncPending(); });
 window.addEventListener('offline', updateConnection);
+if(operator)setInterval(()=>{if(!document.hidden)void syncPending().catch(()=>{});},30000);
 document.getElementById('sync-pending').onclick = async () => { await syncPending(true); if(navigator.onLine) await import('./workflows.js').then(m => m.loadRescues()).catch(()=>{}); };
 updateConnection().then(syncPending).catch(() => {});

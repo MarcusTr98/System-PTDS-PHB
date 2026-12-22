@@ -1,6 +1,5 @@
 import { withIncidentTransaction } from './incident-transaction.js';
 import {hashCode,limit,notifyHelp} from './priority.js';
-import { randomUUID } from 'node:crypto';
 import { readJson } from './http-errors.js';
 import { pool } from './database.js';
 import { currentIncident } from './su-kien.js';
@@ -28,8 +27,10 @@ export async function handleCitizenStatus(req, path, json, res) {
     return json(res,400,{message:'Kiểm tra trạng thái, số người và thông tin vị trí.'});
   if(body.areaId&&!(await pool.query('SELECT FROM areas WHERE id=$1 AND NOT is_example',[body.areaId])).rowCount)
     return json(res,400,{message:'Kiểm tra lại tổ dân phố.'});
-  const requestId = typeof body.requestId === 'string' && body.requestId.length <= 100 ? body.requestId : randomUUID();
-  if (body.incidentId && body.incidentId !== incident.id)
+  const requestId=body.requestId;
+  if(typeof requestId!=='string'||!requestId.trim()||requestId.length>100)
+    return json(res,400,{message:'Thiếu mã gửi hợp lệ. Kiểm tra tin trước khi gửi lại.'});
+  if (body.incidentId !== incident.id)
     return json(res,409,{message:'Sự kiện đã thay đổi. Hãy tải lại trang.'});
   if(body.code!=null&&!uuid(body.code))return json(res,400,{message:'Mã tra cứu không hợp lệ.'});
   const receipt=body.code?hashCode(body.code):null;
@@ -44,7 +45,11 @@ export async function handleCitizenStatus(req, path, json, res) {
     if(body.status==='can_ho_tro')void notifyHelp(req.auditTarget).catch(()=>console.warn('Chưa gửi được thông báo.'));
   }
   if (result.rowCount) return json(res,201,{data:{id:result.rows[0].id,createdAt:result.rows[0].created_at,status:'da_gui'}});
-  const old=await pool.query('SELECT id,created_at,incident_id,status,people_count FROM citizen_status_reports WHERE request_id=$1 AND receipt_hash IS NOT DISTINCT FROM $2',[requestId,receipt]);
+  const old=await pool.query(`SELECT id,created_at,incident_id,status,people_count FROM citizen_status_reports
+    WHERE request_id=$1 AND receipt_hash IS NOT DISTINCT FROM $2 AND area_id IS NOT DISTINCT FROM $3
+    AND latitude IS NOT DISTINCT FROM $4 AND longitude IS NOT DISTINCT FROM $5
+    AND landmark IS NOT DISTINCT FROM $6 AND details IS NOT DISTINCT FROM $7`,
+    [requestId,receipt,body.areaId||null,body.latitude??null,body.longitude??null,body.landmark?.trim()||null,body.details?.trim()||null]);
   if (!old.rowCount || old.rows[0].incident_id!==incident.id || old.rows[0].status!==body.status || old.rows[0].people_count!==body.peopleCount)
     return json(res,409,{message:'Mã gửi đã được dùng cho một báo cáo khác.'});
   return json(res,200,{data:{id:old.rows[0].id,createdAt:old.rows[0].created_at,status:'da_gui_truoc_do'}});

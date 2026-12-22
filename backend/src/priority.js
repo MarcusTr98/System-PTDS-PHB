@@ -50,16 +50,39 @@ export async function notifyHelp(id){
 }
 export async function priority(req,path,json,res){
   const send=data=>json(res,200,{data});
-  if(req.method==='GET'&&path==='/api/nhat-ky')return send((await pool.query('SELECT * FROM activity_log ORDER BY id DESC LIMIT 100')).rows);
+  if(req.method==='GET'&&path==='/api/nhat-ky'){
+    const q=new URL(req.url,'http://localhost').searchParams;
+    const before=q.get('before'),term=(q.get('q')||'').trim(),kind=q.get('kind')||'';
+    if((before&&!/^\d{1,18}$/.test(before))||term.length>80||!['','csv','error','delete'].includes(kind))
+      throw new HttpError(400,'Kiểm tra bộ lọc nhật ký.');
+    const result=await pool.query(`SELECT * FROM activity_log WHERE ($1::bigint IS NULL OR id<$1)
+      AND strpos(lower(concat_ws(' ',actor,method,route,target,status)),lower($2))>0
+      AND ($3='' OR ($3='error' AND status>=400) OR ($3='delete' AND method='DELETE')
+        OR ($3='csv' AND (route='/api/xuat-csv' OR target LIKE 'Nhập CSV%')))
+      ORDER BY id DESC LIMIT 51`,[before||null,term,kind]);
+    return json(res,200,{data:result.rows.slice(0,50),more:result.rowCount>50});
+  }
   if(req.method==='GET'&&path==='/api/push')return send((await vapid()).public_key);
   if(req.method!=='POST')throw new HttpError(405,'Sai phương thức.');
   const b=await readJson(req,5000);
+  if(path==='/api/xuat-csv'){
+    const types={staff:'Cán bộ',sites:'Điểm sơ tán',areas:'Tổ dân phố',teams:'Đội',cabinets:'Tủ cứu hộ',
+      public_notices:'Thông báo công khai',map_features:'Bản đồ',reports:'Báo cáo',rescue:'Cầu cứu',orders:'Lệnh',notifications:'Thông báo'};
+    if(typeof b.type!=='string'||!Object.hasOwn(types,b.type)||!Number.isSafeInteger(b.rows)||b.rows<0||
+      (b.type==='reports'&&!/^[0-9a-f-]{36}$/i.test(b.incident||'')))throw new HttpError(400,'Kiểm tra loại tệp.');
+    req.auditTarget='Xuất CSV · '+types[b.type]+' · '+b.rows+' dòng'+(b.type==='reports'?' · '+b.incident:'');
+    return send(true);
+  }
   if(path==='/api/push'){
     let url;
     try{url=new URL(b.endpoint);}catch{}
     if(!url||url.protocol!=='https:'||url.port||url.username||url.password||
        !/^(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|web\.push\.apple\.com|[a-z0-9-]+\.notify\.windows\.com)$/.test(url.hostname))
       throw new HttpError(400,'Dịch vụ thông báo chưa được hỗ trợ.');
+    if(b.check===true){
+      const registration=await pool.query('SELECT registered_at FROM push_devices WHERE endpoint=$1 AND user_id=$2',[b.endpoint,req.user.id]);
+      return send({registered:registration.rowCount===1});
+    }
     if(b.remove)await pool.query('DELETE FROM push_devices WHERE endpoint=$1 AND user_id=$2',[b.endpoint,req.user.id]);
     else{
       if(!/^[\w-]{87}$/.test(b.keys?.p256dh)||!/^[\w-]{22}$/.test(b.keys?.auth))throw new HttpError(400,'Đăng ký không hợp lệ.');
@@ -69,8 +92,12 @@ export async function priority(req,path,json,res){
     return send(true);
   }
   if(path==='/api/da-doc'){
-    await pool.query(`INSERT INTO report_reads(user_id,report_id) SELECT $1,id FROM citizen_status_reports
-      WHERE id::text=$2 AND ($3 OR area_id=$4) ON CONFLICT DO NOTHING`,[req.user.id,b.id,req.user.access_group==='command',req.user.area_id]);
+    const read=await pool.query(`INSERT INTO report_reads(user_id,report_id)
+      SELECT $1,r.id FROM citizen_status_reports r JOIN incidents i ON i.id=r.incident_id
+      WHERE r.id::text=$2 AND ($3 OR r.area_id=$4) AND i.mode='thuc' AND i.status='dang_dien_ra'
+      ON CONFLICT(user_id,report_id) DO UPDATE SET read_at=report_reads.read_at`,
+      [req.user.id,b.id,req.user.access_group==='command',req.user.area_id]);
+    if(!read.rowCount)throw new HttpError(404,'Tin không còn hoạt động hoặc ngoài địa bàn.');
     return send(true);
   }
   limit(req,'lookup',30);
@@ -82,13 +109,16 @@ export async function priority(req,path,json,res){
   req.auditTarget=row.id;
   if(b.status){
     if(!['an_toan','can_ho_tro'].includes(b.status)||!Number.isInteger(b.count)||b.count<1||b.count>1000)throw new HttpError(400,'Kiểm tra số người và tình trạng.');
-    const changed=await withIncidentTransaction(pool,row.incident_id,c=>c.query(`UPDATE citizen_status_reports
+    const changed=await withIncidentTransaction(pool,row.incident_id,async c=>{
+      const result=await c.query(`UPDATE citizen_status_reports
       SET status=$2,people_count=$3,updated_at=now() WHERE id=$1 AND completed_at IS NULL AND accepted_at IS NULL
-      AND (status<>$2 OR people_count<>$3) RETURNING status,people_count,updated_at`,[row.id,b.status,b.count]));
+      AND (status<>$2 OR people_count<>$3) RETURNING status,people_count,updated_at`,[row.id,b.status,b.count]);
+      if(result.rowCount&&b.status==='can_ho_tro')await c.query('DELETE FROM report_reads WHERE report_id=$1',[row.id]);
+      return result;
+    });
     if(!changed.rowCount)throw new HttpError(409,'Tin đã tiếp nhận hoặc nội dung không đổi. Tra cứu lại.');
     Object.assign(row,changed.rows[0]);
     if(row.status==='can_ho_tro'){
-      await pool.query('DELETE FROM report_reads WHERE report_id=$1',[row.id]);
       void notifyHelp(row.id).catch(()=>console.warn('Chưa gửi được thông báo.'));
     }
   }

@@ -1,4 +1,9 @@
-export function csvDownload(filename, rows) {
+export async function csvDownload(filename,rows,type,incident) {
+  if(document.body.dataset.group==='command'){
+    const response=await fetch('/api/xuat-csv',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({type,incident,rows:Math.max(0,rows.length-1)})});
+    if(!response.ok)throw Error('Chưa xác nhận quyền xuất CSV. Kiểm tra phiên đăng nhập.');
+  }
   const csv = rows.map(row => row.map(value => '"' + String(value ?? '').replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""') + '"').join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type:'text/csv;charset=utf-8' }));
   const link = document.createElement('a'); link.href = url; link.download = filename; link.click();
@@ -41,7 +46,9 @@ for (const item of exports) {
     try {
       const response = await fetch(item.path);
       if (!response.ok) throw new Error();
-      csvDownload(item.title + '.csv', item.rows(await response.json()));
+      const type={'rescue-form':'rescue','order-form':'orders','public-notice-form':'public_notices',
+        notifications:'notifications','site-form':'sites','team-form':'teams','area-search':'areas','map-feature-form':'map_features'}[item.anchor];
+      await csvDownload(item.title + '.csv',item.rows(await response.json()),type);
       status.textContent = 'Đã tạo tệp tải xuống.';
     } catch { status.textContent = 'Chưa xuất được dữ liệu.'; }
     finally { button.disabled = false; }
@@ -80,7 +87,7 @@ download.onclick=async()=>{
       areas:[['Mã','Tổ dân phố','Vĩ độ','Kinh độ'],r=>[r.code,r.name,r.marker?.coordinates[1],r.marker?.coordinates[0]]],
       map_features:[['Tên','Biểu tượng','GeoJSON','Công khai'],r=>[r.name,r.symbol,JSON.stringify(r.geometry),r.published]]
     }[key];
-    csvDownload('Danh sách '+dataset.selectedOptions[0].text+'.csv',[header,...rows.map(values)]);
+    await csvDownload('Danh sách '+dataset.selectedOptions[0].text+'.csv',[header,...rows.map(values)],key);
     message.textContent='Đã xuất '+rows.length+' bản ghi.';
   }catch{message.textContent='Chưa tải được danh sách.';}
   finally{download.disabled=false;}

@@ -19,6 +19,8 @@ export async function handleRescue(req, path, json, res) {
   }
   if (path === '/api/dieu-hanh/cau-cuu' && req.method === 'POST') {
     const body = await readJson(req, 12000);
+    if(body.operator!==undefined&&body.operator!==req.user.username)
+      return json(res,409,{message:'Tài khoản đã thay đổi. Đăng nhập đúng tài khoản ghi tin.'});
     if (body.incidentId !== exerciseId) return json(res,409,{message:'Sự kiện đã thay đổi. Vui lòng tải lại.'});
     const validUuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
     if (typeof body.requestId !== 'string' || !body.requestId || body.requestId.length > 100 ||

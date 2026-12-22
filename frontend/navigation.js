@@ -2,7 +2,7 @@ import { state } from './core.js';
 import { map, updateMapGroup, loadPageData } from './app.js';
 const viewGroups={
   public:{home:'public',pages:['public','login','map']},
-  command:{home:'overview',pages:['overview','map','rescue','orders','sites','cabinets','areas','reports','staff','workspaces' ]},
+  command:{home:'overview',pages:['overview','map','rescue','orders','sites','areas','reports','staff','workspaces' ]},
   staff:{home:'workspaces',pages:['workspaces','map','sites','areas' ]}
 };
 const currentGroup=document.body.dataset.group;
@@ -15,7 +15,7 @@ document.querySelectorAll('[data-nav]').forEach(link=>{
 document.getElementById('top-notifications').hidden=currentGroup==='public';
 document.querySelector('.side-footer strong').textContent={public:'Cổng thông tin',command:'Ban chỉ huy',staff:'Cán bộ tác nghiệp'}[currentGroup];
 const pageTitles = { overview:'Tổng quan', rescue:'Tiếp nhận cầu cứu', orders:'Lệnh điều hành',
-  map:'Bản đồ chung', reports:'Báo cáo sơ bộ', login:'Đăng nhập', public:'Cổng thông tin', workspaces:'Hồ sơ và công việc', sites:'Điểm sơ tán', cabinets:'Tủ cứu hộ', areas:'Địa bàn', staff:'Cán bộ', notifications:'Thông báo' };
+  map:'Bản đồ chung', reports:'Báo cáo sơ bộ', login:'Đăng nhập', public:'Cổng thông tin', workspaces:'Hồ sơ và công việc', sites:'Điểm sơ tán', areas:'Địa bàn', staff:'Cán bộ', notifications:'Thông báo' };
 function closeDrawer() {
   document.body.classList.remove('drawer-open');
   document.getElementById('drawer-scrim').hidden = true;
@@ -28,6 +28,7 @@ function openDrawer() {
 }
 export function showPage() {
   const notices=location.hash==='#page/notifications';
+  if(location.hash==='#page/cabinets')history.replaceState(null,'','#page/areas');
   const requested = notices?'workspaces':location.hash.slice(1).replace(/^page\//, '');
   const key=access.pages.includes(requested)?requested:
     (currentGroup==='public'&&requested&&Object.hasOwn(pageTitles,requested)?'login':access.home);
@@ -38,7 +39,7 @@ export function showPage() {
     link.classList.toggle('active',active);
     if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   });
-  const mapPages = ['public','overview','map','rescue','sites','cabinets','areas','reports'];
+  const mapPages = ['public','overview','map','rescue','sites','areas','reports'];
   document.getElementById('shared-map').hidden = !mapPages.includes(key);
   document.body.dataset.page = key;
   const status = document.getElementById('page-load-status');

@@ -81,7 +81,7 @@ function cancelPlacement(){
 }
 function showPositionTools(){
   cancelPlacement();
-  el('position-tools').hidden=document.body.dataset.admin!=='true'||document.body.dataset.group!=='command';
+  el('position-tools').hidden=document.body.dataset.operator!=='admin'||document.body.dataset.group!=='command';
 }
 window.addEventListener('adminready',showPositionTools);
 window.addEventListener('viewgroupchange',showPositionTools);
@@ -159,7 +159,7 @@ function renderMap(data) {
         const heading=document.createElement('strong');heading.textContent='Tủ cứu hộ · '+item.name;
         box.append(heading,document.createElement('br'),'Áo phao · '+(item.life_jackets??'Chưa kiểm kê'),document.createElement('br'),'Phao · '+(item.buoys??'Chưa kiểm kê'));
         if(document.body.dataset.group==='command'){
-          const link=document.createElement('a');link.textContent='Mở sổ tủ →';link.href='#page/cabinets';
+          const link=document.createElement('a');link.textContent='Mở sổ tủ →';link.href='#page/areas';
           link.onclick=()=>window.dispatchEvent(new CustomEvent('opencabinet',{detail:item.id}));
           box.append(document.createElement('br'),link);
         }

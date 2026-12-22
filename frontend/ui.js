@@ -172,6 +172,9 @@ function setupHints(){
     const view=document.querySelector('[data-view="'+key+'"]');
     attach(view?.querySelector('.page-heading,.hero,.public-brand')||view,text);
   }
+  attach(document.getElementById('position-tools'),'Chỉ huy trưởng chọn tổ dân phố, điểm sơ tán hoặc tủ cứu hộ cần sửa. Bấm Chọn lại vị trí, chạm bản đồ và xác nhận để cập nhật tọa độ cho mọi người.');
+  attach(document.querySelector('.situation-heading'),'Xem tin người dân đã gửi trong sự kiện hiện tại. Lọc theo tình trạng, tìm tổ, mốc hoặc mã tin. Mở danh sách để xem vị trí. Tin thiếu tọa độ chỉ hiện trong danh sách. Cập nhật tin tải lại dữ liệu.');
+  attach(document.getElementById('stock-heading'),hints.cabinets);
   attach(document.querySelector('#map-editor'),'Khoanh vùng bằng ít nhất 3 đỉnh hoặc đặt tâm và bán kính theo mét. Nhập tên rồi lưu. Vùng công khai cần được gỡ thủ công.');
   attach(document.querySelector('#site-form')?.closest('section'),'Dùng mã riêng cho mỗi điểm. Chọn ghim hoặc nhập đủ hai tọa độ. Để trống sức chứa nếu chưa khảo sát.');
   attach(document.querySelector('.incident-panel'),'Mở đợt tiếp nhận mới hoặc thêm thiên tai đồng thời vào đợt đang mở.');

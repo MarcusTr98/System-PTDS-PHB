@@ -53,7 +53,9 @@ export function siteSummary(card,s){
     block.append(bar);
   }
   block.append(node('small','QR · '+s.qr_count+' người   |   Ghi tay · '+(s.occupied-s.qr_count)+' người'));
-  card.append(block);
+  const old=card.querySelector('.visit-summary');
+  if(old)old.replaceWith(block);
+  else card.append(block);
 }
 
 async function scan(key){
@@ -96,6 +98,7 @@ async function scan(key){
 }
 
 function stockBook(){
+  el('stock-directory').hidden=el('stock-panel').hidden=false;
   const host=el('stock-list'),form=el('stock-form'),history=el('stock-history'),status=el('stock-status');
   const item=form.elements.namedItem("item");
   const {actionType,count,note}=form.elements;
@@ -149,10 +152,19 @@ function stockBook(){
     }
     if(!rows.length){form.hidden=true;history.replaceChildren();host.textContent='Chưa có tủ.';return;}
     selected=rows.find(c=>c.id===selected)?.id||rows[0].id;
-    if(document.body.dataset.page==='cabinets')select(selected,false);
+    if(document.body.dataset.page==='areas')select(selected,false);
   });
-  window.addEventListener('opencabinet',e=>{selected=e.detail;select(selected,true);});
-  window.addEventListener('pagechanged',e=>{if(e.detail==='cabinets')select(selected,false);});
+  let openFromMap=false;
+  window.addEventListener('opencabinet',e=>{
+    selected=e.detail;
+    if(document.body.dataset.page==='areas')select(selected,true);
+    else openFromMap=true;
+  });
+  window.addEventListener('pagechanged',e=>{if(e.detail==='areas'){
+    select(selected,false);
+    if(openFromMap)requestAnimationFrame(()=>el('stock-panel').scrollIntoView({block:'start'}));
+    openFromMap=false;
+  }});
   el('stock-more').onclick=()=>logs(true);
   el('stock-refresh').onclick=refresh;
   form.onsubmit=async e=>{

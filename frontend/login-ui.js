@@ -93,6 +93,9 @@ function render(adding=false){
     for(const [key,max] of [['latitude',90],['longitude',180]]){
       const input=form.elements[key];
       input.min=-max;input.max=max;
+      if(item.id&&document.body.dataset.operator!=='admin'){
+        input.readOnly=true;input.title='Chỉ Chỉ huy trưởng được đổi tọa độ đã lưu.';
+      }
     }
   }
   if(table.value==='cabinets'){
@@ -157,12 +160,12 @@ async function exportRows(key,output){
     const data=await api('catalog');
     const keys=columns[key].split(' ');
     const {csvDownload}=await import('./data-exchange.js');
-    csvDownload(key+'.csv',[keys.map(k=>labels[k]),...data[key].map(item=>{
+    await csvDownload(key+'.csv',[keys.map(k=>labels[k]),...data[key].map(item=>{
       const row={...item,...item.assumptions};
       if(key==='staff')row.area=data.areas.find(a=>a.id===item.area)?.code||'';
       if(key==='map_features')row.geometry=JSON.stringify(item.geometry);
       return keys.map(k=>row[k]);
-    })]);
+    })],key);
   }catch(e){output.textContent=e.message;}
 }
 let importKey;
@@ -203,7 +206,7 @@ el('catalog-file').onchange=async event=>{
     });
     const existing=rows.filter(r=>r.id).length;
     if((key!=='staff'&&table.value!==key)||!await ask('Cập nhật '+existing+' và thêm '+(rows.length-existing)+' bản ghi vào '+(key==='staff'?'Cán bộ':table.selectedOptions[0].textContent)+'?'))return;
-    const result=await api('catalog',{table:key,rows});
+    const result=await api('catalog',{table:key,rows,source:'csv'});
     if(key==='staff'){
       await (await import('./app.js')).loadStaffDirectory();
       output.textContent=result.message;

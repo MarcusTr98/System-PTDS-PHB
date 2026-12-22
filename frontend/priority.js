@@ -61,6 +61,8 @@ export async function sendCitizen(body){
     catch{throw Error('Không xác nhận được tin và không lưu được trên máy. Mã tra cứu '+item.code);}
   }
   if(!sent){
+    const latest=(await citizenBox.list()).find(x=>x.code===item.code);
+    if(latest?.error){await refreshBox();throw Error(latest.error+' Tin chưa được xác nhận. Kiểm tra mã tra cứu trước khi gửi lại.');}
     navigator.serviceWorker?.ready.then(r=>r.sync?.register('citizen-send')).catch(()=>{});
   }
   await refreshBox();
@@ -103,7 +105,9 @@ function receipts(){
     if(rows.length)list.append(element('small','Mã đã gửi lưu trên máy tối đa 24 giờ khi ứng dụng hoạt động. Xóa mã sau khi sao chép nếu dùng máy chung.'));
     for(const item of rows.sort((a,b)=>b.time-a.time)){
       const line=element('article');line.className='rescue-card';
-      line.append(element('strong',item.sent?'Đã gửi':item.error||'Chờ gửi · chưa xác nhận'),element('p',item.code));
+      line.append(element('strong',item.sent?'Đã gửi':item.error||'Chờ gửi · chưa xác nhận'),
+        element('small',new Date(item.time).toLocaleString('vi-VN')),element('p',item.code));
+      if(item.body)line.append(element('p',(item.body.status==='an_toan'?'Báo an toàn':'Cần hỗ trợ')+' · '+item.body.peopleCount+' người'));
       if(!item.sent)panel.open=true;
       line.append(button('Tra cứu',()=>{code.value=item.code;return lookup();}),
         button(item.sent?'Xóa mã trên máy':'Bỏ tin trên máy',async()=>{
@@ -131,35 +135,82 @@ export function setupPriority(session){
   if(session.group!=='command')receipts();
   if(session.group==='public')return;
   const tools=element('div');tools.className='map-tool-actions';
-  el('notifications').before(tools);
+  const pushState=element('p');
+  pushState.id='push-state';pushState.setAttribute('role','status');
+  el('notifications').before(tools,pushState);
+  async function checkPush(){
+    if(!window.isSecureContext)return 'Cần HTTPS hoặc localhost để nhận thông báo nền.';
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return 'Trình duyệt chưa hỗ trợ thông báo nền.';
+    if(Notification.permission==='denied')return 'Trình duyệt đã chặn thông báo. Hãy mở quyền trong cài đặt trang.';
+    if(Notification.permission!=='granted')return 'Chưa cấp quyền thông báo nền trên máy này.';
+    const reg=await navigator.serviceWorker.getRegistration();
+    const sub=await reg?.pushManager.getSubscription();
+    if(!sub)return 'Chưa bật thông báo nền trên máy này.';
+    const {data}=await postRescue('/api/push',{endpoint:sub.endpoint,check:true});
+    return data.registered?'Máy này đã đăng ký nhận thông báo cho tài khoản hiện tại.':'Chưa đăng ký cho tài khoản hiện tại. Bấm Bật thông báo nền.';
+  }
+  async function inspect(){
+    try{pushState.textContent=await checkPush();}
+    catch{pushState.textContent='Chưa kiểm tra được đăng ký. Kiểm tra kết nối rồi thử lại.';}
+  }
+  void inspect();
   if(session.group==='staff')tools.append(button('Đổi PIN',()=>changePin()));
   const audio=button('Bật âm báo và rung',async()=>{
     if(sound){await sound.close();sound=null;audio.textContent='Bật âm báo và rung';return;}
     sound=new AudioContext();await sound.resume();signal();audio.textContent='Tắt âm báo và rung';
   });
-  tools.append(audio,button('Bật thông báo nền',async()=>{
+  tools.append(audio,button('Kiểm tra thông báo',inspect),button('Bật thông báo nền',async()=>{
     if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))throw Error('Thiết bị chưa hỗ trợ thông báo nền.');
     if(await Notification.requestPermission()!=='granted')throw Error('Chưa cấp quyền thông báo.');
     const reg=await navigator.serviceWorker.getRegistration();
     if(!reg?.active)throw Error('Chưa có dịch vụ nền. Tải lại trang qua HTTPS.');
     const {data:key}=await getData('/api/push');
     const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
-    await postRescue('/api/push',sub.toJSON());await ask('Đã đăng ký thông báo nền.',true);
+    await postRescue('/api/push',sub.toJSON());await inspect();await ask('Đã đăng ký thông báo nền.',true);
   }),button('Tắt thông báo nền',async()=>{
     const sub=await (await navigator.serviceWorker?.getRegistration())?.pushManager?.getSubscription();
     if(sub){await postRescue('/api/push',{endpoint:sub.endpoint,remove:true});await sub.unsubscribe();}
-    await ask('Đã tắt thông báo nền.',true);
+    await inspect();await ask('Đã tắt thông báo nền.',true);
   }));
   if(session.group==='command'){
     const logs=element('details'),body=element('div');logs.className='csv-panel';
-    logs.append(element('summary','Nhật ký · 100 thao tác gần nhất'),body);
-    logs.ontoggle=async()=>{
-      if(!logs.open)return;
+    logs.id='activity-log';
+    const tools=element('form'),query=element('input'),kind=element('select'),status=element('p');
+    query.type='search';query.maxLength=80;query.placeholder='Tài khoản, mã hoặc thao tác';
+    query.setAttribute('aria-label','Tìm nhật ký');
+    kind.setAttribute('aria-label','Loại thao tác');
+    for(const [k,v] of [['','Tất cả'],['csv','Nhập và xuất CSV'],['delete','Xóa'],['error','Không thành công']])kind.add(new Option(v,k));
+    const more=button('Xem thêm',()=>load(true));
+    more.hidden=true;status.role='status';
+    tools.append(query,kind,element('button','Tra cứu'));
+    logs.append(element('summary','Nhật ký thao tác'),tools,status,body,more);
+    let cursor,seq=0,params;
+    async function load(next=false){
+      const current=++seq;
+      if(!next){
+        body.replaceChildren();
+        params=new URLSearchParams({q:query.value.trim(),kind:kind.value});
+      }else params.set('before',cursor);
+      more.hidden=true;status.textContent='Đang tải…';
       try{
-        const {data}=await getData('/api/nhat-ky');body.replaceChildren();
-        for(const r of data)body.append(element('p',[new Date(r.at).toLocaleString('vi-VN'),r.actor,r.method,r.route,r.target,r.status].filter(Boolean).join(' · ')));
-      }catch(e){body.textContent=e.message;}
-    };
+        const result=await getData('/api/nhat-ky?'+params);
+        if(seq!==current)return;
+        for(const r of result.data){
+          const row=element('article');
+          const label=r.route==='/api/xuat-csv'?'Yêu cầu xuất':r.method;
+          row.append(element('strong',r.actor+' · '+label+' · '+r.status),
+            element('small',new Date(r.at).toLocaleString('vi-VN')),element('span',[r.route,r.target].filter(Boolean).join(' · ')));
+          if(r.status>=400)row.className='failed';
+          body.append(row);
+        }
+        cursor=result.data.at(-1)?.id;
+        more.hidden=!result.more;
+        status.textContent=body.childElementCount?'Đã hiển thị '+body.childElementCount+' thao tác.':'Không tìm thấy thao tác.';
+      }catch(e){if(current===seq)status.textContent=e.message;}
+    }
+    tools.onsubmit=e=>{e.preventDefault();void load();};
+    kind.onchange=()=>load();
+    logs.ontoggle=()=>{if(logs.open)void load();};
     el('notifications').closest('section').after(logs);
   }
 }

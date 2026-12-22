@@ -83,20 +83,23 @@ el('rescue-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (!state.activeIncident) { el('rescue-status').textContent = 'Chưa mở sự kiện điều hành.'; return; }
   const form = event.currentTarget;
-  const button = form.querySelector('button');
+  const button = form.querySelector('button[type="submit"]');
+  if(button.disabled)return;
   button.disabled = true;
-  const body = { incidentId: state.activeIncident?.id, requestId: crypto.randomUUID(), areaId: el('rescue-area').value,
+  const body = { operator:document.body.dataset.operator,incidentId: state.activeIncident?.id, requestId: crypto.randomUUID(), areaId: el('rescue-area').value||null,
     peopleCount: Number(el('rescue-count').value), notes: el('rescue-notes').value, priority:el('rescue-priority').value, latitude:rescueCoordinates?.latitude ?? null, longitude:rescueCoordinates?.longitude ?? null, landmark:el('rescue-landmark').value };
   try {
     const result = await postRescue('/api/dieu-hanh/cau-cuu', body);
     el('rescue-status').textContent = result.message;
     el('rescue-notes').value = ''; el('rescue-landmark').value = ''; rescueCoordinates = null;
-    await loadRescues();
+    await loadRescues().catch(()=>{el('rescue-status').textContent='Đã ghi nhận. Chưa tải lại được danh sách.';});
   } catch (error) {
     if (error instanceof TypeError) {
-      await savePendingRescue(body);
+      try{await savePendingRescue(body);}catch{
+        el('rescue-status').textContent='Không lưu được trên máy. Giữ lại nội dung và thử lại.';return;
+      }
       el('rescue-status').textContent = 'Tin đang chờ gửi. Chưa được tiếp nhận.';
-      el('rescue-notes').value = '';
+      el('rescue-notes').value = '';el('rescue-landmark').value='';rescueCoordinates=null;
     } else el('rescue-status').textContent = error.message;
   }
   finally { button.disabled = false; }

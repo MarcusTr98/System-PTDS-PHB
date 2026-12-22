@@ -44,7 +44,6 @@
       <a href="#page/orders" data-nav="orders"><svg><use href="#i-file"/></svg>Lệnh điều hành</a>
       <a href="#page/sites" data-nav="sites"><svg><use href="#i-pin"/></svg>Điểm sơ tán</a>
       <a href="#page/map" data-nav="map"><svg><use href="#i-map"/></svg>Bản đồ chung</a>
-      <a href="#page/cabinets" data-nav="cabinets"><svg><use href="#i-grid"/></svg>Tủ cứu hộ</a>
       <a href="#page/areas" data-nav="areas"><svg><use href="#i-map"/></svg>Địa bàn</a>
       <a href="#page/reports" data-nav="reports"><svg><use href="#i-file"/></svg>Báo cáo sơ bộ</a>
       <a href="#page/staff" data-nav="staff"><svg><use href="#i-users"/></svg>Cán bộ</a>
@@ -238,7 +237,6 @@
           <a href="#page/map" data-worktab="map">Bản đồ</a>
           <a href="#page/rescue" data-worktab="rescue" hidden>Cầu cứu</a>
           <a href="#page/sites" data-worktab="sites" hidden>Điểm sơ tán</a>
-          <a href="#page/cabinets" data-worktab="cabinets" hidden>Tủ cứu hộ</a>
           <a href="#page/areas" data-worktab="areas" hidden>Địa bàn</a>
           <a href="#page/reports" data-worktab="reports" hidden>Báo cáo</a>
         </nav>
@@ -384,15 +382,17 @@
             <button type="submit">Lưu điểm</button>
           </form><p id="site-status" role="status"></p>
         </section>
-        <section><div class="panel-heading"><h2>Danh sách điểm</h2><button id="sites-sync" class="secondary">Cập nhật</button></div><div id="site-operations"></div></section>
+        <section><div class="panel-heading"><h2>Danh sách điểm</h2><button id="sites-sync" class="secondary">Cập nhật</button></div><p id="sites-time" role="status" class="muted"></p><div id="site-operations"></div></section>
       </div>
-      <div data-view="cabinets" hidden>
-        <div class="page-heading"><p class="eyebrow">VẬT TƯ</p><h1>Tủ cứu hộ</h1></div>
-        <section>
-          <div class="panel-heading"><h2>Danh sách tủ</h2><button class="secondary" id="stock-refresh">Cập nhật</button></div>
+      <div data-view="areas" hidden>
+        <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Địa bàn dân phố</h1><p class="muted">Danh sách tổ theo dữ liệu đang lưu.</p></div>
+        <section><h2>Tổ dân phố</h2><div class="area-tools"><label class="search-label">Tìm tổ <input id="area-search" type="search" placeholder="Nhập tên hoặc mã tổ"></label></div><p id="area-total" role="status"></p><ul id="areas" class="list directory"></ul></section>
+        <section><h2>Điểm sơ tán</h2><ul id="sites" class="list"></ul></section>
+        <section id="stock-directory" hidden>
+          <div class="panel-heading" id="stock-heading"><h2>Tủ cứu hộ</h2><button class="secondary" id="stock-refresh">Cập nhật</button></div>
           <div id="stock-list"></div>
         </section>
-        <section id="stock-panel">
+        <section id="stock-panel" hidden>
           <h2 id="stock-name">Chọn tủ để kiểm kê</h2>
           <form class="stack-form" id="stock-form" hidden>
             <label>Vật tư<select name="item" required><option>Áo phao</option><option>Phao</option></select></label>
@@ -406,16 +406,11 @@
           <button class="secondary" id="stock-more" hidden>Xem thêm</button>
         </section>
       </div>
-      <div data-view="areas" hidden>
-        <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Địa bàn dân phố</h1><p class="muted">Danh sách tổ theo dữ liệu đang lưu.</p></div>
-        <section><h2>Tổ dân phố</h2><div class="area-tools"><label class="search-label">Tìm tổ <input id="area-search" type="search" placeholder="Nhập tên hoặc mã tổ"></label></div><p id="area-total" role="status"></p><ul id="areas" class="list directory"></ul></section>
-        <section><h2>Điểm sơ tán</h2><ul id="sites" class="list"></ul></section>
-      </div>
       <div data-view="staff" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Cán bộ và phân công</h1></div>
         <section class="staff-controls">
-          <h2>Sơ đồ tổ chức</h2>
-          <input id="staff-search" type="search" placeholder="Tìm tên, tổ, chức danh, số điện thoại" aria-label="Tìm cán bộ">
+          <div class="org-toolbar"><h2>Sơ đồ tổ chức</h2>
+          <input id="staff-search" type="search" placeholder="Tìm tên, tổ, chức danh, số điện thoại" aria-label="Tìm cán bộ"></div>
           <div id="org-tree"></div>
           <details class="directory-list"><summary>Danh sách cán bộ và thao tác</summary>
             <div id="staff-files" class="file-actions"><button class="secondary" id="staff-upload" title="Dùng tệp xuất làm mẫu. Giữ ID để sửa, bỏ trống để thêm.">Nhập CSV cán bộ</button><button class="secondary" id="staff-download">Xuất CSV cán bộ</button></div>
@@ -452,7 +447,6 @@
       </div>
     </main>
     <footer class="site-footer">
-      <div><strong>Ban Chỉ huy Quân sự phường Hồng Bàng</strong><span id="office-address">Phường Hồng Bàng, Hải Phòng, Việt Nam</span></div>
       <div><strong>Hệ thống đang phát triển</strong></div>
       <small><span id="copyright"></span><span><b>Marcus Trần</b> · <a href="tel:0907640098">0907.640.098</a> · <a id="developer-email" href="mailto:marcus.tran2202@gmail.com">marcus.tran2202@gmail.com</a></span></small>
     </footer>

@@ -9,6 +9,7 @@
     "db:migrate": "node backend/src/migrate.js",
     "test": "node --test tests/*.test.js",
     "db:setup:dev": "node backend/src/setup-dev.js",
+    "test:drill": "node tests/drill.js",
     "test:business": "node --test tests/business.integration.js",
     "db:seed:demo": "node backend/src/seed-demo.js",
     "db:backup": "node backend/src/backup.js"

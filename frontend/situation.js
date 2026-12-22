@@ -92,7 +92,9 @@ export function startSituation(){
 
 async function dashboard({incident,rows}){
   if(document.body.dataset.page!=='overview')return;
-  const sites=(await getData('/api/dieu-hanh/diem')).data;
+  const snapshot=await getData('/api/dieu-hanh/diem');
+  if(snapshot.incidentId!==(incident?.id??null))throw Error('Đã đổi sự kiện.');
+  const sites=snapshot.data;
   if(document.body.dataset.page!=='overview')return;
   overviewExtras(incident,rows,sites);
   const totals={help:0,safe:0,done:0};

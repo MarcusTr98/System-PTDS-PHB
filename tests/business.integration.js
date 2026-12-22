@@ -67,6 +67,9 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
       assert.equal(saved.status,200);
       const {id}=await saved.json();
       assert.equal((await mutate('PATCH',{table:'cabinets',id,...cabinet,buoys:0},auth)).status,200);
+      assert.equal((await mutate('PATCH',{table:'cabinets',id,...cabinet,latitude:21},auth)).status,403);
+      assert.equal((await fetch(base+'/api/admin/position',{method:'PATCH',headers:{Cookie:auth,'Content-Type':'application/json'},
+        body:JSON.stringify({id,latitude:21,longitude:106,site:false,cabinet:true})})).status,403);
       const overview=await (await fetch(base+'/api/tong-quan')).json();
       assert.equal(overview.cabinets.find(r=>r.id===id).buoys,0);
       assert.equal(overview.cabinets.find(r=>r.id===id).life_jackets,5);
@@ -114,18 +117,36 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const statusPath = '/api/cong-dan/trang-thai';
     const citizen = { incidentId, requestId:randomUUID(), areaId, status:'can_ho_tro', peopleCount:3 };
     const receipt=randomUUID();
-    const help = (await request(statusPath,{...citizen,code:receipt},201)).data;
+    await request(statusPath,{...citizen,incidentId:undefined},409);
+    await request(statusPath,{...citizen,requestId:''},400);
+    const submission={...citizen,code:receipt};
+    const concurrent=await Promise.all([1,2,3].map(async()=>{
+      const r=await fetch(base+statusPath,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(submission)});
+      return {status:r.status,data:(await r.json()).data};
+    }));
+    assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,200,201]);
+    const help=concurrent[0].data;
+    assert.ok(concurrent.every(r=>r.data.id===help.id));
+    await request(statusPath,{...submission,latitude:20.87,longitude:106.66},409);
+    await request(statusPath,{...submission,landmark:'Địa điểm khác'},409);
+    await request('/api/da-doc',{id:help.id});
     assert.equal((await request('/api/tra-cuu',{code:receipt})).data.people_count,3);
     await request('/api/tra-cuu',{code:help.id},404);
     await request('/api/tra-cuu',{code:receipt,status:'an_toan',count:3});
     await request('/api/tra-cuu',{code:receipt,status:'can_ho_tro',count:3});
+    assert.equal((await request('/api/tinh-hinh')).rows[0].seen,false);
+    await request('/api/da-doc',{id:help.id});
     await request('/api/da-doc',{id:help.id});
     assert.equal((await request('/api/tinh-hinh')).rows[0].seen,true);
+    assert.equal((await request('/api/push',{check:true,endpoint:'https://fcm.googleapis.com/test'})).data.registered,false);
     assert.ok((await request('/api/push')).data);
     assert.ok((await request('/api/nhat-ky')).data.length);
     await request(statusPath,{...citizen,code:receipt});
-    await request('/api/nhan-tin',{id:help.id,incidentId});
-    await request('/api/nhan-tin',{id:help.id,incidentId},409);
+    const deputy=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username:'chihuypho',password})});
+    const accepts=await Promise.all([cookie,deputy.headers.get('set-cookie').split(';')[0]].map(Cookie=>
+      fetch(base+'/api/nhan-tin',{method:'POST',headers:{Cookie,'Content-Type':'application/json'},body:JSON.stringify({id:help.id,incidentId})})));
+    assert.deepEqual(accepts.map(r=>r.status).sort(),[200,409]);
     assert.ok((await request('/api/tinh-hinh')).rows[0].accepted_at);
     await request('/api/tra-cuu',{code:receipt,status:'an_toan',count:3},409);
     const hazard={incident:incidentId,kind:'Sạt lở',note:'Tin thử',lat:20.87,lng:106.66};
@@ -181,10 +202,17 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const readAsStaff=path=>fetch(base+path,{headers:{Cookie:staffCookie}});
     assert.equal((await readAsStaff('/api/admin/users')).status,403);
     assert.equal((await readAsStaff('/api/bao-cao/su-kien')).status,403);
+    assert.equal((await readAsStaff('/api/nhat-ky')).status,403);
+    await request('/api/xuat-csv',{type:'reports',incident:incidentId,rows:20});
+    await request('/api/xuat-csv',{type:'unknown',rows:0},400);
+    const logs=await request('/api/nhat-ky?kind=csv&q='+incidentId);
+    assert.ok(logs.data.some(r=>r.actor==='admin'&&r.target.includes('Báo cáo')));
     assert.equal((await readAsStaff('/api/kho?id='+incidentId)).status,403);
     assert.equal((await readAsStaff('/api/nguy-co')).status,403);
     assert.equal((await mutate('DELETE',{table:'staff',id:staffId},staffCookie)).status,403);
-    await request(statusPath,{...citizen,requestId:randomUUID(),areaId:null,status:'an_toan'},201);
+    const noArea=(await request(statusPath,{...citizen,requestId:randomUUID(),areaId:null,status:'an_toan'},201)).data;
+    const other=await fetch(base+'/api/da-doc',{method:'POST',headers:{Cookie:staffCookie,'Content-Type':'application/json'},body:JSON.stringify({id:noArea.id})});
+    assert.equal(other.status,404);
     assert.equal((await request('/api/tinh-hinh')).rows.length,3);
     assert.equal((await (await readAsStaff('/api/tinh-hinh')).json()).rows.length,2);
     const changeAccess=enabled=>fetch(base+'/api/admin/users',{method:'PATCH',headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({id:account.id,enabled})});
@@ -201,6 +229,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.ok(team);
     const report = { incidentId: incident.id, requestId: randomUUID(), areaId,
       peopleCount: 2, notes: 'Tin kiểm thử DEMO' };
+    await request('/api/dieu-hanh/cau-cuu',{...report,operator:'chihuypho'},409);
     const created = await request('/api/dieu-hanh/cau-cuu', report);
     const repeated = await request('/api/dieu-hanh/cau-cuu', report);
     assert.equal(repeated.id, created.id);
@@ -246,12 +275,26 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const pathQr='/api/diem-danh';
     assert.equal((await request(pathQr,scan)).data.occupied,10);
     assert.equal((await request(pathQr,scan)).data.inside,4);
+    const snapshot=(await request('/api/bao-cao/so-bo?incident='+incidentId)).data;
+    await request('/api/kho',{incident:incidentId,content:'Đối soát',revision:snapshot.revision});
+    const shelter=snapshot.sites.find(s=>s.code===code);
+    assert.deepEqual([shelter.qr,shelter.manual,shelter.arrivals-shelter.departures],[4,6,10]);
+    const area=snapshot.areas.find(a=>a.done===3);
+    assert.deepEqual([area.tickets,area.safe,area.waiting],[2,5,0]);
+    assert.equal(snapshot.reports.reduce((n,r)=>n+r.people,0),2);
     await request(pathQr,{...scan,requestId:randomUUID()},409);
     await request(pathQr,{...scan,device:randomUUID(),requestId:randomUUID()},409);
     await request(visitPath,{direction:'di',count:7,requestId:randomUUID()},409);
     for(const remaining of [2,0]){
       assert.equal((await request(pathQr,{...scan,direction:'di',count:2,requestId:randomUUID()})).data.inside,remaining);
     }
+    const groups=[randomUUID(),randomUUID()].map(device=>({...scan,device,requestId:randomUUID()}));
+    const arrivals=await Promise.all(groups.map(body=>fetch(base+pathQr,{method:'POST',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})));
+    assert.deepEqual(arrivals.map(r=>r.status).sort(),[200,409]);
+    const winner=groups[arrivals.findIndex(r=>r.ok)];
+    assert.equal((await request(pathQr,{...winner,direction:'di',requestId:randomUUID()})).data.occupied,6);
+    await request('/api/kho',{incident:incidentId,content:'Dữ liệu cũ',revision:snapshot.revision},409);
   } finally {
     if (opened) {
       try { await request('/api/su-kien/ket-thuc', { incidentId }); } finally { server.kill(); }

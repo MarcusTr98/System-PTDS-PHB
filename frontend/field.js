@@ -68,7 +68,13 @@ function siteInfo(item,s,popup=false){
     item.append(actions,node('small','Tuyến tham khảo, chưa kiểm chứng ngập hoặc đường cấm. Xác nhận điểm đang mở trước khi đi.'));
   }
   const names={nuoc:'Nước',thuc_an:'Thức ăn',y_te:'Y tế',dien:'Điện',khac:'Khác'};
-  if(s.occupied!=null)item.append(node('p','Nhu cầu đã ghi · '+(s.needs?.map(n=>names[n.category]+' '+n.quantity+' '+n.unit).join(', ')||'Chưa có')));
+  if(s.occupied!=null){
+    const needs=node('p',null,'site-needs');
+    const display=current=>{needs.textContent='Nhu cầu đã ghi · '+(current?.map(n=>names[n.category]+' '+n.quantity+' '+n.unit).join(', ')||'Chưa có');};
+    display(s.needs);
+    item.addEventListener('needsupdated',e=>display(e.detail));
+    item.append(needs);
+  }
 }
 
 function recipients(areas){
@@ -270,7 +276,7 @@ function guest(session){
 }
 
 const drafts=new Map();
-function archive({incident,sites,totals}){
+function archive({incident,sites,totals,revision}){
   const host=el('report-content');
   const chart=node('div',null,'field-chart');
   const series=[...totals,...sites.map(s=>[s.name,s.arrivals-s.departures])];
@@ -292,8 +298,9 @@ function archive({incident,sites,totals}){
       const {totals,sites,incident,reports}=v.snapshot;
       const row=node('details');
       row.append(node('summary',incident.name+' · '+new Date(v.created_at).toLocaleString('vi-VN')+' · '+v.author),
-        node('p',v.content),node('p','An toàn '+totals.an_toan+' · Cần hỗ trợ '+totals.can_ho_tro+' · Đã hỗ trợ '+totals.done),
+        node('p',v.content),node('p','An toàn '+totals.an_toan+' · Còn cần hỗ trợ '+totals.can_ho_tro+' · Đã hỗ trợ '+totals.done),
         node('p',sites.map(s=>s.name+' '+(s.arrivals-s.departures)+' người').join(' · ')),
+        node('p','Tin người dân · '+(v.snapshot.areas?.reduce((n,a)=>n+a.tickets,0)??'Chưa thống kê')+' · Thiếu tọa độ '+(v.snapshot.areas?.reduce((n,a)=>n+a.noLocation,0)??'Chưa thống kê')),
         node('p','Tin ghi hộ '+reports.reduce((n,r)=>n+r.count,0)),
         button('Soạn từ bản này',async()=>{if(!input.value||await ask('Thay nội dung đang soạn?')){input.value=v.content;input.oninput();}input.focus();}));
       versions.append(row);
@@ -302,7 +309,7 @@ function archive({incident,sites,totals}){
   const save=button('Lưu phiên bản báo cáo',async()=>{
     if(!input.reportValidity())return;
     try{
-      draw(await postRescue('/api/kho',{incident:incident.id,content:input.value}));
+      draw(await postRescue('/api/kho',{incident:incident.id,content:input.value,revision}));
       drafts.delete(incident.id);msg.textContent='Đã lưu vào kho.';
     }catch(e){msg.textContent=e.message;}
   });

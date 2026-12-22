@@ -85,10 +85,10 @@ document.getElementById('public-notice-form').addEventListener('submit', async e
     const result = await response.json();
     if (!response.ok) throw new Error(result.message);
     status.textContent = result.message; form.reset();
-    await loadPublicNotices();
+    await export { loadPublicNotices };
   } catch (error) { status.textContent = error.message || 'Chưa công bố được.'; }
 });
-loadPublicNotices();
+export { loadPublicNotices };
 
 document.getElementById('public-notices-link').addEventListener('click', event => {
   event.preventDefault();

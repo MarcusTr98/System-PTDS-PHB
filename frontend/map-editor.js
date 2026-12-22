@@ -1,3 +1,4 @@
+import { map } from './app.js';
 const featureLayer = L.layerGroup().addTo(map);
 const drawingLayer = L.layerGroup().addTo(map);
 document.getElementById('layer-features').addEventListener('change', event => {
@@ -8,7 +9,7 @@ const editorStatus = document.getElementById('map-editor-status');
 let drawMode = null;
 let vertices = [];
 let featureRequest = 0;
-function mapSymbol(symbol, color = '#176b62') {
+export function mapSymbol(symbol, color = '#176b62') {
   const shapes = {
     pin: '<path d="M12 22s8-8 8-14a8 8 0 1 0-16 0c0 6 8 14 8 14z"/><circle cx="12" cy="8" r="2.5" fill="white" stroke="none"/>',
     person: '<circle cx="12" cy="5" r="4"/><path d="M4 21v-4a8 8 0 0 1 16 0v4z"/>',
@@ -48,7 +49,7 @@ map.on('click', event => {
   editorStatus.textContent = 'Đã chọn ' + vertices.length + ' điểm. Nhập tên bên dưới để lưu.';
   document.getElementById('draw-hint').textContent = editorStatus.textContent;
 });
-async function loadMapFeatures() {
+export async function loadMapFeatures() {
   const request = ++featureRequest;
   const isPublic = document.body.dataset.group === 'public';
   editor.hidden = isPublic;
@@ -129,4 +130,3 @@ document.getElementById('map-feature-form').addEventListener('submit', async eve
   finally { submit.disabled = false; }
 });
 window.addEventListener('viewgroupchange', loadMapFeatures);
-window.addEventListener('DOMContentLoaded', loadMapFeatures);

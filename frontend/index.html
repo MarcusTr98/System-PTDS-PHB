@@ -8,13 +8,7 @@
   <meta name="theme-color" content="#103c48">
   <link rel="stylesheet" href="/leaflet.css">
   <link rel="stylesheet" href="/style.css">
-  <script src="/leaflet.js" defer></script>
-  <script src="/view-data.js" defer></script>
-  <script src="/app.js" defer></script>
-  <script src="/workflows.js" defer></script>
-  <script src="/operations.js" defer></script>
-  <script src="/offline.js" defer></script>
-  <script src="/navigation.js" defer></script>
+  <script src="/leaflet.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
@@ -68,6 +62,7 @@
         <div id="pending-list"></div>
       </details>
       <p id="status" class="load-status" role="status" aria-live="polite">Đang tải dữ liệu…</p>
+      <p id="page-load-status" class="load-status" role="status" hidden></p>
       <section id="public-home" class="public-home" data-view="public" hidden>
         <p class="eyebrow">PHƯỜNG HỒNG BÀNG · HẢI PHÒNG</p>
         <h1>Cổng thông tin phòng thủ dân sự</h1>
@@ -302,19 +297,12 @@
     </main>
   </div>
 </div>
-<script src="/public-directory.js" defer></script>
-<script src="/workspaces.js" defer></script>
-<script src="/login-ui.js" defer></script>
-<script src="/map-editor.js" defer></script>
-<script src="/map-location.js" defer></script>
-<script src="/csv-import.js" defer></script>
-<script src="/reports.js" defer></script>
-<script src="/data-exchange.js" defer></script>
 <nav class="mobile-nav" aria-label="Điều hướng nhanh">
   <a href="#page/overview" data-nav="overview"><svg><use href="#i-grid"/></svg>Tổng quan</a>
   <a href="#page/rescue" data-nav="rescue"><svg><use href="#i-pulse"/></svg>Cầu cứu</a>
   <a href="#page/orders" data-nav="orders"><svg><use href="#i-file"/></svg>Lệnh</a>
   <button id="mobile-more" type="button" aria-label="Mở thêm mục"><svg><use href="#i-more"/></svg>Thêm</button>
 </nav>
+<script type="module" src="/bootstrap.js"></script>
 </body>
 </html>

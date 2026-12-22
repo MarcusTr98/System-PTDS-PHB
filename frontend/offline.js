@@ -1,3 +1,4 @@
+import { postRescue } from './core.js';
 const offlineDb = new Promise((resolve, reject) => {
   const request = indexedDB.open('hong-bang-dieu-hanh', 1);
   request.onupgradeneeded = () => request.result.createObjectStore('queue', { keyPath: 'requestId' });
@@ -14,7 +15,7 @@ async function queueChange(method, value) {
     tx.onerror = () => reject(tx.error);
   });
 }
-async function savePendingRescue(body) {
+export async function savePendingRescue(body) {
   await queueChange('put', body);
   await updateConnection();
 }
@@ -62,5 +63,5 @@ async function syncPending(retryBlocked = false) {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 window.addEventListener('online', () => { updateConnection(); syncPending(); });
 window.addEventListener('offline', updateConnection);
-document.getElementById('sync-pending').onclick = async () => { await syncPending(true); if(navigator.onLine) await loadRescues().catch(()=>{}); };
+document.getElementById('sync-pending').onclick = async () => { await syncPending(true); if(navigator.onLine) await import('./workflows.js').then(m => m.loadRescues()).catch(()=>{}); };
 updateConnection().then(syncPending).catch(() => {});

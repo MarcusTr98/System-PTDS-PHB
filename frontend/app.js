@@ -1,8 +1,7 @@
-const el = id => document.getElementById(id);
-let map;
+import { el, getData, state } from './core.js';
+export let map;
 let layers;
-let activeIncident = null;
-function updateMapGroup(group) {
+export function updateMapGroup(group) {
   if (!map || !layers) return;
   for (const key of Object.keys(layers)) {
     const visible = el('layer-' + key).checked && !(group === 'public' && key === 'cabinets');
@@ -23,19 +22,6 @@ function initializeMap() {
     });
   }
 }
-async function apiRequest(path, options = {}) {
-  const response = await fetch(path, options);
-  let body;
-  try { body = await response.json(); }
-  catch { throw new Error('Phản hồi của hệ thống chưa đúng định dạng.'); }
-  if (!response.ok) {
-    const error = new Error(body.message || 'Chưa xử lý được yêu cầu.');
-    error.status = response.status;
-    throw error;
-  }
-  return body;
-}
-async function getData(path) { return apiRequest(path); }
 function renderList(id, items, describe) {
   const list = el(id);
   list.replaceChildren();
@@ -78,16 +64,16 @@ function renderMap(data) {
     ? 'Màu xanh là điểm sơ tán, màu cam là tủ cứu hộ. Chưa có tọa độ sẽ chưa hiện trên bản đồ.'
     : 'Chưa có tọa độ hoặc ranh giới khảo sát. Bản đồ đang ở chế độ xem tổng quát.';
 }
-async function refresh() {
+export async function refresh() {
   el('status').textContent = 'Đang tải dữ liệu…';
   el('refresh').disabled = true;
   try {
-    const [data, staff] = await Promise.all([getData('/api/tong-quan'), getData('/api/danh-sach-can-bo')]);
+    const data = await getData('/api/tong-quan');
+    const { loadIncident } = await import('./workflows.js');
     await loadIncident();
     for (const key of ['areas', 'sites', 'cabinets']) el('count-' + key).textContent = data.counts[key];
     renderList('areas', data.areas, x => x.code + ' · ' + x.name);
     renderList('sites', data.sites, x => x.code + ' · ' + x.name + (x.capacity == null ? ' · Chưa khảo sát sức chứa' : ' · ' + x.capacity + ' chỗ'));
-    renderList('staff', staff.data, x => x.name + ' · ' + x.role_name);
     renderMap(data);
     localStorage.setItem('hong-bang-areas', JSON.stringify(data.areas.map(({id,name}) => ({id,name}))));
     const select = el('rescue-area');
@@ -102,25 +88,48 @@ async function refresh() {
     const orderFilter = el('order-filter-area');
     orderFilter.replaceChildren(new Option('Tất cả', ''));
     for (const area of data.areas) orderFilter.add(new Option(area.name, area.id));
-    await Promise.all([loadRescues(), loadOrders(), loadOperations()]);
+    state.ready = true;
+    await loadPageData(document.body.dataset.page);
     el('status').textContent = 'Cập nhật lúc ' + new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
   } catch (error) {
     el('status').textContent = error.message || 'Chưa kết nối được hệ thống.';
   } finally { el('refresh').disabled = false; }
 }
 initializeMap();
-try { activeIncident=JSON.parse(localStorage.getItem('hong-bang-active-incident')||'null'); } catch {}
+try { state.activeIncident=JSON.parse(localStorage.getItem('hong-bang-active-incident')||'null'); } catch {}
 try {
   for (const area of JSON.parse(localStorage.getItem('hong-bang-areas') || '[]'))
     el('rescue-area').add(new Option(area.name, area.id));
 } catch {}
 el('refresh').addEventListener('click', refresh);
-window.addEventListener('DOMContentLoaded', refresh);
 
-async function postRescue(path, body) {
-  return apiRequest(path, {
-    method:'POST',
-    headers:{ 'Content-Type':'application/json', 'X-Incident-Id':body.incidentId || activeIncident?.id || '' },
-    body:JSON.stringify(body)
-  });
+
+
+async function loadStaffDirectory() {
+  const staff = await getData('/api/danh-sach-can-bo');
+  renderList('staff', staff.data, x => x.name + ' · ' + x.role_name);
+}
+const pageLoads = new Map();
+export async function loadPageData(page) {
+  const loaders = {
+    overview: () => Promise.all([import('./operations.js').then(m => m.loadMetrics()), import('./workflows.js').then(m => m.loadRescues())]),
+    rescue: () => import('./workflows.js').then(m => m.loadRescues()),
+    orders: () => import('./workflows.js').then(m => m.loadOrders()),
+    sites: () => import('./operations.js').then(m => m.loadOperations('sites')),
+    staff: () => Promise.all([import('./operations.js').then(m => m.loadOperations('staff')), loadStaffDirectory()]),
+    notifications: () => import('./operations.js').then(m => m.loadOperations('notifications')),
+    workspaces: () => import('./workspaces.js').then(m => m.loadWorkspace())
+  };
+  if (!loaders[page]) return;
+  const request = (pageLoads.get(page) || 0) + 1;
+  pageLoads.set(page, request);
+  const status = el('page-load-status');
+  if (status) { status.hidden = false; status.textContent = 'Đang tải dữ liệu…'; }
+  try {
+    await loaders[page]();
+    if (status && document.body.dataset.page === page && pageLoads.get(page) === request) status.hidden = true;
+  } catch (error) {
+    if (status && document.body.dataset.page === page && pageLoads.get(page) === request)
+      status.textContent = error.message || 'Chưa tải được dữ liệu.';
+  }
 }

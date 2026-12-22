@@ -14,6 +14,9 @@ import { handlePresence } from './map-presence.js';
 import { preliminaryReport } from './reports.js';
 import { handleDirectory } from './danh-muc.js';
 const files = new Map([
+  ['/core.js', ['core.js', 'text/javascript; charset=utf-8']],
+  ['/bootstrap.js', ['bootstrap.js', 'text/javascript; charset=utf-8']],
+  ['/view-data.js', ['view-data.js', 'text/javascript; charset=utf-8']],
   ['/data-exchange.js', ['data-exchange.js', 'text/javascript; charset=utf-8']],
   ['/reports.js', ['reports.js', 'text/javascript; charset=utf-8']],
   ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],

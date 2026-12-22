@@ -1,6 +1,10 @@
 import { readJson } from './http-errors.js';
 import { pool } from './database.js';
 export async function handleDirectory(req,path,json,res) {
+  if (path === '/api/danh-muc/vai-tro' && req.method === 'GET') {
+    const result = await pool.query('SELECT code,name,description FROM work_roles ORDER BY name');
+    return json(res, 200, { data:result.rows });
+  }
   if (!['/api/danh-muc/diem','/api/danh-muc/doi'].includes(path)) return false;
   const sites=path.endsWith('/diem');
   if (req.method==='GET') {

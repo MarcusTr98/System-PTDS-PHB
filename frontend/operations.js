@@ -1,9 +1,12 @@
-async function loadOperations() {
-  const [metrics, sites, notifications, staff] = await Promise.all([
-    getData('/api/dieu-hanh/chi-so'), getData('/api/dieu-hanh/diem'),
-    getData('/api/dieu-hanh/thong-bao'), getData('/api/dieu-hanh/can-bo')
-  ]);
+import { el, getData } from './core.js';
+import { orderPost } from './workflows.js';
+import { refresh } from './app.js';
+export async function loadMetrics() {
+  const metrics = await getData('/api/dieu-hanh/chi-so');
   for (const key of ['sos','orders','people']) el('metric-' + key).textContent = metrics.data[key];
+}
+async function loadStaffOptions() {
+  const staff = await getData('/api/dieu-hanh/can-bo');
   const roles = el('staff-role'), areas = el('staff-area');
   roles.replaceChildren(); areas.replaceChildren(new Option('Toàn phường',''));
   for (const r of staff.roles) roles.add(new Option(r.name, r.code));
@@ -12,6 +15,9 @@ async function loadOperations() {
     option.dataset.code = a.code;
     areas.add(option);
   }
+}
+async function loadSites() {
+  const sites = await getData('/api/dieu-hanh/diem');
   const container = el('site-operations');
   container.replaceChildren();
   if (!sites.data.length) container.textContent='Chưa có điểm sơ tán trong danh mục.';
@@ -33,7 +39,7 @@ async function loadOperations() {
       try {
         await orderPost('/api/dieu-hanh/diem/' + site.code + '/luot', pendingVisit);
         pendingVisit = null;
-        await loadOperations();
+        await loadSites();
       } catch(e) { msg.textContent=e.message; }
       finally { save.disabled = false; }
     };
@@ -51,20 +57,27 @@ async function loadOperations() {
   }
   const selectedSite = new URLSearchParams(location.search).get('diem');
   if (selectedSite) document.getElementById('site-' + selectedSite)?.scrollIntoView({block:'center'});
+}
+async function loadNotifications() {
+  const notifications = await getData('/api/dieu-hanh/thong-bao');
   const inbox=el('notifications'); inbox.replaceChildren();
   const labels={cau_cuu_moi:'Có tin cầu cứu mới',lenh_da_phat:'Đã phát lệnh',diem_gan_day:'Điểm sơ tán gần đầy'};
   if (!notifications.data.length) inbox.textContent='Chưa có thông báo.';
   for(const n of notifications.data){
     const row=document.createElement('p'); row.textContent=(labels[n.event_type]||n.event_type)+' · '+new Date(n.created_at).toLocaleString('vi-VN');
-    if(n.status==='moi'){const b=document.createElement('button');b.textContent='Đã đọc';b.onclick=async()=>{try{await orderPost('/api/dieu-hanh/thong-bao/'+n.id,{});await loadOperations();}catch(e){row.append(e.message);}};row.append(b);}
+    if(n.status==='moi'){const b=document.createElement('button');b.textContent='Đã đọc';b.onclick=async()=>{try{await orderPost('/api/dieu-hanh/thong-bao/'+n.id,{});await loadNotifications();}catch(e){row.append(e.message);}};row.append(b);}
     inbox.append(row);
   }
+}
+export function loadOperations(page = 'overview') {
+  const loaders = { overview:loadMetrics, sites:loadSites, staff:loadStaffOptions, notifications:loadNotifications };
+  return loaders[page]?.() || Promise.resolve();
 }
 el('staff-form').addEventListener('submit',async event=>{
   event.preventDefault();const form=event.currentTarget;
   try{
     const r=await orderPost('/api/dieu-hanh/can-bo',{name:el('staff-name').value,role:el('staff-role').value,areaId:el('staff-area').value});
-    el('staff-status').textContent=r.message;form.reset();await loadOperations();
+    el('staff-status').textContent=r.message;form.reset();await loadStaffOptions();
   }catch(e){el('staff-status').textContent=e.message;}
 });
 

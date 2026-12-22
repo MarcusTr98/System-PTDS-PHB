@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../frontend/view-data.js';
+import { ViewData } from '../frontend/view-data.js';
 const rows = [
   { status: 'moi_nhan', area_id: 'a', received_at: '2026-12-20T18:00:00Z' },
   { status: 'da_ket_thuc', area_id: 'b', received_at: '2026-12-20T08:00:00Z' },

@@ -1,3 +1,5 @@
+import { state } from './core.js';
+import { map, updateMapGroup, loadPageData } from './app.js';
 // Góc nhìn trình diễn điều chỉnh bố cục giao diện.
 const viewGroups = {
   public: { home:'public', pages:['public','login','map'] },
@@ -6,7 +8,7 @@ const viewGroups = {
 };
 const groupSelect = document.getElementById('view-group');
 let currentGroup = 'public';
-function applyGroup(group) {
+export function applyGroup(group) {
   const changed = currentGroup !== group;
   currentGroup = group;
   groupSelect.value = group;
@@ -37,7 +39,7 @@ function openDrawer() {
   document.getElementById('drawer-scrim').hidden = false;
   document.getElementById('menu-toggle').setAttribute('aria-expanded','true');
 }
-function showPage() {
+export function showPage() {
   const requested = location.hash.slice(1).replace(/^page\//, '');
   const key = Object.hasOwn(pageTitles, requested) ? requested : 'public';
   if (key === 'public' || key === 'login') applyGroup('public');
@@ -52,6 +54,9 @@ function showPage() {
   const mapPages = ['public','overview','map','rescue','sites','areas','reports'];
   document.getElementById('shared-map').hidden = !mapPages.includes(key);
   document.body.dataset.page = key;
+  const status = document.getElementById('page-load-status');
+  if (status) status.hidden = true;
+  if (state.ready) void loadPageData(key);
   document.querySelectorAll('[data-worktab]').forEach(link => {
     link.hidden = !viewGroups[currentGroup].pages.includes(link.dataset.worktab);
     link.classList.toggle('active', link.dataset.worktab === key);
@@ -82,4 +87,3 @@ for (let i=0; i<23; i++) {
   }
   path.setAttribute('d',d+' Z'); contourGroup.append(path);
 }
-showPage();

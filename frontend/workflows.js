@@ -1,3 +1,7 @@
+import { el, getData, postRescue, state } from './core.js';
+import { refresh } from './app.js';
+import { savePendingRescue } from './offline.js';
+import { ViewData } from './view-data.js';
 let rescueRows = [];
 let orderRows = [];
 const rescueLabels = { moi_nhan: 'Mới nhận', dang_xac_minh: 'Đang xác minh', da_phan_cong: 'Đã phân công', da_ket_thuc: 'Đã kết thúc' };
@@ -17,7 +21,12 @@ function renderRescueSummary() {
   }
   el('summary-updated').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN');
 }
-async function loadRescues() {
+export async function loadRescueSummary() {
+  const reports = await getData('/api/dieu-hanh/cau-cuu');
+  rescueRows = reports.data;
+  renderRescueSummary();
+}
+export async function loadRescues() {
   const [reports, teams] = await Promise.all([getData('/api/dieu-hanh/cau-cuu'), getData('/api/dieu-hanh/doi')]);
   rescueRows = reports.data;
   renderRescueSummary();
@@ -70,11 +79,11 @@ function renderRescues(teams = rescueTeams) {
 }
 el('rescue-form').addEventListener('submit', async event => {
   event.preventDefault();
-  if (!activeIncident) { el('rescue-status').textContent = 'Chưa mở sự kiện điều hành.'; return; }
+  if (!state.activeIncident) { el('rescue-status').textContent = 'Chưa mở sự kiện điều hành.'; return; }
   const form = event.currentTarget;
   const button = form.querySelector('button');
   button.disabled = true;
-  const body = { incidentId: activeIncident?.id, requestId: crypto.randomUUID(), areaId: el('rescue-area').value,
+  const body = { incidentId: state.activeIncident?.id, requestId: crypto.randomUUID(), areaId: el('rescue-area').value,
     peopleCount: Number(el('rescue-count').value), notes: el('rescue-notes').value };
   try {
     const result = await postRescue('/api/dieu-hanh/cau-cuu', body);
@@ -95,10 +104,10 @@ el('rescue-filter-status').onchange = () => renderRescues();
 el('rescue-filter-area').onchange = () => renderRescues();
 el('rescue-filter-date').onchange = () => renderRescues();
 
-async function orderPost(path, body) {
+export async function orderPost(path, body) {
   return postRescue(path, body);
 }
-async function loadOrders() {
+export async function loadOrders() {
   const { data } = await getData('/api/dieu-hanh/lenh');
   orderRows = data;
   renderOrders();
@@ -187,14 +196,14 @@ el('order-form').addEventListener('submit', async event => {
   } catch (error) { el('order-status').textContent = error.message; }
 });
 
-async function loadIncident() {
+export async function loadIncident() {
   const result=await getData('/api/su-kien/hien-tai');
-  activeIncident=result.data;
-  if(activeIncident) localStorage.setItem('hong-bang-active-incident',JSON.stringify(activeIncident));
+  state.activeIncident=result.data;
+  if(state.activeIncident) localStorage.setItem('hong-bang-active-incident',JSON.stringify(state.activeIncident));
   else localStorage.removeItem('hong-bang-active-incident');
-  el('incident-name').textContent=activeIncident ? activeIncident.name : 'Chưa mở sự kiện';
-  el('incident-form').hidden=!!activeIncident;
-  el('close-incident').hidden=!activeIncident;
+  el('incident-name').textContent=state.activeIncident ? state.activeIncident.name : 'Chưa mở sự kiện';
+  el('incident-form').hidden=!!state.activeIncident;
+  el('close-incident').hidden=!state.activeIncident;
 }
 el('incident-form').addEventListener('submit',async event=>{
   event.preventDefault();
@@ -205,7 +214,7 @@ el('incident-form').addEventListener('submit',async event=>{
 });
 el('close-incident').onclick=async()=>{
   if(!confirm('Kết thúc sự kiện đang mở?'))return;
-  try{await orderPost('/api/su-kien/ket-thuc',{incidentId:activeIncident?.id});await refresh();}
+  try{await orderPost('/api/su-kien/ket-thuc',{incidentId:state.activeIncident?.id});await refresh();}
   catch(e){el('incident-message').textContent=e.message;}
 };
 

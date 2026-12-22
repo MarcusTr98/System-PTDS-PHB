@@ -1,3 +1,6 @@
+import { map } from './app.js';
+import { mapSymbol } from './map-editor.js';
+import { applyGroup, showPage } from './navigation.js';
 const locationLayer = L.layerGroup().addTo(map);
 const sharedLocationLayer = L.layerGroup().addTo(map);
 const locationStatus = document.getElementById('location-status');

@@ -23,6 +23,23 @@ async function updateConnection() {
   const banner = document.getElementById('connection-status');
   banner.textContent = (navigator.onLine ? 'Có kết nối mạng' : 'Đang ngoại tuyến') +
     ' · ' + pending.length + ' tin chờ gửi';
+  const panel = document.getElementById('pending-panel');
+  const list = document.getElementById('pending-list');
+  panel.hidden = !pending.length;
+  document.getElementById('pending-summary').textContent = 'Tin chờ gửi (' + pending.length + ')';
+  list.replaceChildren();
+  for (const item of pending) {
+    const row = document.createElement('div'); row.className = 'pending-item';
+    const text = document.createElement('p');
+    text.textContent = (item.notes || 'Tin cầu cứu') + ' · ' + (item.queueError || 'Chưa được tiếp nhận');
+    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'secondary';
+    remove.textContent = 'Xóa tin chờ';
+    remove.onclick = async () => {
+      if (!confirm('Xóa bản tin chưa gửi trên thiết bị này?')) return;
+      await queueChange('delete', item.requestId); await updateConnection();
+    };
+    row.append(text, remove); list.append(row);
+  }
 }
 let syncing = false;
 async function syncPending() {
@@ -33,7 +50,10 @@ async function syncPending() {
       try {
         await postRescue('/api/dieu-hanh/cau-cuu', body);
         await queueChange('delete', body.requestId);
-      } catch { break; }
+      } catch (error) {
+        await queueChange('put', { ...body, queueError: error.message || 'Chưa gửi được.' });
+        if (error instanceof TypeError) break;
+      }
     }
   } finally { syncing = false; await updateConnection(); }
 }

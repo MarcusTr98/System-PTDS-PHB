@@ -14,7 +14,7 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
       try { await fetch(base); ready = true; break; } catch { await delay(100); }
     }
     assert.ok(ready, 'Ứng dụng khởi động được');
-    for (const path of ['/', '/account-preview.js', '/navigation.js', '/style.css', '/api/to-dan-pho', '/api/diem-so-tan', '/app.js', '/operations.js', '/offline.js', '/sw.js',
+    for (const path of ['/', '/public-directory.js', '/workspaces.js', '/navigation.js', '/style.css', '/api/to-dan-pho', '/api/diem-so-tan', '/app.js', '/workflows.js', '/view-data.js', '/operations.js', '/offline.js', '/sw.js',
       '/manifest.webmanifest', '/icon-192.png', '/leaflet.js', '/api/tong-quan',
       '/api/su-kien/hien-tai', '/api/dieu-hanh/chi-so', '/api/dieu-hanh/can-bo', '/api/dieu-hanh/diem',
       '/api/dieu-hanh/diem/TEST/qr', '/api/dieu-hanh/thong-bao',

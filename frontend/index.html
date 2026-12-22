@@ -9,7 +9,9 @@
   <link rel="stylesheet" href="/leaflet.css">
   <link rel="stylesheet" href="/style.css">
   <script src="/leaflet.js" defer></script>
+  <script src="/view-data.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/workflows.js" defer></script>
   <script src="/operations.js" defer></script>
   <script src="/offline.js" defer></script>
   <script src="/navigation.js" defer></script>
@@ -39,9 +41,12 @@
       <a href="#page/rescue" data-nav="rescue"><svg><use href="#i-pulse"/></svg>Tiếp nhận cầu cứu</a>
       <a href="#page/orders" data-nav="orders"><svg><use href="#i-file"/></svg>Lệnh điều hành</a>
       <a href="#page/sites" data-nav="sites"><svg><use href="#i-pin"/></svg>Điểm sơ tán</a>
+      <a href="#page/map" data-nav="map"><svg><use href="#i-map"/></svg>Bản đồ chung</a>
       <a href="#page/areas" data-nav="areas"><svg><use href="#i-map"/></svg>Địa bàn</a>
       <a href="#page/staff" data-nav="staff"><svg><use href="#i-users"/></svg>Cán bộ</a>
-      <a id="accounts-preview-link" href="#page/accounts-preview" hidden>Quản lý hồ sơ mẫu</a>
+      <a href="#page/workspaces" data-nav="workspaces"><svg><use href="#i-grid"/></svg>Công việc theo vai trò</a>
+      <a href="#page/login" data-nav="login"><svg><use href="#i-users"/></svg>Đăng nhập</a>
+      <a href="#page/public" data-nav="public"><svg><use href="#i-building"/></svg>Cổng thông tin</a>
       <a href="#page/notifications" data-nav="notifications"><svg><use href="#i-bell"/></svg>Thông báo</a>
     </nav>
     <div class="side-footer"><span class="status-dot"></span><div><strong>Không gian điều hành</strong><small>Phường Hồng Bàng · Hải Phòng</small></div></div>
@@ -51,20 +56,26 @@
     <header class="topbar">
       <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
       <div class="breadcrumb"><span>Không gian điều hành</span><b>/</b><strong id="current-page">Tổng quan</strong></div>
-      <div class="top-actions"><button id="account-preview" class="account-button" type="button">Tài khoản</button><span class="mode-pill"><span class="status-dot"></span>Bản phát triển</span><a href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg></a></div>
+      <div class="top-actions"><label class="view-switch">Góc nhìn
+        <select id="view-group"><option value="public">Người dân</option><option value="command">Ban chỉ huy</option><option value="staff">Cán bộ tác nghiệp</option></select>
+      </label><span class="mode-pill"><span class="status-dot"></span>Bản phát triển</span><a id="top-notifications" href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg></a></div>
     </header>
     <main>
       <div class="connection-strip"><span id="connection-status" role="status"></span><button id="sync-pending" class="text-button" type="button">Gửi tin chờ</button></div>
+      <details id="pending-panel" class="pending-panel" hidden>
+        <summary id="pending-summary">Tin chờ gửi</summary>
+        <div id="pending-list"></div>
+      </details>
       <p id="status" class="load-status" role="status" aria-live="polite">Đang tải dữ liệu…</p>
-      <section id="guest-home" class="guest-home">
+      <section id="public-home" class="public-home" data-view="public" hidden>
         <p class="eyebrow">PHƯỜNG HỒNG BÀNG · HẢI PHÒNG</p>
         <h1>Cổng thông tin phòng thủ dân sự</h1>
         <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
-        <button type="button" id="guest-login">Đăng nhập</button>
+        <a class="public-login" href="#page/login">Đăng nhập cán bộ</a>
         <div class="public-cards">
           <article><h2>Địa bàn dân phố</h2><p>Tra cứu tên 38 tổ dân phố.</p><button type="button" id="public-areas-open" class="secondary">Xem danh sách</button></article>
-          <article><h2>Thông báo công khai</h2><p>Chưa có thông báo được công bố trên trang này.</p></article>
-          <article><h2>Thông tin sơ tán</h2><p>Tra cứu địa chỉ các điểm trong danh mục.</p><button type="button" id="public-sites-open" class="secondary">Xem điểm sơ tán</button></article>
+          <article><h2>Thông báo công khai</h2><p>Xem thông tin đã công bố bên dưới.</p><a href="#public-notices" id="public-notices-link">Xem thông báo</a></article>
+          <article><h2>Thông tin sơ tán</h2><p>Tra cứu địa chỉ các điểm trong danh mục và bản đồ chung.</p><a href="#page/map">Mở bản đồ chung</a><button type="button" id="public-sites-open" class="secondary">Xem điểm sơ tán</button></article>
           <article><h2>Liên hệ hỗ trợ</h2><p>Liên hệ UBND phường qua kênh chính thức của địa phương khi cần hỗ trợ.</p></article>
         </div>
         <details id="public-areas" class="public-directory">
@@ -76,27 +87,30 @@
           <p class="muted">Danh mục tham khảo của bản phát triển.</p>
           <ul id="public-site-list" class="list"></ul>
         </details>
-        <p class="muted">Người dân có thể xem thông tin công khai mà không cần đăng ký. Tài khoản dành cho cán bộ do đơn vị quản lý cấp.</p>
+        <section><h2>Thông báo công khai</h2><div id="public-notices" aria-live="polite">Đang tải…</div></section>
+        <p class="muted">Thông tin trong bản phát triển dùng để trình diễn đồ án.</p>
       </section>
-      <div data-view="accounts-preview" hidden>
-        <div class="page-heading"><p class="eyebrow">XEM TRƯỚC</p><h1>Quản lý hồ sơ cán bộ</h1><p class="muted">Danh sách mẫu trong phiên xem trước. Hồ sơ chưa tạo tài khoản đăng nhập.</p></div>
-        <section><h2>Thêm hồ sơ mẫu</h2>
-          <form id="profile-sample-form" class="stack-form">
-            <label>Họ và tên <input id="profile-sample-name" required maxlength="140"></label>
-            <label>Chức danh <select id="profile-sample-role">
-              <option>Tổ trưởng dân phố</option><option>Trực quân sự</option>
-              <option>Chỉ huy trưởng</option><option>Chỉ huy phó</option><option>Thư ký</option>
-            </select></label>
-            <label>Tổ dân phố <select id="profile-sample-area"><option value="">Toàn phường / chưa chọn</option></select></label>
-            <button type="submit">Thêm hồ sơ mẫu</button>
-          </form><p id="profile-sample-status" role="status"></p>
+      <section class="login-panel" data-view="login" hidden>
+        <p class="eyebrow">HỒNG BÀNG</p><h1>Đăng nhập cán bộ</h1>
+        <p class="muted">Truy cập không gian công việc.</p>
+        <form id="login-ui" class="stack-form">
+          <label>Tên tài khoản <input name="username" autocomplete="username" required placeholder="Nhập tên tài khoản"></label>
+          <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu"></label>
+          <button type="submit">Đăng nhập</button>
+        </form>
+        <p id="login-ui-status" role="status" class="muted"></p>
+        <a href="#page/public">Về cổng thông tin</a>
+      </section>
+      <div data-view="workspaces" hidden>
+        <div class="page-heading"><p class="eyebrow">MÔI TRƯỜNG PHÁT TRIỂN</p><h1>Công việc theo vai trò</h1>
+          <p class="muted">Chọn nhóm công việc để xem các chức năng tương ứng.</p></div>
+        <section><label class="search-label">Nhóm công việc
+          <select id="workspace-role"></select></label>
+          <h2 id="role-workspace-title">Danh mục công việc</h2>
+          <div id="workspace-summary" class="workspace-summary" aria-live="polite"></div>
+          <div id="role-workspace-links" class="role-links"></div>
         </section>
-        <section><h2>Danh sách hồ sơ mẫu</h2><ul id="profile-sample-list" class="list"></ul></section>
-      </div>
-      <div data-view="recipient-preview" hidden>
-        <div class="page-heading"><p class="eyebrow">HỒ SƠ MẪU</p><h1>Công việc của tổ trưởng</h1><p class="muted">Màn hình xem trước dành cho người nhận lệnh.</p></div>
-        <section><h2>Lệnh được giao</h2><p class="muted">Chưa có lệnh mẫu trong hồ sơ xem trước.</p></section>
-        <section><h2>Thông báo cá nhân</h2><p class="muted">Chưa có thông báo mẫu.</p></section>
+        <p class="muted">Các mục sử dụng chung dữ liệu của môi trường phát triển.</p>
       </div>
       <div data-view="overview">
         <section class="hero">
@@ -124,13 +138,11 @@
           <article><span class="metric-icon blue"><svg><use href="#i-building"/></svg></span><div><span>Điểm sơ tán</span><strong id="count-sites">—</strong></div></article>
           <article><span class="metric-icon amber"><svg><use href="#i-pin"/></svg></span><div><span>Tủ cứu hộ</span><strong id="count-cabinets">—</strong></div></article>
         </div>
+        <section class="summary-panel">
+          <div class="panel-heading"><div><p class="eyebrow">SỰ KIỆN</p><h2>Tiến độ xử lý cầu cứu</h2></div><span id="summary-updated" class="muted"></span></div>
+          <div id="rescue-summary" class="summary-bars" aria-live="polite"></div>
+        </section>
         <div class="overview-grid">
-          <section class="map-panel">
-            <div class="panel-heading"><div><p class="eyebrow">KHÔNG GIAN</p><h2>Bản đồ địa bàn</h2></div><span class="outline-tag"><svg><use href="#i-map"/></svg>Bản đồ</span></div>
-            <div class="layers"><label><input type="checkbox" id="layer-areas" checked> Ranh giới tổ</label><label><input type="checkbox" id="layer-sites" checked> Điểm sơ tán</label><label><input type="checkbox" id="layer-cabinets" checked> Tủ cứu hộ</label></div>
-            <div id="map" aria-label="Bản đồ địa bàn"></div>
-            <p id="map-note" class="muted">Đang kiểm tra tọa độ…</p>
-          </section>
           <section class="activity-panel">
             <p class="eyebrow">NGHIỆP VỤ</p><h2>Nhịp điều hành</h2>
             <div class="activity-row"><span class="metric-icon amber"><svg><use href="#i-pulse"/></svg></span><div>Tin cầu cứu đang mở<strong id="metric-sos">—</strong></div></div>
@@ -140,6 +152,46 @@
           </section>
         </div>
       </div>
+      <div data-view="map" class="page-heading" hidden><p class="eyebrow">ĐỊA BÀN</p><h1>Bản đồ chung</h1></div>
+      <section class="map-panel shared-map" id="shared-map" hidden>
+        <div class="panel-heading"><div><p class="eyebrow">ĐỊA BÀN</p><h2>Bản đồ chung</h2></div></div>
+        <div class="layers"><label><input type="checkbox" id="layer-areas" checked> Ranh giới tổ</label><label><input type="checkbox" id="layer-sites" checked> Điểm sơ tán</label><label><input type="checkbox" id="layer-features" checked> Ghim và đường</label><label id="cabinet-layer-label"><input type="checkbox" id="layer-cabinets" checked> Tủ cứu hộ</label></div>
+        <div id="map" aria-label="Bản đồ địa bàn"></div>
+        <p id="map-note" class="muted">Đang kiểm tra tọa độ…</p>
+        <div class="map-tools">
+          <h3>Vị trí của tôi</h3>
+          <div class="map-tool-actions">
+            <button type="button" id="locate-me">Định vị tôi</button>
+            <button type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</button>
+          </div>
+          <label class="search-label">Tên hiển thị khi chia sẻ <input id="location-name" maxlength="80" placeholder="Tên bạn muốn hiển thị"></label>
+          <div class="map-tool-actions">
+            <button type="button" id="share-location" disabled>Chia sẻ vị trí 15 phút</button>
+            <button type="button" id="stop-location" class="secondary" disabled>Dừng chia sẻ</button>
+          </div>
+          <p id="location-status" role="status" class="muted">Vị trí chỉ hiển thị trên máy bạn cho đến khi bạn chọn chia sẻ.</p>
+          <label><input type="checkbox" id="show-shared-location" checked> Hiển thị vị trí được chia sẻ</label>
+        </div>
+        <div class="map-tools" id="map-editor" hidden>
+          <h3>Ghim và vẽ đường</h3>
+          <p class="muted">Chọn công cụ rồi bấm trên bản đồ để đặt điểm hoặc các đỉnh của đường.</p>
+          <div class="map-tool-actions">
+            <button type="button" id="draw-point">Ghim điểm</button>
+            <button type="button" id="draw-line">Vẽ đường</button>
+            <button type="button" id="draw-undo" class="secondary">Lùi một điểm</button>
+            <button type="button" id="draw-cancel" class="secondary">Hủy</button>
+          </div>
+          <form id="map-feature-form" class="stack-form">
+            <label>Tên đối tượng <input id="feature-name" maxlength="200" required></label>
+            <label>Vĩ độ (nếu nhập điểm bằng tọa độ) <input id="feature-lat" type="number" step="any" min="-90" max="90"></label>
+            <label>Kinh độ <input id="feature-lng" type="number" step="any" min="-180" max="180"></label>
+            <label><input type="checkbox" id="feature-published"> Hiển thị công khai</label>
+            <button type="submit">Lưu đối tượng</button>
+          </form>
+          <p id="map-editor-status" role="status"></p>
+          <div id="map-feature-list"></div>
+        </div>
+      </section>
       <div data-view="rescue" hidden>
         <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Tiếp nhận cầu cứu</h1><p class="muted">Theo dõi và phân công yêu cầu hỗ trợ.</p></div>
         <section><h2>Ghi nhận cầu cứu</h2><p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
@@ -151,7 +203,13 @@
           </form><p id="rescue-status" role="status"></p>
         </section>
         <section><h2>Đội hỗ trợ</h2><form id="team-form" class="stack-form"><label>Tên đội <input id="team-name" maxlength="200" required></label><button type="submit">Thêm đội</button></form><p id="team-status" role="status"></p></section>
-        <section><h2>Danh sách xử lý</h2><div id="rescue-list"></div></section>
+        <section><h2>Danh sách xử lý</h2>
+          <div class="filter-bar">
+            <label>Trạng thái <select id="rescue-filter-status"><option value="">Tất cả</option><option value="moi_nhan">Mới nhận</option><option value="dang_xac_minh">Đang xác minh</option><option value="da_phan_cong">Đã phân công</option><option value="da_ket_thuc">Đã kết thúc</option></select></label>
+            <label>Địa bàn <select id="rescue-filter-area"><option value="">Tất cả</option></select></label>
+            <label>Ngày tiếp nhận <input id="rescue-filter-date" type="date"></label>
+          </div>
+          <p id="rescue-filter-count" class="muted" role="status"></p><div id="rescue-list"></div></section>
       </div>
       <div data-view="orders" hidden>
         <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Lệnh điều hành</h1></div>
@@ -162,7 +220,11 @@
           <button type="button" id="select-all-areas" class="secondary">Chọn tất cả tổ</button>
           <button type="submit">Lưu lệnh nháp</button>
         </form><p id="order-status" role="status"></p></section>
-        <section><h2>Theo dõi lệnh</h2><div id="order-list"></div></section>
+        <section><h2>Theo dõi lệnh</h2>
+          <div class="filter-bar"><label>Trạng thái <select id="order-filter-status"><option value="">Tất cả</option><option value="nhap">Bản nháp</option><option value="da_duyet">Đã duyệt</option><option value="da_phat">Đã phát</option><option value="da_dong">Đã đóng</option></select></label>
+            <label>Địa bàn <select id="order-filter-area"><option value="">Tất cả</option></select></label>
+            <label>Ngày tạo <input id="order-filter-date" type="date"></label></div>
+          <p id="order-filter-count" class="muted" role="status"></p><div id="order-list"></div></section>
       </div>
       <div data-view="sites" hidden>
         <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Điểm sơ tán</h1><p class="muted">Ghi lượt đến, đi, nhu cầu và xem mã QR.</p></div>
@@ -197,35 +259,21 @@
       <div data-view="notifications" hidden>
         <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Thông báo</h1></div>
         <section><h2>Hộp thông báo</h2><div id="notifications"></div></section>
+        <section><h2>Công bố thông báo</h2><form id="public-notice-form" class="stack-form">
+          <label>Tiêu đề <input id="notice-title" required maxlength="200"></label>
+          <label>Nội dung <textarea id="notice-body" required maxlength="3000"></textarea></label>
+          <button type="submit">Công bố</button>
+        </form><p id="notice-status" role="status"></p></section>
       </div>
     </main>
   </div>
 </div>
-<dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
-  <p class="eyebrow">XEM TRƯỚC GIAO DIỆN</p>
-  <h2 id="account-title">Tài khoản</h2>
-  <p class="muted">Chọn vai trò để xem mẫu hồ sơ. Đây là bản mô phỏng, không xác thực tài khoản.</p>
-  <div id="preview-login">
-  <label class="preview-label">Tên tài khoản mẫu <input id="sample-account" placeholder="Ví dụ: chuyhuymau" autocomplete="off"></label>
-  <label class="preview-label">Mật khẩu mẫu <input type="password" placeholder="Nhập mật khẩu mẫu" autocomplete="off"></label>
-  <label class="preview-label">Vai trò mẫu
-    <select id="preview-role">
-      <option value="guest">Khách</option>
-      <option value="commander">Chỉ huy trưởng / Admin</option>
-      <option value="deputy">Chỉ huy phó</option>
-      <option value="secretary">Thư ký</option>
-      <option value="recipient">Người nhận lệnh</option>
-    </select>
-  </label>
-  </div>
-  <div class="account-preview-row"><span>Hồ sơ mẫu</span><strong id="preview-name">Khách</strong></div>
-  <div class="preview-actions">
-    <button type="button" id="preview-show">Đăng nhập mẫu</button>
-    <button type="button" id="preview-reset" class="secondary">Đăng xuất mẫu</button>
-    <form method="dialog"><button class="secondary">Đóng</button></form>
-  </div>
-</dialog>
-<script src="/account-preview.js" defer></script>
+<script src="/public-directory.js" defer></script>
+<script src="/workspaces.js" defer></script>
+<script src="/login-ui.js" defer></script>
+<script src="/map-editor.js" defer></script>
+<script src="/map-location.js" defer></script>
+<script src="/csv-import.js" defer></script>
 <nav class="mobile-nav" aria-label="Điều hướng nhanh">
   <a href="#page/overview" data-nav="overview"><svg><use href="#i-grid"/></svg>Tổng quan</a>
   <a href="#page/rescue" data-nav="rescue"><svg><use href="#i-pulse"/></svg>Cầu cứu</a>

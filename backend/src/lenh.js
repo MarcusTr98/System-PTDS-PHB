@@ -1,4 +1,5 @@
 import { pool } from './database.js';
+import { orderTransition } from './workflow.js';
 import { notify } from './diem-so-tan.js';
 const actor = "NULL::uuid";
 async function bodyOf(req) {
@@ -17,7 +18,7 @@ export async function handleOrders(req, path, json, res) {
   const incident = req.incidentId;
   const base = '/api/dieu-hanh/lenh';
   if (path === base && req.method === 'GET') {
-    const r = await pool.query(`SELECT o.id, o.title, o.summary, o.status, o.published_at,
+    const r = await pool.query(`SELECT o.id, o.title, o.summary, o.status, o.published_at, o.created_at,
       COALESCE(json_agg(json_build_object('areaId', a.id, 'areaName', a.name,
       'acknowledgedAt', x.acknowledged_at, 'report', x.report) ORDER BY a.code)
       FILTER (WHERE a.id IS NOT NULL), '[]') AS recipients
@@ -63,8 +64,8 @@ export async function handleOrders(req, path, json, res) {
     const row = await client.query('SELECT status FROM orders WHERE id=$1 AND incident_id=$2 FOR UPDATE', [match[1], incident]);
     if (!row.rowCount) { await client.query('ROLLBACK'); return json(res, 404, { message: 'Không tìm thấy lệnh.' }); }
     const status = row.rows[0].status;
-    const next = { duyet: ['nhap','da_duyet'], phat: ['da_duyet','da_phat'], dong: ['da_phat','da_dong'] }[b.action];
-    if (next && status === next[0]) {
+    const next = orderTransition(b.action, status);
+    if (next) {
       if (b.action === 'dong') {
         const pending = await client.query('SELECT count(*)::int AS n FROM order_recipients WHERE order_id=$1 AND reported_at IS NULL', [match[1]]);
         if (pending.rows[0].n) { await client.query('ROLLBACK'); return json(res, 409, { message: 'Còn tổ chưa báo cáo.' }); }

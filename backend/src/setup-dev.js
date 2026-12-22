@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { pool } from './database.js';
-const files = ['001_schema.sql','004_vai_tro_nghiep_vu.sql','012_danh_muc_van_hanh.sql','013_danh_muc_dia_ban.sql'];
+const files = ['001_schema.sql','004_vai_tro_nghiep_vu.sql','012_danh_muc_van_hanh.sql','014_thong_bao_cong_khai.sql','015_doi_tuong_ban_do.sql'];
 try {
   const url = new URL(process.env.DATABASE_URL);
   if (!['localhost','127.0.0.1','[::1]'].includes(url.hostname))

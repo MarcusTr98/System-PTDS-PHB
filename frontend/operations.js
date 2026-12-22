@@ -7,7 +7,11 @@ async function loadOperations() {
   const roles = el('staff-role'), areas = el('staff-area');
   roles.replaceChildren(); areas.replaceChildren(new Option('Toàn phường',''));
   for (const r of staff.roles) roles.add(new Option(r.name, r.code));
-  for (const a of staff.areas) areas.add(new Option(a.name, a.id));
+  for (const a of staff.areas) {
+    const option = new Option(a.name, a.id);
+    option.dataset.code = a.code;
+    areas.add(option);
+  }
   const container = el('site-operations');
   container.replaceChildren();
   if (!sites.data.length) container.textContent='Chưa có điểm sơ tán trong danh mục.';

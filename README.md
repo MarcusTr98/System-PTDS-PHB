@@ -8,6 +8,8 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 
 **Chưa dùng để tiếp nhận cầu cứu hoặc phát lệnh thực tế.** Chưa có đăng nhập cán bộ, xác định người thao tác thực tế, thông báo ngoài ứng dụng hoặc nghiệm thu vận hành. Cần chủ quản xác nhận dữ liệu và quy trình trước khi triển khai.
 
+[Hướng dẫn đồ án, kiến trúc, API và kịch bản bảo vệ](docs/HUONG_DAN_DO_AN.md)
+
 ## Chạy trên Mac
 
 1. Cài Node.js 24 và PostgreSQL 14 trở lên.
@@ -19,11 +21,23 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 
 ## Cập nhật cơ sở dữ liệu cũ
 
-Trong Query Tool của pgAdmin, sao lưu theo quy trình của đơn vị trước khi cập nhật. Với cơ sở dữ liệu đã chạy đến 010, chạy `database/012_danh_muc_van_hanh.sql` rồi `database/013_danh_muc_dia_ban.sql`. Hai tệp giữ lịch sử cũ. Nếu chưa nhập tên theo danh sách người dùng, đối chiếu `010` trước khi cập nhật.
+Với cơ sở dữ liệu hiện có, sao lưu trước khi cập nhật. Kiểm tra bằng Query Tool:
+
+```sql
+SELECT to_regclass('public.areas') AS areas,
+       to_regclass('public.work_roles') AS work_roles,
+       to_regclass('public.staff_work_roles') AS staff_work_roles,
+       to_regclass('public.public_notices') AS public_notices,
+       to_regclass('public.map_features') AS map_features;
+```
+
+Với kết quả areas, work_roles và staff_work_roles đã tồn tại, giữ nguyên danh sách TDP. Chạy `012_danh_muc_van_hanh.sql` nếu còn thiếu các cột bổ sung, sau đó chạy `014_thong_bao_cong_khai.sql` và `015_doi_tuong_ban_do.sql` nếu hai bảng tương ứng chưa có. Không chạy lại `001_schema.sql` trên database hiện có.
+
+Kiểm tra cột bằng `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema='public' AND column_name IN ('is_example','type','actor_id','operator_id') ORDER BY table_name, column_name;`.
 
 ## Danh mục và dữ liệu
 
-Tên 38 tổ theo danh sách người dùng cung cấp, thứ tự mã TDP-01 đến TDP-38. Bản ghi minh họa cũ được đánh dấu `is_example`. Danh mục điểm và cán bộ chính thức cần được cung cấp, xác nhận và nhập.
+Danh mục tổ dân phố được nhập theo dữ liệu thực tế do người dùng cung cấp. Bản ghi minh họa cũ được đánh dấu `is_example`. Danh mục điểm và cán bộ chính thức cần được cung cấp, xác nhận và nhập.
 
 [Xem dữ liệu cần cung cấp và mẫu CSV](docs/DU_LIEU_CAN_CUNG_CAP.md).
 

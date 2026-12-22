@@ -1,4 +1,5 @@
 import { pool } from './database.js';
+import { rescueTransition } from './workflow.js';
 import { notify } from './diem-so-tan.js';
 async function readBody(req) {
   let body = '';
@@ -15,7 +16,7 @@ export async function handleRescue(req, path, json, res) {
     return json(res, 200, { data: r.rows });
   }
   if (path === '/api/dieu-hanh/cau-cuu' && req.method === 'GET') {
-    const r = await pool.query(`SELECT s.id, s.status, s.notes, s.people_count, s.received_at,
+    const r = await pool.query(`SELECT s.id, s.area_id, s.status, s.notes, s.people_count, s.received_at,
       a.name AS area_name, t.name AS team_name FROM sos_reports s
       LEFT JOIN areas a ON a.id=s.area_id
       LEFT JOIN LATERAL (SELECT team_id FROM assignments WHERE sos_id=s.id ORDER BY assigned_at DESC LIMIT 1) x ON true
@@ -40,12 +41,12 @@ export async function handleRescue(req, path, json, res) {
   const match = path.match(/^\/api\/dieu-hanh\/cau-cuu\/([0-9a-f-]{36})$/i);
   if (match && req.method === 'POST') {
     const body = await readBody(req);
-    const transitions = { xac_minh: ['moi_nhan', 'dang_xac_minh'], phan_cong: ['dang_xac_minh', 'da_phan_cong'], ket_thuc: ['da_phan_cong', 'da_ket_thuc'] };
-    if (!transitions[body.action]) return json(res, 400, { message: 'Thao tác chưa phù hợp.' });
+    const transition = rescueTransition(body.action);
+    if (!transition) return json(res, 400, { message: 'Thao tác chưa phù hợp.' });
     const client = await pool.connect();
     try {
       await client.query('BEGIN');
-      const [before, after] = transitions[body.action];
+      const [before, after] = transition;
       const changed = await client.query(`UPDATE sos_reports SET status=$1
         WHERE id=$2 AND incident_id=$3 AND status=$4 RETURNING id`, [after, match[1], exerciseId, before]);
       if (!changed.rowCount) {

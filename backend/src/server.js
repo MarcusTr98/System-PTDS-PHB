@@ -6,9 +6,17 @@ import { handleOrders } from './lenh.js';
 import { handleSites } from './diem-so-tan.js';
 import { handleStaff } from './can-bo.js';
 import { currentIncident, handleIncidents } from './su-kien.js';
+import { handlePublicNotices } from './public-notices.js';
+import { handleMapFeatures } from './map-features.js';
+import { handlePresence } from './map-presence.js';
 import { handleDirectory } from './danh-muc.js';
 const files = new Map([
-  ['/account-preview.js', ['account-preview.js', 'text/javascript; charset=utf-8']],
+  ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],
+  ['/csv-import.js', ['csv-import.js', 'text/javascript; charset=utf-8']],
+  ['/map-editor.js', ['map-editor.js', 'text/javascript; charset=utf-8']],
+  ['/login-ui.js', ['login-ui.js', 'text/javascript; charset=utf-8']],
+  ['/workspaces.js', ['workspaces.js', 'text/javascript; charset=utf-8']],
+  ['/public-directory.js', ['public-directory.js', 'text/javascript; charset=utf-8']],
   ['/navigation.js', ['navigation.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']],
   ['/offline.js', ['offline.js', 'text/javascript; charset=utf-8']],
@@ -20,6 +28,8 @@ const files = new Map([
   ['/leaflet.css', ['../node_modules/leaflet/dist/leaflet.css', 'text/css; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/operations.js', ['operations.js', 'text/javascript; charset=utf-8']],
+  ['/view-data.js', ['view-data.js', 'text/javascript; charset=utf-8']],
+  ['/workflows.js', ['workflows.js', 'text/javascript; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']]
 ]);
 const queries = new Map([
@@ -37,6 +47,18 @@ function json(res, status, value) {
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   try {
+    if (path.startsWith('/api/vi-tri-chia-se')) {
+      const handled = await handlePresence(req, path, json, res);
+      if (handled !== false) return;
+    }
+    if (path.startsWith('/api/ban-do')) {
+      const handled = await handleMapFeatures(req, path, json, res);
+      if (handled !== false) return;
+    }
+    if (path === '/api/thong-bao-cong-khai') {
+      const handled = await handlePublicNotices(req, json, res);
+      if (handled !== false) return;
+    }
     if (path.startsWith('/api/danh-muc/')) {
       const handled=await handleDirectory(req,path,json,res);
       if(handled!==false)return;

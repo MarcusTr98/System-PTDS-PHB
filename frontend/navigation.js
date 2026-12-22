@@ -1,5 +1,32 @@
+// Góc nhìn trình diễn điều chỉnh bố cục giao diện.
+const viewGroups = {
+  public: { home:'public', pages:['public','login','map'] },
+  command: { home:'overview', pages:['overview','map','rescue','orders','sites','areas','staff','workspaces','notifications'] },
+  staff: { home:'workspaces', pages:['workspaces','map','rescue','orders','sites','notifications'] }
+};
+const groupSelect = document.getElementById('view-group');
+let currentGroup = 'public';
+function applyGroup(group) {
+  const changed = currentGroup !== group;
+  currentGroup = group;
+  groupSelect.value = group;
+  document.body.dataset.group = group;
+  const pages = viewGroups[group].pages;
+  document.querySelectorAll('[data-nav]').forEach(link => {
+    link.hidden = !pages.includes(link.dataset.nav);
+  });
+  document.getElementById('top-notifications').hidden = group === 'public';
+  document.querySelector('.side-footer strong').textContent =
+    { public:'Cổng thông tin', command:'Ban chỉ huy', staff:'Cán bộ tác nghiệp' }[group];
+  if (changed) window.dispatchEvent(new Event('viewgroupchange'));
+}
+groupSelect.addEventListener('change', () => {
+  applyGroup(groupSelect.value);
+  location.hash = 'page/' + viewGroups[currentGroup].home;
+  showPage();
+});
 const pageTitles = { overview:'Tổng quan', rescue:'Tiếp nhận cầu cứu', orders:'Lệnh điều hành',
-  'accounts-preview':'Quản lý hồ sơ mẫu', 'recipient-preview':'Công việc của tổ trưởng', sites:'Điểm sơ tán', areas:'Địa bàn', staff:'Cán bộ', notifications:'Thông báo' };
+  map:'Bản đồ chung', login:'Đăng nhập', public:'Cổng thông tin', workspaces:'Công việc theo vai trò', sites:'Điểm sơ tán', areas:'Địa bàn', staff:'Cán bộ', notifications:'Thông báo' };
 function closeDrawer() {
   document.body.classList.remove('drawer-open');
   document.getElementById('drawer-scrim').hidden = true;
@@ -12,18 +39,24 @@ function openDrawer() {
 }
 function showPage() {
   const requested = location.hash.slice(1).replace(/^page\//, '');
-  const key = Object.hasOwn(pageTitles, requested) ? requested : 'overview';
+  const key = Object.hasOwn(pageTitles, requested) ? requested : 'public';
+  if (key === 'public' || key === 'login') applyGroup('public');
+  else if (!viewGroups[currentGroup].pages.includes(key)) applyGroup(key === 'workspaces' ? 'staff' : 'command');
+  else applyGroup(currentGroup);
   document.querySelectorAll('[data-view]').forEach(view => { view.hidden = view.dataset.view !== key; });
   document.querySelectorAll('[data-nav]').forEach(link => {
     const active = link.dataset.nav === key;
     link.classList.toggle('active',active);
     if (active) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
   });
+  document.getElementById('shared-map').hidden = !['public','overview','map'].includes(key);
+  document.getElementById('cabinet-layer-label').hidden = currentGroup === 'public';
+  if (typeof updateMapGroup === 'function') updateMapGroup(currentGroup);
   document.getElementById('current-page').textContent = pageTitles[key];
   document.title = pageTitles[key] + ' · Hồng Bàng';
   closeDrawer();
   window.scrollTo({ top:0, behavior:'instant' });
-  if (key === 'overview' && typeof map !== 'undefined') requestAnimationFrame(() => map?.invalidateSize());
+  if (['overview','public','map'].includes(key) && typeof map !== 'undefined') requestAnimationFrame(() => map?.invalidateSize());
 }
 document.getElementById('menu-toggle').onclick = openDrawer;
 document.getElementById('mobile-more').onclick = openDrawer;

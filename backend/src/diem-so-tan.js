@@ -1,5 +1,6 @@
 import { pool } from './database.js';
 import QRCode from 'qrcode';
+import { visitTotalAfter } from './workflow.js';
 const operator = "NULL::uuid";
 async function bodyOf(req) {
   let s = '';
@@ -46,8 +47,9 @@ export async function handleSites(req, path, json, res) {
       if (old.rowCount) { await c.query('ROLLBACK'); return json(res,200,{message:'Lượt đã được ghi nhận.'}); }
       const total = await c.query(`SELECT COALESCE(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int AS n
         FROM shelter_visits WHERE incident_id=$1 AND site_id=$2`, [incident,id]);
-      const after = total.rows[0].n + (b.direction === 'den' ? b.count : -b.count);
-      if (after < 0 || (site.rows[0].capacity != null && after > site.rows[0].capacity)) {
+      const result = visitTotalAfter(total.rows[0].n, b.direction, b.count, site.rows[0].capacity);
+      const after = result.total;
+      if (!result.valid) {
         await c.query('ROLLBACK'); return json(res,409,{message:'Số người sau cập nhật vượt sức chứa hoặc nhỏ hơn 0.'});
       }
       await c.query(`INSERT INTO shelter_visits (incident_id,site_id,direction,count,client_request_id,recorded_at,operator_id)

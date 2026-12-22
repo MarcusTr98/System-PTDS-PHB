@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { randomUUID } from 'node:crypto';
+import {TOTP} from 'otpauth';
+import { randomBytes,randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import pg from 'pg';
 
@@ -17,8 +18,9 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
   const base = 'http://127.0.0.1:' + port;
   const password=randomUUID();
   let cookie="";
+  let enrolled=false;
   const server = spawn(process.execPath, ['backend/src/server.js'], {
-    env: { ...process.env, SUPER_ADMIN_PASSWORD:password, DEPUTY_PASSWORD:password, SECRETARY_PASSWORD:password, DATABASE_URL: connection, PORT: String(port) },
+    env: { ...process.env, MFA_KEY:randomBytes(32).toString('hex'), SUPER_ADMIN_PASSWORD:password, DEPUTY_PASSWORD:password, SECRETARY_PASSWORD:password, DATABASE_URL: connection, PORT: String(port) },
     stdio: ['ignore','pipe','pipe']
   });
   let output = '';
@@ -84,6 +86,22 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
       await request(path,{...issue,action:'Kiểm kê',requestId:randomUUID()});
       assert.equal((await mutate('DELETE',{table:'cabinets',id},auth)).status,200);
     }
+    const setup=await request('/api/admin/mfa',{action:'start',current:password});
+    assert.match(setup.qr,/^data:image/);
+    const totp=new TOTP({secret:setup.secret});
+    const otp=totp.generate();
+    await request('/api/admin/mfa',{action:'confirm',current:password,code:otp});
+    enrolled=true;
+    await request('/api/admin/users',undefined,403);
+    const authBody={username:'admin',password};
+    assert.equal((await request('/api/admin/login',authBody)).requireOtp,true);
+    await request('/api/admin/login',{...authBody,otp},401);
+    const next=totp.generate({timestamp:Date.now()+30000});
+    const second=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...authBody,otp:next})});
+    assert.equal(second.status,200);
+    cookie=second.headers.get('set-cookie').split(';')[0];
+    await request('/api/admin/login',{...authBody,otp:next},401);
+    assert.equal((await request('/api/admin/session')).mfa,true);
     for(const [table,row] of Object.entries({
       areas:{code:'T-'+randomUUID(),latitude:20,longitude:106},
       sites:{code:'T-'+randomUUID(),latitude:null,longitude:null,address:'',capacity:null,low:null,high:null,upperLow:null,upperHigh:null,facility:'',note:''},
@@ -193,8 +211,16 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal((await mutate('POST',{table:'staff',rows:[{...person,login_phone:'009'+loginPhone.slice(3)}]})).status,409);
     await request('/api/dieu-hanh/can-bo',{name:'Thử trùng',role:'TO_TRUONG',areaId,login_phone:'009'+loginPhone.slice(3)},409);
     const temp=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone,pin:'000000'})});
-    assert.equal(temp.status,401);
-    assert.equal(temp.headers.get('set-cookie'),null);
+    assert.equal(temp.status,200);
+    assert.equal((await temp.json()).mustChange,true);
+    const savedAdmin=cookie;
+    cookie=temp.headers.get('set-cookie').split(';')[0];
+    await request('/api/tinh-hinh',undefined,403);
+    await request('/api/admin/mfa',{action:'start',current:'000000'},403);
+    await request('/api/admin/my-pin',{current:'000000',pin:'000000'},400);
+    await request('/api/admin/my-pin',{current:'000000',pin:'618294'});
+    await request('/api/admin/phone',{phone:loginPhone,pin:'000000'},401);
+    cookie=savedAdmin;
     assert.equal((await mutate('PATCH',{...person,id:staffId,table:'staff',login_phone:'008'+loginPhone.slice(3)})).status,400);
     assert.equal((await mutate('PATCH',{...person,id:staffId,table:'staff',active:false})).status,200);
     const replacement=await mutate('POST',{table:'staff',rows:[{...person,login_phone:'009'+loginPhone.slice(3)}]});
@@ -317,9 +343,16 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal((await request(pathQr,{...winner,direction:'di',requestId:randomUUID()})).data.occupied,6);
     await request('/api/kho',{incident:incidentId,content:'Dữ liệu cũ',revision:snapshot.revision},409);
   } finally {
-    if (opened) {
-      try { await request('/api/su-kien/ket-thuc', { incidentId }); } finally { server.kill(); }
-    } else server.kill();
-    if (server.exitCode === null && server.signalCode === null) await once(server, 'exit');
+    try{
+      if(opened)await request('/api/su-kien/ket-thuc',{incidentId});
+    }finally{
+      server.kill();
+      if(server.exitCode===null&&server.signalCode===null)await once(server,'exit');
+      if(enrolled){
+        const cleanup=new pg.Pool({connectionString:connection});
+        try{await cleanup.query("UPDATE users SET totp_secret=NULL,totp_step=NULL WHERE username='admin'");}
+        finally{await cleanup.end();}
+      }
+    }
   }
 });

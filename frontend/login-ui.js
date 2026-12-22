@@ -100,16 +100,16 @@ function render(adding=false){
   }
   if(table.value==='cabinets'){
     field('route','Sông / tuyến đường');
-    field('buoys','Số phao · để trống nếu chưa kiểm kê','number');
-    field('life_jackets','Số áo phao · để trống nếu chưa kiểm kê','number');
-    field('note','Lưu ý khi thiên tai · thông tin tham khảo chưa xác minh','textarea');
+    field('buoys','Số phao','number');
+    field('life_jackets','Số áo phao','number');
+    field('note','Lưu ý khi có thiên tai','textarea');
   }
   if(table.value==='sites'){
     field('address','Địa chỉ');
     field('manager','Người quản lý');
     field('approach','Lối tiếp cận công khai');
     field('photo','Liên kết ảnh thực tế (HTTPS)','url');
-    field('capacity','Sức chứa đã xác nhận · để trống nếu chưa khảo sát','number');
+    field('capacity','Sức chứa đã xác nhận','number');
 
     field('facility','Cơ sở vật chất','textarea');
     for(const [key,label] of Object.entries({low:'Sức chứa tối đa từ',high:'Đến',upperLow:'Tầng 2 trở lên từ',upperHigh:'Đến'}))
@@ -246,11 +246,77 @@ form.onsubmit=async event=>{
     }
   }catch(error){status.textContent=error.message;}
 };
+async function authenticate(path,form){
+  const result=await api(path,Object.fromEntries(new FormData(form)));
+  if(result.requireOtp){
+    let input=form.elements.otp;
+    if(!input){
+      const label=document.createElement('label');
+      label.textContent='Mã xác thực từ Authenticator';
+      input=document.createElement('input');
+      Object.assign(input,{name:'otp',autocomplete:'one-time-code',inputMode:'numeric',pattern:'[0-9]{6}',maxLength:6,required:true});
+      label.append(input);
+      form.querySelector('button').before(label);
+    }
+    el('login-ui-status').textContent='Nhập mã 6 số rồi chọn Đăng nhập.';
+    input.focus();
+    return;
+  }
+  if(result.mustChange){
+    form.reset();
+    const {changePin}=await import('./priority.js');
+    changePin(null,true);
+    return;
+  }
+  return result;
+}
+function setupFactor(session){
+  if(!session.staff)return;
+  const form=el('mfa-form'),save=el('mfa-save'),feedback=el('mfa-feedback');
+  let action=session.mfa?'disable':'start';
+  el('mfa-description').textContent=session.mfa?'Đã bật. Cần mã hiện tại để tắt.':'Thêm mã từ ứng dụng Authenticator khi đăng nhập. Bạn sẽ cần đăng nhập lại sau khi xác nhận.';
+  el('mfa-credential').textContent=session.group==='staff'?'PIN hiện tại':'Mật khẩu hiện tại';
+  save.textContent=session.mfa?'Tắt xác thực hai bước':'Tạo mã QR';
+  el('mfa-code').hidden=!session.mfa;
+  form.elements.code.required=session.mfa;
+  form.onsubmit=async e=>{
+    e.preventDefault();save.disabled=true;feedback.textContent='';
+    try{
+      const result=await api('mfa',{action,...Object.fromEntries(new FormData(form))});
+      if(action==='start'){
+        action='confirm';
+        el('mfa-qr').src=result.qr;
+        el('mfa-secret').textContent=result.secret;
+        el('mfa-setup').hidden=el('mfa-code').hidden=false;
+        form.elements.code.required=true;
+        save.textContent='Xác nhận và bật';
+        form.elements.code.focus();
+      }else{
+        location.replace('/#page/login');
+        location.reload();
+      }
+    }catch(error){feedback.textContent=error.message;}
+    finally{save.disabled=false;}
+  };
+  window.addEventListener('pagechanged',e=>{
+    if(e.detail!=='workspaces')el('mfa-panel').open=false;
+  });
+  el('mfa-panel').addEventListener('toggle',()=>{
+    if(el('mfa-panel').open)return;
+    form.reset();
+    if(action==='confirm'){
+      action='start';save.textContent='Tạo mã QR';
+      el('mfa-setup').hidden=el('mfa-code').hidden=true;
+      form.elements.code.required=false;
+      el('mfa-qr').removeAttribute('src');el('mfa-secret').textContent='';
+    }
+  });
+}
 el('login-ui').onsubmit=async event=>{
   event.preventDefault();
   const login=event.currentTarget;
   try{
-    await api('login',Object.fromEntries(new FormData(login)));
+    if(!await authenticate('login',login))return;
     login.reset();
     history.replaceState(null,'','/#page/overview');
     location.reload();
@@ -276,13 +342,15 @@ function showStaff(staff){
 el('phone-login').onsubmit=async event=>{
   event.preventDefault();
   try{
-    const result=await api('phone',Object.fromEntries(new FormData(event.currentTarget)));
+    const result=await authenticate('phone',event.currentTarget);
+    if(!result)return;
     showStaff(result.staff);
     history.replaceState(null,'','/#page/workspaces');
     location.reload();
   }catch(error){el('login-ui-status').textContent=error.message;}
 };
 export async function initLogin(session){
+  setupFactor(session);
   showStaff(session.staff);
   if(session.active){
     try{await openDirectory();}

@@ -30,4 +30,5 @@ jobs:
       - run: npm ci
       - run: npm run db:setup:dev
       - run: npm test
+      - run: npm run db:seed:demo
       - run: npm run test:business

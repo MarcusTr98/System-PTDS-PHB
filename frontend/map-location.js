@@ -47,7 +47,7 @@ shareLocation.onclick = async () => {
 };
 async function stopSharing() {
   if (!sharedPositionId) return;
-  const response = await fetch('/api/vi-tri-chia-se/' + sharedPositionId, { method: 'DELETE' });
+  const response = await fetch('/api/vi-tri-chia-se/' + sharedPositionId, { method:'DELETE',headers:{'Content-Type':'application/json'} });
   if (!response.ok) throw new Error();
   sharedPositionId = null;
   stopLocation.disabled = true;
@@ -78,4 +78,5 @@ document.getElementById('open-map-editor').onclick = () => {
   document.getElementById('map-editor').scrollIntoView({ block: 'nearest' });
 };
 refreshSharedLocations();
+window.addEventListener('positionschanged',refreshSharedLocations);
 setInterval(refreshSharedLocations, 30000);

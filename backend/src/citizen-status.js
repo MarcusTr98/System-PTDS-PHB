@@ -12,7 +12,7 @@ export async function handleCitizenStatus(req, path, json, res) {
   }
   if (req.method !== 'POST') return false;
   const incident = await currentIncident();
-  if (!incident) return json(res, 409, {message:'Hiện chưa mở đợt tiếp nhận báo trạng thái trong bản demo.'});
+  if (!incident) return json(res, 409, {message:'Đợt tiếp nhận chưa mở.'});
   limit(req,'status',40);
   const body = await readJson(req, 6000);
   const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);

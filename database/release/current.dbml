@@ -531,6 +531,8 @@ Table users {
   last_login_at "timestamp with time zone"
   created_at "timestamp with time zone" [not null]
   password_hash "text"
+  totp_secret "text"
+  totp_step "bigint"
   indexes {
     id [pk]
     staff_id [unique]

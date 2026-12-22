@@ -11,10 +11,10 @@ function button(label,fn){
   b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){await ask(e.message,true);}finally{b.disabled=false;}};
   return b;
 }
-export function changePin(person){
+export function changePin(person,initial=false){
   const dialog=element('dialog'),form=element('form'),msg=element('p');
   dialog.className='pin-dialog';form.className='stack-form';
-  form.append(element('h2',person?'Đặt PIN · '+person.name:'Đổi PIN cá nhân'));
+  form.append(element('h2',person?'Đặt PIN · '+person.name:initial?'Đổi PIN trước khi tiếp tục':'Đổi PIN cá nhân'));
   for(const [name,title] of [['current','PIN hiện tại'],['pin','PIN mới · 6 số'],['repeat','Nhập lại PIN mới']]){
     if(person&&name==='current')continue;
     const label=element('label',title),input=element('input');
@@ -22,6 +22,10 @@ export function changePin(person){
     label.append(input);form.append(label);
   }
 
+  if(initial){
+    form.elements.current.value='000000';
+    form.elements.current.closest('label').hidden=true;
+  }
   const save=element('button','Lưu PIN');save.dataset.action='save';
   form.append(element('small','Thay PIN sẽ đăng xuất các phiên của cán bộ và gỡ đăng ký thông báo nền.'),save,button('Hủy',()=>dialog.close()),msg);
   msg.setAttribute('role','status');
@@ -211,6 +215,9 @@ export function setupPriority(session){
     tools.onsubmit=e=>{e.preventDefault();void load();};
     kind.onchange=()=>load();
     logs.ontoggle=()=>{if(logs.open)void load();};
+    window.addEventListener('activitychanged',()=>{
+      if(logs.open&&document.body.dataset.page==='workspaces'&&!params?.has('before'))void load();
+    });
     el('notifications').closest('section').after(logs);
   }
 }

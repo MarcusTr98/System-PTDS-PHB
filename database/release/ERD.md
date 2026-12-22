@@ -419,6 +419,8 @@ erDiagram
     timestamp_with_time_zone last_login_at
     timestamp_with_time_zone created_at
     text password_hash
+    text totp_secret
+    bigint totp_step
   }
   staff |o--o| users : staff_id
   work_roles {

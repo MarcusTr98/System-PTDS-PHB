@@ -50,7 +50,7 @@ export function initUI(session){
   startWeather();
   tick();setInterval(tick,15000);
   document.getElementById('greeting').textContent=session.staff?'Xin chào, Đồng chí '+session.staff.name:'Xin chào · Hồng Bàng, Hải Phòng';
-  document.getElementById('copyright').textContent='© '+new Date().getFullYear()+' · Hệ Thống Phòng Thủ Dân Sự – Hồng Bàng, Hải Phòng';
+
   document.addEventListener('input',e=>{
     const n=e.target;
     if(!n.form)return;
@@ -84,6 +84,7 @@ function startWeather(){
   const period=15*60*1000;
   let last=0,pending=false;
   function display(w,stale){
+    document.getElementById('weather').hidden=false;
     const code=w.weather_code;
     const condition=code===0?'Trời quang':code<=3?'Có mây':code<=48?'Sương mù':code<=57?'Mưa phùn':code<=67?'Có mưa':code<=77?'Tuyết':code<=82?'Mưa rào':code<=86?'Mưa tuyết':'Dông';
     const time=new Date(w.time*1000).toLocaleTimeString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'});
@@ -103,9 +104,7 @@ function startWeather(){
       last=Date.now();display(w,last-w.time*1000>2*period);
       try{localStorage.setItem('hp-weather',JSON.stringify(w));}catch{}
     }catch{
-      compact.textContent='Hải Phòng';
-      compact.dataset.detail='Chưa có dữ liệu';
-      title.textContent='Hải Phòng · Chưa có dữ liệu';info.textContent='Open-Meteo';
+      document.getElementById('weather').hidden=true;
       try{
         const cached=JSON.parse(localStorage.getItem('hp-weather'));
         if(cached&&Date.now()-cached.time*1000<4*period)display(cached,true);
@@ -176,7 +175,7 @@ function setupHints(){
   attach(document.querySelector('.situation-heading'),'Xem tin người dân đã gửi trong sự kiện hiện tại. Lọc theo tình trạng, tìm tổ, mốc hoặc mã tin. Mở danh sách để xem vị trí. Tin thiếu tọa độ chỉ hiện trong danh sách. Cập nhật tin tải lại dữ liệu.');
   attach(document.getElementById('stock-heading'),hints.cabinets);
   attach(document.querySelector('#map-editor'),'Khoanh vùng bằng ít nhất 3 đỉnh hoặc đặt tâm và bán kính theo mét. Nhập tên rồi lưu. Vùng công khai cần được gỡ thủ công.');
-  attach(document.querySelector('#site-form')?.closest('section'),'Dùng mã riêng cho mỗi điểm. Chọn ghim hoặc nhập đủ hai tọa độ. Để trống sức chứa nếu chưa khảo sát.');
+  attach(document.querySelector('#site-form')?.closest('section'),'Dùng mã riêng cho mỗi điểm. Chọn ghim hoặc nhập đủ hai tọa độ.');
   attach(document.querySelector('.incident-panel'),'Mở đợt tiếp nhận mới hoặc thêm thiên tai đồng thời vào đợt đang mở.');
   document.addEventListener('pointerdown',e=>{if(e.target!==active)hide();});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')hide();});

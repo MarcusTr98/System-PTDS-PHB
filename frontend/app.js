@@ -63,10 +63,10 @@ function initializeMap() {
 function renderList(id, items, describe) {
   const list = el(id);
   list.replaceChildren();
-  if (!items.length) items = [null];
+
   for (const item of items) {
     const row = document.createElement('li');
-    row.textContent = item ? describe(item) : 'Chưa có dữ liệu.';
+    row.textContent = describe(item);
     list.append(row);
   }
 }
@@ -157,9 +157,9 @@ function renderMap(data) {
       if(key==='cabinets')pin.bindPopup(()=>{
         const box=document.createElement('div');
         const heading=document.createElement('strong');heading.textContent='Tủ cứu hộ · '+item.name;
-        box.append(heading,document.createElement('br'),'Áo phao · '+(item.life_jackets??'Chưa kiểm kê'),document.createElement('br'),'Phao · '+(item.buoys??'Chưa kiểm kê'));
+        box.append(heading,document.createElement('br'),'Áo phao · '+(item.life_jackets??'—'),document.createElement('br'),'Phao · '+(item.buoys??'—'));
         if(document.body.dataset.group==='command'){
-          const link=document.createElement('a');link.textContent='Mở sổ tủ →';link.href='#page/areas';
+          const link=document.createElement('a');link.textContent='Mở sổ tủ →';link.href='#page/areas/cabinets';
           link.onclick=()=>window.dispatchEvent(new CustomEvent('opencabinet',{detail:item.id}));
           box.append(document.createElement('br'),link);
         }
@@ -180,7 +180,7 @@ function renderMap(data) {
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
   el('map-note').textContent = bounds.isValid()
     ? 'Chạm hoặc rê chuột lên ghim để xem tên. Chọn cụm số để phóng to.'
-    : 'Chưa có tọa độ hoặc ranh giới khảo sát. Bản đồ đang ở chế độ xem tổng quát.';
+    : 'Bản đồ tổng quan địa bàn.';
 }
 export async function refresh() {
   el('status').textContent = 'Đang tải dữ liệu…';
@@ -191,7 +191,6 @@ export async function refresh() {
     if(document.body.dataset.group!=='public') await loadIncident();
     for (const key of ['areas', 'sites', 'cabinets']) el('count-' + key).textContent = data.counts[key];
     renderList('areas', data.areas, x => x.code + ' · ' + x.name);
-    renderList('sites', data.sites, x => x.code + ' · ' + x.name + (x.capacity == null ? ' · Chưa khảo sát sức chứa' : ' · ' + x.capacity + ' chỗ'));
     renderMap(data);
     localStorage.setItem('hong-bang-areas', JSON.stringify(data.areas.map(({id,name}) => ({id,name}))));
     const select = el('rescue-area');
@@ -238,7 +237,7 @@ function personLink(p){
   link.onclick=()=>{
     contact.querySelector('h2').textContent=p.name;
     el('info-role').textContent=p.role_name+' · '+(p.area?'TDP '+p.area:'Ban chỉ huy phường');
-    const phone=node(p.phone?'a':'span',p.phone||'Chưa cập nhật số điện thoại');
+    const phone=node(p.phone?'a':'span',p.phone||'—');
     if(p.phone)phone.href='tel:'+p.phone;
     el('info-phone').replaceChildren(phone);
     contact.showModal();

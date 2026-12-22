@@ -1,3 +1,4 @@
+import {manageOtp,verifyOtp} from './mfa.js';
 import {validGeometry} from './geometry.js';
 import {promisify} from 'node:util';
 import {scrypt,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
@@ -220,19 +221,19 @@ function normalizePhone(value){
   const phone=typeof value==='string'?value.replace(/[ .-]/g,'').replace(/^\+84/,'0'):'';
   return /^0\d{9}$/.test(phone)?phone:null;
 }
-const accountSql=`SELECT u.id,u.password_hash,u.last_login_at,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
+const accountSql=`SELECT u.id,u.password_hash,u.totp_secret,u.last_login_at,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
   (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.starts_at<=now() AND (a.ends_at IS NULL OR a.ends_at>now())
    ORDER BY starts_at DESC LIMIT 1) AS area_id
   FROM users u LEFT JOIN staff s ON s.id=u.staff_id
   WHERE u.enabled AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example))`;
 function profile(user){
   if(!user) return {active:false,staff:null,group:'public'};
-  return {active:user.access_group==='command',group:user.access_group,
+  return {mfa:!!user.totp_secret,active:user.access_group==='command',group:user.access_group,
     staff:{id:user.staff_id,name:user.name||user.username,role:user.role,area:user.area_id,phone:user.login_phone,lastLogin:user.last_login_at,login:user.access_group==='command'?user.username:user.login_phone}};
 }
-const publicReads=new Set(['/api/tong-quan','/api/to-dan-pho','/api/diem-so-tan','/api/thong-bao-cong-khai',
+const publicReads=new Set(['/api/public-updates','/api/tong-quan','/api/to-dan-pho','/api/diem-so-tan','/api/thong-bao-cong-khai',
   '/api/ban-do/cong-khai','/api/cong-dan/trang-thai']);
-const staffReads=new Set(['/api/tinh-hinh','/api/dieu-hanh/thong-bao','/api/dieu-hanh/diem',
+const staffReads=new Set(['/api/updates','/api/tinh-hinh','/api/dieu-hanh/thong-bao','/api/dieu-hanh/diem',
   '/api/dieu-hanh/chi-so','/api/danh-muc/vai-tro','/api/su-kien/hien-tai']);
 export async function adminGate(req,path,json,res){
   const token=req.headers.cookie?.match(/(?:^|;\s*)hb_admin=([a-f0-9]{64})(?:;|$)/)?.[1];
@@ -256,16 +257,22 @@ export async function adminGate(req,path,json,res){
     const user=valid&&(await pool.query(accountSql+(admin?
       " AND u.access_group='command' AND u.username=$1":
       " AND u.access_group='staff' AND s.login_phone=$1"),[admin?b.username:phone])).rows[0];
-    if(!user||(!admin&&!user.password_hash)||!await matches(user,admin?b.password:b.pin)){
+    const initialPin=user&&!admin&&!user.password_hash;
+    if(!user||(initialPin?b.pin!=='000000':!await matches(user,admin?b.password:b.pin))){
       throw new HttpError(401,'Thông tin đăng nhập không hợp lệ.');
+    }
+    if(user.totp_secret){
+      if(!b.otp)return json(res,200,{requireOtp:true});
+      await verifyOtp(user,b.otp);
     }
     attempts.delete(account);req.user=user;
     for(const [key,expires] of sessions) if(expires.expires<=now) sessions.delete(key);
     sessions.delete(token);
     const key=randomBytes(32).toString('hex');
     await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
-    sessions.set(key,{username:user.username,credential:user.password_hash,expires:now+3600000,id:user.id,phone:user.login_phone});
-    cookie(key,3600);
+    sessions.set(key,{username:user.username,credential:user.password_hash,factor:user.totp_secret,expires:now+(initialPin?300000:3600000),id:user.id,phone:user.login_phone});
+    cookie(key,initialPin?300:3600);
+    if(initialPin)return json(res,200,{mustChange:true});
     return json(res,200,profile(user));
   }
   if(path==='/api/admin/logout'&&req.method==='POST'){
@@ -277,24 +284,36 @@ export async function adminGate(req,path,json,res){
   if(read&&publicReads.has(path))return false;
   const guestWrite=req.method==='POST'&&['/api/diem-danh','/api/cong-dan/trang-thai','/api/nguy-co','/api/tra-cuu'].includes(path);
   let user=session?.expires>now?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
-  if(user&&user.password_hash!==session.credential)user=null;
+  if(user&&(user.password_hash!==session.credential||user.totp_secret!==session.factor))user=null;
   if(user?.access_group==='staff'&&(!user.login_phone||user.login_phone!==session.phone)) user=null;
   if(!user&&token){sessions.delete(token);cookie('',0);}
-  if(guestWrite){req.user=user;return false;}
+  if(guestWrite){req.user=user?.access_group==='staff'&&!user.password_hash?null:user;return false;}
   if(user?.access_group==='staff'&&!user.password_hash&&path!=='/api/admin/my-pin'){
     if(path==='/api/admin/session')return json(res,200,profile(null));
     throw new HttpError(403,'Đổi PIN ban đầu trước khi sử dụng.');
   }
   if(path==='/api/admin/session'&&read) return json(res,200,profile(user));
-  if(!user||user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin'].includes(path))
+  if(!user||user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
     throw new HttpError(403,'Tài khoản không có quyền truy cập.');
   req.user=user;
+  if(path==='/api/admin/mfa'&&req.method==='POST'){
+    const body=await readJson(req,1024);
+    session.mfaAttempts=(session.mfaAttempts||0)+1;
+    if(session.mfaAttempts>6){sessions.delete(token);throw new HttpError(429,'Vui lòng đăng nhập lại.');}
+    if(!await matches(user,body.current))throw new HttpError(401,'Mật khẩu hoặc PIN chưa đúng.');
+    const result=await manageOtp(user,session,body);
+    if('enabled' in result){
+      for(const [k,v] of sessions)if(v.id===user.id)sessions.delete(k);
+      cookie('',0);
+    }
+    return json(res,200,result);
+  }
   if(['/api/admin/users','/api/admin/pin'].includes(path)&&user.username!=='admin')
     throw new HttpError(403,'Chỉ Chỉ huy trưởng được quản lý tài khoản.');
   if(['/api/admin/pin','/api/admin/my-pin'].includes(path)&&req.method==='POST'){
     const self=path.endsWith('my-pin');
     const {id,current,pin}=await readJson(req,1024);
-    if(self&&(user.access_group!=='staff'||(!user.password_hash||!await matches(user,current)))){
+    if(self&&(user.access_group!=='staff'||(user.password_hash?!await matches(user,current):current!=='000000'))){
       session.attempts=(session.attempts||0)+1;
       if(session.attempts>=5)sessions.delete(token);
       throw new HttpError(400,'PIN hiện tại chưa đúng.');

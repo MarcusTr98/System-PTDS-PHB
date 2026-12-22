@@ -16,7 +16,6 @@ const schools = [
   ['THPT Hồng Bàng','991 Tôn Đức Thắng, Hồng Bàng',20.8698,106.6492],
   ['THPT Lê Hồng Phong','4 Phạm Phú Thứ, Hồng Bàng',20.8612,106.6738],
   ['THPT Lương Thế Vinh','Lô TH, KĐT Him Lam, Hồng Bàng',20.8768,106.6415],
-  ['THPT Dân Lập Phan Chu Trinh','11 Hùng Vương, Hồng Bàng',20.8655,106.6632],
   ['Vinschool Imperia','KĐT Vinhomes Imperia, Thượng Lý, Hồng Bàng',20.8685,106.6715]
 ];
 if (!['localhost','127.0.0.1','[::1]'].includes(new URL(process.env.DATABASE_URL).hostname))
@@ -25,7 +24,6 @@ const assumptions = [
   [900,1200,700,950,'Khuôn viên lớn, khoảng 45–50 phòng học cao tầng','Trục đường rộng, xe tải và xe cứu hộ ra vào thuận tiện nhất.'],
   [700,900,550,750,'Khuôn viên trung tâm, khoảng 35–40 phòng học','Nền cao, ít ngập, phù hợp làm điểm trú ẩn vùng lõi.'],
   [600,800,450,650,'Cơ sở mới tại KĐT Him Lam, khoảng 30–35 phòng học','Hạ tầng mới, thoát nước tốt, kết cấu chịu bão cao.'],
-  [400,550,300,400,'Quy mô vừa, khoảng 20–25 phòng học','Chỉ nên dùng khi tuyến đường Hùng Vương chưa ngập sâu.'],
   [1000,1500,800,1200,'Hệ thống liên cấp quy mô lớn, nhiều khối nhà','Có máy phát điện dự phòng lớn, cần hiệp đồng trước với BQL KĐT.']
 ];
 const rows = (await readFile(new URL('../../database/moc-tdp.txt',import.meta.url),'utf8')).trim().split(/\r?\n/);
@@ -63,7 +61,7 @@ try {
       ON CONFLICT(code) DO UPDATE SET assumptions=COALESCE(sites.assumptions,excluded.assumptions),
       latitude=COALESCE(sites.latitude,excluded.latitude),longitude=COALESCE(sites.longitude,excluded.longitude)
       WHERE sites.name=excluded.name AND sites.latitude IS NULL AND sites.longitude IS NULL`,
-      ['DEMO-TRU-'+(i+1),name,address,{low,high,upperLow,upperHigh,facility,note},lat,lng]);
+      ['DEMO-TRU-'+(i===3?5:i+1),name,address,{low,high,upperLow,upperHigh,facility,note},lat,lng]);
   }
   await db.query('COMMIT');
   console.log('Đã seed danh mục demo.');

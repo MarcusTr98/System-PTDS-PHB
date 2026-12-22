@@ -87,8 +87,9 @@ const server = createServer(async (req, res) => {
       if (path.startsWith('/api/') && !['GET','HEAD','OPTIONS'].includes(req.method) && (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json')
         return json(res, 415, { message:'API yêu cầu Content-Type application/json.' });
     }
+    if(req.method!=='GET')watchChanges(req,res,path);
     if (path.startsWith('/api/') && await adminGate(req,path,json,res) !== false) return;
-    if(watchChanges(req,res,path))return;
+    if(req.method==='GET'&&watchChanges(req,res,path))return;
     if(path==='/api/diem-danh')return await scanSite(req,json,res);
     if(path==='/api/tu-cuu-ho')return await stock(req,json,res);
     if(['/api/tra-cuu','/api/push','/api/nhat-ky','/api/xuat-csv','/api/da-doc'].includes(path))return await priority(req,path,json,res);

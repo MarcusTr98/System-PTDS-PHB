@@ -9,8 +9,8 @@ function node(tag,text,cls){
   return n;
 }
 function legend(group){
-  const box=node('details',null,'map-legend');
-  box.append(node('summary','Chú giải bản đồ'));
+  const box=node('div',null,'map-legend');
+  box.append(node('strong','Chú giải bản đồ'));
   const grid=node('div');
   box.append(grid);
   for(const [shape,color,label] of [
@@ -32,10 +32,10 @@ function legend(group){
   }
   const zone=node('span');zone.append(node('i',null,'danger-swatch'),'Vùng nguy hiểm');grid.append(zone);
   const line=node('span');line.append(node('i',null,'line-swatch'),'Đường đã vẽ');grid.append(line);
-  el('map-note').before(box);box.open=innerWidth>800;
+  el('map-note').before(box);
   const control=L.control({position:'bottomleft'});
   control.onAdd=()=>{
-    const copy=box.cloneNode(true);copy.open=false;copy.classList.add('legend-overlay');
+    const copy=box.cloneNode(true);copy.classList.add('legend-overlay');
     L.DomEvent.disableClickPropagation(copy);L.DomEvent.disableScrollPropagation(copy);
     return copy;
   };
@@ -45,7 +45,7 @@ function legend(group){
 export function siteSummary(card,s){
   const block=node('div',null,'visit-summary');
   const cap=s.capacity;
-  block.append(node('b',cap?(s.occupied>=cap?'Hết chỗ':'Còn '+(cap-s.occupied)+' / '+cap+' chỗ'):'Chưa xác nhận sức chứa'));
+  block.append(node('b',cap?(s.occupied>=cap?'Hết chỗ':'Còn '+(cap-s.occupied)+' / '+cap+' chỗ'):'Cần xác nhận số chỗ'));
   if(cap){
     const bar=node('progress');bar.max=cap;bar.value=s.occupied;
     bar.setAttribute('aria-label','Số người đang trú trên sức chứa');
@@ -78,7 +78,7 @@ async function scan(key){
     const send=async body=>(await postRescue('/api/diem-danh',{device,key,...body})).data;
     const r=await send({});
     heading.textContent=r.name;
-    info.textContent=[r.address,r.event,r.inside?'Nhóm bạn đang có '+r.inside+' người tại điểm.':r.capacity?'Còn '+Math.max(0,r.capacity-r.occupied)+' chỗ.':'Chưa xác nhận sức chứa.'].filter(Boolean).join(' · ');
+    info.textContent=[r.address,r.event,r.inside?'Nhóm bạn đang có '+r.inside+' người tại điểm.':r.capacity?'Còn '+Math.max(0,r.capacity-r.occupied)+' chỗ.':'Liên hệ cán bộ để xác nhận chỗ.'].filter(Boolean).join(' · ');
     button.textContent=r.inside?'Xác nhận rời điểm':'Xác nhận đã đến';
     if(!r.inside&&(!r.capacity||r.occupied>=r.capacity)){
       form.hidden=true;
@@ -109,7 +109,7 @@ function stockBook(){
   const {actionType,count,note}=form.elements;
   let selected,rows=[],last,version=0,pending;
   const quantity=(c,name)=>name==='Áo phao'?c.life_jackets:c.buoys;
-  const fmt=n=>n??'Chưa kiểm kê';
+  const fmt=n=>n??'—';
   function inputs(){
     const c=rows.find(r=>r.id===selected);
     if(!c)return;
@@ -128,7 +128,7 @@ function stockBook(){
     try{
       const {data}=await getData('/api/tu-cuu-ho?id='+selected+(last?'&before='+last:''));
       if(seq!==version)return;
-      if(!data.length&&!last)history.textContent='Chưa có giao dịch.';
+      if(!data.length&&!last)history.replaceChildren();
       for(const r of data){
         const line=node('article');
         line.append(node('strong',r.action+' · '+r.item+' · '+fmt(r.before_count)+' → '+fmt(r.after_count)),
@@ -155,17 +155,17 @@ function stockBook(){
       b.append(node('strong',c.name),node('span','Áo phao · '+fmt(c.life_jackets)),node('span','Phao · '+fmt(c.buoys)));
       b.onclick=()=>select(c.id,true);host.append(b);
     }
-    if(!rows.length){form.hidden=true;history.replaceChildren();host.textContent='Chưa có tủ.';return;}
+    if(!rows.length){form.hidden=true;history.replaceChildren();host.replaceChildren();return;}
     selected=rows.find(c=>c.id===selected)?.id||rows[0].id;
-    if(document.body.dataset.page==='areas')select(selected,false);
+    if(document.body.dataset.page==='cabinets')select(selected,false);
   });
   let openFromMap=false;
   window.addEventListener('opencabinet',e=>{
     selected=e.detail;
-    if(document.body.dataset.page==='areas')select(selected,true);
+    if(document.body.dataset.page==='cabinets')select(selected,true);
     else openFromMap=true;
   });
-  window.addEventListener('pagechanged',e=>{if(e.detail==='areas'){
+  window.addEventListener('pagechanged',e=>{if(e.detail==='cabinets'){
     select(selected,false);
     if(openFromMap)requestAnimationFrame(()=>el('stock-panel').scrollIntoView({block:'start'}));
     openFromMap=false;
@@ -192,6 +192,17 @@ function stockBook(){
 export function setupLogistics(session){
   legend(session.group);
   if(session.group==='command')stockBook();
+  if(session.group==='staff'){
+    el('stock-directory').hidden=false;
+    el('stock-refresh').onclick=refresh;
+    window.addEventListener('directoryready',({detail})=>{
+      el('stock-list').replaceChildren(...detail.cabinets.map(c=>{
+        const row=node('article',null,'rescue-card');
+        row.append(node('strong',c.name),node('p',c.route||''),node('p','Áo phao · '+(c.life_jackets??'—')+'   Phao · '+(c.buoys??'—')));
+        return row;
+      }));
+    });
+  }
   const key=new URLSearchParams(location.search).get('diem');
   if(key?.length===36)void scan(key);
   el('sites-sync').onclick=async()=>{await refresh();};

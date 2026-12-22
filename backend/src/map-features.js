@@ -6,11 +6,11 @@ function validPosition(p) {
 }
 export async function handleMapFeatures(req, path, json, res) {
   if (path === '/api/ban-do' && req.method === 'GET') {
-    const result = await pool.query('SELECT id,name,geometry,published FROM map_features ORDER BY created_at DESC');
+    const result = await pool.query('SELECT id,name,geometry,published,symbol FROM map_features ORDER BY created_at DESC');
     return json(res, 200, { data: result.rows });
   }
   if (path === '/api/ban-do/cong-khai' && req.method === 'GET') {
-    const result = await pool.query('SELECT id,name,geometry,published FROM map_features WHERE published=true ORDER BY created_at DESC');
+    const result = await pool.query('SELECT id,name,geometry,published,symbol FROM map_features WHERE published=true ORDER BY created_at DESC');
     return json(res, 200, { data: result.rows });
   }
   const item = path.match(/^\/api\/ban-do\/([0-9a-f-]{36})$/i);
@@ -44,7 +44,9 @@ export async function handleMapFeatures(req, path, json, res) {
     g.coordinates.length >= 2 && g.coordinates.length <= 1000 && g.coordinates.every(validPosition);
   if (typeof body?.name !== 'string' || !body.name.trim() || body.name.length > 200 || !valid)
     return json(res, 400, { message: 'Nhập tên và chọn tọa độ hợp lệ.' });
-  const result = await pool.query('INSERT INTO map_features(name,geometry,published) VALUES ($1,$2,$3) RETURNING id',
-    [body.name.trim(), JSON.stringify(g), body.published === true]);
+  const symbol = body.symbol || 'pin';
+  if (!['pin','person','flag'].includes(symbol)) return json(res, 400, { message: 'Biểu tượng chưa hợp lệ.' });
+  const result = await pool.query('INSERT INTO map_features(name,geometry,published,symbol) VALUES ($1,$2,$3,$4) RETURNING id',
+    [body.name.trim(), JSON.stringify(g), body.published === true, symbol]);
   return json(res, 200, { id: result.rows[0].id, message: 'Đã lưu đối tượng bản đồ.' });
 }

@@ -16,13 +16,15 @@ document.getElementById('locate-me').onclick = () => {
   navigator.geolocation.getCurrentPosition(position => {
     myPosition = [position.coords.latitude, position.coords.longitude];
     locationLayer.clearLayers();
-    L.circleMarker(myPosition, { radius: 9, color: '#2563eb', fillOpacity: 0.8 })
+    L.marker(myPosition, { icon:mapSymbol('person', '#2563eb') })
       .bindPopup(locationLabel('Vị trí của tôi')).addTo(locationLayer);
     map.setView(myPosition, 15);
     shareLocation.disabled = false;
     locationStatus.textContent = 'Đã định vị trên thiết bị. Bạn có thể chọn chia sẻ vị trí gần đúng.';
-  }, () => {
-    locationStatus.textContent = 'Không lấy được vị trí. Kiểm tra quyền vị trí và mở trang bằng HTTPS hoặc localhost.';
+  }, error => {
+    locationStatus.textContent = error.code === 1
+      ? 'Quyền vị trí chưa được cho phép. Mở hướng dẫn bên dưới rồi tải lại trang.'
+      : 'Không lấy được vị trí. Kiểm tra dịch vụ định vị và mở trang bằng HTTPS hoặc localhost.';
   }, { timeout: 12000, maximumAge: 30000 });
 };
 shareLocation.onclick = async () => {
@@ -58,7 +60,8 @@ async function refreshSharedLocations() {
     sharedLocationLayer.clearLayers();
     for (const item of data) {
       if (item.id === sharedPositionId) continue;
-      L.circleMarker([item.lat, item.lng], { radius: 8, color: '#8054a8', fillOpacity: .8 })
+      L.marker([item.lat, item.lng], { icon:mapSymbol('person', '#8054a8') })
+        .bindTooltip(locationLabel(item.name), { permanent:true, direction:'right' })
         .bindPopup(locationLabel(item.name + ' · Vị trí chia sẻ gần đúng')).addTo(sharedLocationLayer);
     }
   } catch {}

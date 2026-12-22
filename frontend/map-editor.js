@@ -8,6 +8,16 @@ const editorStatus = document.getElementById('map-editor-status');
 let drawMode = null;
 let vertices = [];
 let featureRequest = 0;
+function mapSymbol(symbol, color = '#176b62') {
+  const shapes = {
+    pin: '<path d="M12 22s8-8 8-14a8 8 0 1 0-16 0c0 6 8 14 8 14z"/><circle cx="12" cy="8" r="2.5" fill="white" stroke="none"/>',
+    person: '<circle cx="12" cy="5" r="4"/><path d="M4 21v-4a8 8 0 0 1 16 0v4z"/>',
+    flag: '<path d="M5 22V3h2v1c5-4 8 4 14 0v12c-6 4-9-4-14 0v6z"/>'
+  };
+  return L.divIcon({ className:'map-symbol', iconSize:[32,32], iconAnchor:[16,28],
+    html:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + color + '" stroke="white" stroke-width="1.5">' +
+      (shapes[symbol] || shapes.pin) + '</svg>' });
+}
 function redrawDraft() {
   drawingLayer.clearLayers();
   for (const point of vertices) L.circleMarker(point, { radius: 6 }).addTo(drawingLayer);
@@ -23,6 +33,7 @@ function startDrawing(mode) {
   drawMode = mode;
   document.getElementById('map').scrollIntoView({ block: 'center' });
   editorStatus.textContent = mode === 'point' ? 'Bấm bản đồ để ghim điểm.' : 'Bấm lần lượt các đỉnh của đường.';
+  document.getElementById('draw-hint').textContent = editorStatus.textContent;
 }
 document.getElementById('draw-point').onclick = () => startDrawing('point');
 document.getElementById('draw-line').onclick = () => startDrawing('line');
@@ -35,11 +46,13 @@ map.on('click', event => {
   else if (vertices.length < 1000) vertices.push(point);
   redrawDraft();
   editorStatus.textContent = 'Đã chọn ' + vertices.length + ' điểm. Nhập tên bên dưới để lưu.';
+  document.getElementById('draw-hint').textContent = editorStatus.textContent;
 });
 async function loadMapFeatures() {
   const request = ++featureRequest;
   const isPublic = document.body.dataset.group === 'public';
   editor.hidden = isPublic;
+  document.getElementById('map-draw-toolbar').hidden = isPublic;
   if (isPublic) clearDrawing();
   try {
     const response = await fetch(isPublic ? '/api/ban-do/cong-khai' : '/api/ban-do');
@@ -52,8 +65,13 @@ async function loadMapFeatures() {
     for (const feature of data) {
       const label = document.createElement('span'); label.textContent = feature.name;
       const color = feature.published ? '#176b62' : '#b36a18';
-      L.geoJSON(feature.geometry, { style: { color }, pointToLayer: (_, latlng) => L.circleMarker(latlng, { radius: 8, color }) })
+      L.geoJSON(feature.geometry, { style: { color }, pointToLayer: (_, latlng) => L.marker(latlng, { icon:mapSymbol(feature.symbol, color) }) })
         .bindPopup(label).addTo(featureLayer);
+      if (feature.geometry.type === 'Point') {
+        const tag = document.createElement('span'); tag.textContent = feature.name;
+        L.marker([feature.geometry.coordinates[1], feature.geometry.coordinates[0]], { opacity:0, interactive:false })
+          .bindTooltip(tag, { permanent:true, direction:'right', offset:[12,-12] }).addTo(featureLayer);
+      }
       if (!isPublic) {
         const row = document.createElement('p');
         row.textContent = feature.name + (feature.published ? ' · Công khai ' : ' · Bản nháp ');
@@ -101,6 +119,7 @@ document.getElementById('map-feature-form').addEventListener('submit', async eve
   try {
     const response = await fetch('/api/ban-do', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: document.getElementById('feature-name').value, geometry,
+        symbol: document.getElementById('feature-symbol').value,
         published: document.getElementById('feature-published').checked }) });
     const result = await response.json();
     if (!response.ok) throw new Error(result.message);

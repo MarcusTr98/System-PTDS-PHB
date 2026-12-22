@@ -1,4 +1,13 @@
-// Các mẫu dùng tên cột giống trường nhập trên giao diện.
+// Tên cột tiếng Việt được chấp nhận cùng tên cột kỹ thuật cũ.
+const csvLabels = {
+  code:'Mã', name:'Tên', address:'Địa chỉ', capacity:'Sức chứa', latitude:'Vĩ độ',
+  longitude:'Kinh độ', role:'Vai trò', areaId:'Mã tổ', title:'Tiêu đề', body:'Nội dung',
+  type:'Loại', peopleCount:'Số người', notes:'Ghi chú', summary:'Tóm tắt'
+};
+function csvColumnKey(value) {
+  const label = value.trim();
+  return Object.keys(csvLabels).find(key => csvLabels[key] === label) || label;
+}
 const csvForms = [
   { form: 'site-form', fields: { code:'site-code', name:'site-name', address:'site-address', capacity:'site-capacity', latitude:'site-lat', longitude:'site-lng' },
     endpoint:'/api/danh-muc/diem', payload: v => ({ ...v, capacity: v.capacity ? Number(v.capacity) : null,
@@ -39,11 +48,11 @@ for (const config of csvForms) {
   if (!form) continue;
   const keys = Object.keys(config.fields);
   const panel = document.createElement('details'); panel.className = 'csv-panel';
-  const summary = document.createElement('summary'); summary.textContent = 'Nhập từ CSV';
+  const summary = document.createElement('summary'); summary.textContent = 'Nhập từ tệp CSV';
   const download = document.createElement('button'); download.type = 'button'; download.className = 'secondary';
   download.textContent = 'Tải file mẫu';
   download.onclick = () => {
-    const url = URL.createObjectURL(new Blob(['\uFEFF' + keys.join(',') + '\r\n'], { type:'text/csv;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + keys.map(key => csvLabels[key] || key).join(',') + '\r\n'], { type:'text/csv;charset=utf-8' }));
     const a = document.createElement('a'); a.href = url; a.download = config.form + '.csv'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -59,7 +68,8 @@ for (const config of csvForms) {
       const file = input.files[0];
       if (!file) return;
       if (file.size > 1000000) throw new Error('File tối đa 1 MB.');
-      const [header, ...rows] = parseCsv(await file.text());
+      const [rawHeader, ...rows] = parseCsv(await file.text());
+      const header = rawHeader?.map(csvColumnKey);
       if (!header || keys.some(key => !header.map(x => x.trim()).includes(key))) throw new Error('Tên cột chưa khớp file mẫu.');
       if (!rows.length || rows.length > 500) throw new Error('Chọn từ 1 đến 500 dòng dữ liệu.');
       records = rows.map(row => Object.fromEntries(keys.map(key => [key, (row[header.findIndex(h => h.trim() === key)] || '').trim()])));

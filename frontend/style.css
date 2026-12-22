@@ -254,3 +254,16 @@ body[data-group=public] .connection-strip, body[data-group=public] #status { dis
 .csv-panel summary { cursor:pointer; font-weight:650; }
 .csv-panel button, .csv-panel input { margin:8px 8px 0 0; }
 .csv-panel input[type=file] { display:block; max-width:420px; }
+.location-help { margin:12px 0; color:var(--muted); }
+.location-help summary { cursor:pointer; font-weight:650; }
+.map-symbol svg { width:32px; height:32px; filter:drop-shadow(0 1px 2px #0006); }
+.work-tabs { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+.work-tabs a { padding:8px 12px; border:1px solid var(--line); border-radius:7px; font-weight:650; }
+.work-tabs a.active { background:var(--teal); color:white; }
+body:is([data-page=rescue],[data-page=sites],[data-page=areas],[data-page=reports]) #map { height:300px; }
+body:is([data-page=rescue],[data-page=sites],[data-page=areas],[data-page=reports]) #shared-map .map-tools,
+body:is([data-page=rescue],[data-page=sites],[data-page=areas],[data-page=reports]) #map-draw-toolbar { display:none !important; }
+#report-content { overflow-x:auto; }
+#report-content table { border-collapse:collapse; width:100%; }
+#report-content th, #report-content td { padding:8px; border-bottom:1px solid var(--line); text-align:left; }
+.data-exchange { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 0; }

@@ -1,0 +1,3 @@
+BEGIN;
+ALTER TABLE map_features ADD COLUMN IF NOT EXISTS symbol text NOT NULL DEFAULT 'pin';
+COMMIT;

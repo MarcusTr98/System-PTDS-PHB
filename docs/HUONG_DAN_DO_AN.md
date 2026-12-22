@@ -104,3 +104,11 @@ Với cơ sở dữ liệu hiện có, chạy `database/015_doi_tuong_ban_do.sql
 5. Bật hoặc tắt lớp **Ghim và đường** để xem dữ liệu.
 
 Đường nối các đỉnh được chọn bằng đoạn thẳng. Ứng dụng chưa tự tính đường đi theo mạng lưới giao thông. Các đường dùng cho hướng dẫn thực tế cần được khảo sát và xác nhận.
+
+## Biểu tượng và báo cáo sơ bộ
+
+Trên cơ sở dữ liệu hiện có, chạy `database/016_bieu_tuong_ban_do.sql` sau tệp 015. Khi ghim, chọn biểu tượng ghim, hình người hoặc lá cờ rồi lưu. Các điểm cũ mặc định dùng biểu tượng ghim.
+
+Các tab trên bản đồ mở Cầu cứu, Điểm sơ tán, Địa bàn và Báo cáo trong cùng khu vực làm việc. Báo cáo sơ bộ cho phép chọn sự kiện đang mở hoặc đã kết thúc, xem số người đến và đi theo điểm, số tin cầu cứu theo trạng thái và xuất CSV. Các số liệu được tổng hợp từ lượt đã ghi nhận.
+
+Các danh mục có nút xuất CSV cạnh biểu mẫu. Nút nhập CSV và tải mẫu nằm trong mục Nhập từ tệp CSV.

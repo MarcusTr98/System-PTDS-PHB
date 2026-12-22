@@ -10,9 +10,10 @@ function updateMapGroup(group) {
   }
 }
 function initializeMap() {
-  map = L.map('map').setView([20.86, 106.68], 11);
+  map = L.map('map', { zoomControl: false }).setView([20.86, 106.68], 11);
+  L.control.zoom({ zoomInTitle: 'Phóng to', zoomOutTitle: 'Thu nhỏ', zoomInText: '+', zoomOutText: '−' }).addTo(map);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap contributors',
+    attribution: '&copy; Những người đóng góp OpenStreetMap',
     maxZoom: 19
   }).addTo(map);
   layers = { areas: L.layerGroup().addTo(map), sites: L.layerGroup().addTo(map), cabinets: L.layerGroup().addTo(map) };

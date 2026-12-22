@@ -9,8 +9,11 @@ import { currentIncident, handleIncidents } from './su-kien.js';
 import { handlePublicNotices } from './public-notices.js';
 import { handleMapFeatures } from './map-features.js';
 import { handlePresence } from './map-presence.js';
+import { preliminaryReport } from './reports.js';
 import { handleDirectory } from './danh-muc.js';
 const files = new Map([
+  ['/data-exchange.js', ['data-exchange.js', 'text/javascript; charset=utf-8']],
+  ['/reports.js', ['reports.js', 'text/javascript; charset=utf-8']],
   ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],
   ['/csv-import.js', ['csv-import.js', 'text/javascript; charset=utf-8']],
   ['/map-editor.js', ['map-editor.js', 'text/javascript; charset=utf-8']],
@@ -47,6 +50,16 @@ function json(res, status, value) {
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   try {
+    if (path === '/api/bao-cao/su-kien' && req.method === 'GET') {
+      const result = await pool.query("SELECT id,name,status,starts_at FROM incidents WHERE mode='thuc' ORDER BY starts_at DESC LIMIT 100");
+      return json(res, 200, { data:result.rows });
+    }
+    if (path === '/api/bao-cao/so-bo' && req.method === 'GET') {
+      const id = new URL(req.url, 'http://localhost').searchParams.get('incident');
+      if (!id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+        return json(res, 400, { message:'Chọn sự kiện cần tổng hợp.' });
+      return await preliminaryReport(id, json, res);
+    }
     if (path.startsWith('/api/vi-tri-chia-se')) {
       const handled = await handlePresence(req, path, json, res);
       if (handled !== false) return;

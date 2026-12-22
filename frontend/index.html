@@ -43,6 +43,7 @@
       <a href="#page/sites" data-nav="sites"><svg><use href="#i-pin"/></svg>Điểm sơ tán</a>
       <a href="#page/map" data-nav="map"><svg><use href="#i-map"/></svg>Bản đồ chung</a>
       <a href="#page/areas" data-nav="areas"><svg><use href="#i-map"/></svg>Địa bàn</a>
+      <a href="#page/reports" data-nav="reports"><svg><use href="#i-file"/></svg>Báo cáo sơ bộ</a>
       <a href="#page/staff" data-nav="staff"><svg><use href="#i-users"/></svg>Cán bộ</a>
       <a href="#page/workspaces" data-nav="workspaces"><svg><use href="#i-grid"/></svg>Công việc theo vai trò</a>
       <a href="#page/login" data-nav="login"><svg><use href="#i-users"/></svg>Đăng nhập</a>
@@ -155,7 +156,24 @@
       <div data-view="map" class="page-heading" hidden><p class="eyebrow">ĐỊA BÀN</p><h1>Bản đồ chung</h1></div>
       <section class="map-panel shared-map" id="shared-map" hidden>
         <div class="panel-heading"><div><p class="eyebrow">ĐỊA BÀN</p><h2>Bản đồ chung</h2></div></div>
+        <nav class="work-tabs" aria-label="Các mục làm việc trên bản đồ">
+          <a href="#page/map" data-worktab="map">Bản đồ</a>
+          <a href="#page/rescue" data-worktab="rescue" hidden>Cầu cứu</a>
+          <a href="#page/sites" data-worktab="sites" hidden>Điểm sơ tán</a>
+          <a href="#page/areas" data-worktab="areas" hidden>Địa bàn</a>
+          <a href="#page/reports" data-worktab="reports" hidden>Báo cáo</a>
+        </nav>
         <div class="layers"><label><input type="checkbox" id="layer-areas" checked> Ranh giới tổ</label><label><input type="checkbox" id="layer-sites" checked> Điểm sơ tán</label><label><input type="checkbox" id="layer-features" checked> Ghim và đường</label><label id="cabinet-layer-label"><input type="checkbox" id="layer-cabinets" checked> Tủ cứu hộ</label></div>
+        <div id="map-draw-toolbar" class="map-tools" hidden>
+          <h3>Vẽ trên bản đồ</h3>
+          <div class="map-tool-actions">
+            <button type="button" id="draw-point">Ghim điểm</button>
+            <button type="button" id="draw-line">Vẽ đường</button>
+            <button type="button" id="draw-undo" class="secondary">Lùi một điểm</button>
+            <button type="button" id="draw-cancel" class="secondary">Hủy</button>
+          </div>
+          <p id="draw-hint" role="status" class="muted">Chọn công cụ rồi bấm trực tiếp trên bản đồ bên dưới.</p>
+        </div>
         <div id="map" aria-label="Bản đồ địa bàn"></div>
         <p id="map-note" class="muted">Đang kiểm tra tọa độ…</p>
         <div class="map-tools">
@@ -170,19 +188,25 @@
             <button type="button" id="stop-location" class="secondary" disabled>Dừng chia sẻ</button>
           </div>
           <p id="location-status" role="status" class="muted">Vị trí chỉ hiển thị trên máy bạn cho đến khi bạn chọn chia sẻ.</p>
+          <details class="location-help">
+            <summary>Cách bật quyền vị trí trên MacBook</summary>
+            <ol>
+              <li>Mở Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Dịch vụ định vị và bật dịch vụ.</li>
+              <li>Safari → Cài đặt → Trang web → Vị trí → Cho phép cho trang này.</li>
+              <li>Chrome → biểu tượng bên trái địa chỉ trang → Cài đặt trang web → Vị trí → Cho phép.</li>
+              <li>Tải lại trang rồi bấm Định vị tôi. Dùng HTTPS hoặc localhost trên chính máy Mac.</li>
+            </ol>
+          </details>
           <label><input type="checkbox" id="show-shared-location" checked> Hiển thị vị trí được chia sẻ</label>
         </div>
         <div class="map-tools" id="map-editor" hidden>
           <h3>Ghim và vẽ đường</h3>
           <p class="muted">Chọn công cụ rồi bấm trên bản đồ để đặt điểm hoặc các đỉnh của đường.</p>
-          <div class="map-tool-actions">
-            <button type="button" id="draw-point">Ghim điểm</button>
-            <button type="button" id="draw-line">Vẽ đường</button>
-            <button type="button" id="draw-undo" class="secondary">Lùi một điểm</button>
-            <button type="button" id="draw-cancel" class="secondary">Hủy</button>
-          </div>
           <form id="map-feature-form" class="stack-form">
             <label>Tên đối tượng <input id="feature-name" maxlength="200" required></label>
+            <label>Biểu tượng ghim <select id="feature-symbol">
+              <option value="pin">Ghim vị trí</option><option value="person">Hình người</option><option value="flag">Lá cờ</option>
+            </select></label>
             <label>Vĩ độ (nếu nhập điểm bằng tọa độ) <input id="feature-lat" type="number" step="any" min="-90" max="90"></label>
             <label>Kinh độ <input id="feature-lng" type="number" step="any" min="-180" max="180"></label>
             <label><input type="checkbox" id="feature-published"> Hiển thị công khai</label>
@@ -192,6 +216,16 @@
           <div id="map-feature-list"></div>
         </div>
       </section>
+      <div data-view="reports" hidden>
+        <div class="page-heading"><p class="eyebrow">TỔNG HỢP</p><h1>Báo cáo sơ bộ sau sơ tán</h1></div>
+        <section>
+          <label class="search-label">Sự kiện <select id="report-incident"></select></label>
+          <p id="report-status" role="status" class="muted"></p>
+          <div class="map-tool-actions"><button id="refresh-report" type="button">Cập nhật báo cáo</button>
+            <button id="export-report" type="button" class="secondary" disabled>Xuất báo cáo CSV</button></div>
+          <div id="report-content"></div>
+        </section>
+      </div>
       <div data-view="rescue" hidden>
         <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Tiếp nhận cầu cứu</h1><p class="muted">Theo dõi và phân công yêu cầu hỗ trợ.</p></div>
         <section><h2>Ghi nhận cầu cứu</h2><p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
@@ -274,6 +308,8 @@
 <script src="/map-editor.js" defer></script>
 <script src="/map-location.js" defer></script>
 <script src="/csv-import.js" defer></script>
+<script src="/reports.js" defer></script>
+<script src="/data-exchange.js" defer></script>
 <nav class="mobile-nav" aria-label="Điều hướng nhanh">
   <a href="#page/overview" data-nav="overview"><svg><use href="#i-grid"/></svg>Tổng quan</a>
   <a href="#page/rescue" data-nav="rescue"><svg><use href="#i-pulse"/></svg>Cầu cứu</a>

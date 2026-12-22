@@ -67,24 +67,31 @@
         <p class="eyebrow">PHƯỜNG HỒNG BÀNG · HẢI PHÒNG</p>
         <h1>Cổng thông tin phòng thủ dân sự</h1>
         <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
-        <a class="public-login" href="#page/login">Đăng nhập cán bộ</a>
+        <div class="public-notice-banner" role="status">
+          <strong>Đây là bản demo</strong>
+          <span>Thông tin chưa dùng để điều phối sơ tán thực tế. Hãy xác nhận thông tin qua kênh chính thức tại địa phương.</span>
+        </div>
+        <nav class="public-quick-actions" aria-label="Tra cứu nhanh">
+          <a href="#public-sites" id="quick-sites"><span aria-hidden="true">⌖</span><strong>Tìm điểm sơ tán</strong><small>Xem danh sách địa điểm</small></a>
+          <a href="#public-notices" id="quick-alerts"><span aria-hidden="true">!</span><strong>Xem thông báo</strong><small>Cập nhật từ địa phương</small></a>
+        </nav>
         <div class="public-cards">
-          <article><h2>Địa bàn dân phố</h2><p>Tra cứu tên 38 tổ dân phố.</p><button type="button" id="public-areas-open" class="secondary">Xem danh sách</button></article>
+          <article><h2>Địa bàn dân phố</h2><p>Tìm tên tổ dân phố trong danh sách địa bàn.</p><button type="button" id="public-areas-open" class="secondary">Xem danh sách</button></article>
           <article><h2>Thông báo công khai</h2><p>Xem thông tin đã công bố bên dưới.</p><a href="#public-notices" id="public-notices-link">Xem thông báo</a></article>
-          <article><h2>Thông tin sơ tán</h2><p>Tra cứu địa chỉ các điểm trong danh mục và bản đồ chung.</p><a href="#page/map">Mở bản đồ chung</a><button type="button" id="public-sites-open" class="secondary">Xem điểm sơ tán</button></article>
-          <article><h2>Liên hệ hỗ trợ</h2><p>Liên hệ UBND phường qua kênh chính thức của địa phương khi cần hỗ trợ.</p></article>
+          <article><h2>Thông tin sơ tán</h2><p>Xem địa chỉ trong danh mục demo. Vui lòng xác nhận trước khi sử dụng.</p><button type="button" id="public-sites-open" class="secondary">Xem điểm sơ tán</button></article>
+          <article><h2>Liên hệ hỗ trợ</h2><p>Danh bạ chính thức chưa được cấu hình trong bản demo. Khi cần hỗ trợ khẩn cấp, liên hệ cơ quan chức năng qua kênh công bố chính thức tại địa phương.</p></article>
         </div>
         <details id="public-areas" class="public-directory">
-          <summary>Danh sách 38 tổ dân phố</summary>
+          <summary>Danh sách tổ dân phố</summary>
           <ol id="public-area-list"></ol>
         </details>
         <details id="public-sites" class="public-directory">
           <summary>Danh mục điểm sơ tán</summary>
-          <p class="muted">Danh mục tham khảo của bản phát triển.</p>
+          <p class="public-data-note">Danh mục demo, chưa xác nhận là điểm đang tiếp nhận. Kiểm tra thời điểm và tình trạng với địa phương trước khi di chuyển.</p>
           <ul id="public-site-list" class="list"></ul>
         </details>
         <section><h2>Thông báo công khai</h2><div id="public-notices" aria-live="polite">Đang tải…</div></section>
-        <p class="muted">Thông tin trong bản phát triển dùng để trình diễn đồ án.</p>
+        <a class="public-login" href="#page/login">Đăng nhập cán bộ</a>
       </section>
       <section class="login-panel" data-view="login" hidden>
         <p class="eyebrow">HỒNG BÀNG</p><h1>Đăng nhập cán bộ</h1>

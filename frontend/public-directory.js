@@ -13,9 +13,12 @@ async function loadPublicAreas() {
       item.textContent = row.name;
       publicAreaList.append(item);
     }
-    if (!rows.length) publicAreaList.textContent = 'Chưa có tổ dân phố.';
+    if (!rows.length) publicAreaList.textContent = 'Chưa có dữ liệu tổ dân phố.';
   } catch {
-    publicAreaList.textContent = 'Chưa tải được danh mục. Vui lòng thử lại.';
+    publicAreaList.replaceChildren();
+    const item = document.createElement('li');
+    item.textContent = 'Chưa tải được danh sách. Kiểm tra kết nối rồi mở lại mục này.';
+    publicAreaList.append(item);
   }
 }
 document.getElementById('public-areas-open').addEventListener('click', () => {
@@ -44,7 +47,10 @@ async function loadPublicSites() {
     }
     if (!rows.length) list.textContent = 'Chưa có điểm trong danh mục.';
   } catch {
-    list.textContent = 'Chưa tải được danh mục. Vui lòng thử lại.';
+    list.replaceChildren();
+    const item = document.createElement('li');
+    item.textContent = 'Chưa tải được danh sách. Kiểm tra kết nối rồi mở lại mục này.';
+    list.append(item);
   }
 }
 document.getElementById('public-sites-open').addEventListener('click', () => {
@@ -71,7 +77,7 @@ async function loadPublicNotices() {
       const body = document.createElement('p'); body.textContent = notice.body;
       card.append(title, time, body); list.append(card);
     }
-  } catch { list.textContent = 'Chưa tải được thông báo công khai.'; }
+  } catch { list.textContent = 'Chưa tải được thông báo. Kiểm tra kết nối rồi thử lại.'; }
 }
 document.getElementById('public-notice-form').addEventListener('submit', async event => {
   event.preventDefault();

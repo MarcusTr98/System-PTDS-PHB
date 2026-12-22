@@ -267,3 +267,50 @@ body:is([data-page=rescue],[data-page=sites],[data-page=areas],[data-page=report
 #report-content table { border-collapse:collapse; width:100%; }
 #report-content th, #report-content td { padding:8px; border-bottom:1px solid var(--line); text-align:left; }
 .data-exchange { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:10px 0; }
+
+/* Ưu tiên tra cứu công khai trên màn hình cảm ứng. */
+.public-notice-banner {
+  display:grid; gap:4px; margin-top:20px; padding:14px 16px;
+  border:1px solid #e7c982; border-left:5px solid #a86b13;
+  border-radius:9px; background:#fff8e8; color:#493914;
+}
+.public-notice-banner strong { font-size:16px; }
+.public-notice-banner span { font-size:14px; }
+.public-quick-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:18px 0; }
+.public-quick-actions a {
+  display:grid; grid-template-columns:42px minmax(0,1fr); align-items:center; column-gap:12px;
+  min-height:82px; padding:14px; border:1px solid #bedbd2; border-radius:10px;
+  background:#edf7f2; color:var(--ink);
+}
+.public-quick-actions a > span {
+  grid-row:span 2; display:grid; place-items:center; width:42px; height:42px;
+  border-radius:50%; background:#d5ece2; color:#145e50; font-size:25px; font-weight:700;
+}
+.public-quick-actions strong { font-size:16px; }
+.public-quick-actions small { color:var(--muted); }
+.public-cards article { min-height:180px; }
+.public-data-note { margin:12px 0; padding:12px; border-radius:8px; background:#fff8e8; color:#493914; }
+.public-directory summary { min-height:44px; display:flex; align-items:center; }
+.public-directory li { min-height:38px; }
+.public-home button,.public-home a { min-height:44px; }
+@media (min-width:801px) and (max-width:1100px) {
+  .public-cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .public-cards article { min-height:155px; }
+}
+@media (max-width:800px) {
+  .public-home { border-radius:0; padding:20px 16px; }
+  .public-home h1 { font-size:clamp(27px,7vw,36px); }
+  .public-quick-actions { gap:8px; }
+  .public-quick-actions a { grid-template-columns:34px minmax(0,1fr); gap:8px; min-height:82px; padding:10px; }
+  .public-quick-actions a > span { width:34px; height:34px; font-size:20px; }
+  .public-quick-actions strong { font-size:14px; }
+  .public-quick-actions small { font-size:12px; }
+  .public-directory { scroll-margin-top:72px; }
+  .public-notices { scroll-margin-top:72px; }
+}
+@media (max-width:380px) {
+  .public-quick-actions { grid-template-columns:1fr; }
+}
+@media (hover:none) {
+  button:hover { filter:none; }
+}

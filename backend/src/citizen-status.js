@@ -1,0 +1,49 @@
+import { withIncidentTransaction } from './incident-transaction.js';
+import { randomUUID } from 'node:crypto';
+import { readJson } from './http-errors.js';
+import { pool } from './database.js';
+import { currentIncident } from './su-kien.js';
+
+export async function handleCitizenStatus(req, path, json, res) {
+  if (path !== '/api/cong-dan/trang-thai') return false;
+  if (req.method === 'GET') {
+    const incident = await currentIncident();
+    return json(res, 200, { data:{ accepting:!!incident, incident:incident ? {id:incident.id,name:incident.name}:null } });
+  }
+  if (req.method !== 'POST') return false;
+  const incident = await currentIncident();
+  if (!incident) return json(res, 409, {message:'Hiện chưa mở đợt tiếp nhận báo trạng thái trong bản demo.'});
+  const body = await readJson(req, 6000);
+  const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  if (!['an_toan','can_ho_tro'].includes(body.status) ||
+      !Number.isInteger(body.peopleCount) || body.peopleCount < 1 || body.peopleCount > 1000 ||
+      (body.areaId && !uuid(body.areaId)) ||
+      (body.latitude != null && (!Number.isFinite(body.latitude) || Math.abs(body.latitude)>90)) ||
+      (body.longitude != null && (!Number.isFinite(body.longitude) || Math.abs(body.longitude)>180)) ||
+      ((body.latitude == null) !== (body.longitude == null)) ||
+      (body.landmark != null && (typeof body.landmark !== 'string' || body.landmark.length>200)) ||
+      (body.details != null && (typeof body.details !== 'string' || body.details.length>1000)))
+    return json(res,400,{message:'Kiểm tra trạng thái, số người và thông tin vị trí.'});
+  const requestId = typeof body.requestId === 'string' && body.requestId.length <= 100 ? body.requestId : randomUUID();
+  if (body.incidentId && body.incidentId !== incident.id)
+    return json(res,409,{message:'Sự kiện đã thay đổi. Hãy tải lại trang.'});
+  const result = await withIncidentTransaction(pool,incident.id, client => client.query(`INSERT INTO citizen_status_reports
+    (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+    ON CONFLICT(request_id) DO NOTHING RETURNING id,created_at`,
+    [incident.id,requestId,body.status,body.peopleCount,body.areaId || null,body.latitude ?? null,
+      body.longitude ?? null,body.landmark?.trim() || null,body.details?.trim() || null]));
+  if (result.rowCount) return json(res,201,{data:{id:result.rows[0].id,createdAt:result.rows[0].created_at,status:'da_gui'}});
+  const old=await pool.query('SELECT id,created_at,incident_id,status,people_count FROM citizen_status_reports WHERE request_id=$1',[requestId]);
+  if (!old.rowCount || old.rows[0].incident_id!==incident.id || old.rows[0].status!==body.status || old.rows[0].people_count!==body.peopleCount)
+    return json(res,409,{message:'Mã gửi đã được dùng cho một báo cáo khác.'});
+  return json(res,200,{data:{id:old.rows[0].id,createdAt:old.rows[0].created_at,status:'da_gui_truoc_do'}});
+}
+
+export async function completeCitizenReport(req, id, json, res) {
+  const result = await withIncidentTransaction(pool,req.incidentId, client => client.query(
+    `UPDATE citizen_status_reports SET completed_at=now()
+     WHERE id=$1 AND incident_id=$2 AND status='can_ho_tro' AND completed_at IS NULL`,[id,req.incidentId]));
+  return result.rowCount ? json(res,200,{message:'Đã hoàn thành.'})
+    : json(res,409,{message:'Tin không còn chờ hỗ trợ.'});
+}

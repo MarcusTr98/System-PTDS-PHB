@@ -100,3 +100,75 @@ document.getElementById('public-notices-link').addEventListener('click', event =
   event.preventDefault();
   document.getElementById('public-notices').scrollIntoView({ block: 'start' });
 });
+
+const citizenForm = document.getElementById('citizen-status-form');
+let citizenCoordinates = null;
+document.getElementById('citizen-locate').addEventListener('click', () => {
+  const status = document.getElementById('citizen-location-status');
+  if (!navigator.geolocation) { status.textContent='Thiết bị chưa hỗ trợ định vị.'; return; }
+  status.textContent='Đang xin quyền định vị của thiết bị…';
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    citizenCoordinates={latitude:coords.latitude,longitude:coords.longitude};
+    status.textContent='Đã chọn vị trí. Vị trí chỉ được gửi khi bạn gửi biểu mẫu.';
+  }, () => {
+    status.textContent='Chưa lấy được vị trí. Bạn vẫn có thể gửi tổ dân phố hoặc mốc gần đó.';
+  }, {timeout:12000,maximumAge:30000});
+});
+citizenForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const button=document.getElementById('citizen-submit');
+  const result=document.getElementById('citizen-status-result');
+  button.disabled=true;
+  result.textContent='Đang gửi…';
+  try {
+    const response=await fetch('/api/cong-dan/trang-thai',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        incidentId:button.dataset.incident, requestId:crypto.randomUUID(),
+        status:document.getElementById('citizen-status').value,
+        peopleCount:Number(document.getElementById('citizen-people').value),
+        areaId:document.getElementById('citizen-area').value || null,
+        landmark:document.getElementById('citizen-landmark').value,
+        latitude:citizenCoordinates?.latitude ?? null,
+        longitude:citizenCoordinates?.longitude ?? null,
+        details:document.getElementById('citizen-details').value
+      })
+    });
+    const payload=await response.json();
+    if(!response.ok) throw new Error(payload.message || 'Chưa gửi được trạng thái.');
+    result.textContent='Đã ghi nhận trạng thái trong bản demo. Mã xác nhận '+payload.data.id+'. Đây chưa phải xác nhận cán bộ đã tiếp nhận.';
+    citizenForm.reset(); citizenCoordinates=null;
+  } catch(error) { result.textContent=error.message || 'Mất kết nối. Trạng thái chưa được gửi.'; }
+  finally { button.disabled=false; }
+});
+
+const citizenOpen=document.getElementById('citizen-status-open');
+const citizenPanel=document.getElementById('citizen-status-panel');
+citizenOpen.addEventListener('click', event => {
+  event.preventDefault();
+  citizenPanel.hidden=false;
+  citizenPanel.scrollIntoView({behavior:'smooth',block:'start'});
+  document.getElementById('citizen-status').focus({preventScroll:true});
+});
+(async () => {
+  const label=document.getElementById('citizen-intake-state');
+  const submit=document.getElementById('citizen-submit');
+  try {
+    const response=await fetch('/api/cong-dan/trang-thai');
+    const payload=await response.json();
+    if(!response.ok) throw new Error();
+    if(payload.data.accepting) {
+      submit.dataset.incident=payload.data.incident.id;
+      label.textContent='Đang mở đợt demo · '+payload.data.incident.name;
+    } else {
+      label.textContent='Hiện chưa mở đợt nhận báo trạng thái';
+      submit.disabled=true;
+      const result=document.getElementById('citizen-status-result');
+      result.textContent='Biểu mẫu chỉ gửi được khi ban điều hành mở sự kiện demo.';
+    }
+  } catch {
+    label.textContent='Chưa kiểm tra được kết nối';
+    submit.disabled=true;
+    document.getElementById('citizen-status-result').textContent='Không tải được trạng thái tiếp nhận. Kiểm tra server rồi tải lại trang.';
+  }
+})();

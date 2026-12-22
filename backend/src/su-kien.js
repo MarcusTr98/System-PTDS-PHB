@@ -21,7 +21,7 @@ export async function handleIncidents(req, path, json, res) {
       if (active.rowCount === 1 && body.incidentId !== active.rows[0].id) throw new IncidentConflict();
       if (active.rowCount !== 1) { await c.query('ROLLBACK'); return json(res,409,{message:'Chưa có một sự kiện đang mở.'}); }
       const pending = await c.query(`SELECT
-        (SELECT count(*)::int FROM sos_reports WHERE incident_id=$1 AND status <> 'da_ket_thuc') AS reports,
+        (SELECT count(*)::int FROM sos_reports WHERE incident_id=$1 AND status <> 'da_ket_thuc')  + (SELECT count(*)::int FROM citizen_status_reports WHERE incident_id=$1 AND status='can_ho_tro' AND completed_at IS NULL) AS reports,
         (SELECT count(*)::int FROM orders WHERE incident_id=$1 AND status <> 'da_dong') AS orders`, [active.rows[0].id]);
       if (pending.rows[0].reports || pending.rows[0].orders) {
         await c.query('ROLLBACK');

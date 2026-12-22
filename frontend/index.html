@@ -51,7 +51,7 @@
     <header class="topbar">
       <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
       <div class="breadcrumb"><span>Không gian điều hành</span><b>/</b><strong id="current-page">Tổng quan</strong></div>
-      <div class="top-actions"><label class="view-switch">Góc nhìn
+      <div class="top-actions"><button id="staff-logout" type="button" hidden></button><label class="view-switch">Góc nhìn
         <select id="view-group"><option value="public">Người dân</option><option value="command">Ban chỉ huy</option><option value="staff">Cán bộ tác nghiệp</option></select>
       </label><span class="mode-pill"><span class="status-dot"></span>Bản phát triển</span><a id="top-notifications" href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg></a></div>
     </header>
@@ -71,6 +71,39 @@
           <strong>Đây là bản demo</strong>
           <span>Thông tin chưa dùng để điều phối sơ tán thực tế. Hãy xác nhận thông tin qua kênh chính thức tại địa phương.</span>
         </div>
+        <a class="citizen-status-cta" href="#citizen-status-form" id="citizen-status-open">
+          <strong>Báo tình trạng của tôi</strong><span id="citizen-intake-state">Đang kiểm tra khả năng tiếp nhận…</span>
+        </a>
+        <section class="citizen-status-panel" id="citizen-status-panel" aria-labelledby="citizen-status-title" hidden>
+          <p class="eyebrow">CẬP NHẬT TÌNH TRẠNG</p>
+          <h2 id="citizen-status-title">Bạn và gia đình hiện thế nào?</h2>
+          <p class="muted">Báo trạng thái giúp bản demo ghi nhận thông tin trong đợt đang mở. Đây không phải kênh cầu cứu khẩn cấp.</p>
+          <form id="citizen-status-form" class="stack-form">
+            <label>Trạng thái
+              <select id="citizen-status" required>
+                <option value="an_toan">Tôi và gia đình đang an toàn</option>
+                <option value="can_ho_tro">Tôi cần hỗ trợ</option>
+              </select>
+            </label>
+            <label>Số người được báo cáo
+              <input id="citizen-people" type="number" min="1" max="1000" value="1" required inputmode="numeric">
+            </label>
+            <label>Tổ dân phố (nếu biết)
+              <select id="citizen-area"><option value="">Chưa xác định</option></select>
+            </label>
+            <label>Mốc gần vị trí (không bắt buộc)
+              <input id="citizen-landmark" maxlength="200" placeholder="Tên đường, công trình gần đó">
+            </label>
+            <button id="citizen-locate" type="button" class="secondary">Đính kèm vị trí hiện tại</button>
+            <p id="citizen-location-status" role="status"></p>
+            <label>Thông tin thêm (không bắt buộc)
+              <textarea id="citizen-details" maxlength="1000" placeholder="Mô tả ngắn nhu cầu hoặc tình trạng"></textarea>
+            </label>
+            <p class="public-data-note">Chỉ gửi vị trí khi bạn chủ động bấm nút và cho phép trình duyệt. Bản demo không yêu cầu tên hoặc số điện thoại.</p>
+            <button type="submit" id="citizen-submit">Gửi trạng thái</button>
+          </form>
+          <p id="citizen-status-result" role="status" aria-live="polite"></p>
+        </section>
         <nav class="public-quick-actions" aria-label="Tra cứu nhanh">
           <a href="#public-sites" id="quick-sites"><span aria-hidden="true">⌖</span><strong>Tìm điểm sơ tán</strong><small>Xem danh sách địa điểm</small></a>
           <a href="#public-notices" id="quick-alerts"><span aria-hidden="true">!</span><strong>Xem thông báo</strong><small>Cập nhật từ địa phương</small></a>
@@ -96,11 +129,18 @@
       <section class="login-panel" data-view="login" hidden>
         <p class="eyebrow">HỒNG BÀNG</p><h1>Đăng nhập cán bộ</h1>
         <p class="muted">Truy cập không gian công việc.</p>
-        <form id="login-ui" class="stack-form">
+        <form id="phone-login" class="stack-form">
+          <label>Số điện thoại cán bộ<input name="phone" type="tel" autocomplete="tel" required></label>
+          <button>Xác nhận số điện thoại</button>
+          <small>Bản thử nghiệm chỉ đối chiếu số đã đăng ký, không gửi OTP.</small>
+        </form>
+        <details><summary>Ban chỉ huy</summary>
+        <form id="login-ui"  class="stack-form">
           <label>Tên tài khoản <input name="username" autocomplete="username" required placeholder="Nhập tên tài khoản"></label>
           <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu"></label>
           <button type="submit">Đăng nhập</button>
         </form>
+        </details>
         <p id="login-ui-status" role="status" class="muted"></p>
         <a href="#page/public">Về cổng thông tin</a>
       </section>
@@ -165,7 +205,16 @@
           <a href="#page/areas" data-worktab="areas" hidden>Địa bàn</a>
           <a href="#page/reports" data-worktab="reports" hidden>Báo cáo</a>
         </nav>
-        <div class="layers"><label><input type="checkbox" id="layer-areas" checked> Ranh giới tổ</label><label><input type="checkbox" id="layer-sites" checked> Điểm sơ tán</label><label><input type="checkbox" id="layer-features" checked> Ghim và đường</label><label id="cabinet-layer-label"><input type="checkbox" id="layer-cabinets" checked> Tủ cứu hộ</label></div>
+        <div class="data-exchange" id="map-downloads">
+          <select id="map-dataset" aria-label="Danh sách tải xuống">
+            <option value="sites">Điểm sơ tán</option><option value="cabinets">Tủ cứu hộ</option>
+            <option value="areas">Tổ dân phố</option><option value="map_features">Ghim và đường</option>
+          </select>
+          <button id="map-download" class="secondary" type="button">Tải danh sách CSV</button>
+          <button id="manage-data" type="button" hidden>Quản lý và nhập dữ liệu</button>
+          <span role="status" id="map-download-status"></span>
+        </div>
+        <div class="layers"><label><input type="checkbox" id="layer-areas" checked> Tổ dân phố</label><label><input type="checkbox" id="layer-sites" checked> Điểm sơ tán</label><label><input type="checkbox" id="layer-features" checked> Ghim và đường</label><label id="cabinet-layer-label"><input type="checkbox" id="layer-cabinets" checked> Tủ cứu hộ</label></div>
         <div id="map-draw-toolbar" class="map-tools" hidden>
           <h3>Vẽ trên bản đồ</h3>
           <div class="map-tool-actions">
@@ -175,6 +224,12 @@
             <button type="button" id="draw-cancel" class="secondary">Hủy</button>
           </div>
           <p id="draw-hint" role="status" class="muted">Chọn công cụ rồi bấm trực tiếp trên bản đồ bên dưới.</p>
+        </div>
+        <div class="map-tools" id="position-tools" hidden>
+          <label>Địa điểm cố định<select id="fixed-place"></select></label>
+          <button type="button" id="move-place">Chọn lại vị trí</button>
+          <button type="button" class="secondary" id="cancel-place" hidden>Hủy</button>
+          <p role="status" id="position-status"></p>
         </div>
         <div id="map" aria-label="Bản đồ địa bàn"></div>
         <p id="map-note" class="muted">Đang kiểm tra tọa độ…</p>
@@ -235,6 +290,10 @@
             <label>Tổ dân phố <select id="rescue-area"><option value="">Chưa xác định</option></select></label>
             <label>Số người cần hỗ trợ <input id="rescue-count" type="number" min="1" max="1000" value="1" required></label>
             <label>Nội dung cầu cứu <textarea id="rescue-notes" maxlength="1000" required placeholder="Mô tả tình huống và nhu cầu hỗ trợ"></textarea></label>
+            <label>Mốc gần vị trí <input id="rescue-landmark" maxlength="200" placeholder="Ví dụ: gần cổng trường"></label>
+            <label>Mức ưu tiên <select id="rescue-priority"><option value="thuong">Thường</option><option value="cao">Cao</option><option value="khan_cap">Khẩn cấp</option></select></label>
+            <button type="button" id="rescue-locate">Gắn vị trí hiện tại</button>
+            <p id="rescue-location-status" role="status"></p>
             <button type="submit">Ghi nhận tin</button>
           </form><p id="rescue-status" role="status"></p>
         </section>
@@ -284,6 +343,26 @@
       </div>
       <div data-view="staff" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Cán bộ và phân công</h1></div>
+        <section id="admin-directory" hidden>
+          <h2>Quản lý danh mục · Ban chỉ huy</h2>
+          <button id="admin-logout" type="button" class="secondary">Đăng xuất</button>
+          <label>Danh mục<select id="edit-table">
+            <option value="sites">Điểm trú ẩn</option><option value="staff">Cán bộ</option>
+            <option value="areas">Tổ dân phố</option><option value="map_features">Ghim và đường</option><option value="public_notices">Thông báo công khai</option>
+            <option value="teams">Đội hỗ trợ</option><option value="cabinets">Tủ cứu hộ</option>
+          </select></label>
+          <label>Bản ghi<select id="edit-record"></select></label>
+          <div class="data-exchange">
+            <button id="new-record" type="button">Thêm mới</button>
+            <button id="delete-record" type="button" class="secondary">Xóa</button>
+            <button id="export-records" type="button" class="secondary">Xuất CSV</button>
+            <button id="import-records" type="button" class="secondary">Nhập CSV</button>
+            <input type="file" id="catalog-file" accept=".csv" hidden>
+          </div>
+          <small>Dùng tệp xuất làm mẫu. Giữ ID để cập nhật, để trống ID để thêm mới.</small>
+          <form class="stack-form" id="edit-catalog"></form>
+          <p id="edit-status" role="status"></p>
+        </section>
         <section><h2>Thêm cán bộ và phân công</h2><form id="staff-form" class="stack-form">
           <label>Họ và tên <input id="staff-name" maxlength="140" required></label>
           <label>Vai trò <select id="staff-role" required></select></label>

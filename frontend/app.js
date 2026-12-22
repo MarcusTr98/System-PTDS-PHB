@@ -1,10 +1,22 @@
 import { el, getData, state } from './core.js';
+export function mapSymbol(symbol, color = '#176b62') {
+  const shapes = {
+    sites:'<path d="M1 11 12 1l11 10-2 2-1-1v10H4V12l-1 1z" stroke-linejoin="round"/><path d="M9 22v-8h6v8" fill="white"/>',
+    cabinets:'<path d="M4 2h5l3 6 3-6h5l-1 6 3 4-2 10H4L2 12l3-4z" stroke-linejoin="round"/><path d="M12 8v14M4 13h16M4 17h16" fill="none" stroke-width="1.8"/>',
+    pin: '<path d="M12 22s8-8 8-14a8 8 0 1 0-16 0c0 6 8 14 8 14z"/><circle cx="12" cy="8" r="2.5" fill="white" stroke="none"/>',
+    person: '<circle cx="12" cy="5" r="4"/><path d="M4 21v-4a8 8 0 0 1 16 0v4z"/>',
+    flag: '<path d="M5 22V3h2v1c5-4 8 4 14 0v12c-6 4-9-4-14 0v6z"/>'
+  };
+  return L.divIcon({ className:'map-symbol', iconSize:[32,32], iconAnchor:[16,28],
+    html:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + color + '" stroke="white" stroke-width="1.5">' +
+      (shapes[symbol] || shapes.pin) + '</svg>' });
+}
 export let map;
 let layers;
 export function updateMapGroup(group) {
   if (!map || !layers) return;
   for (const key of Object.keys(layers)) {
-    const visible = el('layer-' + key).checked && !(group === 'public' && key === 'cabinets');
+    const visible = el('layer-' + key).checked;
     if (visible) layers[key].addTo(map); else map.removeLayer(layers[key]);
   }
 }
@@ -32,16 +44,74 @@ function renderList(id, items, describe) {
     list.append(row);
   }
 }
+const places=el('fixed-place');
+const hint=el('position-status');
+let placing=null;
+function cancelPlacement(){
+  placing=null;
+  el('cancel-place').hidden=true;
+  places.disabled=false;
+  hint.textContent='';
+}
+function showPositionTools(){
+  cancelPlacement();
+  el('position-tools').hidden=document.body.dataset.admin!=='true'||document.body.dataset.group!=='command';
+}
+window.addEventListener('adminready',showPositionTools);
+window.addEventListener('viewgroupchange',showPositionTools);
+window.addEventListener('hashchange',cancelPlacement);
+el('cancel-place').onclick=cancelPlacement;
+el('move-place').onclick=()=>{
+  if(!places.value)return;
+  window.dispatchEvent(new Event('placingfixed'));
+  placing=places.selectedOptions[0];
+  places.disabled=true;
+  el('cancel-place').hidden=false;
+  hint.textContent='Bấm lên bản đồ để đặt ghim '+placing.textContent;
+};
+async function placeOnClick({latlng}){
+  if(!placing)return;
+  const option=placing;
+  cancelPlacement();
+  if(!confirm('Lưu vị trí '+option.textContent+' tại '+latlng.lat.toFixed(6)+', '+latlng.lng.toFixed(6)+'?'))return;
+  try{
+    const response=await fetch('/api/admin/position',{method:'PATCH',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({cabinet:option.dataset.cabinet==='true',site:option.dataset.site==='true',id:option.value,latitude:latlng.lat,longitude:latlng.lng})});
+    const result=await response.json();
+    if(!response.ok)throw Error(result.message);
+    await refresh();
+    window.dispatchEvent(new Event('positionchanged'));
+    hint.textContent='Đã lưu vị trí.';
+  }catch(error){hint.textContent=error.message;}
+}
 function renderMap(data) {
+  const previous=places.value;
+  places.replaceChildren();
+  for(const item of [...data.sites,...data.cabinets,...data.areas]){
+    const site=!data.areas.includes(item);
+    const prefix=site?(data.cabinets.includes(item)?'Tủ cứu hộ · ':''):'TDP ';
+    const opt=new Option(prefix+item.name+((site?item.latitude==null:!item.marker)?' · chưa đặt':''),item.id);
+    opt.dataset.cabinet=String(data.cabinets.includes(item));
+    opt.dataset.site=String(site && !data.cabinets.includes(item));
+    places.add(opt);
+    if(previous===item.id)opt.selected=true;
+  }
   Object.values(layers).forEach(layer => layer.clearLayers());
   const bounds = L.latLngBounds([]);
   for (const area of data.areas) {
+    if(area.marker?.type==='Point'){
+      const [lng,lat]=area.marker.coordinates;
+      const label=document.createElement('span');
+      label.textContent='TDP '+area.name;
+      L.marker([lat,lng],{icon:mapSymbol('pin','#2362aa')}).bindTooltip(label,{direction:'top',offset:[0,-24]}).addTo(layers.areas);
+      bounds.extend([lat,lng]);
+    }
     if (!area.boundary) continue;
     try {
       const shape = L.geoJSON(area.boundary);
       const label = document.createElement('span');
       label.textContent = area.name;
-      shape.bindPopup(label).addTo(layers.areas);
+      shape.bindTooltip(label).addTo(layers.areas);
       if (shape.getBounds().isValid()) bounds.extend(shape.getBounds());
     } catch { /* Bỏ qua GeoJSON chưa hợp lệ */ }
   }
@@ -52,16 +122,18 @@ function renderMap(data) {
       if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) ||
           Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
       const label = document.createElement('span');
-      label.textContent = item.code + ' · ' + item.name;
-      L.circleMarker([lat, lng], { radius: 7, color: key === 'sites' ? '#087064' : '#b36a18', fillOpacity: .85 })
-        .bindPopup(label).addTo(layers[key]);
+      label.textContent=item.name;
+      if(key==='cabinets') label.textContent='Tủ cứu hộ · '+item.name;
+      const color={sites:'#087064',cabinets:'#db580e'}[key];
+      L.marker([lat,lng],{icon:mapSymbol(key,color)})
+        .bindTooltip(label,{direction:'top',offset:[0,-24]}).addTo(layers[key]);
       bounds.extend([lat, lng]);
       points++;
     }
   }
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
   el('map-note').textContent = bounds.isValid()
-    ? 'Màu xanh là điểm sơ tán, màu cam là tủ cứu hộ. Chưa có tọa độ sẽ chưa hiện trên bản đồ.'
+    ? 'Xanh dương · tổ dân phố. Nhà xanh lá · điểm sơ tán. Áo phao cam · tủ cứu hộ. Chỉ hiện điểm đã đặt tọa độ.'
     : 'Chưa có tọa độ hoặc ranh giới khảo sát. Bản đồ đang ở chế độ xem tổng quát.';
 }
 export async function refresh() {
@@ -96,6 +168,7 @@ export async function refresh() {
   } finally { el('refresh').disabled = false; }
 }
 initializeMap();
+map.on('click',placeOnClick);
 try { state.activeIncident=JSON.parse(localStorage.getItem('hong-bang-active-incident')||'null'); } catch {}
 try {
   for (const area of JSON.parse(localStorage.getItem('hong-bang-areas') || '[]'))
@@ -107,7 +180,26 @@ el('refresh').addEventListener('click', refresh);
 
 async function loadStaffDirectory() {
   const staff = await getData('/api/danh-sach-can-bo');
-  renderList('staff', staff.data, x => x.name + ' · ' + x.role_name);
+  const list=el('staff');
+  list.replaceChildren();
+  const groups=new Map();
+  for(const person of staff.data){
+    const key=person.area_code||'ward';
+    if(!groups.has(key)){
+      const card=document.createElement('li');
+      const title=document.createElement('strong');
+      title.textContent=person.area?'TDP '+person.area:'Ban chỉ huy phường';
+      card.append(title);
+      groups.set(key,card);
+      list.append(card);
+    }
+    const row=document.createElement('div');
+    const role=document.createElement('span');
+    role.textContent=person.role_name==='Tổ trưởng tổ dân phố'?'Tổ trưởng TDP':person.role_name;
+    row.append(role,document.createTextNode(person.name));
+    groups.get(key).append(row);
+  }
+  el('staff-search').dispatchEvent(new Event('input'));
 }
 const pageLoads = new Map();
 export async function loadPageData(page) {

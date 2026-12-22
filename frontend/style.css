@@ -314,3 +314,22 @@ body:is([data-page=rescue],[data-page=sites],[data-page=areas],[data-page=report
 @media (hover:none) {
   button:hover { filter:none; }
 }
+.citizen-status-panel { margin:18px 0; }
+.citizen-status-panel h2 { margin-bottom:6px; }
+#citizen-status-result { margin-top:10px; font-weight:650; }
+.citizen-status-cta { display:grid; gap:3px; margin:18px 0; padding:18px; border-radius:10px; background:#176b62; color:#fff; }
+.citizen-status-cta strong { font-size:20px; }
+.citizen-status-cta span { color:#e0f1e8; font-size:14px; }
+.citizen-status-panel { scroll-margin-top:76px; }
+#staff.directory { grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:12px; }
+#staff li { border:1px solid var(--line); border-radius:12px; padding:14px; }
+#staff li strong { display:block; color:#176b62; margin-bottom:8px; }
+#staff li div { display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px 12px; padding:6px 0; }
+#staff li span { color:#526471; }
+#position-tools select { max-width:100%; }
+.login-panel details { margin-top:18px; }
+.login-panel summary { cursor:pointer; padding:10px 0; }
+#map-dataset { width:auto; max-width:100%; }
+#admin-directory label { display:grid; gap:6px; margin-top:10px; }
+#delete-record { color:#a23022; }
+#edit-status { overflow-wrap:anywhere; }

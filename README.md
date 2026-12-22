@@ -6,9 +6,11 @@
 
 Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễn tập. Dữ liệu minh họa cũ được giữ trong cơ sở dữ liệu và loại khỏi danh mục điều hành. Ứng dụng sử dụng sự kiện đang mở để tổng hợp lệnh, cầu cứu và lượt tại điểm.
 
-**Chưa dùng để tiếp nhận cầu cứu hoặc phát lệnh thực tế.** Chưa có đăng nhập cán bộ, xác định người thao tác thực tế, thông báo ngoài ứng dụng hoặc nghiệm thu vận hành. Cần chủ quản xác nhận dữ liệu và quy trình trước khi triển khai.
+**Chưa dùng để tiếp nhận cầu cứu hoặc phát lệnh thực tế.** Đã có đăng nhập Super Admin cục bộ. Chưa có tài khoản riêng từng cán bộ, xác định người thao tác thực tế, thông báo ngoài ứng dụng hoặc nghiệm thu vận hành. Cần chủ quản xác nhận dữ liệu và quy trình trước khi triển khai.
 
 [Hướng dẫn đồ án, kiến trúc, API và kịch bản bảo vệ](docs/HUONG_DAN_DO_AN.md)
+
+[Kế hoạch dự thi và thí điểm với tài nguyên miễn phí](docs/KE_HOACH_DU_THI_VA_THI_DIEM.md)
 
 ## Chạy trên Mac
 
@@ -18,6 +20,14 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 4. Với cơ sở dữ liệu trống, chạy `npm run db:setup:dev`.
 5. Với cơ sở dữ liệu đã có từ phiên bản trước, xem mục cập nhật bên dưới.
 6. Chạy `npm test` rồi `npm start`. Mở http://localhost:3000.
+
+## Quản trị bản demo
+
+Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Đăng nhập số điện thoại chỉ dùng xem thử.
+
+Trong Cán bộ → Quản lý danh mục, có thể thêm, sửa, xóa, xuất và nhập CSV cho tổ dân phố, điểm sơ tán, tủ cứu hộ, cán bộ, đội hỗ trợ, ghim và đường, thông báo công khai. Dùng Xuất CSV tại đây để lấy mẫu nhập, giữ ID cho dòng cập nhật, xóa ID cho dòng tạo mới. Giữ số điện thoại ở định dạng văn bản. Nhập tối đa 1.000 dòng mỗi lần. Tệp tải nhanh trên bản đồ dùng để tra cứu. Phiên hết hạn sau một giờ. Các thao tác ghi API ngoài gửi trạng thái người dân và đăng nhập, đăng xuất yêu cầu phiên quản trị. Các màn hình xem trước và API đọc nghiệp vụ vẫn mở cho demo cục bộ.
+
+Sau migration, chạy npm run db:seed:demo trên cơ sở dữ liệu demo riêng. Quy mô, khoảng sức chứa và ghi chú của 5 trường là giả định. Cột capacity dành riêng cho số liệu đã xác nhận.
 
 ## Quản lý migration
 
@@ -61,3 +71,10 @@ Danh mục tổ dân phố được nhập theo dữ liệu thực tế do ngư�
 - Tích hợp đăng nhập và quản lý tài khoản theo phương án của đơn vị chủ quản.
 - Xác định người thực hiện thực tế cho lịch sử thao tác.
 - Kênh thông báo ngoài ứng dụng, kiểm thử trên điện thoại và nghiệm thu thực địa.
+
+## Sao lưu dữ liệu cục bộ
+
+- Chạy `npm run db:backup` sau mỗi đợt thay đổi dữ liệu để tạo tệp PostgreSQL mới trong `backups/`. Bản sao gồm cả tên, số điện thoại, các sự kiện và lịch sử tại thời điểm chạy. Tệp không chứa cấu hình .env, không mã hóa và được loại khỏi Git. Giữ thêm bản sao trên thiết bị riêng được bảo vệ.
+- Chạy `npm run db:backup -- --verify` lúc không có ai ghi dữ liệu để thử khôi phục và đối chiếu các bảng public. Lệnh cần quyền tạo database tạm và tự dọn database này. Có thể đặt PG_BIN trỏ đến thư mục chứa pg_dump và pg_restore.
+- Khôi phục vào database mới, trống, ví dụ `createdb hong_bang_restore` rồi `pg_restore --exit-on-error --no-owner --no-acl -d hong_bang_restore backups/TEN_TEP.dump` với kết nối PostgreSQL phù hợp. Kiểm tra trước khi đổi DATABASE_URL. Không chạy seed lại trên dữ liệu đã phục hồi.
+- Các điểm cầu hiển thị dưới tên Tủ cứu hộ, biểu tượng áo phao cam. Số áo phao và số phao để trống khi chưa kiểm kê. Ghi chú thiên tai và số liệu tầng 2+ là dữ liệu tham khảo do người dùng cung cấp.

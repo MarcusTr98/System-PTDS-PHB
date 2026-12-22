@@ -23,7 +23,7 @@ const csvForms = [
     endpoint:'/api/ban-do', payload: v => ({ name:v.name, published:false,
       geometry:{ type:'Point', coordinates:[v.longitude ? Number(v.longitude) : NaN, v.latitude ? Number(v.latitude) : NaN] } }) }
 ];
-function parseCsv(text) {
+export function parseCsv(text) {
   const rows = [];
   let row = [], field = '', quoted = false;
   text = text.replace(/^\uFEFF/, '');

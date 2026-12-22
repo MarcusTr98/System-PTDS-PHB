@@ -6,11 +6,11 @@ function validPosition(p) {
 }
 export async function handleMapFeatures(req, path, json, res) {
   if (path === '/api/ban-do' && req.method === 'GET') {
-    const result = await pool.query('SELECT id,name,geometry,published,symbol FROM map_features ORDER BY created_at DESC');
+    const result = await pool.query('SELECT id,name,geometry,published,symbol FROM map_features WHERE demo_area_id IS NULL ORDER BY created_at DESC');
     return json(res, 200, { data: result.rows });
   }
   if (path === '/api/ban-do/cong-khai' && req.method === 'GET') {
-    const result = await pool.query('SELECT id,name,geometry,published,symbol FROM map_features WHERE published=true ORDER BY created_at DESC');
+    const result = await pool.query('SELECT id,name,geometry,published,symbol FROM map_features WHERE demo_area_id IS NULL AND published=true ORDER BY created_at DESC');
     return json(res, 200, { data: result.rows });
   }
   const item = path.match(/^\/api\/ban-do\/([0-9a-f-]{36})$/i);
@@ -23,11 +23,11 @@ export async function handleMapFeatures(req, path, json, res) {
     let body;
     try { body = JSON.parse(raw); } catch { return json(res, 400, { message: 'Dữ liệu chưa đúng.' }); }
     if (typeof body?.published !== 'boolean') return json(res, 400, { message: 'Chọn trạng thái hiển thị.' });
-    const result = await pool.query('UPDATE map_features SET published=$1 WHERE id=$2 RETURNING id', [body.published, item[1]]);
+    const result = await pool.query('UPDATE map_features SET published=$1 WHERE demo_area_id IS NULL AND id=$2 RETURNING id', [body.published, item[1]]);
     return json(res, result.rowCount ? 200 : 404, { message: result.rowCount ? 'Đã cập nhật.' : 'Không tìm thấy.' });
   }
   if (req.method === 'DELETE' && item) {
-    const result = await pool.query('DELETE FROM map_features WHERE id=$1 RETURNING id', [item[1]]);
+    const result = await pool.query('DELETE FROM map_features WHERE demo_area_id IS NULL AND id=$1 RETURNING id', [item[1]]);
     return json(res, result.rowCount ? 200 : 404, { message: result.rowCount ? 'Đã xóa.' : 'Không tìm thấy.' });
   }
   if (path !== '/api/ban-do' || req.method !== 'POST') return false;

@@ -20,7 +20,7 @@ document.getElementById('locate-me').onclick = () => {
     myPosition = [position.coords.latitude, position.coords.longitude];
     locationLayer.clearLayers();
     L.marker(myPosition, { icon:mapSymbol('person', '#2563eb') })
-      .bindPopup(locationLabel('Vị trí của tôi')).addTo(locationLayer);
+      .bindTooltip(locationLabel('Vị trí của tôi')).addTo(locationLayer);
     map.setView(myPosition, 15);
     shareLocation.disabled = false;
     locationStatus.textContent = 'Đã định vị trên thiết bị. Bạn có thể chọn chia sẻ vị trí gần đúng.';
@@ -64,8 +64,7 @@ async function refreshSharedLocations() {
     for (const item of data) {
       if (item.id === sharedPositionId) continue;
       L.marker([item.lat, item.lng], { icon:mapSymbol('person', '#8054a8') })
-        .bindTooltip(locationLabel(item.name), { permanent:true, direction:'right' })
-        .bindPopup(locationLabel(item.name + ' · Vị trí chia sẻ gần đúng')).addTo(sharedLocationLayer);
+        .bindTooltip(locationLabel(item.name + ' · Vị trí chia sẻ gần đúng')).addTo(sharedLocationLayer);
     }
   } catch {}
 }

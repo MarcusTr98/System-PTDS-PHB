@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
+import pg from 'pg';
 
 const connection = process.env.TEST_DATABASE_URL;
 if (!connection) throw new Error('Cần TEST_DATABASE_URL trỏ tới cơ sở dữ liệu kiểm thử riêng.');
@@ -14,17 +15,20 @@ if (!['localhost','127.0.0.1','[::1]'].includes(url.hostname) || !url.pathname.e
 test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
   const port = 3199;
   const base = 'http://127.0.0.1:' + port;
+  const password=randomUUID();
+  let cookie="";
   const server = spawn(process.execPath, ['backend/src/server.js'], {
-    env: { ...process.env, DATABASE_URL: connection, PORT: String(port) },
+    env: { ...process.env, SUPER_ADMIN_PASSWORD:password, DEPUTY_PASSWORD:password, SECRETARY_PASSWORD:password, DATABASE_URL: connection, PORT: String(port) },
     stdio: ['ignore','pipe','pipe']
   });
   let output = '';
   server.stderr.on('data', chunk => { output += chunk; });
   let opened = false;
+  let areaId;
   let incidentId = '';
   const request = async (path, body, expected = 200) => {
     const response = await fetch(base + path, body === undefined ? {} : {
-      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Incident-Id': incidentId }, body: JSON.stringify(body)
+      method: 'POST', headers: { Cookie:cookie, 'Content-Type': 'application/json', 'X-Incident-Id': incidentId, Origin:base }, body: JSON.stringify(body)
     });
     const result = await response.json();
     assert.equal(response.status, expected, path + ' ' + JSON.stringify(result));
@@ -40,18 +44,78 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
       }),
       new Promise((_, reject) => setTimeout(() => reject(new Error('Server chưa sẵn sàng')), 10000).unref())
     ]);
+    await request('/api/danh-muc/doi',{name:'unauthorized'},403);
+    const phoneLogin=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'0000000101'})});
+    if(phoneLogin.ok){
+      const staffCookie=phoneLogin.headers.get('set-cookie').split(';')[0];
+      assert.equal((await phoneLogin.json()).active,false);
+      const denied=await fetch(base+'/api/admin/position',{method:'PATCH',headers:{Cookie:staffCookie,'Content-Type':'application/json'},body:'{}'});
+      assert.equal(denied.status,403);
+    } else assert.equal(phoneLogin.status,401);
+    const login=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password})});
+    assert.equal(login.status,200);
+    cookie=login.headers.get('set-cookie').split(';')[0];
+    const catalog=await fetch(base+'/api/admin/catalog',{headers:{Cookie:cookie}});
+    assert.equal(catalog.status,200);
+    const directoryUrl=base+'/api/admin/catalog';
+    const mutate=(method,body,auth=cookie)=>fetch(directoryUrl,{method,headers:{Cookie:auth,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    for(const username of ['chihuypho','thuky']){
+      const signIn=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
+      assert.equal(signIn.status,200);
+      const auth=signIn.headers.get('set-cookie').split(';')[0];
+      const cabinet={code:'C-'+randomUUID(),name:'Tủ kiểm thử',route:'Sông',note:'',latitude:20,longitude:106,life_jackets:5,buoys:2};
+      const add=(rows)=>mutate('POST',{table:'cabinets',rows},auth);
+      assert.equal((await add([cabinet,{...cabinet,code:'T-'+randomUUID(),buoys:-1}])).status,400);
+      const saved=await add([cabinet]);
+      assert.equal(saved.status,200);
+      const {id}=await saved.json();
+      assert.equal((await mutate('PATCH',{table:'cabinets',id,...cabinet,buoys:0},auth)).status,200);
+      const overview=await (await fetch(base+'/api/tong-quan')).json();
+      assert.equal(overview.cabinets.find(r=>r.id===id).buoys,0);
+      assert.equal(overview.cabinets.find(r=>r.id===id).life_jackets,5);
+      assert.equal((await mutate('DELETE',{table:'cabinets',id},auth)).status,200);
+    }
+    for(const [table,row] of Object.entries({
+      areas:{code:'T-'+randomUUID(),latitude:20,longitude:106},
+      sites:{code:'T-'+randomUUID(),latitude:null,longitude:null,address:'',capacity:null,low:null,high:null,upperLow:null,upperHigh:null,facility:'',note:''},
+      staff:{role:'TO_TRUONG',active:true,area:'',login_phone:''},teams:{},
+      public_notices:{body:'Thử thông báo'},
+      map_features:{geometry:{type:'LineString',coordinates:[[106,20],[106,21]]},symbol:'pin',published:false}
+    })){
+      const item={name:'Mẫu thử',...row};
+      const created=await mutate('POST',{table,rows:[item]});
+      assert.equal(created.status,200,table);
+      const {id}=await created.json();
+      assert.equal((await mutate('PATCH',{...item,table,id,name:'Đã sửa'})).status,200,table);
+      assert.equal((await mutate('DELETE',{table,id})).status,200,table);
+    }
     assert.equal((await request('/api/su-kien/hien-tai')).data, null, 'Cần cơ sở dữ liệu kiểm thử không có sự kiện đang mở');
-    const areas = (await request('/api/to-dan-pho')).data;
-    assert.ok(areas.length, 'Cần ít nhất một tổ trong danh mục');
+    const db = new pg.Pool({ connectionString:connection });
+    const id = randomUUID();
+    const inserted = await db.query('INSERT INTO areas(code,name) VALUES($1,$2) RETURNING id',
+      ['TEST-' + id.slice(0,8), 'Tổ kiểm thử ' + id]);
+    areaId = inserted.rows[0].id;
+    await db.end();
     await request('/api/su-kien/hien-tai', { name: 'DEMO kiểm thử ' + randomUUID(), type: 'Mô phỏng' });
     opened = true;
     const incident = (await request('/api/su-kien/hien-tai')).data;
     incidentId = incident.id;
+    const statusPath = '/api/cong-dan/trang-thai';
+    const citizen = { incidentId, requestId:randomUUID(), areaId, status:'can_ho_tro', peopleCount:3 };
+    const help = (await request(statusPath,citizen,201)).data;
+    await request(statusPath,citizen);
+    await request(statusPath,{...citizen,requestId:randomUUID(),status:'an_toan',peopleCount:5},201);
+    await request('/api/su-kien/ket-thuc',{incidentId},409);
+    await request('/api/dieu-hanh/trang-thai/'+help.id,{});
+    const people=(await request('/api/bao-cao/so-bo?incident='+incidentId)).data.citizens;
+    assert.equal(people.length,2);
+    assert.equal(people.find(r=>r.completed_at).people_count,3);
+    assert.equal(people.find(r=>r.status==='an_toan').people_count,5);
     const teamName = 'DEMO ' + randomUUID();
     await request('/api/danh-muc/doi', { name: teamName });
     const team = (await request('/api/dieu-hanh/doi')).data.find(x => x.name === teamName);
     assert.ok(team);
-    const report = { incidentId: incident.id, requestId: randomUUID(), areaId: areas[0].id,
+    const report = { incidentId: incident.id, requestId: randomUUID(), areaId,
       peopleCount: 2, notes: 'Tin kiểm thử DEMO' };
     const created = await request('/api/dieu-hanh/cau-cuu', report);
     const repeated = await request('/api/dieu-hanh/cau-cuu', report);
@@ -63,17 +127,24 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     await request(rescuePath, { action: 'phan_cong', teamId: team.id });
     await request(rescuePath, { action: 'ket_thuc' });
     const order = await request('/api/dieu-hanh/lenh', {
-      title: 'Lệnh DEMO', summary: 'Nội dung mô phỏng', areaIds: [areas[0].id]
+      title: 'Lệnh DEMO', summary: 'Nội dung mô phỏng', areaIds: [areaId]
     });
     const orderPath = '/api/dieu-hanh/lenh/' + order.id;
     await request(orderPath, { action: 'phat' }, 409);
     await request(orderPath, { action: 'duyet' });
     await request(orderPath, { action: 'phat' });
-    await request(orderPath, { action: 'xac_nhan', areaId: areas[0].id });
-    await request(orderPath, { action: 'bao_cao', areaId: areas[0].id, report: 'Báo cáo DEMO' });
+    await request(orderPath, { action: 'xac_nhan', areaId });
+    await request(orderPath, { action: 'bao_cao', areaId, report: 'Báo cáo DEMO' });
     await request(orderPath, { action: 'dong' });
     const code = 'TEST-' + randomUUID().slice(0, 8);
     await request('/api/danh-muc/diem', { code, name: 'Điểm DEMO', capacity: 10 });
+    const edit=(payload,auth)=>fetch(base+'/api/admin/catalog',{method:'PATCH',headers:{Cookie:auth,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const directory=await (await fetch(base+'/api/admin/catalog',{headers:{Cookie:cookie}})).json();
+    const entry=directory.sites.find(s=>s.name==='Điểm DEMO'&&s.capacity===10);
+    const change={...entry,table:'sites',address:'A',low:10,high:20,upperLow:5,upperHigh:12,facility:'B',note:'C'};
+    assert.equal((await edit(change,'')).status,403);
+    assert.equal((await edit({...change,low:30},cookie)).status,400);
+    assert.equal((await edit(change,cookie)).status,200);
     const visitPath = '/api/dieu-hanh/diem/' + code + '/luot';
     const visit = { direction: 'den', count: 8, requestId: randomUUID() };
     const firstVisit = await request(visitPath, visit);

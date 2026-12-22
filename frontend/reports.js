@@ -31,6 +31,61 @@ function reportTable(headers, rows) {
   }
   return table;
 }
+function summary({citizens,sites}) {
+  const count = predicate => citizens.filter(predicate).reduce((n,r)=>n+r.people_count,0);
+  return [
+    ['Báo an toàn',count(r=>r.status==='an_toan')],
+    ['Tổng cần hỗ trợ',count(r=>r.status==='can_ho_tro')],
+    ['Đã hoàn thành hỗ trợ',count(r=>r.completed_at)],
+    ['Còn cần hỗ trợ',count(r=>r.status==='can_ho_tro' && !r.completed_at)],
+    ['Đang trú ẩn',sites.reduce((n,s)=>n+s.arrivals-s.departures,0)]
+  ];
+}
+function showCitizens(data) {
+  const title = document.createElement('h3');
+  title.textContent='Tình hình theo tin người dân gửi';
+  const search=document.createElement('input');
+  search.type='search';
+  search.placeholder='Tìm mã tin, tổ, mốc vị trí, nội dung';
+  search.setAttribute('aria-label',search.placeholder);
+  const filter=document.createElement('select');
+  filter.setAttribute('aria-label','Lọc tình trạng');
+  for (const label of ['Tất cả','An toàn','Cần hỗ trợ','Đã hoàn thành']) filter.add(new Option(label,label));
+  const list=document.createElement('div');
+  list.style.overflowX='auto';
+  function render() {
+    const rows=[];
+    for(const r of data.citizens) {
+      const status=r.completed_at?'Đã hoàn thành':r.status==='an_toan'?'An toàn':'Cần hỗ trợ';
+      if(filter.selectedIndex && filter.value!==status) continue;
+      const row=[status,r.people_count,r.area,r.landmark,r.details,r.latitude==null?'':r.latitude+', '+r.longitude,r.id];
+      if(row.join(' ').toLowerCase().includes(search.value.trim().toLowerCase())) rows.push(row);
+    }
+    const table=reportTable(['Trạng thái','Người','Tổ','Mốc','Thông tin','Tọa độ','Mã tin','Cập nhật'],rows);
+    rows.forEach(([status,count,,,,,id],i)=>{
+      const cell=table.tBodies[0].rows[i].insertCell();
+      if(status!=='Cần hỗ trợ'||data.incident.status!=='dang_dien_ra') return;
+      const button=document.createElement('button');
+      button.textContent='Hoàn thành';
+      button.onclick=async()=>{
+        if(!confirm('Đã hỗ trợ xong toàn bộ '+count+' người trong tin này?')) return;
+        button.disabled=true;
+        try {
+          const response=await fetch('/api/dieu-hanh/trang-thai/'+id,{method:'POST',
+            headers:{'Content-Type':'application/json','X-Incident-Id':data.incident.id},body:'{}'});
+          if(!response.ok) throw Error((await response.json()).message);
+          await loadPreliminaryReport();
+        } catch(error) { reportStatus.textContent=error.message; button.disabled=false; }
+      };
+      cell.append(button);
+    });
+    list.replaceChildren(rows.length?table:'Không có tin phù hợp.');
+  }
+  search.oninput=filter.onchange=render;
+  render();
+  reportContent.append(title,reportTable(['Theo tin khai báo','Số người'],summary(data)),
+    'Số người có thể trùng giữa các tin. Số đang trú ẩn tính riêng theo lượt đến và đi.',search,filter,list);
+}
 async function loadPreliminaryReport() {
   const request = ++reportRequest;
   reportData = null; exportReport.disabled = true;
@@ -46,6 +101,7 @@ async function loadPreliminaryReport() {
     reportStatus.textContent = incident.name + ' · Cập nhật ' + new Date(updatedAt).toLocaleString('vi-VN');
     const siteTitle = document.createElement('h3'); siteTitle.textContent = 'Số người tại các điểm';
     const rescueTitle = document.createElement('h3'); rescueTitle.textContent = 'Cầu cứu theo trạng thái';
+    showCitizens(reportData);
     reportContent.append(siteTitle, reportTable(['Mã điểm','Tên điểm','Sức chứa','Người đến','Người đi','Hiện có'],
       sites.map(s => [s.code,s.name,s.capacity,s.arrivals,s.departures,s.arrivals-s.departures])),
       rescueTitle, reportTable(['Trạng thái','Số tin'], reports.map(r => [reportLabels[r.status] || r.status,r.count])));
@@ -63,6 +119,7 @@ exportReport.onclick = () => {
   const rows = [
     ['Báo cáo sơ bộ', reportData.incident.name],
     ['Thời điểm tổng hợp', new Date(reportData.updatedAt).toLocaleString('vi-VN')],
+    ['Theo tin khai báo','Số người'], ...summary(reportData), [],
     ['Mã điểm','Tên điểm','Sức chứa','Người đến','Người đi','Hiện có'],
     ...reportData.sites.map(s => [s.code,s.name,s.capacity,s.arrivals,s.departures,s.arrivals-s.departures]),
     [], ['Trạng thái cầu cứu','Số tin'],

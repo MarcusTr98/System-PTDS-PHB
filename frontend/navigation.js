@@ -61,7 +61,7 @@ export function showPage() {
     link.hidden = !viewGroups[currentGroup].pages.includes(link.dataset.worktab);
     link.classList.toggle('active', link.dataset.worktab === key);
   });
-  document.getElementById('cabinet-layer-label').hidden = currentGroup === 'public';
+  window.dispatchEvent(new CustomEvent('pagechanged',{detail:key}));
   if (typeof updateMapGroup === 'function') updateMapGroup(currentGroup);
   document.getElementById('current-page').textContent = pageTitles[key];
   document.title = pageTitles[key] + ' · Hồng Bàng';

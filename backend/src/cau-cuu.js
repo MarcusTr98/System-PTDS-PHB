@@ -10,7 +10,7 @@ export async function handleRescue(req, path, json, res) {
     return json(res, 200, { data: r.rows });
   }
   if (path === '/api/dieu-hanh/cau-cuu' && req.method === 'GET') {
-    const r = await pool.query(`SELECT s.id, s.area_id, s.status, s.notes, s.people_count, s.received_at,
+    const r = await pool.query(`SELECT s.id, s.area_id, s.latitude, s.longitude, s.landmark, s.priority, s.status, s.notes, s.people_count, s.received_at,
       a.name AS area_name, t.name AS team_name FROM sos_reports s
       LEFT JOIN areas a ON a.id=s.area_id
       LEFT JOIN LATERAL (SELECT team_id FROM assignments WHERE sos_id=s.id ORDER BY assigned_at DESC LIMIT 1) x ON true
@@ -20,7 +20,14 @@ export async function handleRescue(req, path, json, res) {
   if (path === '/api/dieu-hanh/cau-cuu' && req.method === 'POST') {
     const body = await readJson(req, 12000);
     if (body.incidentId !== exerciseId) return json(res,409,{message:'Sự kiện đã thay đổi. Vui lòng tải lại.'});
+    const validUuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
     if (typeof body.requestId !== 'string' || !body.requestId || body.requestId.length > 100 ||
+        (body.areaId != null && !validUuid(body.areaId)) ||
+        (body.latitude != null && (!Number.isFinite(body.latitude) || Math.abs(body.latitude) > 90)) ||
+        (body.longitude != null && (!Number.isFinite(body.longitude) || Math.abs(body.longitude) > 180)) ||
+        ((body.latitude == null) !== (body.longitude == null)) ||
+        (body.landmark != null && (typeof body.landmark !== 'string' || body.landmark.length > 200)) ||
+        (body.priority != null && !['thap','thuong','cao','khan_cap'].includes(body.priority)) ||
         typeof body.notes !== 'string' || !body.notes.trim() || body.notes.length > 1000 ||
         !Number.isInteger(body.peopleCount) || body.peopleCount < 1 || body.peopleCount > 1000)
       return json(res, 400, { message: 'Nhập nội dung và số người từ 1 đến 1.000.' });
@@ -29,16 +36,16 @@ export async function handleRescue(req, path, json, res) {
       await client.query('BEGIN');
       await lockActiveIncident(client, exerciseId);
       const r = await client.query(`INSERT INTO sos_reports
-        (incident_id, client_request_id, area_id, people_count, notes, status, received_at)
-        VALUES ($1,$2,$3,$4,$5,'moi_nhan',now())
+        (incident_id, client_request_id, area_id, latitude, longitude, landmark, people_count, notes, status, priority, received_at)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,'moi_nhan',$9,now())
         ON CONFLICT (client_request_id) DO NOTHING RETURNING id`,
-        [exerciseId, body.requestId, body.areaId || null, body.peopleCount, body.notes.trim()]);
+        [exerciseId, body.requestId, body.areaId || null, body.latitude ?? null, body.longitude ?? null, body.landmark?.trim() || null, body.peopleCount, body.notes.trim(), body.priority || 'thuong']);
       if (r.rowCount) await notify(client, 'cau_cuu_moi', exerciseId);
       const existing = r.rowCount ? r : await client.query(
-        'SELECT id,incident_id,area_id,people_count,notes FROM sos_reports WHERE client_request_id=$1', [body.requestId]);
+        'SELECT id,incident_id,area_id,latitude,longitude,landmark,people_count,notes,priority FROM sos_reports WHERE client_request_id=$1', [body.requestId]);
       if (!r.rowCount && (!existing.rowCount || existing.rows[0].incident_id !== exerciseId ||
           existing.rows[0].area_id !== (body.areaId || null) || existing.rows[0].people_count !== body.peopleCount ||
-          existing.rows[0].notes !== body.notes.trim())) {
+          existing.rows[0].notes !== body.notes.trim() || existing.rows[0].latitude !== (body.latitude ?? null) || existing.rows[0].longitude !== (body.longitude ?? null) || existing.rows[0].landmark !== (body.landmark?.trim() || null) || existing.rows[0].priority !== (body.priority || 'thuong'))) {
         await client.query('ROLLBACK');
         return json(res, 409, { message: 'Mã yêu cầu đã được dùng cho nội dung khác.' });
       }
@@ -73,9 +80,11 @@ export async function handleRescue(req, path, json, res) {
           await client.query('ROLLBACK');
           return json(res, 409, { message: 'Đội hỗ trợ hiện không sẵn sàng.' });
         }
+        await client.query("UPDATE teams SET availability='dang_nhiem_vu' WHERE id=$1", [body.teamId]);
         await client.query('INSERT INTO assignments (sos_id, team_id, assigned_at) VALUES ($1,$2,now())', [match[1], body.teamId]);
       }
       if (body.action === 'ket_thuc') {
+        await client.query("UPDATE teams SET availability='san_sang' WHERE id=(SELECT team_id FROM assignments WHERE sos_id=$1 ORDER BY assigned_at DESC LIMIT 1)", [match[1]]);
         await client.query(`UPDATE assignments SET completed_at=now()
           WHERE id=(SELECT id FROM assignments WHERE sos_id=$1 ORDER BY assigned_at DESC LIMIT 1)
           AND completed_at IS NULL`, [match[1]]);

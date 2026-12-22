@@ -4,6 +4,7 @@ import { savePendingRescue } from './offline.js';
 import { ViewData } from './view-data.js';
 let rescueRows = [];
 let orderRows = [];
+let rescueCoordinates = null;
 const rescueLabels = { moi_nhan: 'Mới nhận', dang_xac_minh: 'Đang xác minh', da_phan_cong: 'Đã phân công', da_ket_thuc: 'Đã kết thúc' };
 function renderRescueSummary() {
   const container = el('rescue-summary');
@@ -84,11 +85,11 @@ el('rescue-form').addEventListener('submit', async event => {
   const button = form.querySelector('button');
   button.disabled = true;
   const body = { incidentId: state.activeIncident?.id, requestId: crypto.randomUUID(), areaId: el('rescue-area').value,
-    peopleCount: Number(el('rescue-count').value), notes: el('rescue-notes').value };
+    peopleCount: Number(el('rescue-count').value), notes: el('rescue-notes').value, priority:el('rescue-priority').value, latitude:rescueCoordinates?.latitude ?? null, longitude:rescueCoordinates?.longitude ?? null, landmark:el('rescue-landmark').value };
   try {
     const result = await postRescue('/api/dieu-hanh/cau-cuu', body);
     el('rescue-status').textContent = result.message;
-    el('rescue-notes').value = '';
+    el('rescue-notes').value = ''; el('rescue-landmark').value = ''; rescueCoordinates = null;
     await loadRescues();
   } catch (error) {
     if (error instanceof TypeError) {
@@ -228,3 +229,13 @@ function searchableList(inputId,listId) {
 }
 searchableList('area-search','areas');
 searchableList('staff-search','staff');
+
+el('rescue-locate').addEventListener('click', () => {
+  const status = el('rescue-location-status');
+  if (!navigator.geolocation) { status.textContent = 'Thiết bị chưa hỗ trợ định vị.'; return; }
+  status.textContent = 'Đang lấy vị trí. Trình duyệt sẽ yêu cầu quyền định vị.';
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    rescueCoordinates = { latitude:coords.latitude, longitude:coords.longitude };
+    status.textContent = 'Đã gắn vị trí hiện tại vào tin cầu cứu.';
+  }, () => { status.textContent = 'Chưa lấy được vị trí. Bạn có thể mô tả mốc gần đó.'; }, {timeout:12000,maximumAge:30000});
+});

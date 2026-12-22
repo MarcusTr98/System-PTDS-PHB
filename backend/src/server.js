@@ -1,3 +1,4 @@
+import {adminGate} from './admin.js';
 import { HttpError } from './http-errors.js';
 import { IncidentConflict } from './incident-transaction.js';
 import { createServer } from 'node:http';
@@ -13,10 +14,12 @@ import { handleMapFeatures } from './map-features.js';
 import { handlePresence } from './map-presence.js';
 import { preliminaryReport } from './reports.js';
 import { handleDirectory } from './danh-muc.js';
+import { completeCitizenReport, handleCitizenStatus } from './citizen-status.js';
 const files = new Map([
   ['/core.js', ['core.js', 'text/javascript; charset=utf-8']],
   ['/bootstrap.js', ['bootstrap.js', 'text/javascript; charset=utf-8']],
   ['/data-exchange.js', ['data-exchange.js', 'text/javascript; charset=utf-8']],
+  ['/view-data.js', ['view-data.js', 'text/javascript; charset=utf-8']],
   ['/reports.js', ['reports.js', 'text/javascript; charset=utf-8']],
   ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],
   ['/csv-import.js', ['csv-import.js', 'text/javascript; charset=utf-8']],
@@ -39,10 +42,12 @@ const files = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']]
 ]);
 const queries = new Map([
-  ['/api/danh-sach-can-bo', `SELECT s.name, r.name AS role_name
+  ['/api/danh-sach-can-bo', `SELECT s.name, r.name AS role_name,a.name AS area,a.code AS area_code
     FROM staff s JOIN staff_work_roles sr ON sr.staff_id = s.id
     JOIN work_roles r ON r.code = sr.role_code
-    WHERE s.is_example=false ORDER BY s.name`],
+    LEFT JOIN staff_assignments sa ON sa.staff_id=s.id AND sa.role=r.code AND sa.ends_at IS NULL
+    LEFT JOIN areas a ON a.id=sa.area_id
+    WHERE s.is_example=false AND s.active ORDER BY a.code NULLS FIRST, r.code='TO_TRUONG' DESC,s.name`],
   ['/api/to-dan-pho', 'SELECT code, name FROM areas WHERE is_example=false ORDER BY code'],
   ['/api/diem-so-tan', 'SELECT code, name, address, capacity FROM sites WHERE is_example=false ORDER BY code']
 ]);
@@ -53,6 +58,17 @@ function json(res, status, value) {
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   try {
+    {
+      const origin = req.headers.origin;
+      if (origin) {
+        let expected;
+        try { expected = new URL('http://' + req.headers.host).origin; } catch {}
+        if (!expected || origin !== expected) return json(res, 403, { message:'Nguồn gửi yêu cầu không được phép.' });
+      }
+      if (path.startsWith('/api/') && !['GET','HEAD','OPTIONS'].includes(req.method) && (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json')
+        return json(res, 415, { message:'API yêu cầu Content-Type application/json.' });
+    }
+    if (path.startsWith('/api/') && await adminGate(req,path,json,res) !== false) return;
     if (path === '/api/bao-cao/su-kien' && req.method === 'GET') {
       const result = await pool.query("SELECT id,name,status,starts_at FROM incidents WHERE mode='thuc' ORDER BY starts_at DESC LIMIT 100");
       return json(res, 200, { data:result.rows });
@@ -69,6 +85,10 @@ const server = createServer(async (req, res) => {
     }
     if (path.startsWith('/api/ban-do')) {
       const handled = await handleMapFeatures(req, path, json, res);
+      if (handled !== false) return;
+    }
+    if (path === '/api/cong-dan/trang-thai') {
+      const handled = await handleCitizenStatus(req,path,json,res);
       if (handled !== false) return;
     }
     if (path === '/api/thong-bao-cong-khai') {
@@ -90,6 +110,8 @@ const server = createServer(async (req, res) => {
           (!incident || req.headers['x-incident-id'] !== incident.id))
         throw new IncidentConflict();
     }
+    const completion = path.match(/^\/api\/dieu-hanh\/trang-thai\/([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/i);
+    if (completion && req.method === 'POST') return await completeCitizenReport(req,completion[1],json,res);
     if (path.startsWith('/api/dieu-hanh/diem') || path.startsWith('/api/dieu-hanh/thong-bao')) {
       const handled = await handleSites(req, path, json, res);
       if (handled !== false) return;
@@ -126,9 +148,9 @@ const server = createServer(async (req, res) => {
         pool.query(`SELECT (SELECT count(*)::int FROM areas WHERE is_example=false) AS areas,
           (SELECT count(*)::int FROM sites WHERE is_example=false) AS sites,
           (SELECT count(*)::int FROM cabinets) AS cabinets`),
-        pool.query('SELECT id, code, name, boundary FROM areas WHERE is_example=false ORDER BY code'),
-        pool.query('SELECT code, name, address, capacity, latitude, longitude FROM sites WHERE is_example=false ORDER BY code'),
-        pool.query('SELECT code, name, latitude, longitude FROM cabinets ORDER BY code')
+        pool.query('SELECT a.id,a.code,a.name,a.boundary,f.id AS marker_id,f.geometry AS marker FROM areas a LEFT JOIN map_features f ON f.demo_area_id=a.id WHERE NOT a.is_example ORDER BY a.code'),
+        pool.query('SELECT id, code, name, address, capacity, latitude, longitude,assumptions FROM sites WHERE is_example=false ORDER BY code'),
+        pool.query('SELECT id,code,name,route,latitude,longitude,life_jackets,buoys FROM cabinet_directory ORDER BY name')
       ]);
       return json(res, 200, { counts: counts.rows[0], areas: areas.rows,
         sites: sites.rows, cabinets: cabinets.rows, updatedAt: new Date().toISOString() });

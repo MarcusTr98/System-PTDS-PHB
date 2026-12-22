@@ -1,0 +1,224 @@
+import {randomBytes,timingSafeEqual,createHash} from 'node:crypto';
+import {pool} from './database.js';
+import {readJson,HttpError} from './http-errors.js';
+
+const sessions=new Map();
+const digest=value=>createHash('sha256').update(value).digest();
+let failures=0, reset=0;
+const catalogs={
+  sites:'SELECT id,code,name,address,capacity,latitude,longitude,assumptions FROM sites WHERE NOT is_example ORDER BY code',
+  staff:`SELECT id,name,active,role,login_phone,(SELECT area_id FROM staff_assignments
+    WHERE staff_id=staff.id AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1) AS area
+    FROM staff WHERE NOT is_example ORDER BY name`,
+  areas:`SELECT a.id,a.name,a.code,f.geometry->'coordinates'->0 AS longitude,f.geometry->'coordinates'->1 AS latitude
+    FROM areas a LEFT JOIN map_features f ON f.demo_area_id=a.id WHERE NOT a.is_example ORDER BY a.code`,
+  teams:'SELECT id,name FROM teams WHERE NOT is_example ORDER BY name',
+  cabinets:'SELECT id,code,name,route,note,latitude,longitude,life_jackets,buoys FROM cabinet_directory ORDER BY name',
+  public_notices:'SELECT id,title AS name,body FROM public_notices ORDER BY published_at DESC',
+  map_features:'SELECT id,name,geometry,symbol,published FROM map_features WHERE demo_area_id IS NULL ORDER BY name'
+};
+function invalid(){throw new HttpError(400,'Kiểm tra tên, tọa độ và các khoảng sức chứa.');}
+const validText=(value,max)=>typeof value==='string'&&value.length<=max;
+async function update(b,client) {
+  const table=b.table;
+  if(!Object.hasOwn(catalogs,table)|| !validText(b.name,150)||!b.name.trim()||
+    typeof b.id!=='string'||!(/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.id))) invalid();
+  const args=[b.id,b.name.trim()];
+  let fields='name=$2';
+  if(['sites','cabinets','areas'].includes(table)){
+    const {latitude:lat,longitude:lng}=b;
+    if(!(lat===null&&lng===null)&&
+      !(Number.isFinite(lat)&&Number.isFinite(lng)&&Math.abs(lat)<=90&&Math.abs(lng)<=180)) invalid();
+    if(table==='areas'){
+      if(lat!==null) await client.query(`INSERT INTO map_features(name,demo_area_id,geometry) VALUES($2,$1,$3)
+        ON CONFLICT(demo_area_id) DO UPDATE SET geometry=excluded.geometry`,[b.id,b.name,{type:'Point',coordinates:[lng,lat]}]);
+      else await client.query('DELETE FROM map_features WHERE demo_area_id=$1',[b.id]);
+    }else{
+      fields+=',latitude=$3,longitude=$4';
+      args.push(lat,lng);
+    }
+  }
+  if(table==='public_notices'){
+    if(!validText(b.body,3000)||!b.body.trim()) invalid();
+    fields='title=$2,body=$3'; args.push(b.body);
+  }
+  if(table==='map_features'){
+    const g=b.geometry;
+    const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90;
+    if(!['pin','person','flag'].includes(b.symbol)||typeof b.published!=='boolean'||
+      !(g?.type==='Point'?point(g.coordinates):g?.type==='LineString'&&Array.isArray(g.coordinates)&&
+        g.coordinates.length>=2&&g.coordinates.length<=1000&&g.coordinates.every(point))) invalid();
+    fields+=',geometry=$3,symbol=$4,published=$5';args.push(g,b.symbol,b.published);
+  }
+  if(table==='cabinets'){
+    if(!validText(b.route,200)||!validText(b.note,2000)) invalid();
+    fields+=',route=$5,note=$6'; args.push(b.route,b.note);
+    for(const [item,count] of [['Áo phao',b.life_jackets],['Phao',b.buoys]]){
+      if(count!==null&&(!Number.isInteger(count)||count<0||count>2147483647)) invalid();
+      const old=await client.query('SELECT id,quantity FROM cabinet_items WHERE cabinet_id=$1 AND item_name=$2',[b.id,item]);
+      if(old.rowCount>1) throw new HttpError(409,'Tủ có nhiều dòng vật tư trùng tên. Cần đối chiếu trước.');
+      if(old.rowCount && count===null) await client.query('DELETE FROM cabinet_items WHERE id=$1',[old.rows[0].id]);
+      else if(old.rowCount) await client.query('UPDATE cabinet_items SET quantity=$2 WHERE id=$1',[old.rows[0].id,count]);
+      else if(count!==null) await client.query('INSERT INTO cabinet_items(cabinet_id,item_name,quantity) VALUES($1,$2,$3)',[b.id,item,count]);
+    }
+  }
+  if(table==='staff'){
+    if(typeof b.active!=='boolean') invalid();
+    const phone=normalizePhone(b.login_phone);
+    if(b.login_phone && !phone) throw new HttpError(400,'Số điện thoại cần 10 chữ số, bắt đầu bằng 0.');
+      const old=(await client.query('SELECT role FROM staff WHERE id=$1 FOR UPDATE',[b.id])).rows[0];
+      if(!old||typeof b.role!=='string'||!(await client.query('SELECT 1 FROM work_roles WHERE code=$1',[b.role])).rowCount) invalid();
+      if(b.area&&!(await client.query('SELECT 1 FROM areas WHERE id::text=$1 AND NOT is_example',[b.area])).rowCount) invalid();
+      const result=await client.query('UPDATE staff SET name=$2,active=$3,role=$4,login_phone=$5 WHERE id=$1',[...args,b.active,b.role,phone]);
+      if(old.role!==b.role){
+        await client.query('DELETE FROM staff_work_roles WHERE staff_id=$1 AND role_code=$2',[b.id,old.role]);
+        await client.query('INSERT INTO staff_work_roles VALUES($1,$2) ON CONFLICT DO NOTHING',[b.id,b.role]);
+      }
+      const area=(await client.query('SELECT area_id FROM staff_assignments WHERE staff_id=$1 AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1',[b.id])).rows[0]?.area_id;
+      if((area||'')!==b.area||old.role!==b.role){
+        await client.query('UPDATE staff_assignments SET ends_at=now() WHERE staff_id=$1 AND ends_at IS NULL',[b.id]);
+        if(b.area) await client.query('INSERT INTO staff_assignments(staff_id,area_id,role,starts_at) VALUES($1,$2,$3,now())',[b.id,b.area,b.role]);
+      }
+      return result;
+  }
+  if(table==='sites'){
+    const {low,high,upperLow,upperHigh,facility,note}=b;
+    const positive=n=>Number.isInteger(n)&&n>0&&n<=2147483647;
+    const range=[low,high,upperLow,upperHigh];
+    if(!validText(b.address,300)||!validText(facility,1000)||!validText(note,2000)||
+      (b.capacity!==null&&!positive(b.capacity))||
+      (!range.every(n=>n===null)&&(!range.every(positive)||low>high||upperLow>upperHigh||upperHigh>high||upperLow>low))) invalid();
+    fields+=',address=$5,capacity=$6,assumptions=$7';
+    args.push(b.address,b.capacity,{low,high,upperLow,upperHigh,facility,note});
+  }
+  return client.query('UPDATE '+table+' SET '+fields+' WHERE id=$1',args);
+}
+const inserts={
+  sites:'INSERT INTO sites(name,code) VALUES($1,$2)',
+  areas:'INSERT INTO areas(name,code) VALUES($1,$2)',
+  cabinets:"INSERT INTO cabinets(name,code,status) VALUES($1,$2,'chua_kiem_ke')",
+  staff:'INSERT INTO staff(name,role) VALUES($1,$2)',
+  teams:"INSERT INTO teams(name,availability) VALUES($1,'san_sang')",
+  map_features:"INSERT INTO map_features(name,geometry) VALUES($1,'{}')",
+  public_notices:"INSERT INTO public_notices(title,body) VALUES($1,'')"
+};
+async function saveCatalog(req){
+  const body=await readJson(req,4*1024*1024);
+  const {table}=body;
+  if(typeof table!=='string'||!Object.hasOwn(catalogs,table)) invalid();
+  const rows=req.method==='POST'?body.rows:[body];
+  if(!Array.isArray(rows)||!rows.length||rows.length>1000) invalid();
+  const client=await pool.connect();
+  let line=0;
+  try{
+    await client.query('BEGIN');
+    const ids=new Set();
+    for(const row of rows){
+      line++;
+      const b={...row,table};
+      if(!b.id&&req.method==='POST'){
+        const args=[b.name];
+        if(['sites','areas','cabinets'].includes(table)){
+          if(typeof b.code!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(b.code)) invalid();
+          args.push(b.code);
+        }
+        if(table==='staff'){
+          if(!validText(b.role,100)) invalid();
+          args.push(b.role);
+        }
+        b.id=(await client.query(inserts[table]+' RETURNING id',args)).rows[0].id;
+        if(table==='staff') await client.query('INSERT INTO staff_work_roles VALUES($1,$2)',[b.id,b.role]);
+      }
+      if(typeof b.id!=='string'||ids.has(b.id)) invalid();
+      ids.add(b.id);
+      const where=table==='map_features'?' AND demo_area_id IS NULL':
+        ['staff','areas','sites','teams'].includes(table)?' AND NOT is_example':'';
+      const old=await client.query('SELECT * FROM '+table+' WHERE id::text=$1'+where+' FOR UPDATE',[b.id]);
+      if(!old.rowCount) throw new HttpError(404,'Không tìm thấy bản ghi.');
+      if(req.method==='DELETE'){
+        if(table==='staff'){
+          await client.query('DELETE FROM staff_work_roles WHERE staff_id=$1',[b.id]);
+          await client.query('DELETE FROM staff_assignments WHERE staff_id=$1',[b.id]);
+        }
+        if(table==='areas') await client.query('DELETE FROM map_features WHERE demo_area_id=$1',[b.id]);
+        if(table==='cabinets') await client.query('DELETE FROM cabinet_items WHERE cabinet_id=$1',[b.id]);
+        await client.query('DELETE FROM '+table+' WHERE id=$1',[b.id]);
+      }else{
+        if(b.code!==undefined&&b.code!==old.rows[0].code) throw new HttpError(409,'Không đổi mã trên bản ghi hiện có.');
+        await update(b,client);
+      }
+    }
+    await client.query('COMMIT');
+    return {message:'Đã lưu '+ids.size+' bản ghi.',id:[...ids][0]};
+  }catch(error){
+    await client.query('ROLLBACK');
+    const prefix=rows.length>1?'Dòng dữ liệu '+line+'. ':'';
+    if(error instanceof HttpError) throw new HttpError(error.status,prefix+error.message);
+    if(error.code==='23505') throw new HttpError(409,prefix+'Trùng mã hoặc số điện thoại.');
+    if(error.code==='23503') throw new HttpError(409,prefix+'Dữ liệu đang được sử dụng hoặc liên kết không hợp lệ.');
+    throw error;
+  }finally{client.release();}
+}
+function normalizePhone(value){
+  const phone=typeof value==='string'?value.replace(/[ .-]/g,'').replace(/^\+84/,'0'):'';
+  return /^0\d{9}$/.test(phone)?phone:null;
+}
+export async function adminGate(req,path,json,res){
+  const token=req.headers.cookie?.match(/(?:^|;\s*)hb_admin=([a-f0-9]{64})(?:;|$)/)?.[1];
+  const now=Date.now();
+  const session=sessions.get(token);
+  const active=session?.expires>now && session.admin;
+  const cookie=(value,age)=>res.setHeader('Set-Cookie',
+    'hb_admin='+value+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+(req.socket.encrypted?'; Secure':''));
+  if(path.startsWith('/api/admin/')) res.setHeader('Cache-Control','no-store');
+  if(['/api/admin/login','/api/admin/phone'].includes(path)&&req.method==='POST'){
+    if(now>=reset){failures=0;reset=now+60000;}
+    if(failures>=8) throw new HttpError(429,'Vui lòng thử lại sau một phút.');
+    const b=await readJson(req,1024);
+    const secret=new Map([['admin',process.env.SUPER_ADMIN_PASSWORD],
+      ['chihuypho',process.env.DEPUTY_PASSWORD],['thuky',process.env.SECRETARY_PASSWORD]]).get(b.username);
+    const admin=path==='/api/admin/login';
+    const phone=normalizePhone(b.phone);
+    const staff=!admin&&phone&&(await pool.query(
+      "SELECT id,name FROM staff WHERE active AND NOT is_example AND role<>'CHI_HUY_TRUONG' AND login_phone=$1",[phone])).rows[0];
+    if(admin?(!secret||typeof b.password!=='string'||!timingSafeEqual(digest(secret),digest(b.password))):!staff){
+      failures++;
+      throw new HttpError(401,'Thông tin đăng nhập không hợp lệ.');
+    }
+    failures=0;
+    for(const [key,expires] of sessions) if(expires.expires<=now) sessions.delete(key);
+    sessions.delete(token);
+    const key=randomBytes(32).toString('hex');
+    sessions.set(key,{expires:now+3600000,admin,staff}); cookie(key,3600);
+    return json(res,200,{active:admin,staff});
+  }
+  if(path==='/api/admin/session'&&req.method==='GET') return json(res,200,{active,staff:session?.expires>now?session.staff:null});
+  if(path==='/api/admin/logout'&&req.method==='POST'){
+    sessions.delete(token);cookie('',0);return json(res,200,{active:false});
+  }
+  const write=!['GET','HEAD','OPTIONS'].includes(req.method);
+  if(!active&&(path.startsWith('/api/admin/')||(write&&path!=='/api/cong-dan/trang-thai')))
+    throw new HttpError(403,'Cần đăng nhập Ban chỉ huy.');
+  if(path==='/api/admin/position'&&req.method==='PATCH'){
+    const {id,latitude,longitude,site,cabinet}=await readJson(req);
+    if(typeof id!=='string'||typeof site!=='boolean'||!Number.isFinite(latitude)||Math.abs(latitude)>90||
+       !Number.isFinite(longitude)||Math.abs(longitude)>180) invalid();
+    const result=cabinet===true?
+      await pool.query('UPDATE cabinets SET latitude=$2,longitude=$3 WHERE id::text=$1',[id,latitude,longitude]):site?
+      await pool.query('UPDATE sites SET latitude=$2,longitude=$3 WHERE id::text=$1 AND NOT is_example',[id,latitude,longitude]):
+      await pool.query(`INSERT INTO map_features(demo_area_id,name,geometry)
+        SELECT id,name,$2 FROM areas WHERE id::text=$1 AND NOT is_example
+        ON CONFLICT(demo_area_id) DO UPDATE SET geometry=excluded.geometry`,[id,{type:'Point',coordinates:[longitude,latitude]}]);
+    if(!result.rowCount) throw new HttpError(404,'Không tìm thấy địa điểm.');
+    return json(res,200,{message:'Đã lưu vị trí.'});
+  }
+  if(path==='/api/admin/catalog'&&req.method==='GET'){
+    const data={};
+    for(const [key,sql] of Object.entries(catalogs)) data[key]=(await pool.query(sql)).rows;
+    data.roles=(await pool.query('SELECT code,name FROM work_roles ORDER BY name')).rows;
+    return json(res,200,data);
+  }
+  if(path==='/api/admin/catalog'&&['POST','PATCH','DELETE'].includes(req.method))
+    return json(res,200,await saveCatalog(req));
+  return false;
+}

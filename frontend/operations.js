@@ -13,6 +13,8 @@ async function loadSites() {
   for (const site of sites.data) {
     const card = document.createElement('article'); card.className = 'rescue-card'; card.id = 'site-' + site.code;
     const title = document.createElement('strong'); title.textContent = site.name + ' · ' + site.occupied + ' người';
+    card.append(title);
+    window.dispatchEvent(new CustomEvent('siteinfo',{detail:{item:card,site}}));
     const qr = document.createElement('a'); qr.href = '/api/dieu-hanh/diem/' + site.code + '/qr';
     qr.textContent = 'Mở mã QR'; qr.target = '_blank'; qr.rel = 'noopener';
     const count = document.createElement('input'); count.type = 'number'; count.min = '1'; count.max = '1000'; count.value = '1'; count.setAttribute('aria-label','Số người');
@@ -38,11 +40,15 @@ async function loadSites() {
     const unit = document.createElement('input'); unit.placeholder='Đơn vị, ví dụ lít';
     const need = document.createElement('button'); need.textContent='Ghi nhu cầu';
     need.onclick = async () => {
-      try { await orderPost('/api/dieu-hanh/diem/' + site.code + '/nhu-cau',{category:category.value,quantity:Number(quantity.value),unit:unit.value}); msg.textContent='Đã ghi nhu cầu.'; }
+      try { await orderPost('/api/dieu-hanh/diem/' + site.code + '/nhu-cau',{category:category.value,quantity:Number(quantity.value),unit:unit.value}); await loadSites(); }
       catch(e){msg.textContent=e.message;}
     };
-    if(document.body.dataset.group==='staff'){card.append(title);container.append(card);continue;}
-    card.append(title,document.createElement('br'),qr,document.createElement('br'),count,direction,save,document.createElement('br'),category,quantity,unit,need,msg);
+    if(document.body.dataset.group==='staff'){container.append(card);continue;}
+    const tools=document.createElement('details');
+    const summary=document.createElement('summary');
+    summary.textContent='Ghi lượt đến, đi và nhu cầu';
+    card.append(tools);
+    tools.append(summary,qr,document.createElement('br'),count,direction,save,document.createElement('br'),category,quantity,unit,need,msg);
     container.append(card);
   }
   const selectedSite = new URLSearchParams(location.search).get('diem');

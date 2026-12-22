@@ -19,7 +19,8 @@ export async function handleDirectory(req,path,json,res) {
     return json(res,400,{message:'Nhập tên danh mục.'});
   if(sites){
     if(typeof b.code!=='string'||!/^[A-Za-z0-9_-]{1,40}$/.test(b.code)||
-      (b.capacity!=null&&(!Number.isInteger(b.capacity)||b.capacity<1))||
+      (b.address!=null&&(typeof b.address!=='string'||b.address.length>300))||
+      (b.capacity!=null&&(!Number.isInteger(b.capacity)||b.capacity<1||b.capacity>2147483647))||
       (b.latitude!=null&&(!Number.isFinite(b.latitude)||Math.abs(b.latitude)>90))||
       (b.longitude!=null&&(!Number.isFinite(b.longitude)||Math.abs(b.longitude)>180))||
       ((b.latitude==null)!==(b.longitude==null)))

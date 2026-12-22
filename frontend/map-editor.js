@@ -13,6 +13,13 @@ let featureRequest = 0;
 import { mapSymbol } from './app.js';
 export { mapSymbol };
 function redrawDraft() {
+  const last=vertices.at(-1);
+  for(const [i,key] of ['feature-lat','feature-lng'].entries()){
+    const input=document.getElementById(key);
+    input.value=last?last[i].toFixed(6):'';
+    input.readOnly=!!last;
+  }
+  document.getElementById('draw-hint').textContent=last?'Đã chọn '+vertices.length+' điểm · '+last.map(n=>n.toFixed(6)).join(', '):'Chưa chọn điểm';
   drawingLayer.clearLayers();
   for (const point of vertices) L.circleMarker(point, { radius: 6 }).addTo(drawingLayer);
   if (vertices.length > 1) L.polyline(vertices, { color: '#176b62', dashArray: '6 5' }).addTo(drawingLayer);
@@ -35,12 +42,12 @@ document.getElementById('draw-line').onclick = () => startDrawing('line');
 document.getElementById('draw-cancel').onclick = () => { clearDrawing(); editorStatus.textContent = 'Đã hủy.'; };
 document.getElementById('draw-undo').onclick = () => { vertices.pop(); redrawDraft(); };
 map.on('click', event => {
-  if (!drawMode || document.body.dataset.group !== 'command') return;
+  if (document.body.dataset.page!=='map'||!drawMode || document.body.dataset.group !== 'command') return;
   const point = [event.latlng.lat, event.latlng.lng];
   if (drawMode === 'point') vertices = [point];
   else if (vertices.length < 1000) vertices.push(point);
   redrawDraft();
-  editorStatus.textContent = 'Đã chọn ' + vertices.length + ' điểm. Nhập tên bên dưới để lưu.';
+  editorStatus.textContent = document.getElementById('draw-hint').textContent+' · Chưa lưu';
   document.getElementById('draw-hint').textContent = editorStatus.textContent;
 });
 export async function loadMapFeatures() {
@@ -59,10 +66,10 @@ export async function loadMapFeatures() {
     list.replaceChildren();
     for (const feature of data) {
       const label = document.createElement('span'); label.textContent = feature.name;
-      const color = feature.published ? '#176b62' : '#b36a18';
+      const color = feature.hazard?'#bc1c2a':feature.published ? '#176b62' : '#b36a18';
       L.geoJSON(feature.geometry, { style: { color }, pointToLayer: (_, latlng) => L.marker(latlng, { icon:mapSymbol(feature.symbol, color) }) })
         .bindTooltip(label,{direction:'top'}).addTo(featureLayer);
-      if (!isPublic) {
+      if (!isPublic && !feature.hazard) {
         const row = document.createElement('p');
         row.textContent = feature.name + (feature.published ? ' · Công khai ' : ' · Bản nháp ');
         const publish = document.createElement('button'); publish.type = 'button';

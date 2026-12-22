@@ -40,9 +40,11 @@ async function loadPublicSites() {
     const rows = Array.isArray(payload) ? payload : payload.data;
     if (!Array.isArray(rows)) throw new Error('Dữ liệu chưa sẵn sàng');
     list.replaceChildren();
+
     for (const site of rows) {
       const item = document.createElement('li');
       item.textContent = site.name + (site.address ? ' · ' + site.address : '');
+      window.dispatchEvent(new CustomEvent("siteinfo",{detail:{item,site}}));
       list.append(item);
     }
     if (!rows.length) list.textContent = 'Chưa có điểm trong danh mục.';
@@ -103,13 +105,18 @@ document.getElementById('public-notices-link').addEventListener('click', event =
 
 const citizenForm = document.getElementById('citizen-status-form');
 let citizenCoordinates = null;
+window.addEventListener('clearpoint',()=>{citizenCoordinates=null;});
+window.addEventListener('attachpoint',({detail:[latitude,longitude]})=>{
+  citizenCoordinates={latitude,longitude};
+  document.getElementById('citizen-location-status').textContent='Đã đính kèm '+latitude.toFixed(6)+', '+longitude.toFixed(6);
+});
 document.getElementById('citizen-locate').addEventListener('click', () => {
   const status = document.getElementById('citizen-location-status');
   if (!navigator.geolocation) { status.textContent='Thiết bị chưa hỗ trợ định vị.'; return; }
   status.textContent='Đang xin quyền định vị của thiết bị…';
   navigator.geolocation.getCurrentPosition(({coords}) => {
-    citizenCoordinates={latitude:coords.latitude,longitude:coords.longitude};
-    status.textContent='Đã chọn vị trí. Vị trí chỉ được gửi khi bạn gửi biểu mẫu.';
+    window.dispatchEvent(new CustomEvent('located',{detail:[coords.latitude,coords.longitude]}));
+    status.textContent='Đã chọn '+coords.latitude.toFixed(6)+', '+coords.longitude.toFixed(6)+'. Chỉ gửi khi xác nhận.';
   }, () => {
     status.textContent='Chưa lấy được vị trí. Bạn vẫn có thể gửi tổ dân phố hoặc mốc gần đó.';
   }, {timeout:12000,maximumAge:30000});
@@ -138,6 +145,8 @@ citizenForm.addEventListener('submit', async event => {
     if(!response.ok) throw new Error(payload.message || 'Chưa gửi được trạng thái.');
     result.textContent='Đã ghi nhận trạng thái trong bản demo. Mã xác nhận '+payload.data.id+'. Đây chưa phải xác nhận cán bộ đã tiếp nhận.';
     citizenForm.reset(); citizenCoordinates=null;
+    window.dispatchEvent(new Event('statussent'));
+    document.getElementById('citizen-location-status').textContent='';
   } catch(error) { result.textContent=error.message || 'Mất kết nối. Trạng thái chưa được gửi.'; }
   finally { button.disabled=false; }
 });
@@ -146,11 +155,12 @@ const citizenOpen=document.getElementById('citizen-status-open');
 const citizenPanel=document.getElementById('citizen-status-panel');
 citizenOpen.addEventListener('click', event => {
   event.preventDefault();
+  void checkIntake();
   citizenPanel.hidden=false;
   citizenPanel.scrollIntoView({behavior:'smooth',block:'start'});
   document.getElementById('citizen-status').focus({preventScroll:true});
 });
-(async () => {
+async function checkIntake(){
   const label=document.getElementById('citizen-intake-state');
   const submit=document.getElementById('citizen-submit');
   try {
@@ -158,17 +168,25 @@ citizenOpen.addEventListener('click', event => {
     const payload=await response.json();
     if(!response.ok) throw new Error();
     if(payload.data.accepting) {
+      if(submit.disabled&&!submit.dataset.incident)document.getElementById('citizen-status-result').textContent='';
+      if(!submit.dataset.incident)submit.disabled=false;
       submit.dataset.incident=payload.data.incident.id;
       label.textContent='Đang mở đợt demo · '+payload.data.incident.name;
     } else {
+      delete submit.dataset.incident;
       label.textContent='Hiện chưa mở đợt nhận báo trạng thái';
       submit.disabled=true;
       const result=document.getElementById('citizen-status-result');
       result.textContent='Biểu mẫu chỉ gửi được khi ban điều hành mở sự kiện demo.';
     }
   } catch {
+    delete submit.dataset.incident;
     label.textContent='Chưa kiểm tra được kết nối';
     submit.disabled=true;
     document.getElementById('citizen-status-result').textContent='Không tải được trạng thái tiếp nhận. Kiểm tra server rồi tải lại trang.';
   }
-})();
+}
+if(document.body.dataset.group!=='command'){
+  void checkIntake();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void checkIntake();});
+}

@@ -18,6 +18,7 @@ document.getElementById('locate-me').onclick = () => {
   locationStatus.textContent = 'Đang xin quyền định vị…';
   navigator.geolocation.getCurrentPosition(position => {
     myPosition = [position.coords.latitude, position.coords.longitude];
+    window.dispatchEvent(new CustomEvent('located',{detail:myPosition}));
     locationLayer.clearLayers();
     L.marker(myPosition, { icon:mapSymbol('person', '#2563eb') })
       .bindTooltip(locationLabel('Vị trí của tôi')).addTo(locationLayer);

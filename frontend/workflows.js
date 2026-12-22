@@ -190,6 +190,7 @@ el('order-form').addEventListener('submit', async event => {
   const form = event.currentTarget;
   const areaIds = Array.from(el('order-areas').selectedOptions, option => option.value);
   try {
+    if(!areaIds.length) throw Error('Chọn ít nhất một tổ nhận lệnh.');
     await orderPost('/api/dieu-hanh/lenh', { title: el('order-title').value, summary: el('order-summary').value, areaIds });
     el('order-status').textContent = 'Đã lưu lệnh nháp.';
     form.reset();

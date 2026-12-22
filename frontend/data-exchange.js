@@ -41,7 +41,7 @@ for (const item of exports) {
     try {
       const response = await fetch(item.path);
       if (!response.ok) throw new Error();
-      csvDownload(item.anchor + '.csv', item.rows(await response.json()));
+      csvDownload(item.title + '.csv', item.rows(await response.json()));
       status.textContent = 'Đã tạo tệp tải xuống.';
     } catch { status.textContent = 'Chưa xuất được dữ liệu.'; }
     finally { button.disabled = false; }
@@ -80,7 +80,7 @@ download.onclick=async()=>{
       areas:[['Mã','Tổ dân phố','Vĩ độ','Kinh độ'],r=>[r.code,r.name,r.marker?.coordinates[1],r.marker?.coordinates[0]]],
       map_features:[['Tên','Biểu tượng','GeoJSON','Công khai'],r=>[r.name,r.symbol,JSON.stringify(r.geometry),r.published]]
     }[key];
-    csvDownload('danh-sach-'+key+'.csv',[header,...rows.map(values)]);
+    csvDownload('Danh sách '+dataset.selectedOptions[0].text+'.csv',[header,...rows.map(values)]);
     message.textContent='Đã xuất '+rows.length+' bản ghi.';
   }catch{message.textContent='Chưa tải được danh sách.';}
   finally{download.disabled=false;}

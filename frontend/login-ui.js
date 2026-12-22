@@ -11,7 +11,7 @@ async function api(path,body,method='POST'){
   return data;
 }
 const columns={
-  sites:'id code name address capacity latitude longitude low high upperLow upperHigh facility note',
+  sites:'id code name address capacity latitude longitude low high upperLow upperHigh facility note manager approach photo',
   cabinets:'id code name route latitude longitude life_jackets buoys note',
   areas:'id code name latitude longitude', teams:'id name',
   staff:'id name role area login_phone active',public_notices:'id name body',
@@ -19,9 +19,12 @@ const columns={
 };
 const labels={id:'ID',name:'Tên',code:'Mã',address:'Địa chỉ',capacity:'Sức chứa',latitude:'Vĩ độ',longitude:'Kinh độ',
   low:'Tối đa từ (giả định)',high:'Tối đa đến (giả định)',upperLow:'Tầng 2+ từ (giả định)',upperHigh:'Tầng 2+ đến (giả định)',
-  facility:'Cơ sở vật chất',note:'Ghi chú tham khảo',route:'Sông / tuyến đường',life_jackets:'Áo phao',buoys:'Phao',
+  manager:'Phụ trách',approach:'Lối tiếp cận',photo:'Ảnh HTTPS',facility:'Cơ sở vật chất',note:'Ghi chú tham khảo',route:'Sông / tuyến đường',life_jackets:'Áo phao',buoys:'Phao',
   role:'Mã vai trò',area:'Mã tổ',login_phone:'Điện thoại',active:'Đang công tác',body:'Nội dung',geometry:'GeoJSON',symbol:'Biểu tượng',published:'Công khai'};
 function render(adding=false){
+  const name=table.selectedOptions[0]?.text||'danh mục';
+  el('export-records').textContent='Xuất CSV · '+name;
+  el('import-records').textContent='Nhập CSV · '+name;
   form.replaceChildren();
   status.textContent='';
   const item=adding?Object.fromEntries(columns[table.value].split(' ').map(k=>[k,k==='active'?true:k==='symbol'?'pin':''])):
@@ -79,6 +82,9 @@ function render(adding=false){
   }
   if(table.value==='sites'){
     field('address','Địa chỉ');
+    field('manager','Người quản lý');
+    field('approach','Lối tiếp cận công khai');
+    field('photo','Liên kết ảnh thực tế (HTTPS)','url');
     field('capacity','Sức chứa đã xác nhận · để trống nếu chưa khảo sát','number');
     const title=document.createElement('h3');
     title.textContent='Giả định chưa xác minh · chỉ dùng minh họa';

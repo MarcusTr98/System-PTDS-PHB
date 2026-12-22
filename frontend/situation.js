@@ -65,6 +65,7 @@ export function startSituation(){
       if(previous!==snapshot){
         previous=snapshot;
         rows=data.rows;
+        window.dispatchEvent(new CustomEvent("intake",{detail:data}));
         render();
       }
       timestamp.textContent=data.incident?data.incident.name+' · '+new Date().toLocaleTimeString('vi-VN'):'Chưa mở sự kiện';
@@ -84,7 +85,7 @@ export function startSituation(){
   document.addEventListener('visibilitychange',load);
   window.addEventListener('pagechanged',load);
   window.addEventListener('incidentchange',load);
-  setInterval(load,5000);
+  setInterval(load,3000);
   load();
 }
 

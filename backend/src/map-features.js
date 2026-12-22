@@ -5,13 +5,13 @@ function validPosition(p) {
     Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90;
 }
 export async function handleMapFeatures(req, path, json, res) {
-  if (path === '/api/ban-do' && req.method === 'GET') {
-    const result = await pool.query('SELECT id,name,geometry,published,symbol FROM map_features WHERE demo_area_id IS NULL ORDER BY created_at DESC');
-    return json(res, 200, { data: result.rows });
-  }
-  if (path === '/api/ban-do/cong-khai' && req.method === 'GET') {
-    const result = await pool.query('SELECT id,name,geometry,published,symbol FROM map_features WHERE demo_area_id IS NULL AND published=true ORDER BY created_at DESC');
-    return json(res, 200, { data: result.rows });
+  if (req.method==='GET' && ['/api/ban-do','/api/ban-do/cong-khai'].includes(path)) {
+    const result=await pool.query(`SELECT id,name,geometry,published,symbol,false AS hazard FROM map_features
+      WHERE demo_area_id IS NULL AND ($1 OR published)
+      UNION ALL SELECT h.id,h.kind,jsonb_build_object('type','Point','coordinates',jsonb_build_array(h.lng,h.lat)),
+      true,'flag',true FROM field_hazards h JOIN incidents i ON i.id=h.incident_id
+      WHERE h.approved AND i.status='dang_dien_ra' AND i.mode='thuc'`,[path==='/api/ban-do']);
+    return json(res,200,{data:result.rows});
   }
   const item = path.match(/^\/api\/ban-do\/([0-9a-f-]{36})$/i);
   if (req.method === 'PATCH' && item) {

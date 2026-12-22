@@ -1,6 +1,11 @@
 import { pool } from './database.js';
 export async function preliminaryReport(incident, json, res) {
   if (!incident) return json(res, 409, { message: 'Chưa mở sự kiện điều hành.' });
+  const data=await reportSnapshot(incident);
+  if(!data.incident)return json(res,404,{message:'Không tìm thấy sự kiện.'});
+  return json(res,200,{data});
+}
+export async function reportSnapshot(incident){
   const [event, sites, reports, citizens] = await Promise.all([
     pool.query('SELECT id,name,status,starts_at FROM incidents WHERE id=$1', [incident]),
     pool.query(`SELECT s.code,s.name,s.capacity,
@@ -13,7 +18,7 @@ export async function preliminaryReport(incident, json, res) {
       r.latitude,r.longitude,a.name AS area FROM citizen_status_reports r
       LEFT JOIN areas a ON a.id=r.area_id WHERE r.incident_id=$1 ORDER BY r.created_at DESC`, [incident])
   ]);
-  if (!event.rowCount) return json(res, 404, { message:'Không tìm thấy sự kiện.' });
-  return json(res, 200, { data: { incident:event.rows[0], sites:sites.rows, reports:reports.rows,
-    citizens:citizens.rows, updatedAt:new Date().toISOString() } });
+
+  return { incident:event.rows[0], sites:sites.rows, reports:reports.rows,
+    citizens:citizens.rows, updatedAt:new Date().toISOString() };
 }

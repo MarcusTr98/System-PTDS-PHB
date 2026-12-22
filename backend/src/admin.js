@@ -19,7 +19,7 @@ const sessions=new Map();
 const digest=value=>createHash('sha256').update(value).digest();
 let failures=0, reset=0;
 const catalogs={
-  sites:'SELECT id,code,name,address,capacity,latitude,longitude,assumptions FROM sites WHERE NOT is_example ORDER BY code',
+  sites:'SELECT id,code,name,address,capacity,latitude,longitude,assumptions,manager,approach,photo FROM sites WHERE NOT is_example ORDER BY code',
   staff:`SELECT id,name,active,role,login_phone,(SELECT area_id FROM staff_assignments
     WHERE staff_id=staff.id AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1) AS area
     FROM staff WHERE NOT is_example ORDER BY name`,
@@ -103,8 +103,10 @@ async function update(b,client) {
     if(!validText(b.address,300)||!validText(facility,1000)||!validText(note,2000)||
       (b.capacity!==null&&!positive(b.capacity))||
       (!range.every(n=>n===null)&&(!range.every(positive)||low>high||upperLow>upperHigh||upperHigh>high||upperLow>low))) invalid();
-    fields+=',address=$5,capacity=$6,assumptions=$7';
-    args.push(b.address,b.capacity,{low,high,upperLow,upperHigh,facility,note});
+    for(const key of ['manager','approach','photo'])if(b[key]!=null&&!validText(b[key],500))invalid();
+    if(b.photo&&!/^https:\/\/[^\s]+$/i.test(b.photo)) invalid();
+    fields+=',address=$5,capacity=$6,assumptions=$7,manager=coalesce($8,manager),approach=coalesce($9,approach),photo=coalesce($10,photo)';
+    args.push(b.address,b.capacity,{low,high,upperLow,upperHigh,facility,note},b.manager,b.approach,b.photo);
   }
   return client.query('UPDATE '+table+' SET '+fields+' WHERE id=$1',args);
 }
@@ -229,7 +231,7 @@ export async function adminGate(req,path,json,res){
     sessions.delete(token);cookie('',0);return json(res,200,{active:false});
   }
   const read=req.method==='GET';
-  if((read&&publicReads.has(path))||(req.method==='POST'&&path==='/api/cong-dan/trang-thai'))return false;
+  if((read&&publicReads.has(path))||(req.method==='POST'&&['/api/cong-dan/trang-thai','/api/nguy-co'].includes(path)))return false;
   let user=session?.expires>now?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
   if(user&&user.password_hash!==session.credential)user=null;
   if(user?.access_group==='staff'&&(!user.login_phone||user.login_phone!==session.phone)) user=null;

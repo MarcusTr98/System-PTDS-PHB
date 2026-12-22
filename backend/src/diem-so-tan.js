@@ -12,7 +12,8 @@ export async function handleSites(req, path, json, res) {
   const incident = req.incidentId;
   const base = '/api/dieu-hanh/diem';
   if (path === base && req.method === 'GET') {
-    const r = await pool.query(`SELECT s.code, s.name, s.capacity,
+    const r = await pool.query(`SELECT s.code, s.name, s.capacity,s.address,s.latitude,s.longitude,s.manager,s.approach,s.assumptions,s.photo,
+      (SELECT json_agg(json_build_object('category',category,'quantity',quantity,'unit',unit)) FROM site_needs WHERE site_id=s.id AND incident_id=$1) AS needs,
       COALESCE(sum(CASE WHEN v.direction='den' THEN v.count WHEN v.direction='di' THEN -v.count ELSE 0 END),0)::int AS occupied
       FROM sites s LEFT JOIN shelter_visits v ON v.site_id=s.id AND v.incident_id=$1
       WHERE s.is_example=false GROUP BY s.id ORDER BY s.code`, [incident]);

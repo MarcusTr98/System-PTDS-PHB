@@ -1,3 +1,4 @@
+import {field} from './field.js';
 import {adminGate} from './admin.js';
 import { HttpError } from './http-errors.js';
 import { IncidentConflict } from './incident-transaction.js';
@@ -22,6 +23,7 @@ const files = new Map([
   ['/view-data.js', ['view-data.js', 'text/javascript; charset=utf-8']],
   ['/reports.js', ['reports.js', 'text/javascript; charset=utf-8']],
   ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],
+  ['/field.js',['field.js','text/javascript; charset=utf-8']],
   ['/csv-import.js', ['csv-import.js', 'text/javascript; charset=utf-8']],
   ['/map-editor.js', ['map-editor.js', 'text/javascript; charset=utf-8']],
   ['/situation.js', ['situation.js', 'text/javascript; charset=utf-8']],
@@ -51,7 +53,7 @@ const queries = new Map([
     LEFT JOIN areas a ON a.id=sa.area_id
     WHERE s.is_example=false ORDER BY (u.username='admin') DESC NULLS LAST,a.code NULLS FIRST, r.code='CHI_HUY_TRUONG' DESC,r.code='CHI_HUY_PHO' DESC,r.code='THU_KY' DESC,r.code='TO_TRUONG' DESC,s.name`],
   ['/api/to-dan-pho', 'SELECT code, name FROM areas WHERE is_example=false ORDER BY code'],
-  ['/api/diem-so-tan', 'SELECT code, name, address, capacity FROM sites WHERE is_example=false ORDER BY code']
+  ['/api/diem-so-tan', 'SELECT code, name, address, capacity,latitude,longitude,assumptions,approach,photo FROM sites WHERE is_example=false ORDER BY code']
 ]);
 function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -71,10 +73,11 @@ const server = createServer(async (req, res) => {
         return json(res, 415, { message:'API yêu cầu Content-Type application/json.' });
     }
     if (path.startsWith('/api/') && await adminGate(req,path,json,res) !== false) return;
+    if(['/api/nguy-co','/api/duyet','/api/nhan-tin','/api/kho'].includes(path))return await field(req,path,json,res);
     if (path==='/api/tinh-hinh' && req.method==='GET'){
       const incident=await currentIncident();
       const rows=incident?(await pool.query(`SELECT r.id,r.status,r.people_count,r.completed_at,r.latitude,r.longitude,
-        r.landmark,r.created_at,a.name AS area FROM citizen_status_reports r
+        r.landmark,r.details,r.accepted_at,r.created_at,a.name AS area FROM citizen_status_reports r
         LEFT JOIN areas a ON a.id=r.area_id WHERE r.incident_id=$1 AND ($2::boolean OR r.area_id=$3)
         ORDER BY r.created_at DESC`,[incident.id,req.user.access_group==='command',req.user.area_id])).rows:[];
       return json(res,200,{incident,rows});
@@ -159,7 +162,7 @@ const server = createServer(async (req, res) => {
           (SELECT count(*)::int FROM sites WHERE is_example=false) AS sites,
           (SELECT count(*)::int FROM cabinets) AS cabinets`),
         pool.query('SELECT a.id,a.code,a.name,a.boundary,f.id AS marker_id,f.geometry AS marker FROM areas a LEFT JOIN map_features f ON f.demo_area_id=a.id WHERE NOT a.is_example ORDER BY a.code'),
-        pool.query('SELECT id, code, name, address, capacity, latitude, longitude,assumptions FROM sites WHERE is_example=false ORDER BY code'),
+        pool.query('SELECT id, code, name, address, capacity, latitude, longitude,assumptions,approach,photo FROM sites WHERE is_example=false ORDER BY code'),
         pool.query('SELECT id,code,name,route,latitude,longitude,life_jackets,buoys FROM cabinet_directory ORDER BY name')
       ]);
       return json(res, 200, { counts: counts.rows[0], areas: areas.rows,

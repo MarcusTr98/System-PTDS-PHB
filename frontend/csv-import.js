@@ -14,8 +14,8 @@ const csvForms = [
       latitude: v.latitude ? Number(v.latitude) : null, longitude: v.longitude ? Number(v.longitude) : null }) },
   { form: 'team-form', fields: { name:'team-name' }, endpoint:'/api/danh-muc/doi', payload: v => v },
   { form: 'public-notice-form', fields: { title:'notice-title', body:'notice-body' } },
-  { form: 'incident-form', fields: { name:'incident-title', type:'incident-type' } },
-  { form: 'rescue-form', fields: { areaId:'rescue-area', peopleCount:'rescue-count', notes:'rescue-notes' } },
+
+
   { form: 'order-form', fields: { title:'order-title', summary:'order-summary' } },
   { form: 'map-feature-form', fields: { name:'feature-name', latitude:'feature-lat', longitude:'feature-lng' },
     endpoint:'/api/ban-do', payload: v => ({ name:v.name, published:false,
@@ -46,12 +46,13 @@ for (const config of csvForms) {
   if (!form) continue;
   const keys = Object.keys(config.fields);
   const panel = document.createElement('details'); panel.className = 'csv-panel';
-  const summary = document.createElement('summary'); summary.textContent = 'Nhập từ tệp CSV';
+  const type={'map-feature-form':'ghim bản đồ','site-form':'điểm sơ tán','team-form':'đội hỗ trợ','order-form':'lệnh điều hành','public-notice-form':'thông báo','rescue-form':'tin cầu cứu'}[config.form];
+  const summary = document.createElement('summary'); summary.textContent = 'Nhập '+type+' từ CSV';
   const download = document.createElement('button'); download.type = 'button'; download.className = 'secondary';
-  download.textContent = 'Tải file mẫu';
+  download.textContent = 'Tải mẫu CSV · '+type;
   download.onclick = () => {
     const url = URL.createObjectURL(new Blob(['\uFEFF' + keys.map(key => csvLabels[key] || key).join(',') + '\r\n'], { type:'text/csv;charset=utf-8' }));
-    const a = document.createElement('a'); a.href = url; a.download = config.form + '.csv'; a.click();
+    const a = document.createElement('a'); a.href = url; a.download = 'Mẫu '+type + '.csv'; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const input = document.createElement('input'); input.type = 'file'; input.accept = '.csv,text/csv';
@@ -71,6 +72,17 @@ for (const config of csvForms) {
       if (!header || keys.some(key => !header.map(x => x.trim()).includes(key))) throw new Error('Tên cột chưa khớp file mẫu.');
       if (!rows.length || rows.length > 500) throw new Error('Chọn từ 1 đến 500 dòng dữ liệu.');
       records = rows.map(row => Object.fromEntries(keys.map(key => [key, (row[header.findIndex(h => h.trim() === key)] || '').trim()])));
+      records.forEach((record,i)=>{
+        for(const key of keys){
+          const input=document.getElementById(config.fields[key]).cloneNode(false);
+          input.readOnly=false;
+          input.value=record[key];
+          if(!input.checkValidity()||(input.required&&!record[key])||(record[key]&&input.type==='number'&&!input.value))
+            throw Error('Kiểm tra dòng '+(i+2)+' · '+csvLabels[key]);
+        }
+        if('latitude' in record&&!!record.latitude!==!!record.longitude)
+          throw Error('Kiểm tra dòng '+(i+2)+' · Cần đủ vĩ độ và kinh độ.');
+      });
       status.textContent = records.length + ' dòng. ' + (config.endpoint ? 'Kiểm tra file trước khi nhập.' : 'Sẽ điền dòng đầu để bạn xem lại.');
       action.disabled = false;
     } catch (error) { status.textContent = error.message; }

@@ -23,6 +23,8 @@ await import('./data-exchange.js');
 const { showPage } = await import('./navigation.js');
 const { loadPublicNotices } = await import('./public-directory.js');
 void loadPublicNotices();
+const {initField}=await import('./field.js');
+initField(session);
 showPage();
 void loadMapFeatures();
 void refresh();

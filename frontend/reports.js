@@ -83,7 +83,16 @@ function showCitizens(data) {
   }
   search.oninput=filter.onchange=render;
   render();
-  reportContent.append(title,reportTable(['Theo tin khai báo','Số người'],summary(data)),
+  const publish=document.createElement('button');
+  publish.textContent='Soạn thông báo cho người dân';
+  publish.onclick=()=>{
+    location.hash='page/workspaces';
+    window.addEventListener('pagechanged',()=>requestAnimationFrame(()=>{
+      document.getElementById('notice-title').focus();
+      document.getElementById('public-notice-form').scrollIntoView({block:'center'});
+    }),{once:true});
+  };
+  reportContent.append(title,publish,reportTable(['Theo tin khai báo','Số người'],summary(data)),
     'Số người có thể trùng giữa các tin. Số đang trú ẩn tính riêng theo lượt đến và đi.',search,filter,list);
 }
 async function loadPreliminaryReport() {
@@ -101,6 +110,7 @@ async function loadPreliminaryReport() {
     reportStatus.textContent = incident.name + ' · Cập nhật ' + new Date(updatedAt).toLocaleString('vi-VN');
     const siteTitle = document.createElement('h3'); siteTitle.textContent = 'Số người tại các điểm';
     const rescueTitle = document.createElement('h3'); rescueTitle.textContent = 'Cầu cứu theo trạng thái';
+    window.dispatchEvent(new CustomEvent('reportloaded',{detail:{incident,sites,totals:summary(reportData)}}));
     showCitizens(reportData);
     reportContent.append(siteTitle, reportTable(['Mã điểm','Tên điểm','Sức chứa','Người đến','Người đi','Hiện có'],
       sites.map(s => [s.code,s.name,s.capacity,s.arrivals,s.departures,s.arrivals-s.departures])),

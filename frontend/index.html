@@ -84,7 +84,7 @@
           <form id="citizen-status-form" class="stack-form">
             <label>Trạng thái
               <select id="citizen-status" required>
-                <option value="an_toan">Tôi và gia đình đang an toàn</option>
+                <option value="">Chọn tình trạng</option><option value="an_toan">Tôi và gia đình đang an toàn</option>
                 <option value="can_ho_tro">Tôi cần hỗ trợ</option>
               </select>
             </label>
@@ -102,7 +102,7 @@
             <label>Thông tin thêm (không bắt buộc)
               <textarea id="citizen-details" maxlength="1000" placeholder="Mô tả ngắn nhu cầu hoặc tình trạng"></textarea>
             </label>
-            <p class="public-data-note">Chỉ gửi vị trí khi bạn chủ động bấm nút và cho phép trình duyệt. Bản demo không yêu cầu tên hoặc số điện thoại.</p>
+            <p class="public-data-note">Kiểm tra ghim và tổ dân phố trước khi gửi. Nếu chưa rõ tổ, tin sẽ đến ban chỉ huy. Bản demo không yêu cầu tên hoặc số điện thoại.</p>
             <button type="submit" id="citizen-submit">Gửi trạng thái</button>
           </form>
           <p id="citizen-status-result" role="status" aria-live="polite"></p>
@@ -245,7 +245,7 @@
           <p role="status" id="position-status"></p>
         </div>
         <section id="situation" hidden>
-          <div class="situation-heading"><h3>Tình hình người dân</h3><span id="situation-time"></span></div>
+          <div class="situation-heading"><h3>Tình hình người dân · tin đã gửi</h3><span id="situation-time"></span></div>
           <div class="situation-controls">
             <select id="situation-filter" aria-label="Lọc tình trạng"><option value="">Tất cả trạng thái</option><option value="help">Cần hỗ trợ</option><option value="safe">An toàn</option><option value="done">Đã hỗ trợ</option></select>
             <input type="search" id="situation-query" placeholder="Tìm theo tổ, mốc hoặc mã tin" aria-label="Tìm tin trên bản đồ">
@@ -308,7 +308,7 @@
       </div>
       <div data-view="rescue" hidden>
         <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Tiếp nhận cầu cứu</h1><p class="muted">Theo dõi và phân công yêu cầu hỗ trợ.</p></div>
-        <section><h2>Ghi nhận cầu cứu</h2><p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
+        <section><h2>Tin cần hỗ trợ</h2><div id="triage"></div></section><section><details><summary>Nhập hộ tin nhận qua điện thoại</summary><p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
           <form id="rescue-form" class="stack-form">
             <label>Tổ dân phố <select id="rescue-area"><option value="">Chưa xác định</option></select></label>
             <label>Số người cần hỗ trợ <input id="rescue-count" type="number" min="1" max="1000" value="1" required></label>
@@ -318,7 +318,7 @@
             <button type="button" id="rescue-locate">Gắn vị trí hiện tại</button>
             <p id="rescue-location-status" role="status"></p>
             <button type="submit">Ghi nhận tin</button>
-          </form><p id="rescue-status" role="status"></p>
+          </form><p id="rescue-status" role="status"></p></details>
         </section>
         <section><h2>Đội hỗ trợ</h2><form id="team-form" class="stack-form"><label>Tên đội <input id="team-name" maxlength="200" required></label><button type="submit">Thêm đội</button></form><p id="team-status" role="status"></p></section>
         <section><h2>Danh sách xử lý</h2>
@@ -334,7 +334,7 @@
         <section><h2>Soạn lệnh điều hành</h2><form id="order-form" class="stack-form">
           <label>Tiêu đề <input id="order-title" maxlength="200" required></label>
           <label>Nội dung <textarea id="order-summary" maxlength="2000" required></textarea></label>
-          <label>Tổ nhận lệnh <select id="order-areas" multiple size="6" required></select></label>
+          <select hidden id="order-areas" multiple></select><div id="clusters"></div>
           <button type="button" id="select-all-areas" class="secondary">Chọn tất cả tổ</button>
           <button type="submit">Lưu lệnh nháp</button>
         </form><p id="order-status" role="status"></p></section>
@@ -367,20 +367,17 @@
       <div data-view="staff" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Cán bộ và phân công</h1></div>
         <section class="staff-controls">
-          <div class="staff-tabs">
-            <button id="show-list" aria-pressed="true">Danh sách</button>
-            <button id="show-tree" aria-pressed="false">Sơ đồ tổ chức</button>
-          </div>
-          <div class="staff-tools">
-            <input id="staff-search" type="search" placeholder="Tìm tên, tổ, chức danh, số điện thoại" aria-label="Tìm cán bộ">
-            <div id="staff-files" class="file-actions"><button class="secondary" id="staff-upload" title="Dùng tệp xuất làm mẫu. Giữ ID để sửa, bỏ trống để thêm.">Nhập CSV</button><button class="secondary" id="staff-download">Xuất CSV</button></div>
-          </div>
+          <h2>Sơ đồ tổ chức</h2>
+          <input id="staff-search" type="search" placeholder="Tìm tên, tổ, chức danh, số điện thoại" aria-label="Tìm cán bộ">
+          <div id="org-tree"></div>
+          <details class="directory-list"><summary>Danh sách cán bộ và thao tác</summary>
+            <div id="staff-files" class="file-actions"><button class="secondary" id="staff-upload" title="Dùng tệp xuất làm mẫu. Giữ ID để sửa, bỏ trống để thêm.">Nhập CSV cán bộ</button><button class="secondary" id="staff-download">Xuất CSV cán bộ</button></div>
           <p id="staff-feedback" role="status"></p>
           <div id="staff-list"><table id="person-table">
             <thead><tr><th>Họ và tên</th><th>Chức danh</th><th>Địa bàn</th><th>Điện thoại</th><th>Hành động <button id="add-person">+ Thêm</button></th></tr></thead>
             <tbody id="staff"></tbody>
           </table></div>
-          <div id="org-tree" hidden></div>
+          </details>
           <p id="staff-empty" hidden>Không tìm thấy cán bộ phù hợp.</p>
         </section>
         <dialog id="person-info"><button id="info-close" class="secondary" aria-label="Đóng">×</button><p class="eyebrow">THÔNG TIN CÁN BỘ</p><h2></h2><p id="info-role"></p><div id="info-phone"></div></dialog>
@@ -396,8 +393,8 @@
           <div class="data-exchange">
             <button id="new-record" type="button">Thêm mới</button>
             <button id="delete-record" type="button" class="secondary">Xóa</button>
-            <button id="export-records" type="button" class="secondary">Xuất CSV</button>
-            <button id="import-records" type="button" class="secondary">Nhập CSV</button>
+            <button id="export-records" type="button" class="secondary">Xuất CSV điểm trú ẩn</button>
+            <button id="import-records" type="button" class="secondary">Nhập CSV điểm trú ẩn</button>
             <input type="file" id="catalog-file" accept=".csv" hidden>
           </div>
           <small>Dùng tệp xuất làm mẫu. Giữ ID để cập nhật, để trống ID để thêm mới.</small>

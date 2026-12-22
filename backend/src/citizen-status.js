@@ -24,6 +24,8 @@ export async function handleCitizenStatus(req, path, json, res) {
       (body.landmark != null && (typeof body.landmark !== 'string' || body.landmark.length>200)) ||
       (body.details != null && (typeof body.details !== 'string' || body.details.length>1000)))
     return json(res,400,{message:'Kiểm tra trạng thái, số người và thông tin vị trí.'});
+  if(body.areaId&&!(await pool.query('SELECT FROM areas WHERE id=$1 AND NOT is_example',[body.areaId])).rowCount)
+    return json(res,400,{message:'Kiểm tra lại tổ dân phố.'});
   const requestId = typeof body.requestId === 'string' && body.requestId.length <= 100 ? body.requestId : randomUUID();
   if (body.incidentId && body.incidentId !== incident.id)
     return json(res,409,{message:'Sự kiện đã thay đổi. Hãy tải lại trang.'});

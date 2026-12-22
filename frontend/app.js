@@ -125,8 +125,16 @@ function renderMap(data) {
       label.textContent=item.name;
       if(key==='cabinets') label.textContent='Tủ cứu hộ · '+item.name;
       const color={sites:'#087064',cabinets:'#db580e'}[key];
-      L.marker([lat,lng],{icon:mapSymbol(key,color)})
+      const pin=L.marker([lat,lng],{icon:mapSymbol(key,color)})
         .bindTooltip(label,{direction:'top',offset:[0,-24]}).addTo(layers[key]);
+      if(key==='sites')pin.bindPopup(()=>{
+        const popup=document.createElement('div');
+        const title=document.createElement('strong');
+        title.textContent=item.name;
+        popup.append(title,document.createElement('br'),item.address||'');
+        window.dispatchEvent(new CustomEvent('siteinfo',{detail:{item:popup,site:item,popup:true}}));
+        return popup;
+      });
       bounds.extend([lat, lng]);
       points++;
     }
@@ -160,6 +168,7 @@ export async function refresh() {
     const orderFilter = el('order-filter-area');
     orderFilter.replaceChildren(new Option('Tất cả', ''));
     for (const area of data.areas) orderFilter.add(new Option(area.name, area.id));
+    window.dispatchEvent(new CustomEvent('directoryready',{detail:data}));
     state.ready = true;
     await loadPageData(document.body.dataset.page);
     el('status').textContent = 'Cập nhật lúc ' + new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -232,11 +241,11 @@ export async function loadStaffDirectory(){
   if(version!==directoryRequest)return;
   const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
   const render=()=>{
-    const treeMode=!el('org-tree').hidden;
+
     const query=normalize(el('staff-search').value.trim());
     const people=staff.data.filter(p=>normalize([p.name,p.role_name,p.area,p.area_code,p.phone,p.login].join(' ')).includes(query));
     el('staff-empty').hidden=people.length>0;
-    if(treeMode)return drawOrg(people,areas.data,query);
+    drawOrg(people,areas.data,query);
     const list=el('staff');
     list.replaceChildren();
     for(const p of people){
@@ -264,15 +273,6 @@ export async function loadStaffDirectory(){
       }
     }
   };
-  function switchView(tree){
-    el('staff-list').hidden=el('staff-files').hidden=tree;
-    el('org-tree').hidden=!tree;
-    el('show-tree').setAttribute('aria-pressed',tree);
-    el('show-list').setAttribute('aria-pressed',!tree);
-    render();
-  }
-  el('show-tree').onclick=()=>switchView(true);
-  el('show-list').onclick=()=>switchView(false);
   el('staff-search').oninput=render;
   render();
 }

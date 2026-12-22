@@ -551,3 +551,35 @@ body:not([data-group=public]) .header-login,body[data-page=login] .header-login 
   .staff-controls .staff-tabs {gap:0}
   .staff-controls .staff-tabs button {font-size:14px}
 }
+
+/* Thao tác tại hiện trường */
+body:not([data-page=map]) #map-editor,body:not([data-page=map]) #map-draw-toolbar,body:not([data-page=map]) #open-map-editor{display:none!important}
+.field-map{display:grid;gap:16px;align-items:start;min-width:0}
+.field-map>*{min-width:0;margin:0}
+.field-map #map-editor{padding:12px}
+.field-map #map-feature-list{max-height:180px;overflow:auto}
+@media(min-width:1000px){
+ body:is([data-page=map],[data-page=sites]) .field-map{grid-template-columns:minmax(0,1fr) minmax(310px,37%)}
+ body:is([data-page=map],[data-page=sites]) .field-map #map{position:sticky;top:12px;height:clamp(390px,65vh,660px)}
+}
+#clusters details,.directory-list,#admin-directory,.route-list,#report-content details{padding:14px;border:1px solid #d5e2e4;border-radius:12px;background:white;margin:10px 0}
+#clusters summary,.directory-list summary,#admin-directory summary,.route-list summary,#report-content summary,.rescue-card summary{cursor:pointer;font-weight:700;color:#115b58;padding:8px 0}
+#clusters details div,#admin-directory form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:8px}
+#clusters label{display:flex;align-items:center;gap:8px;padding:9px;cursor:pointer;border-radius:8px}
+#clusters input{width:18px;height:18px;accent-color:#07665b}
+#clusters label:has(:checked){background:#e0f5ef;color:#07594d}
+#staff-files{margin:12px 0}
+#areas li,#sites li,#public-site-list li{display:block;padding:14px;border-bottom:1px solid #dde8ea}
+#areas li button{margin-left:12px}
+.site-photo{display:block;max-width:100%;width:340px;height:168px;object-fit:cover;border-radius:12px;margin-bottom:10px}
+.field-chart{display:grid;grid-template-columns:minmax(0,1fr) 40% auto;gap:12px;align-items:center}
+.field-chart progress{width:100%;accent-color:#087064}
+#report-content{overflow:auto;padding-block:12px}
+#report-content h3{margin:24px 0 12px}
+#report-content textarea{display:block;width:100%;margin-bottom:12px}
+#report-content details p{white-space:pre-wrap;overflow-wrap:anywhere}
+.help-banner{position:fixed;z-index:1200;bottom:84px;right:12px;background:#ac242e;color:white;max-width:calc(100vw - 24px);box-shadow:0 4px 14px #47141c33}
+.field-error{color:#b21b28!important;font-weight:650}
+.invalid-field,:is(input,textarea,select):user-invalid{border-color:#b21b28!important;outline:2px solid #b21b2822}
+.rescue-card button{margin:4px}
+.rescue-card{overflow-wrap:anywhere}

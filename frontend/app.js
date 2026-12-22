@@ -178,28 +178,103 @@ el('refresh').addEventListener('click', refresh);
 
 
 
-async function loadStaffDirectory() {
-  const staff = await getData('/api/danh-sach-can-bo');
-  const list=el('staff');
-  list.replaceChildren();
-  const groups=new Map();
-  for(const person of staff.data){
-    const key=person.area_code||'ward';
-    if(!groups.has(key)){
-      const card=document.createElement('li');
-      const title=document.createElement('strong');
-      title.textContent=person.area?'TDP '+person.area:'Ban chỉ huy phường';
-      card.append(title);
-      groups.set(key,card);
-      list.append(card);
-    }
-    const row=document.createElement('div');
-    const role=document.createElement('span');
-    role.textContent=person.role_name==='Tổ trưởng tổ dân phố'?'Tổ trưởng TDP':person.role_name;
-    row.append(role,document.createTextNode(person.name));
-    groups.get(key).append(row);
+const contact=el('person-info');
+el('info-close').onclick=()=>contact.close();
+function node(tag,text,style){
+  const item=document.createElement(tag);
+  if(text)item.textContent=text;
+  if(style)item.className=style;
+  return item;
+}
+function personLink(p){
+  const link=node('button',p.name,'person-link');
+  link.onclick=()=>{
+    contact.querySelector('h2').textContent=p.name;
+    el('info-role').textContent=p.role_name+' · '+(p.area?'TDP '+p.area:'Ban chỉ huy phường');
+    const phone=node(p.phone?'a':'span',p.phone||'Chưa cập nhật số điện thoại');
+    if(p.phone)phone.href='tel:'+p.phone;
+    el('info-phone').replaceChildren(phone);
+    contact.showModal();
+  };
+  return link;
+}
+function orgCard(p){
+  const button=personLink(p);
+  button.prepend(node('small',p.role_name));
+  return button;
+}
+function drawOrg(people,areas,search){
+  const tree=el('org-tree');
+  tree.replaceChildren();
+  const leaders=people.filter(p=>!p.area_code);
+  for(const p of leaders)tree.append(orgCard(p));
+  const branches=node('div',null,'org-branches');
+  for(const area of areas){
+    const members=people.filter(p=>p.area_code===area.code);
+    if(search&&!members.length)continue;
+    const group=node('details');
+    group.open=!!search;
+    const head=node('summary','TDP '+area.name);
+    head.append(node('small',String(members.length)));
+    group.append(head);
+    for(const p of members)group.append(orgCard(p));
+    if(!members.length)group.append(node('p','Chưa phân công'));
+    branches.append(group);
   }
-  el('staff-search').dispatchEvent(new Event('input'));
+  if(branches.childElementCount){
+    tree.append(node('strong',branches.childElementCount+' tổ dân phố','org-root'),branches);
+  }
+}
+let directoryRequest=0;
+export async function loadStaffDirectory(){
+  const version=++directoryRequest;
+  const [{personAction},staff,areas]=await Promise.all([import('./login-ui.js'),getData('/api/danh-sach-can-bo'),getData('/api/to-dan-pho')]);
+  if(version!==directoryRequest)return;
+  const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');
+  const render=()=>{
+    const treeMode=!el('org-tree').hidden;
+    const query=normalize(el('staff-search').value.trim());
+    const people=staff.data.filter(p=>normalize([p.name,p.role_name,p.area,p.area_code,p.phone,p.login].join(' ')).includes(query));
+    el('staff-empty').hidden=people.length>0;
+    if(treeMode)return drawOrg(people,areas.data,query);
+    const list=el('staff');
+    list.replaceChildren();
+    for(const p of people){
+      const row=list.insertRow();
+      const name=row.insertCell();
+      name.append(personLink(p));
+      if(!p.active||!p.enabled)name.append(node('small',p.active?'Đã khóa':'Ngừng công tác'));
+      row.insertCell().textContent=p.role_name;
+      row.insertCell().textContent=p.area||'Toàn phường';
+      row.insertCell().textContent=p.phone||'—';
+      const actions=row.insertCell();
+      const action=(label,op)=>{
+        const btn=node('button',label,'secondary');
+        btn.dataset.op=op;
+        btn.onclick=async()=>{
+          btn.disabled=true;
+          try{await personAction(p,op);}finally{btn.disabled=false;}
+        };
+        actions.append(btn);
+      };
+      action('Sửa','edit');
+      if(p.access_group!=='command'){
+        if(p.user_id)action(p.enabled?'Khóa':'Mở khóa','lock');
+        action('Xóa','delete');
+      }
+    }
+  };
+  function switchView(tree){
+    el('staff-list').hidden=el('staff-files').hidden=tree;
+    el('org-tree').hidden=!tree;
+    el('show-tree').setAttribute('aria-pressed',tree);
+    el('show-list').setAttribute('aria-pressed',!tree);
+    render();
+  }
+  el('show-tree').onclick=()=>switchView(true);
+  el('show-list').onclick=()=>switchView(false);
+  el('staff-search').oninput=render;
+  render();
 }
 const pageLoads = new Map();
 export async function loadPageData(page) {
@@ -208,9 +283,9 @@ export async function loadPageData(page) {
     rescue: () => import('./workflows.js').then(m => m.loadRescues()),
     orders: () => import('./workflows.js').then(m => m.loadOrders()),
     sites: () => import('./operations.js').then(m => m.loadOperations('sites')),
-    staff: () => Promise.all([import('./operations.js').then(m => m.loadOperations('staff')), loadStaffDirectory()]),
+    staff: loadStaffDirectory,
     notifications: () => import('./operations.js').then(m => m.loadOperations('notifications')),
-    workspaces: () => import('./workspaces.js').then(m => m.loadWorkspace())
+    workspaces: () => Promise.all([import('./workspaces.js').then(m => m.loadWorkspace()),import('./operations.js').then(m=>m.loadOperations('notifications'))])
   };
   if (!loaders[page]) return;
   const request = (pageLoads.get(page) || 0) + 1;

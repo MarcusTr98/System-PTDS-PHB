@@ -1,4 +1,4 @@
-# Hệ thống Phòng thủ dân sự phường Hồng Bàng, Hải Phòng
+# Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam
 
 Ứng dụng web tiếng Việt cho máy tính và điện thoại. Giao diện có tổng quan, bản đồ, tiếp nhận cầu cứu, lệnh điều hành, điểm sơ tán, danh mục địa bàn, cán bộ và thông báo.
 
@@ -25,14 +25,16 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 
 Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Đăng nhập số điện thoại chỉ dùng xem thử.
 
-Trong Cán bộ → Quản lý danh mục, có thể thêm, sửa, xóa, xuất và nhập CSV cho tổ dân phố, điểm sơ tán, tủ cứu hộ, cán bộ, đội hỗ trợ, ghim và đường, thông báo công khai. Dùng Xuất CSV tại đây để lấy mẫu nhập, giữ ID cho dòng cập nhật, xóa ID cho dòng tạo mới. Giữ số điện thoại ở định dạng văn bản. Nhập tối đa 1.000 dòng mỗi lần. Tệp tải nhanh trên bản đồ dùng để tra cứu. Phiên hết hạn sau một giờ. Các thao tác ghi API ngoài gửi trạng thái người dân và đăng nhập, đăng xuất yêu cầu phiên quản trị. Máy chủ kiểm tra tài khoản và quyền truy cập khi gọi API nội bộ.
+Mật khẩu trong .env chỉ dùng khi tài khoản chưa đổi mật khẩu. Ban chỉ huy vào Không gian cá nhân → Đổi mật khẩu để đặt mật khẩu mới. Các phiên khác sẽ hết hiệu lực.
+
+Trong Cán bộ và phân công, có thể thêm, sửa, xóa, xuất và nhập CSV cho tổ dân phố, điểm sơ tán, tủ cứu hộ, cán bộ, đội hỗ trợ, ghim và đường, thông báo công khai. Dùng Xuất CSV tại đây để lấy mẫu nhập, giữ ID cho dòng cập nhật, xóa ID cho dòng tạo mới. Giữ số điện thoại ở định dạng văn bản. Nhập tối đa 1.000 dòng mỗi lần. Tệp tải nhanh trên bản đồ dùng để tra cứu. Phiên hết hạn sau một giờ. Các thao tác ghi API ngoài gửi trạng thái người dân và đăng nhập, đăng xuất yêu cầu phiên quản trị. Máy chủ kiểm tra tài khoản và quyền truy cập khi gọi API nội bộ.
 
 Sau migration, chạy npm run db:seed:demo trên cơ sở dữ liệu demo riêng. Quy mô, khoảng sức chứa và ghi chú của 5 trường là giả định. Cột capacity dành riêng cho số liệu đã xác nhận.
 
 ## Đăng nhập và bản đồ nội bộ
 
 - Bảng `users` liên kết với `staff`. Bộ mẫu gồm 3 tài khoản chỉ huy dùng mật khẩu và 76 cán bộ tổ đăng nhập bằng số mẫu. Tài khoản cán bộ được tạo cùng hồ sơ. Đổi chức danh không tự cấp quyền chỉ huy.
-- Mở **Cán bộ → Tài khoản đăng nhập** để tìm, khóa hoặc mở tài khoản cán bộ tổ. Sau khi khóa, phiên cũ không được dùng lại. Phiên đăng nhập lưu trong bộ nhớ máy chủ và mất khi khởi động lại.
+- Mở **Cán bộ và phân công** để tìm, khóa hoặc mở tài khoản cán bộ tổ. Sau khi khóa, phiên cũ không được dùng lại. Phiên đăng nhập lưu trong bộ nhớ máy chủ và mất khi khởi động lại.
 - Thử số mẫu `0000000101` cho tổ đầu tiên trên database demo. Cán bộ chỉ thấy tin người dân của tổ mình. Ban chỉ huy xem toàn phường. Không đưa dữ liệu cá nhân thật vào bản dùng thử.
 - Bản đồ nội bộ cập nhật tin của sự kiện đang mở mỗi 5 giây khi tab hiển thị. Tin thiếu tọa độ chỉ hiện ở danh sách. Tìm theo tổ, mốc hoặc mã tin. Số người là tổng theo tin khai báo, có thể trùng.
 

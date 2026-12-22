@@ -60,6 +60,7 @@ export function startSituation(){
     pending=true;
     try{
       const data=await getData('/api/tinh-hinh');
+      if(document.body.dataset.page==='overview')await dashboard(data).catch(()=>{el('dash-time').textContent='Chưa cập nhật được số liệu';});
       const snapshot=JSON.stringify(data);
       if(previous!==snapshot){
         previous=snapshot;
@@ -73,6 +74,7 @@ export function startSituation(){
         history.replaceState(null,'','/#page/login');
         location.reload();
       }
+      el('dash-time').textContent='Mất kết nối · số liệu có thể đã cũ';
       timestamp.textContent='Chưa cập nhật được · dữ liệu có thể đã cũ';
     }finally{pending=false;}
   }
@@ -84,4 +86,62 @@ export function startSituation(){
   window.addEventListener('incidentchange',load);
   setInterval(load,5000);
   load();
+}
+
+async function dashboard({incident,rows}){
+  if(document.body.dataset.page!=='overview')return;
+  const sites=(await getData('/api/dieu-hanh/diem')).data;
+  const totals={help:0,safe:0,done:0};
+  const byArea=new Map();
+  for(const row of rows){
+    totals[kind(row)]+=row.people_count;
+    if(kind(row)!=='help')continue;
+    const name=row.area||'Chưa xác định tổ';
+    byArea.set(name,(byArea.get(name)||0)+row.people_count);
+  }
+  const cards=el('dash-cards');
+  cards.replaceChildren();
+  const metrics=[
+    ['Cần hỗ trợ',totals.help,'help'],['Báo an toàn',totals.safe,'safe'],
+    ['Đã hỗ trợ',totals.done,'done'],['Đang trú ẩn',sites.reduce((n,r)=>n+r.occupied,0),'sites']
+  ];
+  for(const [title,total,key] of metrics){
+    const a=document.createElement('a');
+    a.href=key==='sites'?'#page/sites':'#page/map';
+    a.className='dash-'+key;
+    a.textContent=title+' ↗';
+    const value=document.createElement('strong');
+    value.textContent=incident?total.toLocaleString('vi-VN'):'—';
+    a.append(value);
+    if(key!=='sites')a.onclick=()=>{
+      el('situation-query').value='';
+      el('situation-filter').value=key;
+      el('situation-filter').dispatchEvent(new Event('change'));
+      el('situation-list').parentElement.open=true;
+    };
+    cards.append(a);
+  }
+  function chart(id,items,empty){
+    const host=el(id);
+    host.replaceChildren();
+    if(!items.length){host.textContent=empty;return;}
+    const max=Math.max(1,...items.map(r=>r[1]));
+    for(const [name,count,capacity] of items){
+      const row=document.createElement('div');
+      const label=document.createElement('span');
+      const number=document.createElement('b');
+      label.textContent=name;
+      number.textContent=count+(capacity?' / '+capacity:' người');
+      const bar=document.createElement('progress');
+      bar.max=capacity||max;
+      bar.value=count;
+      bar.setAttribute('aria-label',name);
+      row.append(label,number);
+      if(capacity||id==='dash-areas')row.append(bar);
+      host.append(row);
+    }
+  }
+  chart('dash-areas',[...byArea].sort((a,b)=>b[1]-a[1]),incident?'Chưa có tin cần hỗ trợ.':'Mở sự kiện để theo dõi tin mới.');
+  chart('dash-sites',incident?sites.map(s=>[s.name,s.occupied,s.capacity]):[],incident?'Chưa có điểm sơ tán.':'Chưa có sự kiện để tính lượt đến và đi.');
+  el('dash-time').textContent='Theo tin khai báo · Đơn vị người · '+new Date().toLocaleTimeString('vi-VN');
 }

@@ -5,17 +5,6 @@ export async function loadMetrics() {
   const metrics = await getData('/api/dieu-hanh/chi-so');
   for (const key of ['sos','orders','people']) el('metric-' + key).textContent = metrics.data[key];
 }
-async function loadStaffOptions() {
-  const staff = await getData('/api/dieu-hanh/can-bo');
-  const roles = el('staff-role'), areas = el('staff-area');
-  roles.replaceChildren(); areas.replaceChildren(new Option('Toàn phường',''));
-  for (const r of staff.roles) roles.add(new Option(r.name, r.code));
-  for (const a of staff.areas) {
-    const option = new Option(a.name, a.id);
-    option.dataset.code = a.code;
-    areas.add(option);
-  }
-}
 async function loadSites() {
   const sites = await getData('/api/dieu-hanh/diem');
   const container = el('site-operations');
@@ -71,17 +60,9 @@ async function loadNotifications() {
   }
 }
 export function loadOperations(page = 'overview') {
-  const loaders = { overview:loadMetrics, sites:loadSites, staff:loadStaffOptions, notifications:loadNotifications };
+  const loaders = { overview:loadMetrics, sites:loadSites,  notifications:loadNotifications };
   return loaders[page]?.() || Promise.resolve();
 }
-el('staff-form').addEventListener('submit',async event=>{
-  event.preventDefault();const form=event.currentTarget;
-  try{
-    const r=await orderPost('/api/dieu-hanh/can-bo',{name:el('staff-name').value,role:el('staff-role').value,areaId:el('staff-area').value});
-    el('staff-status').textContent=r.message;form.reset();await loadStaffOptions();
-  }catch(e){el('staff-status').textContent=e.message;}
-});
-
 el('team-form').addEventListener('submit',async event=>{
   event.preventDefault();
   try{const r=await orderPost('/api/danh-muc/doi',{name:el('team-name').value});el('team-status').textContent=r.message;el('team-form').reset();}

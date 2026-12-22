@@ -43,12 +43,13 @@ const files = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']]
 ]);
 const queries = new Map([
-  ['/api/danh-sach-can-bo', `SELECT s.name, r.name AS role_name,a.name AS area,a.code AS area_code
+  ['/api/danh-sach-can-bo', `SELECT s.id,s.login_phone AS phone,r.code AS role_code,s.active,u.enabled,u.id AS user_id,u.access_group,u.last_login_at,CASE WHEN u.access_group='command' THEN u.username ELSE s.login_phone END AS login,s.name, r.name AS role_name,a.name AS area,a.code AS area_code
     FROM staff s JOIN staff_work_roles sr ON sr.staff_id = s.id
     JOIN work_roles r ON r.code = sr.role_code
+    LEFT JOIN users u ON u.staff_id=s.id
     LEFT JOIN staff_assignments sa ON sa.staff_id=s.id AND sa.role=r.code AND sa.ends_at IS NULL
     LEFT JOIN areas a ON a.id=sa.area_id
-    WHERE s.is_example=false AND s.active ORDER BY a.code NULLS FIRST, r.code='TO_TRUONG' DESC,s.name`],
+    WHERE s.is_example=false ORDER BY (u.username='admin') DESC NULLS LAST,a.code NULLS FIRST, r.code='CHI_HUY_TRUONG' DESC,r.code='CHI_HUY_PHO' DESC,r.code='THU_KY' DESC,r.code='TO_TRUONG' DESC,s.name`],
   ['/api/to-dan-pho', 'SELECT code, name FROM areas WHERE is_example=false ORDER BY code'],
   ['/api/diem-so-tan', 'SELECT code, name, address, capacity FROM sites WHERE is_example=false ORDER BY code']
 ]);

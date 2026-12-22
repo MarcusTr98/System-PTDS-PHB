@@ -62,7 +62,7 @@ function render(adding=false){
       select.name=key;
       if(key==='area') select.add(new Option('Toàn phường',''));
       for(const row of options) select.add(new Option(row.name,row.id||row.code));
-      select.value=item[key]||'';
+      select.value=item[key]||(key==='role'?'TO_TRUONG':'');
       wrapper.append(select);
       form.append(wrapper);
     }
@@ -99,7 +99,7 @@ function selectRecord(id){
     const role=catalog.roles.find(r=>r.code===row.role);
     return [row.id,[area?'TDP '+area.name:row.code,role?.name,row.name].filter(Boolean).join(' · ')];
   });
-  if(table.value==='staff') labels.sort((a,b)=>a[1].localeCompare(b[1],'vi'));
+  if(table.value==='staff') labels.sort((a,b)=>Number(b[1].startsWith('Chỉ huy trưởng'))-Number(a[1].startsWith('Chỉ huy trưởng'))||a[1].localeCompare(b[1],'vi'));
   for(const [key,label] of labels) records.add(new Option(label,key));
   if(id) records.value=id;
   render();
@@ -111,7 +111,7 @@ async function reloadDirectory(id,message){
   catalog=await api('catalog');
   selectRecord(id);
   status.textContent=message;
-  if(el('accounts').open)await loadAccounts();
+
   const {refresh}=await import('./app.js');
   await refresh();
   const {loadMapFeatures}=await import('./map-editor.js');
@@ -124,9 +124,10 @@ el('delete-record').onclick=async()=>{
     await reloadDirectory(null,'Đã xóa.');
   }catch(e){status.textContent=e.message;}
 };
-el('export-records').onclick=async()=>{
+el('staff-download').onclick=()=>exportRows('staff',el('staff-feedback'));
+el('export-records').onclick=()=>exportRows(table.value,status);
+async function exportRows(key,output){
   try{
-    const key=table.value;
     const data=await api('catalog');
     const keys=columns[key].split(' ');
     const {csvDownload}=await import('./data-exchange.js');
@@ -136,15 +137,19 @@ el('export-records').onclick=async()=>{
       if(key==='map_features')row.geometry=JSON.stringify(item.geometry);
       return keys.map(k=>row[k]);
     })]);
-  }catch(e){status.textContent=e.message;}
-};
-el('import-records').onclick=()=>el('catalog-file').click();
+  }catch(e){output.textContent=e.message;}
+}
+let importKey;
+el('staff-upload').onclick=()=>{importKey='staff';el('catalog-file').click();};
+el('import-records').onclick=()=>{importKey=table.value;el('catalog-file').click();};
 el('catalog-file').onchange=async event=>{
   const file=event.target.files[0];
   event.target.value='';
   if(!file)return;
+  const key=importKey;
+  const output=key==='staff'?el('staff-feedback'):status;
   try{
-    const key=table.value;
+    catalog=await api('catalog');
     const {parseCsv}=await import('./csv-import.js');
     const [head,...lines]=parseCsv(await file.text());
     const keys=columns[key].split(' ');
@@ -171,17 +176,22 @@ el('catalog-file').onchange=async event=>{
       }));
     });
     const existing=rows.filter(r=>r.id).length;
-    if(table.value!==key||!confirm('Cập nhật '+existing+' và thêm '+(rows.length-existing)+' bản ghi vào '+table.selectedOptions[0].textContent+'?'))return;
+    if((key!=='staff'&&table.value!==key)||!confirm('Cập nhật '+existing+' và thêm '+(rows.length-existing)+' bản ghi vào '+(key==='staff'?'Cán bộ':table.selectedOptions[0].textContent)+'?'))return;
     const result=await api('catalog',{table:key,rows});
-    await reloadDirectory(result.id,result.message);
-  }catch(e){status.textContent=e.message;}
+    if(key==='staff'){
+      await (await import('./app.js')).loadStaffDirectory();
+      output.textContent=result.message;
+    }else await reloadDirectory(result.id,result.message);
+  }catch(e){output.textContent=e.message;}
 };
 el('manage-data').onclick=async()=>{
   try{
     catalog=await api('catalog');
+    el('admin-directory').open=true;
     table.value=el('map-dataset').value;
     selectRecord();
     location.hash='page/staff';
+    requestAnimationFrame(()=>el('admin-directory').scrollIntoView());
   }catch(e){el('map-download-status').textContent=e.message;}
 };
 async function openDirectory(){
@@ -201,6 +211,10 @@ form.onsubmit=async event=>{
     if(body.table==='map_features')body.geometry=JSON.parse(body.geometry);
     const result=body.id?await api('catalog',body,'PATCH'):await api('catalog',{table:body.table,rows:[body]});
     await reloadDirectory(result.id,result.message);
+    if(dialog.open){
+      el('staff-feedback').textContent='Đã lưu hồ sơ '+body.name+'.';
+      dialog.close();
+    }
   }catch(error){status.textContent=error.message;}
 };
 el('login-ui').onsubmit=async event=>{
@@ -220,10 +234,12 @@ el('staff-logout').onclick=async()=>{
 function showStaff(staff){
   if(!staff) return;
   el('staff-logout').hidden=false;
-  const username=document.createElement('span');
-  username.textContent=staff.name+' · ';
-  el('staff-logout').replaceChildren(username,'Đăng xuất');
-
+  const link=el('profile-link');
+  link.hidden=false;
+  link.querySelector('span').textContent=staff.name;
+  link.setAttribute('aria-label','Không gian cá nhân · '+staff.name);
+  const initials=staff.name.trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
+  link.querySelector('b').textContent=el('profile-avatar').textContent=initials;
 }
 el('phone-login').onsubmit=async event=>{
   event.preventDefault();
@@ -248,43 +264,36 @@ window.addEventListener('positionchanged',async()=>{
   } catch(error){status.textContent=error.message;}
 });
 
-let accounts=[];
-function renderAccounts(){
-  const tbody=el('account-table').tBodies[0];
-  tbody.replaceChildren();
-  const search=el('account-search').value.trim().toLowerCase();
-  for(const user of accounts){
-    if(![user.name,user.area,user.login].join(' ').toLowerCase().includes(search))continue;
-    const row=tbody.insertRow();
-    const command=user.access_group==='command';
-    const status=!user.enabled?'Đã khóa':user.active===false?'Ngừng công tác':!user.login?'Thiếu số điện thoại':'Hoạt động';
-    for(const value of [user.name||user.login,user.area||(command?'Toàn phường':'Chưa phân tổ'),user.login||'—',
-      user.last_login_at?new Date(user.last_login_at).toLocaleString('vi-VN'):'Chưa đăng nhập',status])
-      row.insertCell().textContent=value;
-    const cell=row.insertCell();
-    if(command)continue;
-    const action=document.createElement('button');
-    action.type='button';
-    action.className='secondary';
-    action.textContent=user.enabled?'Khóa':'Mở khóa';
-    action.onclick=async()=>{
-      if(!confirm(action.textContent+' tài khoản '+user.name+'?'))return;
-      action.disabled=true;
-      try{
-        await api('users',{id:user.id,enabled:!user.enabled},'PATCH');
-        await loadAccounts();
-      }catch(error){el('account-status').textContent=error.message;}
-      finally{action.disabled=false;}
-    };
-    cell.append(action);
-  }
-  el('account-status').textContent=tbody.rows.length+' / '+accounts.length+' tài khoản';
-}
-async function loadAccounts(){
+const dialog=el('staff-dialog');
+el('cancel-person').onclick=()=>dialog.close();
+dialog.onclose=()=>{
+  el('admin-directory').append(form,status);
+  table.value='sites';
+  selectRecord();
+};
+window.addEventListener('hashchange',()=>{if(dialog.open)dialog.close();});
+export async function personAction(person,op){
+  const message=el('staff-feedback');
+  message.textContent='';
   try{
-    accounts=(await api('users')).rows;
-    renderAccounts();
-  }catch(error){el('account-status').textContent=error.message;}
+    if(op==='lock'||op==='delete'){
+      const label=op==='delete'?'Xóa hồ sơ, phân công và tài khoản của':person.enabled?'Khóa tài khoản của':'Mở khóa tài khoản của';
+      if(!confirm(label+' '+person.name+'?'))return;
+      if(op==='delete')await api('catalog',{table:'staff',id:person.id},'DELETE');
+      else await api('users',{id:person.user_id,enabled:!person.enabled},'PATCH');
+      await reloadDirectory(null,'');
+      message.textContent=op==='delete'?'Đã xóa '+person.name+'.':'Đã cập nhật tài khoản '+person.name+'.';
+      return;
+    }
+    form.replaceChildren();
+    catalog=await api('catalog');
+    table.value='staff';
+    selectRecord(person?.id);
+    if(!person)el('new-record').click();
+    el('person-title').textContent=person?'Sửa hồ sơ · '+person.name:'Thêm cán bộ';
+    dialog.append(form,status);
+    dialog.showModal();
+    form.elements.namedItem('name')?.focus({preventScroll:true});
+  }catch(error){message.textContent=error.message;}
 }
-el('accounts').ontoggle=()=>{if(el('accounts').open)void loadAccounts();};
-el('account-search').oninput=renderAccounts;
+el('add-person').onclick=()=>personAction(null,'new');

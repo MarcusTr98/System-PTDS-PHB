@@ -225,11 +225,13 @@ function searchableList(inputId,listId) {
   const input=el(inputId);
   input.addEventListener('input',()=>{
     const query=normalize(input.value.trim());
-    for(const row of el(listId).children) row.hidden=!!query && !normalize(row.textContent).includes(query);
+    for(const row of el(listId).children){
+      row.hidden=!!query&&!normalize(row.textContent).includes(query);
+    }
   });
 }
 searchableList('area-search','areas');
-searchableList('staff-search','staff');
+
 
 el('rescue-locate').addEventListener('click', () => {
   const status = el('rescue-location-status');

@@ -24,8 +24,6 @@ const exports = [
     rows: data => [['Mã','Tên','Địa chỉ','Sức chứa','Vĩ độ','Kinh độ'], ...data.sites.map(x => [x.code,x.name,x.address,x.capacity,x.latitude,x.longitude])] },
   { anchor:'team-form', title:'Xuất danh mục đội', path:'/api/danh-muc/doi',
     rows: data => [['Tên'], ...data.data.map(x => [x.name])] },
-  { anchor:'staff-form', title:'Xuất danh mục cán bộ', path:'/api/dieu-hanh/can-bo',
-    rows: data => [['Họ tên','Vai trò'], ...data.staff.map(x => [x.name,x.roles.join(', ')])] },
   { anchor:'area-search', title:'Xuất danh mục địa bàn', path:'/api/to-dan-pho',
     rows: data => [['Mã','Tên'], ...data.data.map(x => [x.code,x.name])] },
   { anchor:'map-feature-form', title:'Xuất đối tượng bản đồ', path:'/api/ban-do',

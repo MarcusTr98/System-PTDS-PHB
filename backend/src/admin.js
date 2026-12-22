@@ -1,7 +1,20 @@
-import {randomBytes,timingSafeEqual,createHash} from 'node:crypto';
+import {promisify} from 'node:util';
+import {scrypt,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
 import {pool} from './database.js';
 import {readJson,HttpError} from './http-errors.js';
 
+const derive=promisify(scrypt);
+const initial=new Map([['admin',process.env.SUPER_ADMIN_PASSWORD],
+  ['chihuypho',process.env.DEPUTY_PASSWORD],['thuky',process.env.SECRETARY_PASSWORD]]);
+async function matches(user,value){
+  if(typeof value!=='string'||!value)return false;
+  if(!user.password_hash){
+    const secret=initial.get(user.username);
+    return !!secret&&timingSafeEqual(digest(secret),digest(value));
+  }
+  const [salt,key]=user.password_hash.split(':');
+  return timingSafeEqual(await derive(value,salt,64),Buffer.from(key,'hex'));
+}
 const sessions=new Map();
 const digest=value=>createHash('sha256').update(value).digest();
 let failures=0, reset=0;
@@ -167,7 +180,7 @@ function normalizePhone(value){
   const phone=typeof value==='string'?value.replace(/[ .-]/g,'').replace(/^\+84/,'0'):'';
   return /^0\d{9}$/.test(phone)?phone:null;
 }
-const accountSql=`SELECT u.id,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
+const accountSql=`SELECT u.id,u.password_hash,u.last_login_at,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
   (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.ends_at IS NULL
    ORDER BY starts_at DESC LIMIT 1) AS area_id
   FROM users u LEFT JOIN staff s ON s.id=u.staff_id
@@ -175,7 +188,7 @@ const accountSql=`SELECT u.id,u.username,u.staff_id,u.access_group,s.login_phone
 function profile(user){
   if(!user) return {active:false,staff:null,group:'public'};
   return {active:user.access_group==='command',group:user.access_group,
-    staff:{id:user.staff_id,name:user.name||user.username,role:user.role,area:user.area_id}};
+    staff:{id:user.staff_id,name:user.name||user.username,role:user.role,area:user.area_id,phone:user.login_phone,lastLogin:user.last_login_at,login:user.access_group==='command'?user.username:user.login_phone}};
 }
 const publicReads=new Set(['/api/tong-quan','/api/to-dan-pho','/api/diem-so-tan','/api/thong-bao-cong-khai',
   '/api/ban-do/cong-khai','/api/cong-dan/trang-thai']);
@@ -193,15 +206,13 @@ export async function adminGate(req,path,json,res){
     if(now>=reset){failures=0;reset=now+60000;}
     if(failures>=8) throw new HttpError(429,'Vui lòng thử lại sau một phút.');
     const b=await readJson(req,1024);
-    const secret=new Map([['admin',process.env.SUPER_ADMIN_PASSWORD],
-      ['chihuypho',process.env.DEPUTY_PASSWORD],['thuky',process.env.SECRETARY_PASSWORD]]).get(b.username);
     const admin=path==='/api/admin/login';
     const phone=normalizePhone(b.phone);
-    const valid=admin?secret&&typeof b.password==='string'&&timingSafeEqual(digest(secret),digest(b.password)):phone;
+    const valid=admin?typeof b.username==='string':phone;
     const user=valid&&(await pool.query(accountSql+(admin?
       " AND u.access_group='command' AND u.username=$1":
       " AND u.access_group='staff' AND s.login_phone=$1"),[admin?b.username:phone])).rows[0];
-    if(!user){
+    if(!user||(admin&&!await matches(user,b.password))){
       failures++;
       throw new HttpError(401,'Thông tin đăng nhập không hợp lệ.');
     }
@@ -210,7 +221,7 @@ export async function adminGate(req,path,json,res){
     sessions.delete(token);
     const key=randomBytes(32).toString('hex');
     await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
-    sessions.set(key,{expires:now+3600000,id:user.id,phone:user.login_phone});
+    sessions.set(key,{credential:user.password_hash,expires:now+3600000,id:user.id,phone:user.login_phone});
     cookie(key,3600);
     return json(res,200,profile(user));
   }
@@ -220,19 +231,38 @@ export async function adminGate(req,path,json,res){
   const read=req.method==='GET';
   if((read&&publicReads.has(path))||(req.method==='POST'&&path==='/api/cong-dan/trang-thai'))return false;
   let user=session?.expires>now?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
+  if(user&&user.password_hash!==session.credential)user=null;
   if(user?.access_group==='staff'&&(!user.login_phone||user.login_phone!==session.phone)) user=null;
   if(!user&&token){sessions.delete(token);cookie('',0);}
   if(path==='/api/admin/session'&&read) return json(res,200,profile(user));
   if(!user||user.access_group!=='command'&&!(read&&staffReads.has(path)))
     throw new HttpError(403,'Tài khoản không có quyền truy cập.');
   req.user=user;
+  if(path==='/api/admin/password'&&req.method==='PATCH'){
+    const {current,next}=await readJson(req,4096);
+    if(typeof next!=='string'||next.trim().length<12||next.length>128||next===current)
+      throw new HttpError(400,'Chọn mật khẩu mới khác mật khẩu cũ, từ 12 đến 128 ký tự.');
+    if(!await matches(user,current)){
+      session.attempts=(session.attempts||0)+1;
+      if(session.attempts>=5)sessions.delete(token);
+      throw new HttpError(400,'Mật khẩu hiện tại chưa đúng.');
+    }
+    const salt=randomBytes(16).toString('hex');
+    const hash=salt+':'+(await derive(next,salt,64)).toString('hex');
+    const changed=await pool.query("UPDATE users SET password_hash=$2 WHERE id=$1 AND access_group='command' AND password_hash IS NOT DISTINCT FROM $3",[user.id,hash,user.password_hash]);
+    if(!changed.rowCount)throw new HttpError(409,'Phiên đã thay đổi. Hãy đăng nhập lại.');
+    for(const [key,item] of sessions)if(item.id===user.id&&key!==token)sessions.delete(key);
+    session.credential=hash;
+    session.attempts=0;
+    return json(res,200,{message:'Đã đổi mật khẩu và đăng xuất các phiên khác.'});
+  }
   if(path==='/api/admin/users'&&read){
     const {rows}=await pool.query(`SELECT u.id,u.access_group,u.enabled,u.last_login_at,s.name,s.active,
       CASE WHEN u.access_group='command' THEN u.username ELSE s.login_phone END AS login,
       a.name AS area FROM users u LEFT JOIN staff s ON s.id=u.staff_id
       LEFT JOIN LATERAL (SELECT area_id FROM staff_assignments WHERE staff_id=s.id AND ends_at IS NULL
         ORDER BY starts_at DESC LIMIT 1) sa ON true LEFT JOIN areas a ON a.id=sa.area_id
-      ORDER BY u.access_group,a.code,s.name`);
+      ORDER BY (u.username='admin') DESC,u.access_group,a.code,s.name`);
     return json(res,200,{rows});
   }
   if(path==='/api/admin/users'&&req.method==='PATCH'){

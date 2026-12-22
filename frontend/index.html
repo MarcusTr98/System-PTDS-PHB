@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hệ thống Phòng thủ dân sự phường Hồng Bàng, Hải Phòng</title>
-  <meta name="application-name" content="Hệ thống Phòng thủ dân sự phường Hồng Bàng, Hải Phòng">
+  <title>Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam</title>
+  <meta name="application-name" content="Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam">
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -28,9 +28,9 @@
 </svg>
 <div class="app-layout">
   <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
-    <a class="identity" href="#page/overview" aria-label="Hệ thống Phòng thủ dân sự phường Hồng Bàng, Hải Phòng">
+    <a class="identity" href="#page/overview" aria-label="Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam">
       <img class="brand-mark" src="/icon-192.png" width="48" height="48" alt="Quốc huy Việt Nam">
-      <span><strong>Hệ thống<br>Phòng thủ dân sự</strong><small>Phường Hồng Bàng,<br>Hải Phòng</small></span>
+      <span><strong>Hệ Thống<br>Phòng Thủ Dân Sự</strong><small>Hồng Bàng, Hải Phòng,<br>Việt Nam</small></span>
     </a>
     <div class="nav-caption">DANH MỤC CHỨC NĂNG</div>
     <nav class="side-nav">
@@ -42,10 +42,9 @@
       <a href="#page/areas" data-nav="areas"><svg><use href="#i-map"/></svg>Địa bàn</a>
       <a href="#page/reports" data-nav="reports"><svg><use href="#i-file"/></svg>Báo cáo sơ bộ</a>
       <a href="#page/staff" data-nav="staff"><svg><use href="#i-users"/></svg>Cán bộ</a>
-      <a href="#page/workspaces" data-nav="workspaces"><svg><use href="#i-grid"/></svg>Công việc theo vai trò</a>
+      <a href="#page/workspaces" data-nav="workspaces"><svg><use href="#i-grid"/></svg>Không gian cá nhân</a>
       <a href="#page/login" data-nav="login"><svg><use href="#i-users"/></svg>Đăng nhập</a>
       <a href="#page/public" data-nav="public"><svg><use href="#i-building"/></svg>Cổng thông tin</a>
-      <a href="#page/notifications" data-nav="notifications"><svg><use href="#i-bell"/></svg>Thông báo</a>
     </nav>
     <div class="side-footer"><span class="status-dot"></span><div><strong>Không gian điều hành</strong><small>Phường Hồng Bàng · Hải Phòng</small></div></div>
   </aside>
@@ -53,8 +52,13 @@
   <div class="workspace">
     <header class="topbar">
       <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Mở menu" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
-      <div class="breadcrumb"><span>Không gian điều hành</span><b>/</b><strong id="current-page">Tổng quan</strong></div>
-      <div class="top-actions"><button id="staff-logout" type="button" hidden></button><span class="mode-pill"><a class="author" href="tel:0907640098">Marcus Trần · 0907.640.098</a></span><a id="top-notifications" href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg></a></div>
+      <div class="header-title"><small>Hồng Bàng · Hải Phòng · Việt Nam</small><strong id="current-page">Tổng quan</strong></div>
+      <div class="top-actions">
+        <a id="profile-link" href="#page/workspaces" hidden><b></b><span></span></a>
+        <a id="top-notifications" href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg></a>
+        <button id="staff-logout" type="button" class="secondary" hidden>Đăng xuất</button>
+        <a class="header-login" href="#page/login">Đăng nhập</a>
+      </div>
     </header>
     <main>
       <div class="connection-strip"><span id="connection-status" role="status"></span><button id="sync-pending" class="text-button" type="button">Gửi tin chờ</button></div>
@@ -67,13 +71,9 @@
       <section id="public-home" class="public-home" data-view="public" hidden>
         <div class="public-brand">
           <img src="/icon-192.png" width="68" height="68" alt="Quốc huy Việt Nam">
-          <h1>Hệ thống Phòng thủ dân sự phường Hồng Bàng, Hải Phòng</h1>
+          <h1>Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam</h1>
         </div>
         <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
-        <div class="public-notice-banner" role="status">
-          <strong>Đây là bản demo</strong>
-          <span>Thông tin chưa dùng để điều phối sơ tán thực tế. Hãy xác nhận thông tin qua kênh chính thức tại địa phương.</span>
-        </div>
         <a class="citizen-status-cta" href="#citizen-status-form" id="citizen-status-open">
           <strong>Báo tình trạng của tôi</strong><span id="citizen-intake-state">Đang kiểm tra khả năng tiếp nhận…</span>
         </a>
@@ -148,18 +148,37 @@
         <a href="#page/public">Về cổng thông tin</a>
       </section>
       <div data-view="workspaces" hidden>
-        <div class="page-heading"><p class="eyebrow">PHÒNG THỦ DÂN SỰ</p><h1>Công việc theo vai trò</h1>
+        <div class="page-heading"><p class="eyebrow">PHÒNG THỦ DÂN SỰ</p><h1>Không gian cá nhân</h1>
         </div>
+        <section class="profile-card">
+          <div class="profile-avatar" id="profile-avatar"></div>
+          <div><h2 id="profile-name"></h2><span id="profile-role"></span></div>
+          <dl id="profile-fields"></dl>
+          <details id="password-settings" hidden><summary>Đổi mật khẩu</summary>
+            <form id="password-form" class="stack-form">
+              <input type="text" autocomplete="username" id="password-login" hidden>
+              <label>Mật khẩu hiện tại<input type="password" name="current" autocomplete="current-password" required></label>
+              <label>Mật khẩu mới · 12–128 ký tự<input type="password" name="next" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+              <label>Nhập lại mật khẩu mới<input type="password" name="repeat" autocomplete="new-password" required></label>
+              <button>Lưu mật khẩu</button><p id="password-status" role="status"></p>
+            </form>
+          </details>
+        </section>
         <section>
           <h2 id="role-workspace-title">Danh mục công việc</h2>
           <div id="workspace-summary" class="workspace-summary" aria-live="polite"></div>
           <div id="role-workspace-links" class="role-links"></div>
         </section>
-        <p class="muted"><a class="author" href="tel:0907640098">Marcus Trần · 0907.640.098</a></p>
+        <section><h2>Hộp thông báo</h2><div id="notifications"></div></section>
+        <section><h2>Công bố thông báo</h2><form id="public-notice-form" class="stack-form">
+          <label>Tiêu đề <input id="notice-title" required maxlength="200"></label>
+          <label>Nội dung <textarea id="notice-body" required maxlength="3000"></textarea></label>
+          <button type="submit">Công bố</button>
+        </form><p id="notice-status" role="status"></p></section>
       </div>
       <div data-view="overview" hidden>
         <section class="hero">
-          <div class="hero-copy"><p class="hero-kicker"><span></span> Hệ thống Phòng thủ dân sự phường Hồng Bàng, Hải Phòng</p><h1>Tổng quan địa bàn</h1><p>Theo dõi tình hình, lệnh điều hành và điểm sơ tán trên địa bàn.</p></div>
+          <div class="hero-copy"><p class="hero-kicker"><span></span> Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam</p><h1>Tổng quan địa bàn</h1></div>
           <svg class="hero-art" viewBox="0 0 520 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
             <defs><linearGradient id="linefade"><stop stop-color="#76c9b5" stop-opacity="0"/><stop offset="1" stop-color="#a0dfca" stop-opacity=".65"/></linearGradient></defs>
             <g id="contours" fill="none" stroke="url(#linefade)" stroke-width="1.2"></g>
@@ -167,6 +186,8 @@
           </svg>
           <button id="refresh" class="hero-button" type="button"><svg><use href="#i-refresh"/></svg>Cập nhật</button>
         </section>
+        <div class="dash-heading"><h2>Tình hình sự kiện</h2><span id="dash-time"></span></div>
+        <div id="dash-cards"></div><small class="muted">Ba chỉ số hỗ trợ và an toàn tính theo tin khai báo. Số đang trú ẩn tính riêng theo lượt đến và đi.</small>
         <section class="incident-panel">
           <div><p class="eyebrow">SỰ KIỆN HIỆN TẠI</p><h2 id="incident-name">Chưa mở sự kiện</h2></div>
           <form id="incident-form" class="inline-form">
@@ -177,25 +198,15 @@
           <button id="close-incident" class="secondary" type="button" hidden>Kết thúc sự kiện</button>
           <p id="incident-message" role="status"></p>
         </section>
-        <div class="section-heading"><div><p class="eyebrow">DỮ LIỆU ĐỊA BÀN</p><h2>Danh mục tổng hợp</h2></div></div>
-        <div class="metrics primary-metrics">
-          <article><span class="metric-icon teal"><svg><use href="#i-users"/></svg></span><div><span>Tổ dân phố</span><strong id="count-areas">—</strong></div></article>
-          <article><span class="metric-icon blue"><svg><use href="#i-building"/></svg></span><div><span>Điểm sơ tán</span><strong id="count-sites">—</strong></div></article>
-          <article><span class="metric-icon amber"><svg><use href="#i-pin"/></svg></span><div><span>Tủ cứu hộ</span><strong id="count-cabinets">—</strong></div></article>
+        <div class="dash-grid">
+          <section><div class="panel-heading"><h2>Địa bàn cần hỗ trợ</h2><a href="#page/reports">Chi tiết →</a></div><div id="dash-areas"></div></section>
+          <section><div class="panel-heading"><h2>Người tại điểm sơ tán</h2><a href="#page/sites">Ghi lượt →</a></div><div id="dash-sites"></div></section>
         </div>
-        <section class="summary-panel">
-          <div class="panel-heading"><div><p class="eyebrow">SỰ KIỆN</p><h2>Tiến độ xử lý cầu cứu</h2></div><span id="summary-updated" class="muted"></span></div>
-          <div id="rescue-summary" class="summary-bars" aria-live="polite"></div>
-        </section>
-        <div class="overview-grid">
-          <section class="activity-panel">
-            <p class="eyebrow">NGHIỆP VỤ</p><h2>Nhịp điều hành</h2>
-            <div class="activity-row"><span class="metric-icon amber"><svg><use href="#i-pulse"/></svg></span><div>Tin cầu cứu đang mở<strong id="metric-sos">—</strong></div></div>
-            <div class="activity-row"><span class="metric-icon blue"><svg><use href="#i-file"/></svg></span><div>Lệnh đang phát<strong id="metric-orders">—</strong></div></div>
-            <div class="activity-row"><span class="metric-icon teal"><svg><use href="#i-users"/></svg></span><div>Người tại điểm<strong id="metric-people">—</strong></div></div>
-            <a class="panel-link" href="#page/rescue">Mở tiếp nhận cầu cứu <span>→</span></a>
-          </section>
-        </div>
+        <details class="csv-panel"><summary>Thông tin trực ban và danh mục</summary>
+          <p>Tin cầu cứu mở <b id="metric-sos"></b> · Lệnh đang phát <b id="metric-orders"></b> · Đang trú ẩn <b id="metric-people"></b></p>
+          <span id="summary-updated"></span><div id="rescue-summary" class="summary-bars"></div>
+          <p><b id="count-areas"></b> tổ dân phố · <b id="count-sites"></b> điểm sơ tán · <b id="count-cabinets"></b> tủ cứu hộ</p>
+        </details>
       </div>
       <div data-view="map" class="page-heading" hidden><p class="eyebrow">ĐỊA BÀN</p><h1>Bản đồ chung</h1></div>
       <section class="map-panel shared-map" id="shared-map" hidden>
@@ -355,19 +366,29 @@
       </div>
       <div data-view="staff" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Cán bộ và phân công</h1></div>
-        <details id="accounts" class="csv-panel">
-          <summary>Tài khoản đăng nhập</summary>
-          <input type="search" id="account-search" placeholder="Tìm tên, số điện thoại hoặc tổ" aria-label="Tìm tài khoản">
-          <p role="status" id="account-status"></p>
-          <div style="overflow:auto;max-height:420px"><table id="account-table">
-            <thead><tr><th>Họ tên</th><th>Địa bàn</th><th>Đăng nhập</th><th>Lần đăng nhập gần nhất</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-            <tbody></tbody>
+        <section class="staff-controls">
+          <div class="staff-tabs">
+            <button id="show-list" aria-pressed="true">Danh sách</button>
+            <button id="show-tree" aria-pressed="false">Sơ đồ tổ chức</button>
+          </div>
+          <div class="staff-tools">
+            <input id="staff-search" type="search" placeholder="Tìm tên, tổ, chức danh, số điện thoại" aria-label="Tìm cán bộ">
+            <div id="staff-files" class="file-actions"><button class="secondary" id="staff-upload" title="Dùng tệp xuất làm mẫu. Giữ ID để sửa, bỏ trống để thêm.">Nhập CSV</button><button class="secondary" id="staff-download">Xuất CSV</button></div>
+          </div>
+          <p id="staff-feedback" role="status"></p>
+          <div id="staff-list"><table id="person-table">
+            <thead><tr><th>Họ và tên</th><th>Chức danh</th><th>Địa bàn</th><th>Điện thoại</th><th>Hành động <button id="add-person">+ Thêm</button></th></tr></thead>
+            <tbody id="staff"></tbody>
           </table></div>
-        </details>
-        <section id="admin-directory" hidden>
-          <h2>Quản lý danh mục · Ban chỉ huy</h2>
+          <div id="org-tree" hidden></div>
+          <p id="staff-empty" hidden>Không tìm thấy cán bộ phù hợp.</p>
+        </section>
+        <dialog id="person-info"><button id="info-close" class="secondary" aria-label="Đóng">×</button><p class="eyebrow">THÔNG TIN CÁN BỘ</p><h2></h2><p id="info-role"></p><div id="info-phone"></div></dialog>
+        <dialog id="staff-dialog"><div class="panel-heading"><h2 id="person-title"></h2><button class="secondary" id="cancel-person">Hủy</button></div></dialog>
+        <details id="admin-directory" class="csv-panel" hidden>
+          <summary>Danh mục khác · Điểm, tổ, đội và thông báo</summary>
           <label>Danh mục<select id="edit-table">
-            <option value="sites">Điểm trú ẩn</option><option value="staff">Cán bộ</option>
+            <option value="sites">Điểm trú ẩn</option><option value="staff" hidden>Cán bộ</option>
             <option value="areas">Tổ dân phố</option><option value="map_features">Ghim và đường</option><option value="public_notices">Thông báo công khai</option>
             <option value="teams">Đội hỗ trợ</option><option value="cabinets">Tủ cứu hộ</option>
           </select></label>
@@ -382,26 +403,11 @@
           <small>Dùng tệp xuất làm mẫu. Giữ ID để cập nhật, để trống ID để thêm mới.</small>
           <form class="stack-form" id="edit-catalog"></form>
           <p id="edit-status" role="status"></p>
-        </section>
-        <section><h2>Thêm cán bộ và phân công</h2><form id="staff-form" class="stack-form">
-          <label>Họ và tên <input id="staff-name" maxlength="140" required></label>
-          <label>Vai trò <select id="staff-role" required></select></label>
-          <label>Tổ phụ trách <select id="staff-area"><option value="">Toàn phường</option></select></label>
-          <button type="submit">Thêm phân công</button>
-        </form><p id="staff-status" role="status"></p></section>
-        <section><h2>Danh sách cán bộ</h2><label class="search-label">Tìm cán bộ <input id="staff-search" type="search" placeholder="Nhập tên hoặc chức danh"></label><ul id="staff" class="list directory"></ul></section>
-      </div>
-      <div data-view="notifications" hidden>
-        <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Thông báo</h1></div>
-        <section><h2>Hộp thông báo</h2><div id="notifications"></div></section>
-        <section><h2>Công bố thông báo</h2><form id="public-notice-form" class="stack-form">
-          <label>Tiêu đề <input id="notice-title" required maxlength="200"></label>
-          <label>Nội dung <textarea id="notice-body" required maxlength="3000"></textarea></label>
-          <button type="submit">Công bố</button>
-        </form><p id="notice-status" role="status"></p></section>
+        </details>
+
       </div>
     </main>
-    <footer class="mobile-author"><a class="author" href="tel:0907640098">Marcus Trần · 0907.640.098</a></footer>
+    <footer class="site-footer"><span>Hệ thống đang phát triển, </span><a class="author" href="tel:0907640098">Marcus Tran · 0907.640.098</a></footer>
   </div>
 </div>
 <nav class="mobile-nav" aria-label="Điều hướng nhanh">
@@ -409,8 +415,7 @@
   <a href="#page/rescue" data-nav="rescue"><svg><use href="#i-pulse"/></svg>Cầu cứu</a>
   <a href="#page/orders" data-nav="orders"><svg><use href="#i-file"/></svg>Lệnh</a>
   <a href="#page/map" data-nav="map"><svg><use href="#i-map"/></svg>Bản đồ</a>
-  <a href="#page/workspaces" data-nav="workspaces"><svg><use href="#i-grid"/></svg>Công việc</a>
-  <a href="#page/notifications" data-nav="notifications"><svg><use href="#i-bell"/></svg>Thông báo</a>
+  <a href="#page/workspaces" data-nav="workspaces"><svg><use href="#i-grid"/></svg>Cá nhân</a>
   <button id="mobile-more"  type="button" aria-label="Mở thêm mục"><svg><use href="#i-more"/></svg>Thêm</button>
 </nav>
 <script type="module" src="/bootstrap.js"></script>

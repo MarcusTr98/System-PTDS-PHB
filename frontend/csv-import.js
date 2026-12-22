@@ -13,8 +13,6 @@ const csvForms = [
     endpoint:'/api/danh-muc/diem', payload: v => ({ ...v, capacity: v.capacity ? Number(v.capacity) : null,
       latitude: v.latitude ? Number(v.latitude) : null, longitude: v.longitude ? Number(v.longitude) : null }) },
   { form: 'team-form', fields: { name:'team-name' }, endpoint:'/api/danh-muc/doi', payload: v => v },
-  { form: 'staff-form', fields: { name:'staff-name', role:'staff-role', areaId:'staff-area' },
-    endpoint:'/api/dieu-hanh/can-bo', payload: v => ({ ...v, areaId: v.areaId || null }) },
   { form: 'public-notice-form', fields: { title:'notice-title', body:'notice-body' } },
   { form: 'incident-form', fields: { name:'incident-title', type:'incident-type' } },
   { form: 'rescue-form', fields: { areaId:'rescue-area', peopleCount:'rescue-count', notes:'rescue-notes' } },
@@ -90,13 +88,6 @@ for (const config of csvForms) {
     for (const record of records) {
       try {
         const payload = config.payload(record);
-        if (config.form === 'staff-form') {
-          const area = document.getElementById('staff-area');
-          const match = [...area.options].find(option => option.value === payload.areaId ||
-            option.dataset.code === payload.areaId || option.textContent === payload.areaId);
-          if (payload.areaId && !match) throw new Error('Không tìm thấy tổ phụ trách.');
-          payload.areaId = match?.value || null;
-        }
         const response = await fetch(config.endpoint, { method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify(payload) });
         const result = await response.json();

@@ -2,20 +2,20 @@ import { state } from './core.js';
 import { map, updateMapGroup, loadPageData } from './app.js';
 const viewGroups={
   public:{home:'public',pages:['public','login','map']},
-  command:{home:'overview',pages:['overview','map','rescue','orders','sites','areas','reports','staff','workspaces','notifications']},
-  staff:{home:'workspaces',pages:['workspaces','map','sites','areas','notifications']}
+  command:{home:'overview',pages:['overview','map','rescue','orders','sites','areas','reports','staff','workspaces' ]},
+  staff:{home:'workspaces',pages:['workspaces','map','sites','areas' ]}
 };
 const currentGroup=document.body.dataset.group;
 const access=viewGroups[currentGroup];
 document.querySelector('.identity').href='#page/'+access.home;
 document.querySelectorAll('[data-nav]').forEach(link=>{
   link.hidden=!access.pages.includes(link.dataset.nav)||
-    (currentGroup==='command'&&link.closest('.mobile-nav')&&['orders','workspaces','notifications'].includes(link.dataset.nav));
+    (currentGroup==='command'&&link.closest('.mobile-nav')&&['orders'].includes(link.dataset.nav));
 });
 document.getElementById('top-notifications').hidden=currentGroup==='public';
 document.querySelector('.side-footer strong').textContent={public:'Cổng thông tin',command:'Ban chỉ huy',staff:'Cán bộ tác nghiệp'}[currentGroup];
 const pageTitles = { overview:'Tổng quan', rescue:'Tiếp nhận cầu cứu', orders:'Lệnh điều hành',
-  map:'Bản đồ chung', reports:'Báo cáo sơ bộ', login:'Đăng nhập', public:'Cổng thông tin', workspaces:'Công việc theo vai trò', sites:'Điểm sơ tán', areas:'Địa bàn', staff:'Cán bộ', notifications:'Thông báo' };
+  map:'Bản đồ chung', reports:'Báo cáo sơ bộ', login:'Đăng nhập', public:'Cổng thông tin', workspaces:'Không gian cá nhân', sites:'Điểm sơ tán', areas:'Địa bàn', staff:'Cán bộ', notifications:'Thông báo' };
 function closeDrawer() {
   document.body.classList.remove('drawer-open');
   document.getElementById('drawer-scrim').hidden = true;
@@ -27,10 +27,11 @@ function openDrawer() {
   document.getElementById('menu-toggle').setAttribute('aria-expanded','true');
 }
 export function showPage() {
-  const requested = location.hash.slice(1).replace(/^page\//, '');
+  const notices=location.hash==='#page/notifications';
+  const requested = notices?'workspaces':location.hash.slice(1).replace(/^page\//, '');
   const key=access.pages.includes(requested)?requested:
     (currentGroup==='public'&&requested&&Object.hasOwn(pageTitles,requested)?'login':access.home);
-  if(key!==requested)history.replaceState(null,'','#page/'+key);
+  if(notices||key!==requested)history.replaceState(null,'','#page/'+key);
   document.querySelectorAll('[data-view]').forEach(view => { view.hidden = view.dataset.view !== key; });
   document.querySelectorAll('[data-nav]').forEach(link => {
     const active = link.dataset.nav === key;
@@ -53,6 +54,7 @@ export function showPage() {
   document.title = document.querySelector('meta[name=application-name]').content + ' · ' + pageTitles[key];
   closeDrawer();
   window.scrollTo({ top:0, behavior:'instant' });
+  if(notices&&key==='workspaces') requestAnimationFrame(()=>document.getElementById('notifications').closest('section').scrollIntoView({block:'center'}));
   if (mapPages.includes(key) && typeof map !== 'undefined') requestAnimationFrame(() => map?.invalidateSize());
 }
 document.getElementById('menu-toggle').onclick = openDrawer;

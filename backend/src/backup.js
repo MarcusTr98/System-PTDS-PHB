@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {existsSync,mkdirSync,renameSync} from 'node:fs';
+import {existsSync,mkdirSync,renameSync,openSync,closeSync,appendFileSync,unlinkSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import {pool} from './database.js';
@@ -12,12 +12,12 @@ const bin=process.env.PG_BIN||(existsSync(mac)?mac:'');
 const env={...process.env,PGHOST:url.hostname.replace(/[\[\]]/g,''),PGPORT:url.port||'5432'};
 if(url.username) env.PGUSER=decodeURIComponent(url.username);
 if(url.password) env.PGPASSWORD=decodeURIComponent(url.password);
-function run(name,args){
-  execFileSync(join(bin,name),['--no-password',...args],{env,stdio:'inherit'});
+function run(name,args,stdout='inherit'){
+  execFileSync(join(bin,name),['--no-password',...args],{env,stdio:['ignore',stdout,'inherit']});
 }
 process.umask(0o077);
 mkdirSync('backups',{recursive:true,mode:0o700});
-const file='backups/hong-bang-'+new Date().toISOString().replace(/[:.]/g,'-')+'.dump';
+const schema='backups/01-schema.sql',data='backups/02-data.sql';
 async function inventory(db){
   const {rows}=await db.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
   const data={};
@@ -29,26 +29,54 @@ async function inventory(db){
   }
   return data;
 }
+const source=await pool.connect();
 try {
-  run('pg_dump',['-Fc','-f',file+'.part',decodeURIComponent(url.pathname.slice(1))]);
-  run('pg_restore',['--list','--file=/dev/null',file+'.part']);
-  renameSync(file+'.part',file);
-  console.log(file);
-  if(process.argv.includes('--verify')){
-    const name='hb_restore_'+randomUUID().replaceAll('-','');
-    const temp=new URL(url);
-    temp.pathname='/'+name;
-    const restored=new pg.Pool({connectionString:temp.href});
+  await source.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+  const lock=await source.query('SELECT pg_try_advisory_xact_lock(734281905) AS acquired');
+  if(!lock.rows[0].acquired)throw Error('Đã có tác vụ sao lưu.');
+  const snapshot=(await source.query('SELECT pg_export_snapshot() AS id')).rows[0].id;
+  const dump=(mode,file)=>{
+    const fd=openSync(file,'a',0o600);
+    try{
+      run('pg_dump',['--no-owner','--no-acl','--snapshot='+snapshot,mode,decodeURIComponent(url.pathname.slice(1))],fd);
+    }finally{closeSync(fd);}
+  };
+  const id=randomUUID().replaceAll('-','');
+  const name='hb_restore_'+id;
+  const temp=new URL(url);
+  temp.pathname='/'+name;
+  const restored=new pg.Pool({connectionString:temp.href});
+  const a=schema+'.'+id,b=data+'.'+id;
+  try {
+    for(const file of [a,b])appendFileSync(file,'-- Hong Bang backup '+id+'\n');
+    dump('--schema-only',a);
+    // Suspend only the two application triggers during import, leaving FK checks active.
+    const triggers=action=>{
+      appendFileSync(b,'\nALTER TABLE public.staff '+action+' TRIGGER staff_user_insert;\n');
+      appendFileSync(b,'ALTER TABLE public.cabinet_items '+action+' TRIGGER cabinet_history;\n');
+    };
+    triggers('DISABLE');
+    dump('--data-only',b);
+    triggers('ENABLE');
     await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
     try {
-      run('pg_restore',['--no-owner','--no-acl','--exit-on-error','-d',name,file]);
-      const source=await inventory(pool);
+      run('psql',['-X','-v','ON_ERROR_STOP=1','-q','-1','-d',name,'-f',a,'-f',b]);
+      const original=await inventory(source);
       const copy=await inventory(restored);
-      if(JSON.stringify(source)!==JSON.stringify(copy)) throw Error('Dữ liệu khác nhau. Kiểm tra thay đổi trong lúc sao lưu.');
-      console.log('Khôi phục và đối chiếu thành công',Object.keys(copy).length,'bảng.');
+      if(JSON.stringify(original)!==JSON.stringify(copy))throw Error('Dữ liệu khôi phục không khớp.');
+      console.log('Đã đối chiếu',Object.keys(copy).length,'bảng.');
     } finally {
       await restored.end();
       await pool.query('DROP DATABASE '+name);
     }
+    renameSync(a,schema);
+    renameSync(b,data);
+    console.log(schema,data);
+  } finally {
+    for(const file of [a,b])if(existsSync(file))unlinkSync(file);
   }
-} finally { await pool.end(); }
+} finally {
+  await source.query('ROLLBACK');
+  source.release();
+  await pool.end();
+}

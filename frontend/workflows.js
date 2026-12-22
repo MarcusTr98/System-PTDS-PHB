@@ -151,13 +151,14 @@ function renderOrders() {
       target.append(button);
     };
     if (order.status === 'nhap') {
-      addButton('Duyệt lệnh', { action: 'duyet' }, card);
+      if(order.independent&&['admin','chihuypho'].includes(document.body.dataset.operator))addButton('Duyệt lệnh', { action: 'duyet' }, card);
+      else card.append('Chờ chỉ huy khác duyệt lệnh. ');
       const cancel = document.createElement('button');
       cancel.type = 'button'; cancel.className = 'secondary'; cancel.textContent = 'Hủy bản nháp';
       cancel.onclick = async () => { if (await ask('Hủy bản nháp này?')) act({ action:'huy_nhap' }); };
       card.append(cancel);
     }
-    if (order.status === 'da_duyet') addButton('Phát lệnh', { action: 'phat' }, card);
+    if (order.status === 'da_duyet'&&['admin','chihuypho'].includes(document.body.dataset.operator)) addButton('Phát lệnh', { action: 'phat' }, card);
     for (const recipient of order.recipients) {
       const row = document.createElement('div');
       row.className = 'recipient';

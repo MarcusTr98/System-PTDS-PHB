@@ -984,3 +984,60 @@ body.expanded-map #map .leaflet-bottom{bottom:env(safe-area-inset-bottom)}
 html{scroll-padding-block:90px 100px}
 #push-state{font-size:14px;color:var(--muted);margin:10px 0 16px}
 .receipt-panel article small{display:block;margin:5px 0;color:var(--muted)}
+
+/* Large, keyboard-accessible status choices on shared and personal devices. */
+#live-state:empty{display:none}
+#live-state:not(:empty){width:fit-content;margin:6px 0 12px;padding:5px 12px;border-radius:20px;background:#fff1cc;color:#764611;font-size:14px;font-weight:600}
+#live-state[data-live=true]{background:#dff5ec;color:#105b49}
+#citizen-status-form .status-choices{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border:0;margin:0;padding:0}
+.status-choices legend{font-weight:600;margin-bottom:8px}
+#citizen-status-form .status-choices label{display:flex;align-items:center;gap:9px;cursor:pointer;padding:12px;border:2px solid currentColor;border-radius:12px;min-height:58px;color:#962338;background:#fff4f3;font-weight:700}
+#citizen-status-form .status-choices label:last-child{color:#126450;background:#effbf5}
+#citizen-status-form .status-choices label:has(:checked){background:#962338;color:white;border-color:#962338}
+#citizen-status-form .status-choices label:last-child:has(:checked){background:#126450;border-color:#126450}
+#citizen-status-form .status-choices input{margin:0;flex:none;width:20px;height:20px;min-height:0;accent-color:#173e58}
+.status-choices label:focus-within,main :focus-visible,.mobile-nav a:focus-visible{outline:3px solid #2677c2;outline-offset:3px}
+#citizen-submit{grid-column:1/-1;width:100%;min-height:50px;font-size:17px}
+#citizen-location-status:empty{display:none}
+#citizen-status-result:not(:empty){background:#eef6fa;border-left:4px solid #26627d;padding:12px}
+#site-operations .rescue-card{min-width:0;overflow-wrap:anywhere}
+#site-operations .site-entry:first-of-type{display:grid;grid-template-columns:1fr 1fr;align-items:end}
+#site-operations .site-entry:first-of-type button{grid-column:1/-1;width:100%}
+#site-operations .site-entry>*{min-width:0}
+@media(max-width:1100px),(pointer:coarse){
+ main :is(input:not([type=radio],[type=checkbox],[type=hidden]),select,textarea){font-size:16px;min-height:44px}
+ main :is(button,summary):not(.leaflet-control button){min-height:44px}
+ .mobile-nav{padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:600px){
+ .situation-controls{display:grid;grid-template-columns:1fr auto}
+ .situation-controls input{grid-column:1/-1;grid-row:1}
+ .situation-controls select,.situation-controls input{min-width:0;width:100%}
+ #citizen-status-form .status-choices label{padding:9px;gap:6px;font-size:15px}
+ #citizen-status-form .status-choices{gap:8px}
+ .public-brand h1{font-size:21px;line-height:1.2}
+}
+@media(min-width:740px){
+ #site-operations{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start;gap:16px}
+ #site-operations>p{grid-column:1/-1}
+ #site-operations .rescue-card{margin:0}
+}
+@media(min-width:1280px){
+ #situation-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px}
+ .situation-controls input{flex-grow:3}
+}
+.status-choices label:after{display:none}
+.quick-jump:has(button:not([hidden])){margin-block:10px}
+.quick-jump button{min-height:44px;width:100%}
+.site-search{display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,30%);gap:12px}
+.site-search>*{min-width:0;width:100%;margin:0}
+#site-matches{font-size:14px;color:var(--muted)}
+#site-operations article[data-room=full]{border-inline-start:4px solid #ab243b}
+#site-operations article[data-room=unknown]{border-inline-start:4px solid #b16d09}
+@media(max-width:600px){
+ .site-search{grid-template-columns:1fr}
+ #weather{display:none}
+ #weather+.top-actions{margin-left:auto}
+ .workspace main .work-tabs{flex-wrap:wrap;gap:5px}
+ .workspace main .work-tabs a{font-size:14px;flex:1 0 auto;text-align:center;padding-inline:9px}
+}

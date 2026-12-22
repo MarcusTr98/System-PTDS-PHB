@@ -1,3 +1,4 @@
+import {watchChanges} from "./updates.js";
 import {scanSite,stock} from './logistics.js';
 import {priority,audit} from './priority.js';
 import {field} from './field.js';
@@ -70,6 +71,10 @@ function json(res, status, value) {
 }
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
+  res.setHeader("X-Content-Type-Options","nosniff");
+  res.setHeader("Referrer-Policy","no-referrer");
+  res.setHeader("X-Frame-Options","DENY");
+  if(path.startsWith("/api/"))res.setHeader("Cache-Control","no-store");
   audit(req,res,path);
   try {
     {
@@ -83,6 +88,7 @@ const server = createServer(async (req, res) => {
         return json(res, 415, { message:'API yêu cầu Content-Type application/json.' });
     }
     if (path.startsWith('/api/') && await adminGate(req,path,json,res) !== false) return;
+    if(watchChanges(req,res,path))return;
     if(path==='/api/diem-danh')return await scanSite(req,json,res);
     if(path==='/api/tu-cuu-ho')return await stock(req,json,res);
     if(['/api/tra-cuu','/api/push','/api/nhat-ky','/api/xuat-csv','/api/da-doc'].includes(path))return await priority(req,path,json,res);

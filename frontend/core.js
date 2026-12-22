@@ -2,7 +2,7 @@ export const el = id => document.getElementById(id);
 export const state = { activeIncident: null, ready: false };
 
 export async function apiRequest(path, options = {}) {
-  const response = await fetch(path, options);
+  const response = await fetch(path, {signal:AbortSignal.timeout?.(15000),...options});
   let body;
   try { body = await response.json(); }
   catch { throw new Error('Phản hồi của hệ thống chưa đúng định dạng.'); }

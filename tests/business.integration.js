@@ -120,10 +120,22 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     await request(statusPath,{...citizen,incidentId:undefined},409);
     await request(statusPath,{...citizen,requestId:''},400);
     const submission={...citizen,code:receipt};
+    assert.equal((await fetch(base+'/api/updates')).status,403);
+    const updates=await fetch(base+'/api/updates',{headers:{Cookie:cookie},signal:AbortSignal.timeout(4000)});
+    assert.match(updates.headers.get('content-type'),/event-stream/);
+    const reader=updates.body.getReader();
     const concurrent=await Promise.all([1,2,3].map(async()=>{
       const r=await fetch(base+statusPath,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(submission)});
       return {status:r.status,data:(await r.json()).data};
     }));
+    let event='';
+    while(!event.includes('data: refresh')){
+      const chunk=await reader.read();
+      assert.equal(chunk.done,false);
+      event+=new TextDecoder().decode(chunk.value);
+    }
+    assert.ok(!event.includes(receipt));
+    await reader.cancel();
     assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,200,201]);
     const help=concurrent[0].data;
     assert.ok(concurrent.every(r=>r.data.id===help.id));
@@ -181,9 +193,8 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal((await mutate('POST',{table:'staff',rows:[{...person,login_phone:'009'+loginPhone.slice(3)}]})).status,409);
     await request('/api/dieu-hanh/can-bo',{name:'Thử trùng',role:'TO_TRUONG',areaId,login_phone:'009'+loginPhone.slice(3)},409);
     const temp=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone,pin:'000000'})});
-    assert.equal((await temp.json()).mustChange,true);
-    const initialCookie=temp.headers.get('set-cookie').split(';')[0];
-    assert.equal((await fetch(base+'/api/tinh-hinh',{headers:{Cookie:initialCookie}})).status,403);
+    assert.equal(temp.status,401);
+    assert.equal(temp.headers.get('set-cookie'),null);
     assert.equal((await mutate('PATCH',{...person,id:staffId,table:'staff',login_phone:'008'+loginPhone.slice(3)})).status,400);
     assert.equal((await mutate('PATCH',{...person,id:staffId,table:'staff',active:false})).status,200);
     const replacement=await mutate('POST',{table:'staff',rows:[{...person,login_phone:'009'+loginPhone.slice(3)}]});
@@ -244,7 +255,13 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     });
     const orderPath = '/api/dieu-hanh/lenh/' + order.id;
     await request(orderPath, { action: 'phat' }, 409);
+    await request(orderPath, { action: 'duyet' },403);
+    const adminCookie=cookie;
+    cookie=deputy.headers.get('set-cookie').split(';')[0];
+    await request('/api/admin/users',undefined,403);
+    await request('/api/admin/pin',{},403);
     await request(orderPath, { action: 'duyet' });
+    cookie=adminCookie;
     await request(orderPath, { action: 'phat' });
     await request(orderPath, { action: 'xac_nhan', areaId });
     await request(orderPath, { action: 'bao_cao', areaId, report: 'Báo cáo DEMO' });
@@ -260,7 +277,11 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal((await edit(change,cookie)).status,200);
     const visitPath = '/api/dieu-hanh/diem/' + code + '/luot';
     const visit = { direction: 'den', count: 8, requestId: randomUUID() };
+    assert.equal((await edit({...change,capacity:null},cookie)).status,200);
+    await request(visitPath,visit,409);
+    assert.equal((await edit(change,cookie)).status,200);
     const firstVisit = await request(visitPath, visit);
+    assert.equal((await edit({...change,capacity:7},cookie)).status,409);
     const repeatedVisit = await request(visitPath, visit);
     assert.equal(firstVisit.id, repeatedVisit.id);
     await request(visitPath, { ...visit, count:7 }, 409);

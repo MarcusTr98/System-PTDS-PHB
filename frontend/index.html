@@ -77,11 +77,12 @@
         <div id="pending-list"></div>
       </details>
       <p id="status" class="load-status" role="status" aria-live="polite">Đang tải dữ liệu…</p>
+      <div id="live-state" role="status"></div>
       <p id="page-load-status" class="load-status" role="status" hidden></p>
       <section id="public-home" class="public-home" data-view="public" hidden>
         <div class="public-brand">
           <img src="/icon-192.png" width="68" height="68" alt="Quốc huy Việt Nam">
-          <h1>Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam</h1>
+          <h1>Phòng thủ dân sự Hồng Bàng</h1>
         </div>
         <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
         <a class="citizen-status-cta" href="#citizen-status-form" id="citizen-status-open">
@@ -92,12 +93,11 @@
           <h2 id="citizen-status-title">Bạn và gia đình hiện thế nào?</h2>
           <p class="muted">Báo trạng thái giúp bản demo ghi nhận thông tin trong đợt đang mở. Đây không phải kênh cầu cứu khẩn cấp.</p>
           <form id="citizen-status-form" class="stack-form">
-            <label>Trạng thái
-              <select id="citizen-status" required>
-                <option value="">Chọn tình trạng</option><option value="an_toan">Tôi và gia đình đang an toàn</option>
-                <option value="can_ho_tro">Tôi cần hỗ trợ</option>
-              </select>
-            </label>
+            <fieldset class="status-choices">
+              <legend>Chọn tình trạng</legend>
+              <label><input type="radio" name="condition" value="can_ho_tro" required> Cần hỗ trợ</label>
+              <label><input type="radio" name="condition" value="an_toan" required> Đang an toàn</label>
+            </fieldset>
             <label>Số người được báo cáo
               <input id="citizen-people" type="number" min="1" max="1000" value="1" required inputmode="numeric">
             </label>
@@ -145,7 +145,7 @@
         <form id="phone-login" class="stack-form">
           <label>Số điện thoại cán bộ<input name="phone" type="tel" autocomplete="tel" required></label>
           <label>PIN cá nhân<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="current-password"></label>
-          <button>Đăng nhập</button><small>PIN ban đầu 000000. Đổi PIN trước khi vào hệ thống.</small>
+          <button>Đăng nhập</button><small>Liên hệ Chỉ huy trưởng để nhận PIN riêng trước khi đăng nhập.</small>
         </form>
         <details><summary>Ban chỉ huy</summary>
         <form id="login-ui"  class="stack-form">
@@ -240,6 +240,10 @@
           <a href="#page/areas" data-worktab="areas" hidden>Địa bàn</a>
           <a href="#page/reports" data-worktab="reports" hidden>Báo cáo</a>
         </nav>
+        <div class="quick-jump">
+          <button type="button" data-view="sites" id="jump-sites" hidden>Tìm điểm và xem số chỗ ↓</button>
+          <button type="button" data-view="map" id="jump-map" hidden>Đến bản đồ ↓</button>
+        </div>
         <div class="data-exchange" id="map-downloads">
           <select id="map-dataset" aria-label="Danh sách tải xuống">
             <option value="sites">Điểm sơ tán</option><option value="cabinets">Tủ cứu hộ</option>
@@ -382,7 +386,12 @@
             <button type="submit">Lưu điểm</button>
           </form><p id="site-status" role="status"></p>
         </section>
-        <section><div class="panel-heading"><h2>Danh sách điểm</h2><button id="sites-sync" class="secondary">Cập nhật</button></div><p id="sites-time" role="status" class="muted"></p><div id="site-operations"></div></section>
+        <section><div class="panel-heading"><h2>Danh sách điểm</h2><button id="sites-sync" class="secondary">Cập nhật</button></div><p id="sites-time" role="status" class="muted"></p><div class="site-search">
+          <input type="search" id="find-site" aria-label="Tìm điểm sơ tán" placeholder="Tên, mã điểm hoặc địa chỉ">
+          <select id="room-filter" aria-label="Lọc theo sức chứa">
+            <option value="">Tất cả điểm</option><option value="free">Còn chỗ</option><option value="full">Đã đầy</option><option value="unknown">Chưa rõ sức chứa</option>
+          </select>
+        </div><p id="site-matches" role="status"></p><div id="site-operations"></div></section>
       </div>
       <div data-view="areas" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Địa bàn dân phố</h1><p class="muted">Danh sách tổ theo dữ liệu đang lưu.</p></div>

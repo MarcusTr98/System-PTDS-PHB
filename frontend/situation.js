@@ -56,8 +56,10 @@ export function startSituation(){
     el('situation-count').textContent='Theo tin đã lọc · Cần hỗ trợ '+people.help+' · An toàn '+people.safe+' · Đã hỗ trợ '+people.done+' người';
     el('situation-title').textContent=matches.length+' tin · '+missing+' chưa có tọa độ';
   }
+  let queued=false;
   async function load(){
-    if(pending||document.hidden)return;
+    if(document.hidden)return;
+    if(pending){queued=true;return;}
     pending=true;
     try{
       const data=await getData('/api/tinh-hinh');
@@ -78,7 +80,10 @@ export function startSituation(){
       }
       el('dash-time').textContent='Mất kết nối · số liệu có thể đã cũ';
       timestamp.textContent='Chưa cập nhật được · dữ liệu có thể đã cũ';
-    }finally{pending=false;}
+    }finally{
+      pending=false;
+      if(queued){queued=false;setTimeout(load,250);}
+    }
   }
   el('situation').hidden=false;
   query.oninput=filter.onchange=render;
@@ -86,6 +91,31 @@ export function startSituation(){
   document.addEventListener('visibilitychange',load);
   window.addEventListener('pagechanged',load);
   window.addEventListener('incidentchange',load);
+  const badge=el('live-state');
+  let stream;
+  function updateBadge(){
+    const live=stream?.readyState===1;
+    badge.dataset.live=String(live&&navigator.onLine);
+    badge.textContent=!navigator.onLine?'Mất mạng · dữ liệu có thể cũ':live?'Tin dân và điểm sơ tán · Trực tuyến':'Cập nhật định kỳ';
+  }
+  function connect(){
+    stream?.close();
+    if(document.body.dataset.group==='command'&&window.EventSource&&!document.hidden&&navigator.onLine){
+      stream=new EventSource('/api/updates');
+      stream.onopen=()=>{updateBadge();load();};
+      stream.onerror=updateBadge;
+      stream.onmessage=()=>{
+        load();
+        window.dispatchEvent(new Event('siteschanged'));
+      };
+    }
+    updateBadge();
+  }
+  document.addEventListener('visibilitychange',connect);
+  window.addEventListener('offline',connect);
+  window.addEventListener('online',()=>{connect();load();});
+  window.addEventListener('pagehide',()=>stream?.close());
+  connect();
   setInterval(load,3000);
   load();
 }

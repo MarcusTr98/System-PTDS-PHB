@@ -307,8 +307,8 @@ export async function loadStaffDirectory(){
       };
       action('Sửa','edit');
       if(p.access_group!=='command'){
-        if(p.user_id)action(p.has_pin?'Đặt lại PIN':'Cấp PIN','pin');
-        if(p.user_id)action(p.enabled?'Khóa':'Mở khóa','lock');
+        if(p.user_id&&document.body.dataset.operator==='admin')action(p.has_pin?'Đặt lại PIN':'Cấp PIN','pin');
+        if(p.user_id&&document.body.dataset.operator==='admin')action(p.enabled?'Khóa':'Mở khóa','lock');
         action('Xóa','delete');
       }
     }

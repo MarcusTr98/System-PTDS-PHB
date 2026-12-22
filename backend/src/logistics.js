@@ -38,6 +38,7 @@ export async function scanSite(req,json,res){
       return info;
     }
     const arrival=b.direction==='den';
+    if(arrival&&site.capacity==null)error('Điểm chưa xác nhận sức chứa. Liên hệ cán bộ tại điểm.',409);
     if(arrival&&active)error('Đã ghi nhận đến. Không cần quét thêm.',409);
     if(!arrival&&b.count>info.inside)error('Số người đi vượt số đã đăng ký.',409);
     const after=total+(arrival?b.count:-b.count);

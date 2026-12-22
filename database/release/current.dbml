@@ -1,0 +1,598 @@
+Table activity_log {
+  id "bigint" [not null]
+  at "timestamp with time zone" [not null]
+  actor "text" [not null]
+  method "text" [not null]
+  route "text" [not null]
+  status "integer" [not null]
+  target "text"
+  indexes {
+    id [pk]
+  }
+}
+
+Table areas {
+  id "uuid" [not null]
+  code "text" [not null]
+  name "text" [not null]
+  boundary "jsonb"
+  source "text"
+  verified_at "timestamp with time zone"
+  is_example "boolean" [not null]
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+    code [unique]
+  }
+}
+
+Table assignments {
+  id "uuid" [not null]
+  sos_id "uuid" [not null]
+  team_id "uuid" [not null]
+  assigned_at "timestamp with time zone" [not null]
+  accepted_at "timestamp with time zone"
+  completed_at "timestamp with time zone"
+  outcome "text"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table audit_events {
+  id "uuid" [not null]
+  actor_id "uuid"
+  action "text" [not null]
+  entity_type "text" [not null]
+  entity_id "uuid"
+  occurred_at "timestamp with time zone" [not null]
+  summary "text" [not null]
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table cabinet_items {
+  id "uuid" [not null]
+  cabinet_id "uuid" [not null]
+  item_name "text" [not null]
+  quantity "integer" [not null]
+  checked_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table cabinet_log {
+  id "bigint" [not null]
+  cabinet_id "uuid" [not null]
+  cabinet_name "text" [not null]
+  item "text" [not null]
+  before_count "integer"
+  after_count "integer"
+  action "text" [not null]
+  actor "text" [not null]
+  note "text" [not null]
+  recorded_at "timestamp with time zone" [not null]
+  request_id "uuid"
+  indexes {
+    id [pk]
+    request_id [unique]
+  }
+}
+
+Table cabinet_reports {
+  id "uuid" [not null]
+  cabinet_id "uuid" [not null]
+  incident_id "uuid"
+  kind "text" [not null]
+  message "text"
+  status "text" [not null]
+  received_at "timestamp with time zone" [not null]
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table cabinets {
+  id "uuid" [not null]
+  code "text" [not null]
+  name "text" [not null]
+  latitude "double precision"
+  longitude "double precision"
+  status "text" [not null]
+  inspected_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null]
+  route "text" [not null]
+  note "text" [not null]
+  indexes {
+    id [pk]
+    code [unique]
+  }
+}
+
+Table citizen_status_reports {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  request_id "text" [not null]
+  status "text" [not null]
+  people_count "integer" [not null]
+  area_id "uuid"
+  latitude "double precision"
+  longitude "double precision"
+  landmark "text"
+  details "text"
+  created_at "timestamp with time zone" [not null]
+  completed_at "timestamp with time zone"
+  accepted_at "timestamp with time zone"
+  accepted_by "uuid"
+  receipt_hash "text"
+  updated_at "timestamp with time zone"
+  indexes {
+    id [pk]
+    receipt_hash [unique]
+    request_id [unique]
+  }
+}
+
+Table field_hazards {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  kind "text" [not null]
+  note "text" [not null]
+  lat "double precision" [not null]
+  lng "double precision" [not null]
+  created_at "timestamp with time zone"
+  approved "boolean"
+  reviewer "text"
+  reviewed_at "timestamp with time zone"
+  indexes {
+    id [pk]
+  }
+}
+
+Table households {
+  id "uuid" [not null]
+  area_id "uuid" [not null]
+  code "text" [not null]
+  member_count "integer" [not null]
+  contact "text"
+  assistance_notes "text"
+  retention_until "date"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+    code [unique]
+  }
+}
+
+Table incidents {
+  id "uuid" [not null]
+  name "text" [not null]
+  mode "text" [not null]
+  status "text" [not null]
+  starts_at "timestamp with time zone" [not null]
+  ends_at "timestamp with time zone"
+  type "text"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table landmarks {
+  id "uuid" [not null]
+  area_id "uuid"
+  name "text" [not null]
+  kind "text" [not null]
+  latitude "double precision" [not null]
+  longitude "double precision" [not null]
+  verified_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table legacy_bridges_022 {
+  id "uuid" [not null]
+  code "text" [not null]
+  name "text" [not null]
+  route "text" [not null]
+  latitude "double precision" [not null]
+  longitude "double precision" [not null]
+  note "text" [not null]
+  life_jackets "integer"
+  indexes {
+    id [pk]
+    code [unique]
+  }
+}
+
+Table map_features {
+  id "uuid" [not null]
+  name "text" [not null]
+  geometry "jsonb" [not null]
+  published "boolean" [not null]
+  created_at "timestamp with time zone" [not null]
+  symbol "text" [not null]
+  demo_area_id "uuid"
+  indexes {
+    id [pk]
+    demo_area_id [unique]
+  }
+}
+
+Table notifications {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  event_type "text" [not null]
+  recipient_ref "text" [not null]
+  channel "text" [not null]
+  status "text" [not null]
+  attempts "integer" [not null]
+  next_attempt_at "timestamp with time zone"
+  sent_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table order_recipients {
+  id "uuid" [not null]
+  order_id "uuid" [not null]
+  area_id "uuid" [not null]
+  acknowledged_at "timestamp with time zone"
+  report "text"
+  reported_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table order_templates {
+  id "uuid" [not null]
+  name "text" [not null]
+  content "text" [not null]
+  version "integer" [not null]
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table orders {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  template_id "uuid"
+  title "text" [not null]
+  summary "text" [not null]
+  status "text" [not null]
+  approved_by "uuid"
+  published_at "timestamp with time zone"
+  supersedes_id "uuid"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table public_notices {
+  id "uuid" [not null]
+  title "text" [not null]
+  body "text" [not null]
+  published_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table push_devices {
+  endpoint "text" [not null]
+  user_id "uuid" [not null]
+  subscription "jsonb" [not null]
+  registered_at "timestamp with time zone" [not null]
+  indexes {
+    endpoint [pk]
+  }
+}
+
+Table push_keys {
+  singleton "boolean" [not null]
+  public_key "text" [not null]
+  private_key "text" [not null]
+  indexes {
+    singleton [pk]
+  }
+}
+
+Table report_reads {
+  user_id "uuid" [not null]
+  report_id "uuid" [not null]
+  read_at "timestamp with time zone"
+  indexes {
+    (user_id, report_id) [pk]
+  }
+}
+
+Table report_versions {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  author "text" [not null]
+  content "text" [not null]
+  snapshot "jsonb" [not null]
+  created_at "timestamp with time zone"
+  indexes {
+    id [pk]
+  }
+}
+
+Table road_conditions {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  geometry "jsonb" [not null]
+  description "text" [not null]
+  status "text" [not null]
+  verified_by "uuid"
+  verified_at "timestamp with time zone"
+  expires_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table routes {
+  id "uuid" [not null]
+  area_id "uuid" [not null]
+  site_id "uuid" [not null]
+  geometry "jsonb" [not null]
+  surveyed_at "timestamp with time zone"
+  approved_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table safe_reports {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  area_id "uuid" [not null]
+  household_id "uuid"
+  count "integer" [not null]
+  client_request_id "text" [not null]
+  received_at "timestamp with time zone" [not null]
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+    client_request_id [unique]
+  }
+}
+
+Table schema_migrations {
+  filename "text" [not null]
+  checksum "text" [not null]
+  applied_at "timestamp with time zone" [not null]
+  indexes {
+    filename [pk]
+  }
+}
+
+Table shelter_visits {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  site_id "uuid" [not null]
+  household_id "uuid"
+  direction "text" [not null]
+  count "integer" [not null]
+  client_request_id "text" [not null]
+  recorded_at "timestamp with time zone" [not null]
+  operator_id "uuid"
+  created_at "timestamp with time zone" [not null]
+  qr_hash "text"
+  indexes {
+    id [pk]
+    client_request_id [unique]
+  }
+}
+
+Table site_areas {
+  id "uuid" [not null]
+  site_id "uuid" [not null]
+  area_id "uuid" [not null]
+  priority "integer" [not null]
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table site_needs {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  site_id "uuid" [not null]
+  category "text" [not null]
+  quantity "integer" [not null]
+  unit "text" [not null]
+  status "text" [not null]
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table sites {
+  id "uuid" [not null]
+  code "text" [not null]
+  name "text" [not null]
+  address "text"
+  latitude "double precision"
+  longitude "double precision"
+  capacity "integer"
+  manager_id "uuid"
+  surveyed_at "timestamp with time zone"
+  is_example "boolean" [not null]
+  created_at "timestamp with time zone" [not null]
+  assumptions "jsonb"
+  manager "text"
+  approach "text"
+  photo "text"
+  qr_key "uuid" [not null]
+  indexes {
+    id [pk]
+    code [unique]
+    qr_key [unique]
+  }
+}
+
+Table sos_reports {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  client_request_id "text" [not null]
+  area_id "uuid"
+  latitude "double precision"
+  longitude "double precision"
+  landmark "text"
+  people_count "integer"
+  notes "text"
+  status "text" [not null]
+  priority "text"
+  parent_id "uuid"
+  received_at "timestamp with time zone" [not null]
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+    client_request_id [unique]
+  }
+}
+
+Table staff {
+  id "uuid" [not null]
+  name "text" [not null]
+  role "text" [not null]
+  active "boolean" [not null]
+  is_example "boolean" [not null]
+  created_at "timestamp with time zone" [not null]
+  demo_key "text"
+  login_phone "text"
+  indexes {
+    id [pk]
+    demo_key [unique]
+    login_phone [unique]
+  }
+}
+
+Table staff_assignments {
+  id "uuid" [not null]
+  staff_id "uuid" [not null]
+  area_id "uuid" [not null]
+  role "text" [not null]
+  starts_at "timestamp with time zone" [not null]
+  ends_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table staff_work_roles {
+  staff_id "uuid" [not null]
+  role_code "text" [not null]
+  indexes {
+    (staff_id, role_code) [pk]
+  }
+}
+
+Table teams {
+  id "uuid" [not null]
+  name "text" [not null]
+  contact "text"
+  availability "text" [not null]
+  is_example "boolean" [not null]
+  created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table users {
+  id "uuid" [not null]
+  username "text" [not null]
+  staff_id "uuid"
+  access_group "text" [not null]
+  enabled "boolean" [not null]
+  last_login_at "timestamp with time zone"
+  created_at "timestamp with time zone" [not null]
+  password_hash "text"
+  indexes {
+    id [pk]
+    staff_id [unique]
+    username [unique]
+  }
+}
+
+Table work_roles {
+  code "text" [not null]
+  name "text" [not null]
+  description "text" [not null]
+  indexes {
+    code [pk]
+  }
+}
+
+Ref: assignments.sos_id > sos_reports.id
+Ref: assignments.team_id > teams.id
+Ref: audit_events.actor_id > staff.id
+Ref: cabinet_items.cabinet_id > cabinets.id
+Ref: cabinet_reports.cabinet_id > cabinets.id
+Ref: cabinet_reports.incident_id > incidents.id
+Ref: citizen_status_reports.accepted_by > users.id
+Ref: citizen_status_reports.area_id > areas.id
+Ref: citizen_status_reports.incident_id > incidents.id
+Ref: field_hazards.incident_id > incidents.id
+Ref: households.area_id > areas.id
+Ref: landmarks.area_id > areas.id
+Ref: map_features.demo_area_id > areas.id
+Ref: notifications.incident_id > incidents.id
+Ref: order_recipients.area_id > areas.id
+Ref: order_recipients.order_id > orders.id
+Ref: orders.approved_by > staff.id
+Ref: orders.incident_id > incidents.id
+Ref: orders.supersedes_id > orders.id
+Ref: orders.template_id > order_templates.id
+Ref: push_devices.user_id > users.id
+Ref: report_reads.report_id > citizen_status_reports.id
+Ref: report_reads.user_id > users.id
+Ref: report_versions.incident_id > incidents.id
+Ref: road_conditions.incident_id > incidents.id
+Ref: road_conditions.verified_by > staff.id
+Ref: routes.area_id > areas.id
+Ref: routes.site_id > sites.id
+Ref: safe_reports.area_id > areas.id
+Ref: safe_reports.household_id > households.id
+Ref: safe_reports.incident_id > incidents.id
+Ref: shelter_visits.household_id > households.id
+Ref: shelter_visits.incident_id > incidents.id
+Ref: shelter_visits.operator_id > staff.id
+Ref: shelter_visits.site_id > sites.id
+Ref: site_areas.area_id > areas.id
+Ref: site_areas.site_id > sites.id
+Ref: site_needs.incident_id > incidents.id
+Ref: site_needs.site_id > sites.id
+Ref: sites.manager_id > staff.id
+Ref: sos_reports.area_id > areas.id
+Ref: sos_reports.incident_id > incidents.id
+Ref: sos_reports.parent_id > sos_reports.id
+Ref: staff_assignments.area_id > areas.id
+Ref: staff_assignments.staff_id > staff.id
+Ref: staff_work_roles.role_code > work_roles.code
+Ref: staff_work_roles.staff_id > staff.id
+Ref: users.staff_id > staff.id
+

@@ -215,10 +215,14 @@ function guest(session){
   }
   let mode,marker,point,sites=[];
   window.addEventListener('statussent',()=>marker?.remove());
-  el('citizen-locate').after(button('Bỏ tọa độ đính kèm',()=>{
+  const clearLocation=button('Bỏ tọa độ đính kèm',()=>{
     window.dispatchEvent(new Event('clearpoint'));
     marker?.remove();el('citizen-location-status').textContent='Đã bỏ tọa độ khỏi tin.';
-  }));
+  });
+  clearLocation.hidden=true;
+  el('citizen-locate').after(clearLocation);
+  window.addEventListener('attachpoint',()=>{clearLocation.hidden=false;});
+  for(const name of ['clearpoint','statussent'])window.addEventListener(name,()=>{clearLocation.hidden=true;});
   function report(p){
     location.hash=session.group==='staff'?'page/workspaces':'page/public';
     window.dispatchEvent(new CustomEvent('attachpoint',{detail:p}));

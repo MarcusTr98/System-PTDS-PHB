@@ -1,9 +1,6 @@
+import {validGeometry} from './geometry.js';
 import { pool } from './database.js';
 
-function validPosition(p) {
-  return Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) &&
-    Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 90;
-}
 export async function handleMapFeatures(req, path, json, res) {
   if (req.method==='GET' && ['/api/ban-do','/api/ban-do/cong-khai'].includes(path)) {
     const result=await pool.query(`SELECT id,name,geometry,published,symbol,false AS hazard FROM map_features
@@ -39,9 +36,8 @@ export async function handleMapFeatures(req, path, json, res) {
   let body;
   try { body = JSON.parse(raw); } catch { return json(res, 400, { message: 'Dữ liệu chưa đúng.' }); }
   const g = body?.geometry;
-  const valid = g?.type === 'Point' ? validPosition(g.coordinates) :
-    g?.type === 'LineString' && Array.isArray(g.coordinates) &&
-    g.coordinates.length >= 2 && g.coordinates.length <= 1000 && g.coordinates.every(validPosition);
+  const valid=validGeometry(g);
+  if(!valid&&g?.type==='Polygon')return json(res,400,{message:'Chọn 3–200 đỉnh, tránh cạnh tự cắt, điểm trùng hoặc ba đỉnh liên tiếp thẳng hàng.'});
   if (typeof body?.name !== 'string' || !body.name.trim() || body.name.length > 200 || !valid)
     return json(res, 400, { message: 'Nhập tên và chọn tọa độ hợp lệ.' });
   const symbol = body.symbol || 'pin';

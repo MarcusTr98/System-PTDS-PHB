@@ -1,4 +1,4 @@
-import {map} from './app.js';
+import {map,markerGroup} from './app.js';
 import {getData,el} from './core.js';
 
 const states={
@@ -9,7 +9,8 @@ const states={
 function kind(r){return r.completed_at?'done':r.status==='an_toan'?'safe':'help';}
 function normalized(text){return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('đ','d');}
 export function startSituation(){
-  const layer=L.layerGroup().addTo(map);
+  const groups=Object.fromEntries(Object.keys(states).map(key=>[key,markerGroup(key).addTo(map)]));
+  const layer={clearLayers:()=>Object.values(groups).forEach(g=>g.clearLayers())};
   const list=el('situation-list');
   const filter=el('situation-filter');
   const query=el('situation-query');
@@ -45,11 +46,11 @@ export function startSituation(){
         zIndexOffset:key==='help'?2000:1000,
         icon:L.divIcon({className:'situation-icon',iconSize:[28,28],
           html:'<b style="background:'+color+'">'+sign+'</b>'})
-      }).bindTooltip(text,{direction:'top'}).addTo(layer);
+      }).bindTooltip(text,{direction:'top'}).addTo(groups[key]);
       item.onclick=()=>{
         map.getContainer().scrollIntoView({block:'center'});
         map.setView(marker.getLatLng(),Math.max(map.getZoom(),16),{animate:false});
-        marker.openTooltip();
+        groups[key].zoomToShowLayer(marker,()=>marker.openTooltip());
       };
     }
     el('situation-count').textContent='Theo tin đã lọc · Cần hỗ trợ '+people.help+' · An toàn '+people.safe+' · Đã hỗ trợ '+people.done+' người';
@@ -92,6 +93,8 @@ export function startSituation(){
 async function dashboard({incident,rows}){
   if(document.body.dataset.page!=='overview')return;
   const sites=(await getData('/api/dieu-hanh/diem')).data;
+  if(document.body.dataset.page!=='overview')return;
+  overviewExtras(incident,rows,sites);
   const totals={help:0,safe:0,done:0};
   const byArea=new Map();
   for(const row of rows){
@@ -145,4 +148,69 @@ async function dashboard({incident,rows}){
   chart('dash-areas',[...byArea].sort((a,b)=>b[1]-a[1]),incident?'Chưa có tin cần hỗ trợ.':'Mở sự kiện để theo dõi tin mới.');
   chart('dash-sites',incident?sites.map(s=>[s.name,s.occupied,s.capacity]):[],incident?'Chưa có điểm sơ tán.':'Chưa có sự kiện để tính lượt đến và đi.');
   el('dash-time').textContent='Theo tin khai báo · Đơn vị người · '+new Date().toLocaleTimeString('vi-VN');
+}
+
+let lastChart='',lastAlerts='';
+function overviewExtras(incident,rows,sites){
+  const alerts=el('capacity-alerts');
+  const warnings=sites.filter(s=>s.capacity>0&&s.occupied>=s.capacity*.9)
+    .sort((a,b)=>b.occupied/b.capacity-a.occupied/a.capacity);
+  const unknown=sites.filter(s=>!s.capacity).length;
+  const alertKey=JSON.stringify([incident?.id,warnings,unknown]);
+  if(lastAlerts!==alertKey){
+    lastAlerts=alertKey;alerts.replaceChildren();
+    if(incident){
+      for(const s of warnings){
+        const link=document.createElement('a');
+        link.className=s.occupied>=s.capacity?'at-limit':'near-limit';
+        link.href='#page/sites';
+        link.textContent=s.name+' · '+(s.occupied>s.capacity?'Vượt sức chứa':s.occupied===s.capacity?'Hết chỗ':'Gần đầy')+' · '+s.occupied+'/'+s.capacity+' người ↗';
+        link.onclick=()=>sessionStorage.setItem('focus-site',s.code);
+        alerts.append(link);
+      }
+      const note=document.createElement('small');
+      note.textContent='Cảnh báo từ 90% sức chứa xác nhận.'+(unknown?' Có '+unknown+' điểm chưa xác nhận sức chứa.':'');
+      alerts.append(note);
+    }
+  }
+  const range=el('hour-range'),chart=el('hour-chart'),detail=el('hour-detail');
+  range.onchange=()=>overviewExtras(incident,rows,sites);
+  const hour=3600000,end=Math.floor(Date.now()/hour),n=Number(range.value);
+  const bins=Array.from({length:n},()=>[0,0,0]);
+  function add(date,key,count){
+    const index=Math.floor(Date.parse(date)/hour)-end+n-1;
+    if(bins[index])bins[index][key]+=count;
+  }
+  for(const r of rows){
+    add(r.created_at,r.status==='an_toan'?1:0,r.people_count);
+    if(r.completed_at)add(r.completed_at,2,r.people_count);
+  }
+  const key=JSON.stringify([incident?.id,end,bins]);
+  if(key===lastChart)return;
+  lastChart=key;
+  chart.replaceChildren();detail.textContent='';
+  if(!incident){chart.textContent='Mở sự kiện để theo dõi diễn biến.';return;}
+  const max=Math.max(1,...bins.flat());
+  const fmt=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+  bins.forEach((counts,i)=>{
+    const date=new Date((end-n+1+i)*hour);
+    const text=fmt.format(date)+' · Cần hỗ trợ '+counts[0]+' · An toàn '+counts[1]+' · Đã hỗ trợ '+counts[2];
+    const btn=document.createElement('button');
+    btn.type='button';btn.title=text;btn.setAttribute('aria-label',text);
+    for(const count of counts){
+      const bar=document.createElement('span');
+      bar.style.height=count?Math.max(3,100*count/max)+'%':'0';
+      btn.append(bar);
+    }
+    const label=document.createElement('small');
+    label.textContent=String((date.getUTCHours()+7)%24).padStart(2,'0')+'h';
+    btn.append(label);
+    btn.onclick=btn.onfocus=btn.onmouseenter=()=>{
+      chart.querySelector('.current')?.classList.remove('current');
+      btn.classList.add('current');detail.textContent=text;
+    };
+    chart.append(btn);
+  });
+  chart.lastChild.onclick();
+  chart.scrollLeft=chart.scrollWidth;
 }

@@ -59,7 +59,7 @@ const dataset=document.getElementById('map-dataset');
 const download=document.getElementById('map-download');
 const message=document.getElementById('map-download-status');
 window.addEventListener('pagechanged',({detail})=>{
-  dataset.value=detail==='areas'?'areas':'sites';
+  dataset.value=['areas','cabinets'].includes(detail)?detail:'sites';
   message.textContent='';
 });
 download.onclick=async()=>{

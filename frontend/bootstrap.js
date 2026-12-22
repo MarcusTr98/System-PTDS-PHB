@@ -27,6 +27,8 @@ const { loadPublicNotices } = await import('./public-directory.js');
 void loadPublicNotices();
 const {initField}=await import('./field.js');
 initField(session);
+const {setupLogistics}=await import('./logistics.js');
+setupLogistics(session);
 const {setupPriority}=await import('./priority.js');
 setupPriority(session);
 showPage();

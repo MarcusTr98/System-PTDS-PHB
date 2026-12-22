@@ -8,6 +8,15 @@ document.getElementById('layer-features').addEventListener('change', event => {
 const editor = document.getElementById('map-editor');
 const editorStatus = document.getElementById('map-editor-status');
 let drawMode = null;
+const radius=document.getElementById('radius-m');
+radius.oninput=redrawDraft;
+function setMode(mode){
+  drawMode=mode;
+  radius.disabled=document.getElementById('radius-box').hidden=mode!=='radius';
+  document.getElementById('feature-symbol').closest('label').hidden=['zone','radius','line'].includes(mode);
+  for(const key of ['point','line','zone','radius'])
+    document.getElementById('draw-'+key).setAttribute('aria-pressed',String(mode===key));
+}
 window.addEventListener('placingfixed',clearDrawing);
 let vertices = [];
 let featureRequest = 0;
@@ -23,30 +32,36 @@ function redrawDraft() {
   document.getElementById('draw-hint').textContent=last?'Đã chọn '+vertices.length+' điểm · '+last.map(n=>n.toFixed(6)).join(', '):'Chưa chọn điểm';
   drawingLayer.clearLayers();
   for (const point of vertices) L.circleMarker(point, { radius: 6 }).addTo(drawingLayer);
-  if (vertices.length > 1) L.polyline(vertices, { color: '#176b62', dashArray: '6 5' }).addTo(drawingLayer);
+  if(drawMode==='radius'&&last&&radius.validity.valid)
+    L.circle(last,{radius:radius.valueAsNumber,color:'#bb263a',dashArray:'6 5',interactive:false}).addTo(drawingLayer);
+  if(drawMode==='zone'&&vertices.length>=3)
+    L.polygon(vertices,{color:'#bb263a',dashArray:'6 5',interactive:false}).addTo(drawingLayer);
+  else if (vertices.length > 1) L.polyline(vertices, { color: '#176b62', dashArray: '6 5' }).addTo(drawingLayer);
 }
 function clearDrawing() {
-  drawMode = null;
+  setMode(null);
   vertices = [];
   redrawDraft();
 }
 function startDrawing(mode) {
   document.getElementById('cancel-place').click();
   clearDrawing();
-  drawMode = mode;
+  setMode(mode);
   document.getElementById('map').scrollIntoView({ block: 'center' });
-  editorStatus.textContent = mode === 'point' ? 'Bấm bản đồ để ghim điểm.' : 'Bấm lần lượt các đỉnh của đường.';
+  editorStatus.textContent = {point:'Bấm bản đồ để ghim điểm.',line:'Chọn ít nhất hai điểm trên đường.',zone:'Chọn ít nhất 3 đỉnh theo thứ tự quanh vùng. Không cần bấm lại điểm đầu.',radius:'Nhập bán kính 10–50.000 m và chạm bản đồ để đặt tâm.'}[mode];
   document.getElementById('draw-hint').textContent = editorStatus.textContent;
 }
 document.getElementById('draw-point').onclick = () => startDrawing('point');
+document.getElementById('draw-zone').onclick=()=>startDrawing('zone');
+document.getElementById('draw-radius').onclick=()=>startDrawing('radius');
 document.getElementById('draw-line').onclick = () => startDrawing('line');
 document.getElementById('draw-cancel').onclick = () => { clearDrawing(); editorStatus.textContent = 'Đã hủy.'; };
 document.getElementById('draw-undo').onclick = () => { vertices.pop(); redrawDraft(); };
 map.on('click', event => {
   if (document.body.dataset.page!=='map'||!drawMode || document.body.dataset.group !== 'command') return;
   const point = [event.latlng.lat, event.latlng.lng];
-  if (drawMode === 'point') vertices = [point];
-  else if (vertices.length < 1000) vertices.push(point);
+  if (drawMode === 'point'||drawMode==='radius') vertices = [point];
+  else if (vertices.length < (drawMode==='zone'?200:1000)) vertices.push(point);
   redrawDraft();
   editorStatus.textContent = document.getElementById('draw-hint').textContent+' · Chưa lưu';
   document.getElementById('draw-hint').textContent = editorStatus.textContent;
@@ -68,12 +83,16 @@ export async function loadMapFeatures() {
     for (const feature of data) {
       const label = document.createElement('span'); label.textContent = feature.name;
       const color = feature.hazard?'#bc1c2a':feature.published ? '#176b62' : '#b36a18';
-      L.geoJSON(feature.geometry, { style: { color }, pointToLayer: (_, latlng) => L.marker(latlng, { icon:mapSymbol(feature.symbol, color) }) })
+      const g=feature.geometry;
+      const zone=g.type==='Polygon'||g.radius;
+      const style={color:zone?'#bc1c2a':color,weight:3,fillOpacity:.2,dashArray:zone&&!feature.published?'6 4':null};
+      if(zone)label.textContent+=' · '+(g.radius?'Bán kính '+g.radius+' m':'Vùng nguy hiểm')+(feature.published?'':' · Nháp');
+      L.geoJSON(g,{style,pointToLayer:(_,latlng)=>g.radius?L.circle(latlng,{...style,radius:g.radius}):L.marker(latlng,{icon:mapSymbol(feature.symbol,color)})})
         .bindTooltip(label,{direction:'top'}).addTo(featureLayer);
       if (!isPublic && !feature.hazard) {
         const row = document.createElement('p');
         const description=document.createElement('span');
-        description.textContent=feature.name+(feature.published?' · Công khai':' · Bản nháp');
+        description.textContent=zone?label.textContent+(feature.published?' · Công khai':''):feature.name+(feature.published?' · Công khai':' · Bản nháp');
         row.append(description);
         const publish = document.createElement('button'); publish.type = 'button';
         publish.textContent = feature.published ? 'Ẩn công khai' : 'Công khai';
@@ -106,14 +125,18 @@ document.getElementById('map-feature-form').addEventListener('submit', async eve
   const lat = document.getElementById('feature-lat').value;
   const lng = document.getElementById('feature-lng').value;
   const manualPoint = lat !== '' && lng !== '' && !drawMode;
-  if (!manualPoint && (!drawMode || vertices.length < (drawMode === 'point' ? 1 : 2))) {
+  if (!manualPoint && (!drawMode || vertices.length < ({point:1,line:2,zone:3,radius:1}[drawMode]))) {
     editorStatus.textContent = 'Chọn công cụ và đặt đủ điểm trước khi lưu.'; return;
   }
   const positions = vertices.map(([lat, lng]) => [lng, lat]);
   const geometry = manualPoint ? { type: 'Point', coordinates: [Number(lng), Number(lat)] } :
     drawMode === 'point' ? { type: 'Point', coordinates: positions[0] } :
+    drawMode==='radius'?{type:'Point',coordinates:positions[0],radius:radius.valueAsNumber}:
+    drawMode==='zone'?{type:'Polygon',coordinates:[[...positions,positions[0]]]}:
     { type: 'LineString', coordinates: positions };
-  const form = event.currentTarget;
+  if(['zone','radius'].includes(drawMode)&&document.getElementById('feature-published').checked&&
+    !await ask('Công khai vùng nguy hiểm này? Vùng vẫn hiện sau khi kết thúc sự kiện cho tới khi bạn ẩn hoặc xóa.'))return;
+  const form = document.getElementById('map-feature-form');
   const submit = form.querySelector('button[type=submit]');
   submit.disabled = true;
   try {

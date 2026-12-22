@@ -88,3 +88,9 @@ Danh mục tổ dân phố được nhập theo dữ liệu thực tế do ngư�
 - Chạy `npm run db:backup -- --verify` lúc không có ai ghi dữ liệu để thử khôi phục và đối chiếu các bảng public. Lệnh cần quyền tạo database tạm và tự dọn database này. Có thể đặt PG_BIN trỏ đến thư mục chứa pg_dump và pg_restore.
 - Khôi phục vào database mới, trống, ví dụ `createdb hong_bang_restore` rồi `pg_restore --exit-on-error --no-owner --no-acl -d hong_bang_restore backups/TEN_TEP.dump` với kết nối PostgreSQL phù hợp. Kiểm tra trước khi đổi DATABASE_URL. Không chạy seed lại trên dữ liệu đã phục hồi.
 - Các điểm cầu hiển thị dưới tên Tủ cứu hộ, biểu tượng áo phao cam. Số áo phao và số phao để trống khi chưa kiểm kê. Ghi chú thiên tai và số liệu tầng 2+ là dữ liệu tham khảo do người dùng cung cấp.
+
+### Điểm sơ tán và tủ cứu hộ
+
+- Trước khi in mã, đặt `APP_PUBLIC_URL` thành địa chỉ HTTPS mà điện thoại truy cập được qua proxy đến ứng dụng cục bộ. Khởi động lại ứng dụng và quét thử từng mã. Khi đổi địa chỉ, cần in lại mã.
+- Trong sự kiện đang mở, mỗi trình duyệt ghi một nhóm 1–100 người. Quét lại để ghi số người rời điểm. Đổi thiết bị hoặc xóa dữ liệu trình duyệt có thể gây đếm trùng. Cán bộ cần đối chiếu tại chỗ. Lượt đi nhập tay chỉ trừ người đã ghi tay.
+- Chọn tủ và từng loại vật tư để kiểm kê lần đầu. Sau đó ghi số lượng nhập hoặc xuất. Nếu tồn kho đã thay đổi, cập nhật danh sách và kiểm tra lại trước khi ghi.

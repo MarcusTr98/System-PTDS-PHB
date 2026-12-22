@@ -1,3 +1,4 @@
+import {siteSummary} from './logistics.js';
 import { el, getData } from './core.js';
 import { orderPost } from './workflows.js';
 import { refresh } from './app.js';
@@ -5,18 +6,23 @@ export async function loadMetrics() {
   const metrics = await getData('/api/dieu-hanh/chi-so');
   for (const key of ['sos','orders','people']) el('metric-' + key).textContent = metrics.data[key];
 }
-async function loadSites() {
+export async function loadSites() {
   const sites = await getData('/api/dieu-hanh/diem');
   const container = el('site-operations');
   container.replaceChildren();
   if (!sites.data.length) container.textContent='Chưa có điểm sơ tán trong danh mục.';
+  if (sites.data.length && !sites.qrReady) {
+    const warning = document.createElement('p');
+    warning.textContent = 'QR đang dùng thử trên máy cục bộ. Cần cấu hình địa chỉ HTTPS trước khi in cho người dân.';
+    container.append(warning);
+  }
   for (const site of sites.data) {
     const card = document.createElement('article'); card.className = 'rescue-card'; card.id = 'site-' + site.code;
     const title = document.createElement('strong'); title.textContent = site.name + ' · ' + site.occupied + ' người';
-    card.append(title);
+    card.append(title);siteSummary(card,site);
     window.dispatchEvent(new CustomEvent('siteinfo',{detail:{item:card,site}}));
     const qr = document.createElement('a'); qr.href = '/api/dieu-hanh/diem/' + site.code + '/qr';
-    qr.textContent = 'Mở mã QR'; qr.target = '_blank'; qr.rel = 'noopener';
+    qr.textContent = 'Mở / in QR điểm danh'; qr.target = '_blank'; qr.rel = 'noopener';
     const count = document.createElement('input'); count.type = 'number'; count.min = '1'; count.max = '1000'; count.value = '1'; count.setAttribute('aria-label','Số người');
     count.required=true;count.title='Số người *';
     const direction = document.createElement('select'); direction.add(new Option('Đến','den')); direction.add(new Option('Đi','di'));
@@ -53,7 +59,8 @@ async function loadSites() {
     const summary=document.createElement('summary');
     summary.textContent='Ghi lượt đến, đi và nhu cầu';
     card.append(tools);
-    tools.append(summary,qr);
+    tools.append(summary);
+    const hint=document.createElement('p');hint.textContent='Chỉ ghi tay cho người không dùng QR.';tools.append(hint);card.insertBefore(qr,tools);
     for(const controls of [[count,direction,save],[category,quantity,unit,need]]){
       const row=document.createElement('div');
       row.className='site-entry';
@@ -69,7 +76,7 @@ async function loadSites() {
     tools.append(msg);
     container.append(card);
   }
-  const selectedSite = new URLSearchParams(location.search).get('diem');
+  const selectedSite = sessionStorage.getItem('focus-site')||new URLSearchParams(location.search).get('diem');sessionStorage.removeItem('focus-site');
   if (selectedSite) document.getElementById('site-' + selectedSite)?.scrollIntoView({block:'center'});
 }
 async function loadNotifications() {

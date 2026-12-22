@@ -11,7 +11,9 @@
   <meta name="theme-color" content="#103c48">
   <link rel="stylesheet" href="/leaflet.css">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/clusters.css">
   <script src="/leaflet.js"></script>
+  <script src="/clusters.js"></script>
 </head>
 <body data-group="public">
 <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
@@ -42,10 +44,10 @@
       <a href="#page/orders" data-nav="orders"><svg><use href="#i-file"/></svg>Lệnh điều hành</a>
       <a href="#page/sites" data-nav="sites"><svg><use href="#i-pin"/></svg>Điểm sơ tán</a>
       <a href="#page/map" data-nav="map"><svg><use href="#i-map"/></svg>Bản đồ chung</a>
+      <a href="#page/cabinets" data-nav="cabinets"><svg><use href="#i-grid"/></svg>Tủ cứu hộ</a>
       <a href="#page/areas" data-nav="areas"><svg><use href="#i-map"/></svg>Địa bàn</a>
       <a href="#page/reports" data-nav="reports"><svg><use href="#i-file"/></svg>Báo cáo sơ bộ</a>
       <a href="#page/staff" data-nav="staff"><svg><use href="#i-users"/></svg>Cán bộ</a>
-      <a href="#page/workspaces" data-nav="workspaces"><svg><use href="#i-grid"/></svg>Không gian cá nhân</a>
       <a href="#page/login" data-nav="login"><svg><use href="#i-users"/></svg>Đăng nhập</a>
       <a href="#page/public" data-nav="public"><svg><use href="#i-building"/></svg>Cổng thông tin</a>
     </nav>
@@ -56,10 +58,16 @@
     <header class="topbar">
 
       <div class="header-title"><b id="greeting"></b><time id="local-clock"></time><strong id="current-page">Tổng quan</strong></div>
+      <div id="weather"><b>Hải Phòng · Đang cập nhật…</b><small>Open-Meteo</small></div>
       <div class="top-actions">
-        <a id="profile-link" href="#page/workspaces" hidden><b></b><span></span></a>
-        <a id="top-notifications" href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg></a>
+        <details id="account-menu" hidden>
+          <summary aria-label="Menu tài khoản"><span id="account-avatar"></span><span id="account-name"></span><span aria-hidden="true">⌄</span></summary>
+          <div class="account-options">
+          <a id="profile-link" href="#page/workspaces" hidden><b></b><span></span></a>
+        <a id="top-notifications" href="#page/notifications" class="icon-button" aria-label="Thông báo"><svg><use href="#i-bell"/></svg>Thông báo</a>
         <button id="staff-logout" type="button" class="secondary" hidden>Đăng xuất</button>
+          </div>
+        </details>
         <a class="header-login" href="#page/login">Đăng nhập</a>
       </div>
     </header>
@@ -151,7 +159,7 @@
         <a href="#page/public">Về cổng thông tin</a>
       </section>
       <div data-view="workspaces" hidden>
-        <div class="page-heading"><p class="eyebrow">PHÒNG THỦ DÂN SỰ</p><h1>Không gian cá nhân</h1>
+        <div class="page-heading"><p class="eyebrow">PHÒNG THỦ DÂN SỰ</p><h1>Hồ sơ và công việc</h1>
         </div>
         <section class="profile-card">
           <div class="profile-avatar" id="profile-avatar"></div>
@@ -187,10 +195,17 @@
             <g id="contours" fill="none" stroke="url(#linefade)" stroke-width="1.2"></g>
             <circle cx="392" cy="89" r="4" fill="#efc77c"/><circle cx="392" cy="89" r="10" fill="none" stroke="#efc77c" opacity=".65"/>
           </svg>
-          <button id="refresh" class="hero-button" type="button"><svg><use href="#i-refresh"/></svg>Cập nhật</button>
+          <button id="refresh" aria-label="Cập nhật" title="Cập nhật" class="hero-button" type="button"><svg><use href="#i-refresh"/></svg>Cập nhật</button>
         </section>
         <div class="dash-heading"><h2>Tình hình sự kiện</h2><span id="dash-time"></span></div>
         <div id="dash-cards"></div><small class="muted">Ba chỉ số hỗ trợ và an toàn tính theo tin khai báo. Số đang trú ẩn tính riêng theo lượt đến và đi.</small>
+        <div id="capacity-alerts" role="status"></div>
+        <section class="hour-panel">
+          <div class="panel-heading"><h2>Diễn biến theo giờ</h2><select id="hour-range" aria-label="Khoảng thời gian"><option value="6">6 giờ qua</option><option value="12">12 giờ qua</option><option value="24">24 giờ qua</option></select></div>
+          <div class="hour-key"><span>Cần hỗ trợ</span><span>Báo an toàn</span><span>Đã hỗ trợ</span></div>
+          <div id="hour-chart"></div><p id="hour-detail"></p>
+          <small>Đơn vị người · Giờ Việt Nam. Hai cột đầu theo giờ gửi và trạng thái cập nhật gần nhất, gồm cả tin đã xử lý. Cột cuối theo giờ hoàn thành.</small>
+        </section>
         <section class="incident-panel">
           <div><p class="eyebrow">SỰ KIỆN HIỆN TẠI</p><h2 id="incident-name">Chưa mở sự kiện</h2></div>
           <form id="incident-form" class="inline-form">
@@ -223,6 +238,7 @@
           <a href="#page/map" data-worktab="map">Bản đồ</a>
           <a href="#page/rescue" data-worktab="rescue" hidden>Cầu cứu</a>
           <a href="#page/sites" data-worktab="sites" hidden>Điểm sơ tán</a>
+          <a href="#page/cabinets" data-worktab="cabinets" hidden>Tủ cứu hộ</a>
           <a href="#page/areas" data-worktab="areas" hidden>Địa bàn</a>
           <a href="#page/reports" data-worktab="reports" hidden>Báo cáo</a>
         </nav>
@@ -241,6 +257,9 @@
           <div class="map-tool-actions">
             <button type="button" id="draw-point">Ghim điểm</button>
             <button type="button" id="draw-line">Vẽ đường</button>
+            <button type="button" id="draw-zone">Khoanh vùng</button>
+            <button type="button" id="draw-radius">Bán kính</button>
+            <label id="radius-box" hidden>Bán kính (m) <input id="radius-m" type="number" value="500" min="10" max="50000" required form="map-feature-form" disabled></label>
             <button type="button" id="draw-undo" class="secondary">Lùi một điểm</button>
             <button type="button" id="draw-cancel" class="secondary">Hủy</button>
           </div>
@@ -288,7 +307,7 @@
           <label><input type="checkbox" id="show-shared-location" checked> Hiển thị vị trí được chia sẻ</label>
         </div>
         <div class="map-tools" id="map-editor" hidden>
-          <h3>Ghim và vẽ đường</h3>
+          <h3>Ghim, đường và vùng nguy hiểm</h3>
           <p class="muted">Chọn công cụ rồi bấm trên bản đồ để đặt điểm hoặc các đỉnh của đường.</p>
           <form id="map-feature-form" class="stack-form">
             <label>Tên đối tượng <input id="feature-name" maxlength="200" required></label>
@@ -365,7 +384,27 @@
             <button type="submit">Lưu điểm</button>
           </form><p id="site-status" role="status"></p>
         </section>
-        <section><h2>Danh sách điểm</h2><div id="site-operations"></div></section>
+        <section><div class="panel-heading"><h2>Danh sách điểm</h2><button id="sites-sync" class="secondary">Cập nhật</button></div><div id="site-operations"></div></section>
+      </div>
+      <div data-view="cabinets" hidden>
+        <div class="page-heading"><p class="eyebrow">VẬT TƯ</p><h1>Tủ cứu hộ</h1></div>
+        <section>
+          <div class="panel-heading"><h2>Danh sách tủ</h2><button class="secondary" id="stock-refresh">Cập nhật</button></div>
+          <div id="stock-list"></div>
+        </section>
+        <section id="stock-panel">
+          <h2 id="stock-name">Chọn tủ để kiểm kê</h2>
+          <form class="stack-form" id="stock-form" hidden>
+            <label>Vật tư<select name="item" required><option>Áo phao</option><option>Phao</option></select></label>
+            <label>Thao tác<select name="actionType" required><option>Kiểm kê</option><option>Nhập</option><option>Xuất</option></select></label>
+            <label><span id="stock-label">Số thực tế</span><input name="count" type="number" min="0" max="1000000" required></label>
+            <label>Ghi chú<input name="note" maxlength="300" placeholder="Người nhận, lý do, tình trạng…"></label>
+            <button data-action="save">Lưu giao dịch</button>
+          </form>
+          <p id="stock-status" role="status"></p>
+          <h3>Lịch sử thay đổi</h3><div id="stock-history"></div>
+          <button class="secondary" id="stock-more" hidden>Xem thêm</button>
+        </section>
       </div>
       <div data-view="areas" hidden>
         <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Địa bàn dân phố</h1><p class="muted">Danh sách tổ theo dữ liệu đang lưu.</p></div>
@@ -414,8 +453,8 @@
     </main>
     <footer class="site-footer">
       <div><strong>Ban Chỉ huy Quân sự phường Hồng Bàng</strong><span id="office-address">Phường Hồng Bàng, Hải Phòng, Việt Nam</span></div>
-      <div><strong>Hệ thống đang phát triển</strong><span>Marcus Trần · <a href="tel:0907640098">0907.640.098</a></span><a id="developer-email" href="mailto:marcus.tran2202@gmail.com">marcus.tran2202@gmail.com</a></div>
-      <small id="copyright"></small>
+      <div><strong>Hệ thống đang phát triển</strong></div>
+      <small><span id="copyright"></span><span><b>Marcus Trần</b> · <a href="tel:0907640098">0907.640.098</a> · <a id="developer-email" href="mailto:marcus.tran2202@gmail.com">marcus.tran2202@gmail.com</a></span></small>
     </footer>
   </div>
 </div>
@@ -424,7 +463,6 @@
   <a href="#page/rescue" data-nav="rescue"><svg><use href="#i-pulse"/></svg>Cầu cứu</a>
   <a href="#page/orders" data-nav="orders"><svg><use href="#i-file"/></svg>Lệnh</a>
   <a href="#page/map" data-nav="map"><svg><use href="#i-map"/></svg>Bản đồ</a>
-  <a href="#page/workspaces" data-nav="workspaces"><svg><use href="#i-grid"/></svg>Cá nhân</a>
   <button id="mobile-more"  type="button" aria-label="Mở thêm mục"><svg><use href="#i-more"/></svg>Thêm</button>
 </nav>
 <script type="module" src="/bootstrap.js"></script>

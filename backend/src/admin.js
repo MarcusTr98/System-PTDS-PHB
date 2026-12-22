@@ -1,3 +1,4 @@
+import {validGeometry} from './geometry.js';
 import {promisify} from 'node:util';
 import {scrypt,randomBytes,timingSafeEqual,createHash} from 'node:crypto';
 import {pool} from './database.js';
@@ -57,10 +58,7 @@ async function update(b,client) {
   }
   if(table==='map_features'){
     const g=b.geometry;
-    const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=180&&Math.abs(p[1])<=90;
-    if(!['pin','person','flag'].includes(b.symbol)||typeof b.published!=='boolean'||
-      !(g?.type==='Point'?point(g.coordinates):g?.type==='LineString'&&Array.isArray(g.coordinates)&&
-        g.coordinates.length>=2&&g.coordinates.length<=1000&&g.coordinates.every(point))) invalid();
+    if(!['pin','person','flag'].includes(b.symbol)||typeof b.published!=='boolean'||!validGeometry(g))invalid();
     fields+=',geometry=$3,symbol=$4,published=$5';args.push(g,b.symbol,b.published);
   }
   if(table==='cabinets'){
@@ -71,7 +69,7 @@ async function update(b,client) {
       const old=await client.query('SELECT id,quantity FROM cabinet_items WHERE cabinet_id=$1 AND item_name=$2',[b.id,item]);
       if(old.rowCount>1) throw new HttpError(409,'Tủ có nhiều dòng vật tư trùng tên. Cần đối chiếu trước.');
       if(old.rowCount && count===null) await client.query('DELETE FROM cabinet_items WHERE id=$1',[old.rows[0].id]);
-      else if(old.rowCount) await client.query('UPDATE cabinet_items SET quantity=$2 WHERE id=$1',[old.rows[0].id,count]);
+      else if(old.rowCount) await client.query('UPDATE cabinet_items SET quantity=$2,checked_at=CASE WHEN quantity<>$2 THEN NULL ELSE checked_at END WHERE id=$1',[old.rows[0].id,count]);
       else if(count!==null) await client.query('INSERT INTO cabinet_items(cabinet_id,item_name,quantity) VALUES($1,$2,$3)',[b.id,item,count]);
     }
   }
@@ -139,6 +137,7 @@ export async function saveCatalog(req,provided){
   let line=0;
   try{
     await client.query('BEGIN');
+    if(table==='cabinets')await client.query("SELECT set_config('hb.actor',$1,true)",[req.user.username]);
     if(table==='staff')await client.query('SELECT pg_advisory_xact_lock(775128)');
     const ids=new Set();
     for(const row of rows){
@@ -261,7 +260,7 @@ export async function adminGate(req,path,json,res){
   }
   const read=req.method==='GET';
   if(read&&publicReads.has(path))return false;
-  const guestWrite=req.method==='POST'&&['/api/cong-dan/trang-thai','/api/nguy-co','/api/tra-cuu'].includes(path);
+  const guestWrite=req.method==='POST'&&['/api/diem-danh','/api/cong-dan/trang-thai','/api/nguy-co','/api/tra-cuu'].includes(path);
   let user=session?.expires>now?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
   if(user&&user.password_hash!==session.credential)user=null;
   if(user?.access_group==='staff'&&(!user.login_phone||user.login_phone!==session.phone)) user=null;

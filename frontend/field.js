@@ -1,6 +1,6 @@
 import {ask} from './ui.js';
 import {signal} from './priority.js';
-import {map} from './app.js';
+import {map,locationConflict} from './app.js';
 import {loadMapFeatures} from './map-editor.js';
 import {el,getData,postRescue} from './core.js';
 
@@ -40,13 +40,28 @@ function siteInfo(item,s,popup=false){
   if(s.occupied!=null)item.append(node('p',(s.address||'Chưa có địa chỉ')+' · Phụ trách '+(s.manager||'chưa phân công')));
   if(a?.upperLow)item.append(node('p','Tầng 2+ khoảng '+a.upperLow+'–'+a.upperHigh+' người (giả định)'));
   if(s.approach)item.append(node('p',s.approach));
-  if(s.latitude!=null&&s.longitude!=null){
+  if(locationConflict(s)){
+    item.append(node('p','Địa chỉ chưa khớp với thông tin trường công bố. Tạm ẩn ghim và chỉ đường để xác minh.','field-error'));
+  }else if(s.latitude!=null&&s.longitude!=null){
     const dest=[Number(s.latitude),Number(s.longitude)];
+    const sample=[[20.8698,106.6492],[20.8612,106.6738],[20.8768,106.6415],[20.8685,106.6715]].some(([lat,lng])=>lat===dest[0]&&lng===dest[1]);
+    const address=s.name.includes('Lương Thế Vinh')?'Đường số 7, KĐT Him Lam, Hồng Bàng':s.address;
+    const destination=sample?[s.name,address,'Hải Phòng, Việt Nam'].filter(Boolean).join(', '):dest.join(',');
+    if(sample)item.append(node('small','Google Maps tra theo tên và địa chỉ. Ghim nội bộ và khoảng cách chỉ là ước tính.'));
+    if(!popup&&dest.every(Number.isFinite)){
+      const frame=node('iframe',null,'school-map');
+      frame.loading='lazy';
+      frame.title='Google Maps · '+s.name;
+      frame.referrerPolicy='no-referrer';
+      frame.allowFullscreen=true;
+      frame.src='https://www.google.com/maps?'+new URLSearchParams({q:destination,z:17,t:'k',hl:'vi',output:'embed'});
+      item.prepend(frame);
+    }
     const actions=node('div',null,'map-tool-actions');
     if(!popup)actions.append(button('Xem bản đồ',()=>focusPoint(dest,s.name)));
     if(origin)actions.append(node('span',(map.distance(origin,dest)/1000).toFixed(2)+' km đường chim bay'));
     actions.append(button('Chỉ đường Google Maps ↗',()=>{
-      const params=new URLSearchParams({api:1,destination:dest.join(',')});
+      const params=new URLSearchParams({api:1,destination});
       if(origin)params.set('origin',origin.join(','));
       window.open('https://www.google.com/maps/dir/?'+params,'_blank','noopener,noreferrer');
     }));
@@ -129,6 +144,8 @@ function inbox(command){
     if(fresh.some(r=>!previous.has(r.id)))signal();
     previous=new Set(fresh.map(r=>r.id));
     badge.hidden=!fresh.length;badge.textContent=fresh.length;
+    el('account-menu').classList.toggle('new-alerts',!!fresh.length);
+    el('account-menu').querySelector('summary').setAttribute('aria-label','Menu tài khoản · '+fresh.length+' tin chưa đọc');
     banner.hidden=!fresh.length;
     if(fresh.length){
       banner.textContent='● '+fresh.length+' tin cần hỗ trợ · '+(fresh[0].area||'Chưa rõ tổ')+' →';
@@ -209,7 +226,7 @@ function guest(session){
     if(!origin)return;
     routes.hidden=false;routes.replaceChildren(node('summary','Điểm sơ tán theo khoảng cách gần nhất'));
     const distance=s=>map.distance(origin,[s.latitude,s.longitude]);
-    for(const site of sites.filter(s=>s.latitude!=null).sort((a,b)=>distance(a)-distance(b))){
+    for(const site of sites.filter(s=>s.latitude!=null&&!locationConflict(s)).sort((a,b)=>distance(a)-distance(b))){
       const row=node('article',null,'rescue-card');
       row.append(node('strong',site.name),node('p',site.address));siteInfo(row,site);routes.append(row);
     }

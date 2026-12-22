@@ -265,7 +265,7 @@ function showStaff(staff){
   el('staff-logout').hidden=false;
   const link=el('profile-link');
   link.hidden=false;
-  link.querySelector('span').textContent=staff.name;
+  link.querySelector('span').textContent='Hồ sơ và công việc';
   link.setAttribute('aria-label','Không gian cá nhân · '+staff.name);
   const initials=staff.name.trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
   link.querySelector('b').textContent=el('profile-avatar').textContent=initials;

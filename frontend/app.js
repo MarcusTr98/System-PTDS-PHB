@@ -12,6 +12,10 @@ export function mapSymbol(symbol, color = '#176b62') {
     html:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + color + '" stroke="white" stroke-width="1.5">' +
       (shapes[symbol] || shapes.pin) + '</svg>' });
 }
+// Không sử dụng ghim mẫu đang mâu thuẫn với địa chỉ trường công bố.
+export function locationConflict(s){
+  return /phan ch[uâ]+u? trinh/i.test(s.name)&&(/11\s+Hùng Vương/i.test(s.address)||(+s.latitude===20.8655&&+s.longitude===106.6632));
+}
 export let map;
 let layers;
 export function updateMapGroup(group) {
@@ -21,6 +25,10 @@ export function updateMapGroup(group) {
     if (visible) layers[key].addTo(map); else map.removeLayer(layers[key]);
   }
 }
+export function markerGroup(type){
+  return new L.MarkerClusterGroup({maxClusterRadius:40,showCoverageOnHover:false,animate:false,
+    iconCreateFunction:cluster=>L.divIcon({className:'pin-cluster cluster-'+type,iconSize:[36,36],html:'<b>'+cluster.getChildCount()+'</b>'})});
+}
 function initializeMap() {
   map = L.map('map', { zoomControl: false }).setView([20.86, 106.68], 11);
   L.control.zoom({ zoomInTitle: 'Phóng to', zoomOutTitle: 'Thu nhỏ', zoomInText: '+', zoomOutText: '−' }).addTo(map);
@@ -28,7 +36,24 @@ function initializeMap() {
     attribution: '&copy; Những người đóng góp OpenStreetMap',
     maxZoom: 19
   }).addTo(map);
-  layers = { areas: L.layerGroup().addTo(map), sites: L.layerGroup().addTo(map), cabinets: L.layerGroup().addTo(map) };
+  layers=Object.fromEntries(['areas','sites','cabinets'].map(k=>[k,markerGroup(k).addTo(map)]));
+  const full=L.control({position:'topright'});
+  full.onAdd=()=>{
+    const b=document.createElement('button');
+    b.type='button';b.className='full-map-toggle';b.textContent='⛶ Toàn màn hình';
+    L.DomEvent.disableClickPropagation(b);
+    function toggle(on){
+      document.body.classList.toggle('expanded-map',on);
+      b.textContent=on?'× Thu nhỏ':'⛶ Toàn màn hình';
+      b.setAttribute('aria-pressed',String(on));
+      requestAnimationFrame(()=>{map.invalidateSize();if(!on)el('map').scrollIntoView({block:'center'});});
+    }
+    b.onclick=()=>toggle(!document.body.classList.contains('expanded-map'));
+    window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('expanded-map'))toggle(false);});
+    window.addEventListener('pagechanged',()=>{if(document.body.classList.contains('expanded-map'))toggle(false);});
+    return b;
+  };
+  full.addTo(map);
   for (const key of Object.keys(layers)) {
     el('layer-' + key).addEventListener('change', event => {
       updateMapGroup(document.body.dataset.group);
@@ -119,6 +144,7 @@ function renderMap(data) {
   let points = 0;
   for (const key of ['sites', 'cabinets']) {
     for (const item of data[key]) {
+      if(key==='sites'&&locationConflict(item))continue;
       const { latitude: lat, longitude: lng } = item;
       if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) ||
           Math.abs(lat) > 90 || Math.abs(lng) > 180) continue;
@@ -128,6 +154,17 @@ function renderMap(data) {
       const color={sites:'#087064',cabinets:'#db580e'}[key];
       const pin=L.marker([lat,lng],{icon:mapSymbol(key,color)})
         .bindTooltip(label,{direction:'top',offset:[0,-24]}).addTo(layers[key]);
+      if(key==='cabinets')pin.bindPopup(()=>{
+        const box=document.createElement('div');
+        const heading=document.createElement('strong');heading.textContent='Tủ cứu hộ · '+item.name;
+        box.append(heading,document.createElement('br'),'Áo phao · '+(item.life_jackets??'Chưa kiểm kê'),document.createElement('br'),'Phao · '+(item.buoys??'Chưa kiểm kê'));
+        if(document.body.dataset.group==='command'){
+          const link=document.createElement('a');link.textContent='Mở sổ tủ →';link.href='#page/cabinets';
+          link.onclick=()=>window.dispatchEvent(new CustomEvent('opencabinet',{detail:item.id}));
+          box.append(document.createElement('br'),link);
+        }
+        return box;
+      });
       if(key==='sites')pin.bindPopup(()=>{
         const popup=document.createElement('div');
         const title=document.createElement('strong');
@@ -142,7 +179,7 @@ function renderMap(data) {
   }
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
   el('map-note').textContent = bounds.isValid()
-    ? 'Xanh dương · tổ dân phố. Nhà xanh lá · điểm sơ tán. Áo phao cam · tủ cứu hộ. Chỉ hiện điểm đã đặt tọa độ.'
+    ? 'Chạm hoặc rê chuột lên ghim để xem tên. Chọn cụm số để phóng to.'
     : 'Chưa có tọa độ hoặc ranh giới khảo sát. Bản đồ đang ở chế độ xem tổng quát.';
 }
 export async function refresh() {

@@ -46,6 +46,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     ]);
     await request('/api/danh-muc/doi',{name:'unauthorized'},403);
     await request('/api/tinh-hinh',undefined,403);
+    await request('/api/tu-cuu-ho',undefined,403);
     await request('/api/admin/users',undefined,403);
     await request('/api/admin/login',{username:'admin',password:randomUUID()},401);
     const login=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'admin',password})});
@@ -69,6 +70,15 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
       const overview=await (await fetch(base+'/api/tong-quan')).json();
       assert.equal(overview.cabinets.find(r=>r.id===id).buoys,0);
       assert.equal(overview.cabinets.find(r=>r.id===id).life_jackets,5);
+      const path='/api/tu-cuu-ho';
+      const issue={id,item:'Áo phao',action:'Xuất',count:2,expected:5,note:'Test',requestId:randomUUID()};
+      await request(path,issue);
+      await request(path,issue);
+      assert.equal((await request(path+'?id='+id)).data[0].after_count,3);
+      await request(path,{...issue,requestId:randomUUID()},409);
+      await request(path,{...issue,expected:3,count:4,requestId:randomUUID()},409);
+      await request(path,{...issue,expected:3,action:'Nhập',requestId:randomUUID()});
+      await request(path,{...issue,action:'Kiểm kê',requestId:randomUUID()});
       assert.equal((await mutate('DELETE',{table:'cabinets',id},auth)).status,200);
     }
     for(const [table,row] of Object.entries({
@@ -229,6 +239,19 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     await request(visitPath, { direction: 'di', count: 2, requestId: randomUUID() });
     const site = (await request('/api/dieu-hanh/diem')).data.find(x => x.code === code);
     assert.equal(site.occupied, 6);
+    const dbQr=new pg.Pool({connectionString:connection});
+    const key=(await dbQr.query('select qr_key from sites where code=$1',[code])).rows[0].qr_key;
+    await dbQr.end();
+    const scan={key,device:randomUUID(),incidentId,direction:'den',count:4,requestId:randomUUID()};
+    const pathQr='/api/diem-danh';
+    assert.equal((await request(pathQr,scan)).data.occupied,10);
+    assert.equal((await request(pathQr,scan)).data.inside,4);
+    await request(pathQr,{...scan,requestId:randomUUID()},409);
+    await request(pathQr,{...scan,device:randomUUID(),requestId:randomUUID()},409);
+    await request(visitPath,{direction:'di',count:7,requestId:randomUUID()},409);
+    for(const remaining of [2,0]){
+      assert.equal((await request(pathQr,{...scan,direction:'di',count:2,requestId:randomUUID()})).data.inside,remaining);
+    }
   } finally {
     if (opened) {
       try { await request('/api/su-kien/ket-thuc', { incidentId }); } finally { server.kill(); }

@@ -13,16 +13,21 @@ export async function handleSites(req, path, json, res) {
   const base = '/api/dieu-hanh/diem';
   if (path === base && req.method === 'GET') {
     const r = await pool.query(`SELECT s.code, s.name, s.capacity,s.address,s.latitude,s.longitude,s.manager,s.approach,s.assumptions,s.photo,
+      COALESCE(sum(CASE WHEN v.direction='den' THEN v.count ELSE -v.count END) FILTER(WHERE v.qr_hash IS NOT NULL),0)::int AS qr_count,
       (SELECT json_agg(json_build_object('category',category,'quantity',quantity,'unit',unit)) FROM site_needs WHERE site_id=s.id AND incident_id=$1) AS needs,
       COALESCE(sum(CASE WHEN v.direction='den' THEN v.count WHEN v.direction='di' THEN -v.count ELSE 0 END),0)::int AS occupied
       FROM sites s LEFT JOIN shelter_visits v ON v.site_id=s.id AND v.incident_id=$1
       WHERE s.is_example=false GROUP BY s.id ORDER BY s.code`, [incident]);
-    return json(res, 200, { data: r.rows });
+    const qrReady = /^https:\/\//i.test(process.env.APP_PUBLIC_URL || '');
+    return json(res, 200, { data: r.rows, qrReady });
   }
   const qr = path.match(/^\/api\/dieu-hanh\/diem\/([A-Za-z0-9_-]+)\/qr$/);
   if (qr && req.method === 'GET') {
     const baseUrl = process.env.APP_PUBLIC_URL || 'http://localhost:' + (process.env.PORT || 3000);
-    const svg = await QRCode.toString(new URL('/?diem=' + qr[1] + '#page/sites', baseUrl).toString(), { type: 'svg', margin: 2 });
+    const site=(await pool.query('SELECT qr_key FROM sites WHERE code=$1 AND NOT is_example',[qr[1]])).rows[0];
+    if(!site)return json(res,404,{message:'Không có điểm sơ tán này.'});
+    const link=new URL('/?diem='+site.qr_key+'#page/public',baseUrl);
+    const svg=await QRCode.toString(link.href,{type:'svg',margin:4,width:400});
     res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8' });
     return res.end(svg);
   }
@@ -30,7 +35,7 @@ export async function handleSites(req, path, json, res) {
   if (visit && req.method === 'POST') {
     const b = await readJson(req, 12000);
     if (!['den','di'].includes(b.direction) || !Number.isInteger(b.count) || b.count < 1 || b.count > 1000 ||
-        typeof b.requestId !== 'string' || !b.requestId || b.requestId.length > 100)
+        typeof b.requestId !== 'string' || b.requestId.startsWith('qr-') || !b.requestId || b.requestId.length > 100)
       return json(res, 400, { message: 'Kiểm tra loại lượt và số người.' });
     const c = await pool.connect();
     try {
@@ -43,12 +48,19 @@ export async function handleSites(req, path, json, res) {
       if (old.rowCount) {
         const prior = old.rows[0];
         await c.query('ROLLBACK');
-        if (prior.incident_id !== incident || prior.site_id !== id || prior.direction !== b.direction || prior.count !== b.count)
+        if (b.requestId.startsWith('qr-') || prior.incident_id !== incident || prior.site_id !== id || prior.direction !== b.direction || prior.count !== b.count)
           return json(res,409,{message:'Mã yêu cầu đã được dùng cho nội dung khác.'});
         return json(res,200,{id:prior.id,message:'Lượt đã được ghi nhận.'});
       }
       const total = await c.query(`SELECT COALESCE(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int AS n
         FROM shelter_visits WHERE incident_id=$1 AND site_id=$2`, [incident,id]);
+      if(b.direction==='di'){
+        const manual=await c.query("SELECT coalesce(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int n FROM shelter_visits WHERE site_id=$1 AND incident_id=$2 AND qr_hash IS NULL",[id,incident]);
+        if(b.count>manual.rows[0].n){
+          await c.query('ROLLBACK');
+          return json(res,409,{message:'Vượt số người ghi tay. Lượt QR cần quét lại để rời điểm.'});
+        }
+      }
       const result = visitTotalAfter(total.rows[0].n, b.direction, b.count, site.rows[0].capacity);
       const after = result.total;
       if (!result.valid) {

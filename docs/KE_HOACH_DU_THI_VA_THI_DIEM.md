@@ -8,7 +8,7 @@
 2. Bấm thông báo để xem vị trí. Tại Tiếp nhận cầu cứu, bấm Tiếp nhận rồi Hoàn thành khi đã xử lý. Chỉ nhập tay cho tin nhận qua kênh khác. Tin nguy cơ cần xác minh trước khi công khai. Gỡ cảnh báo hết hiệu lực.
 3. Thử lệnh theo cụm 14, 11 và 13 tổ. Đối chiếu danh sách nhận trước khi phát.
 4. Tại Danh mục khác, cập nhật ảnh HTTPS, người phụ trách và lối vào từng trường. Xác minh hiện trạng, sức chứa, vị trí và lối đi với địa phương. Google Maps nhận tọa độ khi người dùng bấm chỉ đường. Khoảng cách trên web tính theo đường thẳng.
-5. Ban chỉ huy ghi lượt đến, đi và nhu cầu. QR hiện mở trang điểm cho cán bộ. Đối chiếu số thực tế, lưu báo cáo theo sự kiện và kiểm tra phiên bản, tác giả, thời gian.
+5. Ban chỉ huy ghi lượt đến, đi và nhu cầu. Người dân quét QR khi đến và khi rời điểm bằng cùng trình duyệt. Chỉ ghi tay những người chưa điểm danh bằng QR. Đối chiếu số thực tế, lưu báo cáo theo sự kiện và kiểm tra phiên bản, tác giả, thời gian.
 6. Trước thí điểm, thử mất mạng trên thiết bị thật, kiểm tra quyền truy cập và kiểm tra cấp lại PIN khi thay cán bộ. Tiếp tục dùng tài nguyên miễn phí.
 
 ## Kết quả kiểm thử

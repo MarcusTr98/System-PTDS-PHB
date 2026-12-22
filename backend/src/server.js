@@ -1,3 +1,4 @@
+import {scanSite,stock} from './logistics.js';
 import {priority,audit} from './priority.js';
 import {field} from './field.js';
 import {adminGate} from './admin.js';
@@ -24,6 +25,7 @@ const files = new Map([
   ['/view-data.js', ['view-data.js', 'text/javascript; charset=utf-8']],
   ['/reports.js', ['reports.js', 'text/javascript; charset=utf-8']],
   ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],
+  ['/logistics.js',['logistics.js','text/javascript; charset=utf-8']],
   ['/priority.js',['priority.js','text/javascript; charset=utf-8']],
   ['/outbox.js',['outbox.js','text/javascript; charset=utf-8']],
   ['/field.js',['field.js','text/javascript; charset=utf-8']],
@@ -40,6 +42,8 @@ const files = new Map([
   ['/icon-192.png', ['icon-192.png', 'image/png']],
   ['/icon-512.png', ['icon-512.png', 'image/png']],
   ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/clusters.js',['../node_modules/leaflet.markercluster/dist/leaflet.markercluster-global.js','text/javascript']],
+  ['/clusters.css',['../node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css','text/css']],
   ['/leaflet.js', ['../node_modules/leaflet/dist/leaflet.js', 'text/javascript; charset=utf-8']],
   ['/leaflet.css', ['../node_modules/leaflet/dist/leaflet.css', 'text/css; charset=utf-8']],
   ['/background.jpg',['background.jpg','image/jpeg']],
@@ -79,6 +83,8 @@ const server = createServer(async (req, res) => {
         return json(res, 415, { message:'API yêu cầu Content-Type application/json.' });
     }
     if (path.startsWith('/api/') && await adminGate(req,path,json,res) !== false) return;
+    if(path==='/api/diem-danh')return await scanSite(req,json,res);
+    if(path==='/api/tu-cuu-ho')return await stock(req,json,res);
     if(['/api/tra-cuu','/api/push','/api/nhat-ky','/api/da-doc'].includes(path))return await priority(req,path,json,res);
     if(['/api/nguy-co','/api/duyet','/api/nhan-tin','/api/kho'].includes(path))return await field(req,path,json,res);
     if (path==='/api/tinh-hinh' && req.method==='GET'){

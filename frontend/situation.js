@@ -1,4 +1,4 @@
-import {map,markerGroup} from './app.js';
+import {map,markerGroup,loadPageData,refresh} from './app.js';
 import {getData,el} from './core.js';
 
 const states={
@@ -36,7 +36,7 @@ export function startSituation(){
       list.append(item);
       if(r.latitude==null||r.longitude==null){
         missing++;
-        item.textContent+=' · Chưa có tọa độ';
+        item.textContent+=' · Cần định vị';
         item.disabled=true;
         continue;
       }
@@ -54,7 +54,7 @@ export function startSituation(){
       };
     }
     el('situation-count').textContent='Theo tin đã lọc · Cần hỗ trợ '+people.help+' · An toàn '+people.safe+' · Đã hỗ trợ '+people.done+' người';
-    el('situation-title').textContent=matches.length+' tin · '+missing+' chưa có tọa độ';
+    el('situation-title').textContent=matches.length+' tin'+(missing?' · '+missing+' cần định vị':'');
   }
   let queued=false;
   async function load(){
@@ -96,18 +96,72 @@ export function startSituation(){
   function updateBadge(){
     const live=stream?.readyState===1;
     badge.dataset.live=String(live&&navigator.onLine);
-    badge.textContent=!navigator.onLine?'Mất mạng · dữ liệu có thể cũ':live?'Tin dân và điểm sơ tán · Trực tuyến':'Cập nhật định kỳ';
+    badge.textContent=!navigator.onLine?'Mất mạng · dữ liệu có thể cũ':live?'Cập nhật trực tiếp':'Cập nhật định kỳ';
   }
+  const changes=new Set();
+  let running=false;
+  const retry=el('refresh-pending');
+  async function sync(topics=[]){
+    for(const t of topics)changes.add(t);
+    if(!changes.size||running||document.hidden)return;
+    const page=document.body.dataset.page;
+    const busy=document.querySelector('dialog[open],main form[data-editing],#report-content textarea:focus,#order-list :focus,#rescue-list :focus');
+    if(busy){
+      retry.hidden=false;
+      return;
+    }
+    running=true;
+    const batch=new Set(changes);
+    changes.clear();
+    retry.hidden=true;
+    try{
+      window.dispatchEvent(new Event('activitychanged'));
+      if(batch.has('positions')||batch.has('map'))window.dispatchEvent(new Event('positionschanged'));
+      const directory=batch.has('directory');
+      if(directory||batch.has('incident'))await refresh();
+      if(batch.has('map')||directory)await import('./map-editor.js').then(m=>m.loadMapFeatures());
+      if(batch.has('notices')||directory)await import('./public-directory.js').then(m=>m.loadPublicNotices());
+      if(batch.has('sites')||batch.has('intake')||batch.has('operations')||batch.has('incident')){
+        await load();
+        window.dispatchEvent(new Event('siteschanged'));
+      }
+      if(!directory&&!batch.has('incident')&&['overview','orders','rescue','workspaces','staff'].includes(page)&&batch.has('operations'))await loadPageData(page);
+      if(page==='workspaces'&&batch.has('intake'))await loadPageData(page);
+      if(page==='rescue')window.dispatchEvent(new Event('hazardschanged'));
+      if(page==='reports'&&(!batch.has('log')||batch.size>1))window.dispatchEvent(new Event('reportschanged'));
+    }catch{
+      for(const t of batch)changes.add(t);
+      retry.hidden=false;
+    }finally{
+      running=false;
+      if(changes.size&&retry.hidden)void sync();
+    }
+  }
+  document.addEventListener('input',e=>{
+    if(e.target.form&&e.target.type!=='search'&&e.target.closest('main')&&!e.target.closest('#mfa-form,#password-form,#activity-log'))e.target.form.dataset.editing='true';
+  });
+  for(const event of ['reset','submit'])document.addEventListener(event,e=>{
+    if(e.target.tagName==='FORM'){
+      delete e.target.dataset.editing;
+      if(changes.size)setTimeout(()=>sync(),500);
+    }
+  });
+  retry.onclick=()=>{
+    for(const form of document.querySelectorAll('form[data-editing]'))delete form.dataset.editing;
+    void sync();
+  };
+  let opened=false;
   function connect(){
     stream?.close();
-    if(document.body.dataset.group==='command'&&window.EventSource&&!document.hidden&&navigator.onLine){
+    if(window.EventSource&&!document.hidden&&navigator.onLine){
       stream=new EventSource('/api/updates');
-      stream.onopen=()=>{updateBadge();load();};
-      stream.onerror=updateBadge;
-      stream.onmessage=()=>{
-        load();
-        window.dispatchEvent(new Event('siteschanged'));
+      stream.onopen=()=>{
+        updateBadge();load();
+        if(opened)void sync(['operations','sites','map','notices']);
+        opened=true;
       };
+      stream.onerror=updateBadge;
+      stream.onmessage=event=>sync(event.data.split(' ').slice(1));
     }
     updateBadge();
   }
@@ -117,6 +171,7 @@ export function startSituation(){
   window.addEventListener('pagehide',()=>stream?.close());
   connect();
   setInterval(load,3000);
+  setInterval(()=>{if(stream?.readyState!==1)void sync(['operations','sites','map','notices']);},20000);
   load();
 }
 
@@ -143,7 +198,7 @@ async function dashboard({incident,rows}){
   ];
   for(const [title,total,key] of metrics){
     const a=document.createElement('a');
-    a.href=key==='sites'?'#page/sites':'#page/map';
+    a.href=key==='sites'?'#page/areas/sites':'#page/map';
     a.className='dash-'+key;
     a.textContent=title+' ↗';
     const value=document.createElement('strong');
@@ -195,13 +250,13 @@ function overviewExtras(incident,rows,sites){
       for(const s of warnings){
         const link=document.createElement('a');
         link.className=s.occupied>=s.capacity?'at-limit':'near-limit';
-        link.href='#page/sites';
+        link.href='#page/areas/sites';
         link.textContent=s.name+' · '+(s.occupied>s.capacity?'Vượt sức chứa':s.occupied===s.capacity?'Hết chỗ':'Gần đầy')+' · '+s.occupied+'/'+s.capacity+' người ↗';
         link.onclick=()=>sessionStorage.setItem('focus-site',s.code);
         alerts.append(link);
       }
       const note=document.createElement('small');
-      note.textContent='Cảnh báo từ 90% sức chứa xác nhận.'+(unknown?' Có '+unknown+' điểm chưa xác nhận sức chứa.':'');
+      note.textContent=unknown?unknown+' điểm cần xác nhận sức chứa.':'Cảnh báo khi số người đạt 90% sức chứa.';
       alerts.append(note);
     }
   }

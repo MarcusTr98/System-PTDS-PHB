@@ -30,7 +30,7 @@ function reportTable(headers, rows) {
   const body = table.createTBody();
   for (const values of rows) {
     const row = body.insertRow();
-    for (const value of values) row.insertCell().textContent = value ?? 'Chưa có';
+    for (const value of values) row.insertCell().textContent = value ?? '—';
   }
   return table;
 }
@@ -49,7 +49,7 @@ function sections({sites,reports,areas}) {
   const check=s=>{
     const current=s.arrivals-s.departures;
     if(current<0||s.qr<0||s.manual<0||current!==s.qr+s.manual)return 'Kiểm tra lượt';
-    if(s.capacity==null)return 'Chưa có sức chứa';
+    if(s.capacity==null)return 'Cần xác nhận';
     return current>s.capacity?'Vượt sức chứa':current===s.capacity?'Đã đầy':'Còn '+(s.capacity-current)+' chỗ';
   };
   return [
@@ -69,11 +69,12 @@ function reconcile(data){
   note.textContent=caution;
   reportContent.append(heading,note);
   for(const [title,headers,rows] of sections(data)){
+    if(!rows.length)continue;
     const block=document.createElement('details'),label=document.createElement('summary');
     label.textContent=title+' · '+rows.length;
     const wrap=document.createElement('div');
     wrap.className='report-scroll';
-    wrap.append(rows.length?reportTable(headers,rows):'Chưa có dữ liệu.');
+    if(rows.length)wrap.append(reportTable(headers,rows));
     block.open=rows.length>0;
     block.append(label,wrap);
     reportContent.append(block);
@@ -158,6 +159,7 @@ async function loadPreliminaryReport() {
 }
 document.getElementById('refresh-report').onclick = loadReportIncidents;
 reportIncident.onchange = loadPreliminaryReport;
+window.addEventListener('reportschanged',loadReportIncidents);
 window.addEventListener('pagechanged', () => {
   if (document.body.dataset.group==='command' && location.hash === '#page/reports') loadReportIncidents();
 });

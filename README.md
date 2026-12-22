@@ -23,22 +23,32 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 
 ## Quản trị bản demo
 
-Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Cán bộ tổ chưa có PIN riêng không thể đăng nhập. Chỉ huy trưởng cấp PIN trước khi bàn giao.
+Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUPER_ADMIN_PASSWORD, chihuypho dùng DEPUTY_PASSWORD, thuky dùng SECRETARY_PASSWORD. Khởi động lại máy chủ sau khi cấu hình. Cán bộ tổ chưa đặt PIN dùng `000000` lần đầu. Máy chủ chỉ cho đổi PIN trong 5 phút, sau đó cần đăng nhập lại bằng PIN cá nhân. Tài khoản đã có PIN giữ nguyên. Chỉ sử dụng PIN chung trong môi trường kiểm soát vì người biết số điện thoại có thể kích hoạt trước chủ tài khoản. Nên cấp PIN riêng trước khi mở truy cập công khai.
+
+### Xác thực hai bước
+
+Trong **Hồ sơ và công việc → Xác thực hai bước**, nhập mật khẩu hoặc PIN hiện tại, quét mã bằng Authenticator và nhập mã 6 số. Cấu hình có hiệu lực sau khi xác nhận. Phiên cũ bị thu hồi. Khi đăng nhập lại, dùng mã mới sau khi đồng hồ chuyển kỳ. Muốn tắt, xác minh lại mật khẩu hoặc PIN và mã hiện tại.
+
+Cấu hình `MFA_KEY` bằng 32 byte ngẫu nhiên viết dưới dạng 64 ký tự hex. Chỉ tạo một lần cho môi trường mới. Giữ riêng khóa này cùng cấu hình bí mật ngoài Git và ngoài bộ SQL. Nếu mất thiết bị cần quản trị viên xác minh danh tính và xử lý khôi phục thủ công. Không tự đổi khóa trên hệ thống đã kích hoạt MFA.
 
 Mật khẩu trong .env chỉ dùng khi tài khoản chưa đổi mật khẩu. Ban chỉ huy vào Không gian cá nhân → Đổi mật khẩu để đặt mật khẩu mới. Các phiên khác sẽ hết hiệu lực.
 
 Trong Cán bộ và phân công, có thể thêm, sửa, xóa, xuất và nhập CSV cho tổ dân phố, điểm sơ tán, tủ cứu hộ, cán bộ, đội hỗ trợ, ghim và đường, thông báo công khai. Dùng Xuất CSV tại đây để lấy mẫu nhập, giữ ID cho dòng cập nhật, xóa ID cho dòng tạo mới. Giữ số điện thoại ở định dạng văn bản. Nhập tối đa 1.000 dòng mỗi lần. Tệp tải nhanh trên bản đồ dùng để tra cứu. Phiên hết hạn sau một giờ. Người dân có thể gửi trạng thái, báo nguy cơ và dùng mã riêng để tra cứu hoặc cập nhật tin chưa tiếp nhận. Máy chủ kiểm tra tài khoản và quyền truy cập khi gọi API nội bộ.
 
-Sau migration, chạy npm run db:seed:demo trên cơ sở dữ liệu demo riêng. Quy mô, khoảng sức chứa và ghi chú của 5 trường là giả định. Cột capacity dành riêng cho số liệu đã xác nhận.
+Sau migration, chạy npm run db:seed:demo trên cơ sở dữ liệu demo riêng. Quy mô, khoảng sức chứa và ghi chú của 4 trường là giả định. Cột capacity dành riêng cho số liệu đã xác nhận.
 
 ## Đăng nhập và bản đồ nội bộ
 
 - Bảng `users` liên kết với `staff`. Bộ mẫu gồm 3 tài khoản chỉ huy dùng mật khẩu và 76 cán bộ tổ đăng nhập bằng số mẫu và PIN riêng. Tài khoản cán bộ được tạo cùng hồ sơ. Đổi chức danh không tự cấp quyền chỉ huy.
 - Mở **Cán bộ và phân công** để tìm, khóa hoặc mở tài khoản cán bộ tổ. Sau khi khóa, phiên cũ không được dùng lại. Phiên đăng nhập lưu trong bộ nhớ máy chủ và mất khi khởi động lại.
 - Thử số mẫu `0000000101` cho tổ đầu tiên trên database demo. Cán bộ chỉ thấy tin người dân của tổ mình. Ban chỉ huy xem toàn phường. Không đưa dữ liệu cá nhân thật vào bản dùng thử.
-- Màn hình chỉ huy dùng SSE để nhận tín hiệu làm mới tin và điểm sơ tán trong một tiến trình Node. Giữ chu kỳ 3 giây cho tin và 10 giây cho điểm khi đang xem. Tắt buffering ở proxy cho /api/updates. Tin thiếu tọa độ chỉ hiện ở danh sách. Tìm theo tổ, mốc hoặc mã tin. Số người là tổng theo tin khai báo, có thể trùng.
+- SSE làm mới các màn hình liên quan đến sự kiện, tin dân, cứu hộ, điểm sơ tán, lệnh, bản đồ, địa bàn, thông báo, báo cáo và nhân sự trong một tiến trình Node. Các API đọc vẫn kiểm tra quyền riêng. Biểu mẫu đang sửa có thể hoãn cập nhật. Giữ chu kỳ 3 giây cho tin và 10 giây cho điểm khi đang xem. Tắt buffering ở proxy cho /api/updates và /api/public-updates. Tin thiếu tọa độ chỉ hiện ở danh sách. Tìm theo tổ, mốc hoặc mã tin. Số người là tổng theo tin khai báo, có thể trùng.
 
 Lệnh mới ghi nhận cán bộ thao tác. Chỉ admin hoặc chihuypho có hồ sơ cán bộ được duyệt, phát lệnh. Người lập không được tự duyệt. Nháp cũ thiếu người lập cần tạo lại. Phải xác nhận sức chứa trước khi ghi lượt đến bằng QR hoặc nhập tay. Lượt đi vẫn được đối soát riêng.
+
+## Địa bàn và cứu hộ
+
+Chọn Tổ dân phố, Điểm sơ tán hoặc Tủ cứu hộ tại cầu trong cùng mục. Liên kết cũ đến điểm sơ tán và sổ tủ được chuyển đến đúng mục con. Cán bộ tổ xem danh sách, ban chỉ huy quản lý lượt, mã QR và giao dịch kiểm kê.
 
 ## Dùng thử nhóm 1
 

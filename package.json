@@ -17,6 +17,7 @@
   "dependencies": {
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^2.0.0",
+    "otpauth": "^9.6.0",
     "pg": "^8.13.0",
     "qrcode": "^1.5.4",
     "web-push": "^4.0.0"

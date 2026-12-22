@@ -42,9 +42,8 @@
       <a href="#page/overview" data-nav="overview"><svg><use href="#i-grid"/></svg>Tổng quan</a>
       <a href="#page/rescue" data-nav="rescue"><svg><use href="#i-pulse"/></svg>Tiếp nhận cầu cứu</a>
       <a href="#page/orders" data-nav="orders"><svg><use href="#i-file"/></svg>Lệnh điều hành</a>
-      <a href="#page/sites" data-nav="sites"><svg><use href="#i-pin"/></svg>Điểm sơ tán</a>
       <a href="#page/map" data-nav="map"><svg><use href="#i-map"/></svg>Bản đồ chung</a>
-      <a href="#page/areas" data-nav="areas"><svg><use href="#i-map"/></svg>Địa bàn</a>
+      <a href="#page/areas" data-nav="areas"><svg><use href="#i-map"/></svg>Địa bàn và cứu hộ</a>
       <a href="#page/reports" data-nav="reports"><svg><use href="#i-file"/></svg>Báo cáo sơ bộ</a>
       <a href="#page/staff" data-nav="staff"><svg><use href="#i-users"/></svg>Cán bộ</a>
       <a href="#page/login" data-nav="login"><svg><use href="#i-users"/></svg>Đăng nhập</a>
@@ -78,6 +77,7 @@
       </details>
       <p id="status" class="load-status" role="status" aria-live="polite">Đang tải dữ liệu…</p>
       <div id="live-state" role="status"></div>
+      <button type="button" class="secondary" id="refresh-pending" hidden>Có thay đổi · Cập nhật sau khi lưu</button>
       <p id="page-load-status" class="load-status" role="status" hidden></p>
       <section id="public-home" class="public-home" data-view="public" hidden>
         <div class="public-brand">
@@ -91,7 +91,7 @@
         <section class="citizen-status-panel" id="citizen-status-panel" aria-labelledby="citizen-status-title" hidden>
           <p class="eyebrow">CẬP NHẬT TÌNH TRẠNG</p>
           <h2 id="citizen-status-title">Bạn và gia đình hiện thế nào?</h2>
-          <p class="muted">Báo trạng thái giúp bản demo ghi nhận thông tin trong đợt đang mở. Đây không phải kênh cầu cứu khẩn cấp.</p>
+          <p class="muted">Nếu cần cứu hộ khẩn cấp, hãy liên hệ trực tiếp lực lượng chức năng.</p>
           <form id="citizen-status-form" class="stack-form">
             <fieldset class="status-choices">
               <legend>Chọn tình trạng</legend>
@@ -112,7 +112,7 @@
             <label>Thông tin thêm (không bắt buộc)
               <textarea id="citizen-details" maxlength="1000" placeholder="Mô tả ngắn nhu cầu hoặc tình trạng"></textarea>
             </label>
-            <p class="public-data-note">Kiểm tra ghim và tổ dân phố trước khi gửi. Nếu chưa rõ tổ, tin sẽ đến ban chỉ huy. Bản demo không yêu cầu tên hoặc số điện thoại.</p>
+            <p class="public-data-note">Kiểm tra ghim và tổ dân phố trước khi gửi. Nếu chưa rõ tổ, tin sẽ đến ban chỉ huy.</p>
             <button type="submit" id="citizen-submit">Gửi trạng thái</button>
           </form>
           <p id="citizen-status-result" role="status" aria-live="polite"></p>
@@ -124,8 +124,8 @@
         <div class="public-cards">
           <article><h2>Địa bàn dân phố</h2><p>Tìm tên tổ dân phố trong danh sách địa bàn.</p><button type="button" id="public-areas-open" class="secondary">Xem danh sách</button></article>
           <article><h2>Thông báo công khai</h2><p>Xem thông tin đã công bố bên dưới.</p><a href="#public-notices" id="public-notices-link">Xem thông báo</a></article>
-          <article><h2>Thông tin sơ tán</h2><p>Xem địa chỉ trong danh mục demo. Vui lòng xác nhận trước khi sử dụng.</p><button type="button" id="public-sites-open" class="secondary">Xem điểm sơ tán</button></article>
-          <article><h2>Liên hệ hỗ trợ</h2><p>Danh bạ chính thức chưa được cấu hình trong bản demo. Khi cần hỗ trợ khẩn cấp, liên hệ cơ quan chức năng qua kênh công bố chính thức tại địa phương.</p></article>
+          <article><h2>Thông tin sơ tán</h2><p>Tra cứu địa chỉ và đường đến điểm sơ tán.</p><button type="button" id="public-sites-open" class="secondary">Xem điểm sơ tán</button></article>
+          <article><h2>Liên hệ hỗ trợ</h2><p>Khi cần hỗ trợ khẩn cấp, hãy liên hệ lực lượng chức năng tại địa phương.</p></article>
         </div>
         <details id="public-areas" class="public-directory">
           <summary>Danh sách tổ dân phố</summary>
@@ -133,7 +133,7 @@
         </details>
         <details id="public-sites" class="public-directory">
           <summary>Danh mục điểm sơ tán</summary>
-          <p class="public-data-note">Danh mục demo, chưa xác nhận là điểm đang tiếp nhận. Kiểm tra thời điểm và tình trạng với địa phương trước khi di chuyển.</p>
+          <p class="public-data-note">Xác nhận điểm đang tiếp nhận trước khi di chuyển.</p>
           <ul id="public-site-list" class="list"></ul>
         </details>
         <section><h2>Thông báo công khai</h2><div id="public-notices" aria-live="polite">Đang tải…</div></section>
@@ -145,7 +145,7 @@
         <form id="phone-login" class="stack-form">
           <label>Số điện thoại cán bộ<input name="phone" type="tel" autocomplete="tel" required></label>
           <label>PIN cá nhân<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="current-password"></label>
-          <button>Đăng nhập</button><small>Liên hệ Chỉ huy trưởng để nhận PIN riêng trước khi đăng nhập.</small>
+          <button>Đăng nhập</button><small>Đăng nhập lần đầu bằng PIN khởi tạo và đổi ngay sang PIN cá nhân.</small>
         </form>
         <details><summary>Ban chỉ huy</summary>
         <form id="login-ui"  class="stack-form">
@@ -164,6 +164,20 @@
           <div class="profile-avatar" id="profile-avatar"></div>
           <div><h2 id="profile-name"></h2><span id="profile-role"></span></div>
           <dl id="profile-fields"></dl>
+          <details id="mfa-panel"><summary>Xác thực hai bước</summary>
+            <form id="mfa-form" class="stack-form">
+              <p id="mfa-description"></p>
+              <label><span id="mfa-credential"></span><input type="password" name="current" autocomplete="current-password" required></label>
+              <div id="mfa-setup" hidden>
+                <p>Quét mã bằng ứng dụng Authenticator hoặc nhập khóa bên dưới. Giữ kín mã này.</p>
+                <img id="mfa-qr" alt="Mã QR để thêm tài khoản vào Authenticator">
+                <code id="mfa-secret"></code>
+              </div>
+              <label id="mfa-code" hidden>Mã xác thực<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"></label>
+              <button id="mfa-save"></button>
+              <p id="mfa-feedback" role="status"></p>
+            </form>
+          </details>
           <details id="password-settings" hidden><summary>Đổi mật khẩu</summary>
             <form id="password-form" class="stack-form">
               <input type="text" autocomplete="username" id="password-login" hidden>
@@ -222,7 +236,7 @@
         </section>
         <div class="dash-grid">
           <section><div class="panel-heading"><h2>Địa bàn cần hỗ trợ</h2><a href="#page/reports">Chi tiết →</a></div><div id="dash-areas"></div></section>
-          <section><div class="panel-heading"><h2>Người tại điểm sơ tán</h2><a href="#page/sites">Ghi lượt →</a></div><div id="dash-sites"></div></section>
+          <section><div class="panel-heading"><h2>Người tại điểm sơ tán</h2><a href="#page/areas/sites">Ghi lượt →</a></div><div id="dash-sites"></div></section>
         </div>
         <details class="csv-panel"><summary>Thông tin trực ban và danh mục</summary>
           <p>Tin cầu cứu mở <b id="metric-sos"></b> · Lệnh đang phát <b id="metric-orders"></b> · Đang trú ẩn <b id="metric-people"></b></p>
@@ -236,9 +250,13 @@
         <nav class="work-tabs" aria-label="Các mục làm việc trên bản đồ">
           <a href="#page/map" data-worktab="map">Bản đồ</a>
           <a href="#page/rescue" data-worktab="rescue" hidden>Cầu cứu</a>
-          <a href="#page/sites" data-worktab="sites" hidden>Điểm sơ tán</a>
-          <a href="#page/areas" data-worktab="areas" hidden>Địa bàn</a>
+          <a href="#page/areas" data-worktab="areas" hidden>Địa bàn và cứu hộ</a>
           <a href="#page/reports" data-worktab="reports" hidden>Báo cáo</a>
+        </nav>
+        <nav id="area-sections" aria-label="Địa bàn và cứu hộ" hidden>
+          <a data-section="areas" href="#page/areas">Tổ dân phố</a>
+          <a data-section="sites" href="#page/areas/sites">Điểm sơ tán</a>
+          <a data-section="cabinets" href="#page/areas/cabinets">Tủ cứu hộ tại cầu</a>
         </nav>
         <div class="quick-jump">
           <button type="button" data-view="sites" id="jump-sites" hidden>Tìm điểm và xem số chỗ ↓</button>
@@ -394,11 +412,12 @@
         </div><p id="site-matches" role="status"></p><div id="site-operations"></div></section>
       </div>
       <div data-view="areas" hidden>
-        <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Địa bàn dân phố</h1><p class="muted">Danh sách tổ theo dữ liệu đang lưu.</p></div>
+        <div class="page-heading"><p class="eyebrow">DANH MỤC</p><h1>Địa bàn dân phố</h1><p class="muted">Tìm tổ dân phố và xem vị trí trên bản đồ.</p></div>
         <section><h2>Tổ dân phố</h2><div class="area-tools"><label class="search-label">Tìm tổ <input id="area-search" type="search" placeholder="Nhập tên hoặc mã tổ"></label></div><p id="area-total" role="status"></p><ul id="areas" class="list directory"></ul></section>
-        <section><h2>Điểm sơ tán</h2><ul id="sites" class="list"></ul></section>
+      </div>
+      <div data-view="cabinets" hidden>
         <section id="stock-directory" hidden>
-          <div class="panel-heading" id="stock-heading"><h2>Tủ cứu hộ</h2><button class="secondary" id="stock-refresh">Cập nhật</button></div>
+          <div class="panel-heading" id="stock-heading"><h2>Tủ cứu hộ tại cầu</h2><button class="secondary" id="stock-refresh">Cập nhật</button></div>
           <div id="stock-list"></div>
         </section>
         <section id="stock-panel" hidden>
@@ -448,7 +467,7 @@
             <button id="import-records" type="button" class="secondary">Nhập CSV điểm trú ẩn</button>
             <input type="file" id="catalog-file" accept=".csv" hidden>
           </div>
-          <small>Dùng tệp xuất làm mẫu. Giữ ID để cập nhật, để trống ID để thêm mới.</small>
+          <small>Dùng tệp xuất làm mẫu. Giữ ID khi cập nhật và bỏ ID khi thêm mới.</small>
           <form class="stack-form" id="edit-catalog"></form>
           <p id="edit-status" role="status"></p>
         </details>
@@ -457,7 +476,6 @@
     </main>
     <footer class="site-footer">
       <div><strong>Hệ thống đang phát triển</strong></div>
-      <small><span id="copyright"></span><span><b>Marcus Trần</b> · <a href="tel:0907640098">0907.640.098</a> · <a id="developer-email" href="mailto:marcus.tran2202@gmail.com">marcus.tran2202@gmail.com</a></span></small>
     </footer>
   </div>
 </div>

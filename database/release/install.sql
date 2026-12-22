@@ -776,4 +776,12 @@ CREATE TRIGGER cabinet_history AFTER INSERT OR UPDATE OR DELETE ON cabinet_items
 FOR EACH ROW EXECUTE FUNCTION log_cabinet_item();
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('029_operations.sql','1c3e8f3b9af2f358412c85b568d0fc9dff91a69cc69687748b8d599b82ffa52c');
+
+-- 030_auth_directory.sql
+ALTER TABLE users ADD COLUMN totp_secret text, ADD COLUMN totp_step bigint;
+-- Preserve references to historical records without offering this location.
+UPDATE sites SET is_example=true
+WHERE code='DEMO-TRU-4' AND name='THPT Dân Lập Phan Chu Trinh';
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('030_auth_directory.sql','70d52dd7cfe964781c7a8eaf61e61d388ead64e33b76b36cf52ffc7305e1b3a3');
 COMMIT;

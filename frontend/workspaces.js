@@ -10,7 +10,7 @@ export async function loadWorkspace(){
   fields.replaceChildren();
   for(const [label,value] of [
     ['Địa bàn',info.areas.find(a=>a.id===user.area)?.name||(session.active?'Toàn phường':'Chưa phân tổ')],
-    ['Tên đăng nhập',user.login],['Điện thoại',user.phone||'Chưa cập nhật'],
+    ['Tên đăng nhập',user.login],['Điện thoại',user.phone||'—'],
     ['Đăng nhập gần nhất',user.lastLogin?new Date(user.lastLogin).toLocaleString('vi-VN'):'—']
   ]){
     const box=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');
@@ -21,7 +21,7 @@ export async function loadWorkspace(){
   document.getElementById('profile-role').textContent=role?.name||'Ban chỉ huy';
   const links=document.getElementById('role-workspace-links');
   links.replaceChildren();
-  const pages=[['map','Tình hình trên bản đồ'],['notifications','Thông báo'],['sites','Điểm sơ tán']];
+  const pages=[['map','Tình hình trên bản đồ'],['notifications','Thông báo'],['areas/sites','Điểm sơ tán']];
   if(document.body.dataset.group==='command') pages.push(['staff','Cán bộ và phân công'],['reports','Báo cáo']);
   for(const [page,label] of pages){
     const link=document.createElement('a');

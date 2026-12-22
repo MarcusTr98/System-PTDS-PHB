@@ -63,10 +63,10 @@ export async function loadSites(background=false) {
   }
   container.dataset.ready='true';
   container.replaceChildren();
-  if (!sites.data.length) container.textContent='Chưa có điểm sơ tán trong danh mục.';
+
   if (sites.data.length && !sites.qrReady) {
     const warning = document.createElement('p');
-    warning.textContent = 'QR đang dùng thử trên máy cục bộ. Cần cấu hình địa chỉ HTTPS trước khi in cho người dân.';
+    warning.textContent = 'Cấu hình HTTPS trước khi phát mã QR cho người dân.';
     container.append(warning);
   }
   for (const site of sites.data) {
@@ -156,7 +156,7 @@ async function loadNotifications() {
   const notifications = await getData('/api/dieu-hanh/thong-bao');
   const inbox=el('notifications'); inbox.replaceChildren();
   const labels={cau_cuu_moi:'Có tin cầu cứu mới',lenh_da_phat:'Đã phát lệnh',diem_gan_day:'Điểm sơ tán gần đầy'};
-  if (!notifications.data.length) inbox.textContent='Chưa có thông báo.';
+  if (!notifications.data.length) inbox.textContent='Không có thông báo mới.';
   for(const n of notifications.data){
     const row=document.createElement('p'); row.textContent=(labels[n.event_type]||n.event_type)+' · '+new Date(n.created_at).toLocaleString('vi-VN');
     if(n.status==='moi'&&document.body.dataset.group==='command'){const b=document.createElement('button');b.textContent='Đã đọc';b.onclick=async()=>{try{await orderPost('/api/dieu-hanh/thong-bao/'+n.id,{});await loadNotifications();}catch(e){row.append(e.message);}};row.append(b);}

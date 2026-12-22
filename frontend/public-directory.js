@@ -14,7 +14,7 @@ async function loadPublicAreas() {
       item.textContent = row.name;
       publicAreaList.append(item);
     }
-    if (!rows.length) publicAreaList.textContent = 'Chưa có dữ liệu tổ dân phố.';
+
   } catch {
     publicAreaList.replaceChildren();
     const item = document.createElement('li');
@@ -48,7 +48,7 @@ async function loadPublicSites() {
       window.dispatchEvent(new CustomEvent("siteinfo",{detail:{item,site}}));
       list.append(item);
     }
-    if (!rows.length) list.textContent = 'Chưa có điểm trong danh mục.';
+
   } catch {
     list.replaceChildren();
     const item = document.createElement('li');
@@ -72,7 +72,7 @@ async function loadPublicNotices() {
     if (!response.ok) throw new Error();
     const { data } = await response.json();
     list.replaceChildren();
-    if (!data.length) list.textContent = 'Chưa có thông báo được công bố.';
+    if (!data.length) list.textContent = 'Không có thông báo mới.';
     for (const notice of data) {
       const card = document.createElement('article'); card.className = 'notice-card';
       const title = document.createElement('h3'); title.textContent = notice.title;
@@ -167,14 +167,14 @@ async function checkIntake(){
       if(!submit.dataset.incident)submit.disabled=false;
       submit.dataset.incident=payload.data.incident.id;
       localStorage.setItem('hb-intake',submit.dataset.incident);
-      label.textContent='Đang mở đợt demo · '+payload.data.incident.name;
+      label.textContent='Đang tiếp nhận · '+payload.data.incident.name;
     } else {
       delete submit.dataset.incident;
       localStorage.removeItem('hb-intake');
       label.textContent='Hiện chưa mở đợt nhận báo trạng thái';
       submit.disabled=true;
       const result=document.getElementById('citizen-status-result');
-      result.textContent='Biểu mẫu chỉ gửi được khi ban điều hành mở sự kiện demo.';
+      result.textContent='Bạn có thể gửi tin khi đợt tiếp nhận bắt đầu.';
     }
   } catch {
     delete submit.dataset.incident;
@@ -185,10 +185,37 @@ async function checkIntake(){
     }
     label.textContent='Chưa kiểm tra được kết nối';
     submit.disabled=true;
-    document.getElementById('citizen-status-result').textContent='Không tải được trạng thái tiếp nhận. Kiểm tra server rồi tải lại trang.';
+    document.getElementById('citizen-status-result').textContent='Kiểm tra kết nối và tải lại trang để xem trạng thái tiếp nhận.';
   }
 }
 if(document.body.dataset.group!=='command'){
   void checkIntake();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)void checkIntake();});
+}
+
+if(document.body.dataset.group==='public'){
+  let stream;
+  async function update(topics){
+    if(document.hidden)return;
+    if(topics.includes('notices')||topics.includes('directory'))void loadPublicNotices();
+    if(topics.includes('incident'))void checkIntake();
+    if(topics.includes('directory')){
+      if(document.getElementById('public-sites').open)void loadPublicSites();
+      if(document.getElementById('public-areas').open)void loadPublicAreas();
+      if(!citizenForm.querySelector(':focus'))void import('./app.js').then(m=>m.refresh());
+    }
+    if(topics.includes('map'))void import('./map-editor.js').then(m=>m.loadMapFeatures());
+  }
+  function connect(){
+    stream?.close();
+    if(!window.EventSource||document.hidden||!navigator.onLine)return;
+    stream=new EventSource('/api/public-updates');
+    stream.onmessage=e=>update(e.data.split(' ').slice(1));
+    stream.onopen=()=>update(['notices','incident','map']);
+  }
+  document.addEventListener('visibilitychange',connect);
+  window.addEventListener('online',connect);
+  window.addEventListener('pagehide',()=>stream?.close());
+  setInterval(()=>{if(stream?.readyState!==1)void update(['notices','incident','map']);},30000);
+  connect();
 }

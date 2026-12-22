@@ -85,7 +85,7 @@ document.getElementById('public-notice-form').addEventListener('submit', async e
     const result = await response.json();
     if (!response.ok) throw new Error(result.message);
     status.textContent = result.message; form.reset();
-    await export { loadPublicNotices };
+    await loadPublicNotices();
   } catch (error) { status.textContent = error.message || 'Chưa công bố được.'; }
 });
 export { loadPublicNotices };

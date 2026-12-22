@@ -16,7 +16,6 @@ import { handleDirectory } from './danh-muc.js';
 const files = new Map([
   ['/core.js', ['core.js', 'text/javascript; charset=utf-8']],
   ['/bootstrap.js', ['bootstrap.js', 'text/javascript; charset=utf-8']],
-  ['/view-data.js', ['view-data.js', 'text/javascript; charset=utf-8']],
   ['/data-exchange.js', ['data-exchange.js', 'text/javascript; charset=utf-8']],
   ['/reports.js', ['reports.js', 'text/javascript; charset=utf-8']],
   ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],
@@ -36,7 +35,6 @@ const files = new Map([
   ['/leaflet.css', ['../node_modules/leaflet/dist/leaflet.css', 'text/css; charset=utf-8']],
   ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/operations.js', ['operations.js', 'text/javascript; charset=utf-8']],
-  ['/view-data.js', ['view-data.js', 'text/javascript; charset=utf-8']],
   ['/workflows.js', ['workflows.js', 'text/javascript; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']]
 ]);

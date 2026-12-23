@@ -7,6 +7,22 @@ try{
   if(response.ok)session=await response.json();
 }catch{}
 document.body.dataset.group=session.group;
+if(session.staff){
+  // Only deliberate activity can renew an idle session. Background polls never do.
+  let nextCheck=0;
+  async function touch(event){
+    if(!event.isTrusted||document.hidden||!navigator.onLine||Date.now()<nextCheck)return;
+    nextCheck=Date.now()+5*60000;
+    try{
+      const response=await fetch('/api/admin/session',{headers:{'X-HB-Active':'1'},cache:'no-store'});
+      if(response.ok){
+        const current=await response.json();
+        if(current.staff?.login!==session.staff.login||current.group!==session.group)location.reload();
+      }
+    }catch{nextCheck=Date.now()+30000;}
+  }
+  for(const event of ['pointerdown','keydown'])document.addEventListener(event,touch,{passive:true});
+}
 if(session.group==='command')document.body.dataset.operator=session.staff.login;
 const {initUI}=await import('./core/ui.js');
 initUI(session);

@@ -192,7 +192,7 @@ export function setupPriority(session){
       el('backup-panel').hidden=false;
       const backup=el('backup-now'),result=el('backup-result');
       backup.onclick=async()=>{
-        if(!await ask('Tạo bản sao mới và thay hai tệp SQL hiện tại sau khi kiểm tra thành công?'))return;
+        if(!await ask('Tạo bản sao mã hóa mới và kiểm tra phục hồi trên máy chủ?'))return;
         backup.disabled=true;
         result.textContent='Đang sao lưu và đối chiếu dữ liệu…';
         try{

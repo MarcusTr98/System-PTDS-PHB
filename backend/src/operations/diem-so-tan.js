@@ -12,21 +12,21 @@ export async function handleSites(req, path, json, res) {
   const incident = req.incidentId;
   const base = '/api/dieu-hanh/diem';
   if (path === base && req.method === 'GET') {
-    const r = await pool.query(`SELECT s.qr_enabled,s.code, s.name, s.capacity,s.address,s.latitude,s.longitude,s.manager,s.approach,s.assumptions,s.photo,
+    const r = await pool.query(`SELECT s.qr_enabled,CASE WHEN $2::boolean THEN md5(s.qr_key::text) END AS qr_revision,s.code, s.name, s.capacity,s.address,s.latitude,s.longitude,s.manager,s.approach,s.assumptions,s.photo,
       COALESCE(sum(CASE WHEN v.direction='den' THEN v.count ELSE -v.count END) FILTER(WHERE v.qr_hash IS NOT NULL),0)::int AS qr_count,
       (SELECT json_agg(json_build_object('category',category,'quantity',quantity,'unit',unit)) FROM site_needs WHERE site_id=s.id AND incident_id=$1) AS needs,
       COALESCE(sum(CASE WHEN v.direction='den' THEN v.count WHEN v.direction='di' THEN -v.count ELSE 0 END) FILTER(WHERE v.qr_hash IS NULL),0)::int AS occupied
       FROM sites s LEFT JOIN shelter_visits v ON v.site_id=s.id AND v.incident_id=$1
-      WHERE s.is_example=false GROUP BY s.id ORDER BY s.code`, [incident]);
+      WHERE s.is_example=false GROUP BY s.id ORDER BY s.code`, [incident,req.user.access_group==='command']);
     const qrReady = /^https:\/\//i.test(process.env.APP_PUBLIC_URL || '');
     return json(res, 200, { data: r.rows, qrReady, incidentId:incident });
   }
   const qr = path.match(/^\/api\/dieu-hanh\/diem\/([A-Za-z0-9_-]+)\/qr$/);
   if(qr&&req.method==='POST'){
-    const {action}=await readJson(req,256);
+    const {action,revision}=await readJson(req,256);
     if(!['rotate','revoke'].includes(action))return json(res,400,{message:'Thao tác không hợp lệ.'});
-    const updated=await pool.query('UPDATE sites SET qr_enabled=$2,qr_key=gen_random_uuid() WHERE code=$1 AND NOT is_example',[qr[1],action==='rotate']);
-    if(!updated.rowCount)return json(res,404,{message:'Không tìm thấy điểm.'});
+    const updated=await pool.query('UPDATE sites SET qr_enabled=$2,qr_key=gen_random_uuid() WHERE code=$1 AND NOT is_example AND md5(qr_key::text)=$3',[qr[1],action==='rotate',revision]);
+    if(!updated.rowCount)return json(res,409,{message:'Mã QR đã thay đổi hoặc điểm không còn tồn tại. Hãy tải lại danh sách.'});
     req.auditTarget=action+' QR · '+qr[1];
     return json(res,200,{ok:true});
   }

@@ -20,7 +20,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
   let cookie="";
   let enrolled=false;
   const server = spawn(process.execPath, ['backend/src/server.js'], {
-    env: { ...process.env, MFA_KEY:randomBytes(32).toString('hex'), SUPER_ADMIN_PASSWORD:password, DEPUTY_PASSWORD:password, SECRETARY_PASSWORD:password, DATABASE_URL: connection, PORT: String(port) },
+    env: { ...process.env, TRUST_PROXY_HOPS:'1', MFA_KEY:randomBytes(32).toString('hex'), SUPER_ADMIN_PASSWORD:password, DEPUTY_PASSWORD:password, SECRETARY_PASSWORD:password, DATABASE_URL: connection, PORT: String(port) },
     stdio: ['ignore','pipe','pipe']
   });
   let output = '';
@@ -195,6 +195,10 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const hazard={incident:incidentId,kind:'Sạt lở',note:'Tin thử',lat:20.87,lng:106.66};
     await request('/api/nguy-co',hazard);
     await request('/api/nguy-co',hazard,409);
+    const fromProxy=ip=>fetch(base+'/api/nguy-co',{method:'POST',headers:{'Content-Type':'application/json','X-Forwarded-For':ip},body:JSON.stringify(hazard)});
+    for(let i=0;i<5;i++)assert.equal((await fromProxy('192.0.2.10')).status,409);
+    assert.equal((await fromProxy('198.51.100.9, 192.0.2.10')).status,429);
+    assert.equal((await fromProxy('192.0.2.11')).status,409);
     const hazardId=(await request('/api/nguy-co')).data[0].id;
     const visible=async()=> (await request('/api/ban-do/cong-khai')).data.some(h=>h.id===hazardId);
     assert.equal(await visible(),false);
@@ -273,6 +277,9 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     cookie=savedAdmin;
     await request('/api/admin/pin',{id:account.id,pin},400);
     await request('/api/admin/phone',{phone:loginPhone,pin:'wrong'},401);
+    const badPin=()=>fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json','X-Forwarded-For':'192.0.2.12'},body:JSON.stringify({phone:loginPhone,pin:'000000'})});
+    for(let i=0;i<6;i++)assert.equal((await badPin()).status,401);
+    assert.equal((await badPin()).status,429);
     const phoneLogin=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone,pin})});
     assert.equal(phoneLogin.status,200);
     let staffCookie=phoneLogin.headers.get('set-cookie').split(';')[0];
@@ -347,9 +354,12 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.ok(deleted[0].target.includes(person.name));
     assert.equal((await getUsers()).some(u=>u.id===account.id),false);
     const report = { incidentId: incident.id, requestId: randomUUID(), areaId,
-      peopleCount: 2, notes: 'Tin kiểm thử DEMO' };
+      priority:'khan_cap',peopleCount: 2, notes: 'Tin kiểm thử DEMO' };
     await request('/api/dieu-hanh/cau-cuu',{...report,operator:'chihuypho'},409);
     const created = await request('/api/dieu-hanh/cau-cuu', report);
+    const first=(await request('/api/dieu-hanh/cau-cuu')).data[0];
+    assert.equal(first.id,created.id);
+    assert.equal(first.priority,'khan_cap');
     const repeated = await request('/api/dieu-hanh/cau-cuu', report);
     assert.equal(repeated.id, created.id);
     await request('/api/dieu-hanh/cau-cuu', { ...report, notes:'Nội dung khác' }, 409);
@@ -432,9 +442,14 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const winner=groups[arrivals.findIndex(r=>r.ok)];
     assert.equal((await request(pathQr,{...winner,direction:'di',requestId:randomUUID()})).data.occupied,6);
     const qrPath='/api/dieu-hanh/diem/'+code+'/qr';
-    await request(qrPath,{action:'revoke'});
+    const revision=site.qr_revision;
+    assert.ok(revision);
+    await request(qrPath,{action:'revoke',revision});
+    await request(qrPath,{action:'rotate',revision},409);
     await request(pathQr,{key,device:randomUUID()},404);
-    await request(qrPath,{action:'rotate'});
+    const revoked=(await request('/api/dieu-hanh/diem')).data.find(x=>x.code===code);
+    assert.equal(revoked.qr_enabled,false);
+    await request(qrPath,{action:'rotate',revision:revoked.qr_revision});
     await request(pathQr,{key,device:randomUUID()},404);
     const qrResponse=await fetch(base+qrPath,{headers:{Cookie:cookie}});
     assert.match(qrResponse.headers.get('content-type'),/svg/);

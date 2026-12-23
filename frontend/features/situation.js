@@ -32,7 +32,7 @@ export function startSituation(){
       const item=document.createElement('button');
       item.type='button';
       item.style.borderLeft='5px solid '+color;
-      item.textContent=[label,r.people_count+' người',r.area,r.landmark,r.id.slice(0,8)].filter(Boolean).join(' · ');
+      item.textContent=[r.urgent&&key==='help'?'KHẨN':null,r.overdue?'Quá hạn':null,label,r.people_count+' người',r.area,r.landmark,r.id.slice(0,8)].filter(Boolean).join(' · ');
       list.append(item);
       if(r.latitude==null||r.longitude==null){
         missing++;
@@ -162,7 +162,11 @@ export function startSituation(){
         opened=true;
       };
       stream.onerror=updateBadge;
-      stream.onmessage=event=>sync(event.data.split(' ').slice(1));
+      stream.onmessage=event=>{
+        const topics=event.data.split(' ').slice(1);
+        if(topics.includes('intake')&&document.querySelector('dialog[open],main form[data-editing]'))void load();
+        void sync(topics);
+      };
     }
     updateBadge();
   }
@@ -171,7 +175,9 @@ export function startSituation(){
   window.addEventListener('online',()=>{connect();load();});
   window.addEventListener('pagehide',()=>stream?.close());
   connect();
-  setInterval(load,3000);
+  // SSE delivers changes immediately. Poll less often on a healthy stream.
+  setInterval(()=>{if(stream?.readyState!==1)void load();},5000);
+  setInterval(()=>{if(stream?.readyState===1)void load();},15000);
   setInterval(()=>{if(stream?.readyState!==1)void sync(['operations','sites','map','notices']);},20000);
   load();
 }

@@ -1,7 +1,7 @@
 import {source} from '../auth/source.js';
 import * as webpush from 'web-push';
 import {createHash,randomBytes} from 'node:crypto';
-import {pool} from '../db/database.js';
+import {pool,preview} from '../db/database.js';
 import {HttpError,readJson} from '../shared/http-errors.js';
 import {withIncidentTransaction} from '../db/incident-transaction.js';
 
@@ -36,7 +36,7 @@ async function vapid(){
   keys=(await pool.query('SELECT * FROM push_keys')).rows[0];
   return keys;
 }
-async function notifyHelp(id,delivered){
+async function notifyHelp(id,delivered,urgent,sendNotification){
   const devices=await pool.query(`SELECT d.subscription FROM push_devices d JOIN users u ON u.id=d.user_id
     LEFT JOIN staff s ON s.id=u.staff_id JOIN citizen_status_reports r ON r.id=$1
     WHERE r.status='can_ho_tro' AND EXISTS(SELECT FROM incidents i WHERE i.id=r.incident_id AND i.status='dang_dien_ra' AND i.mode='thuc')
@@ -49,7 +49,7 @@ async function notifyHelp(id,delivered){
     const key=hashCode(subscription.endpoint);
     if(delivered.includes(key))return;
     try{
-      await webpush.sendNotification(subscription,JSON.stringify({id}),{TTL:300,urgency:'high',timeout:8000,
+      await sendNotification(subscription,JSON.stringify({id,urgent,exercise:!!preview||process.env.NODE_ENV!=='production'}),{TTL:300,urgency:'high',timeout:8000,
         vapidDetails:{subject:process.env.VAPID_SUBJECT||'mailto:admin@example.org',publicKey:k.public_key,privateKey:k.private_key}});
       await pool.query('UPDATE help_jobs SET delivered=array_append(delivered,$2) WHERE report_id=$1',[id,key]);
     }catch(e){
@@ -161,27 +161,53 @@ export async function priority(req,path,json,res){
     });
     if(!changed.rowCount)throw new HttpError(409,'Tin đã tiếp nhận hoặc nội dung không đổi. Tra cứu lại.');
     Object.assign(row,changed.rows[0]);
+    if(row.status==='can_ho_tro')wakeHelp();
   }
   const {id,incident_id,...result}=row;
   return send(result);
 }
 
 // Claim a short lease before network I/O. A crashed worker leaves the job retryable.
-export async function dispatchHelp(){
+export async function dispatchHelp(sendNotification=webpush.sendNotification){
   await pool.query(`DELETE FROM help_jobs j USING citizen_status_reports r, incidents i
     WHERE r.id=j.report_id AND i.id=r.incident_id AND
     (r.accepted_at IS NOT NULL OR r.completed_at IS NOT NULL OR r.status<>'can_ho_tro'
       OR i.status<>'dang_dien_ra' OR i.mode<>'thuc')`);
   const jobs=await pool.query(`WITH batch AS (
-    SELECT j.report_id FROM help_jobs j JOIN citizen_status_reports r ON r.id=j.report_id
+    SELECT j.report_id,r.urgent FROM help_jobs j JOIN citizen_status_reports r ON r.id=j.report_id
     WHERE due<=now() ORDER BY r.urgent DESC,due LIMIT 10 FOR UPDATE OF j SKIP LOCKED)
     UPDATE help_jobs j SET attempts=attempts+1,due=now()+interval '1 minute'
-    FROM batch WHERE batch.report_id=j.report_id RETURNING j.*`);
+    FROM batch WHERE batch.report_id=j.report_id RETURNING j.*,batch.urgent`);
   await Promise.all(jobs.rows.map(async job=>{
     const {report_id:id,attempts}=job;
-    const remind=attempts===4||attempts===3&&(await pool.query('SELECT urgent FROM citizen_status_reports WHERE id=$1',[id])).rows[0]?.urgent;
-    await notifyHelp(id,remind?[]:job.delivered);
+    const remind=attempts===(job.urgent?3:4);
+    if(remind)await pool.query("UPDATE help_jobs SET delivered='{}' WHERE report_id=$1 AND attempts=$2",[id,attempts]);
+    await notifyHelp(id,remind?[]:job.delivered,job.urgent,sendNotification);
     await pool.query(`UPDATE help_jobs SET due=now()+make_interval(secs=>$3)
       WHERE report_id=$1 AND attempts=$2`,[id,attempts,[0,20,40,120,300][attempts]||900]);
   }));
+  const {rows:[next]}=await pool.query('SELECT extract(epoch FROM (min(due)-now()))*1000 AS delay FROM help_jobs');
+  return next.delay===null?null:Math.max(100,Number(next.delay));
+}
+
+// A committed report wakes this process. On restart, recover all outstanding leases.
+// With an empty queue there is no periodic SQL keeping a serverless database awake.
+let timer,running=false,again=false;
+export function wakeHelp(){
+  if(running){again=true;return;}
+  clearTimeout(timer);
+  timer=setTimeout(runHelp,0).unref();
+}
+async function runHelp(){
+  running=true;
+  let delay;
+  try{delay=await dispatchHelp();}
+  catch(error){
+    console.error('Lỗi hàng đợi thông báo. Sẽ thử lại.',error.code||error.name);
+    delay=15000;
+  }finally{
+    running=false;
+    if(again){again=false;wakeHelp();}
+    else if(delay!==null)timer=setTimeout(runHelp,Math.min(delay,900000)).unref();
+  }
 }

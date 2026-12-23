@@ -40,7 +40,9 @@ export async function handleRescue(req, path, json, res) {
       a.name AS area_name, t.name AS team_name FROM sos_reports s
       LEFT JOIN areas a ON a.id=s.area_id
       LEFT JOIN LATERAL (SELECT team_id FROM assignments WHERE sos_id=s.id ORDER BY assigned_at DESC LIMIT 1) x ON true
-      LEFT JOIN teams t ON t.id=x.team_id WHERE s.incident_id=$1 ORDER BY s.received_at DESC`, [exerciseId]);
+      LEFT JOIN teams t ON t.id=x.team_id WHERE s.incident_id=$1 ORDER BY
+        (s.status='da_ket_thuc'),CASE s.priority WHEN 'khan_cap' THEN 0 WHEN 'cao' THEN 1 WHEN 'thuong' THEN 2 ELSE 3 END,
+        s.received_at DESC,s.id`, [exerciseId]);
     return json(res, 200, { data: r.rows });
   }
   if (path === '/api/dieu-hanh/cau-cuu' && req.method === 'POST') {

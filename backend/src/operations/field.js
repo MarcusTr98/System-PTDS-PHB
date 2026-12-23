@@ -1,22 +1,16 @@
+import {limit} from '../realtime/priority.js';
 import {pool} from '../db/database.js';
 import {readJson,HttpError} from '../shared/http-errors.js';
 import {withIncidentTransaction} from '../db/incident-transaction.js';
 import {currentIncident} from './su-kien.js';
 import {reportSnapshot} from './reports.js';
 
-const limits=new Map();
-function checkLimit(ip){
-  const now=Date.now();
-  for(const [key,value] of limits)if(now>=value.until)limits.delete(key);
-  if(!limits.has(ip)) limits.set(ip,{until:now+60000,count:0});
-  if(++limits.get(ip).count>5)throw new HttpError(429,'Quá nhiều tin nguy cơ. Vui lòng chờ một phút.');
-}
 export async function field(req,path,json,res){
   const post=req.method==='POST';
   const actor=req.user?.username;
   const send=data=>json(res,200,{data});
   if(path==='/api/nguy-co'&&post){
-    checkLimit(req.socket.remoteAddress);
+    limit(req,'hazard',5);
     const {kind,note,lat,lng,incident}=await readJson(req,3000);
     if(!['Ngập lụt','Sạt lở','Cần di dời','Nguy cơ khác'].includes(kind)||
       typeof note!=='string'||!note.trim()||note.length>300||!Number.isFinite(lat)||!Number.isFinite(lng)||
@@ -48,10 +42,13 @@ export async function field(req,path,json,res){
   }
   if(path==='/api/nhan-tin'&&post){
     const {id,incidentId}=await readJson(req,512);
-    const result=await withIncidentTransaction(pool,(await currentIncident())?.id,c=>c.query(
-      `UPDATE citizen_status_reports SET accepted_at=now(),accepted_by=$2 WHERE id::text=$1 AND incident_id::text=$3
+    const result=await withIncidentTransaction(pool,(await currentIncident())?.id,async c=>{
+      const accepted=await c.query(`UPDATE citizen_status_reports SET accepted_at=now(),accepted_by=$2 WHERE id::text=$1 AND incident_id::text=$3
        AND accepted_at IS NULL AND completed_at IS NULL AND status='can_ho_tro'
-       AND incident_id IN (SELECT id FROM incidents WHERE status='dang_dien_ra' AND mode='thuc')`,[id,req.user.id,incidentId]));
+       AND incident_id IN (SELECT id FROM incidents WHERE status='dang_dien_ra' AND mode='thuc') RETURNING id`,[id,req.user.id,incidentId]);
+      if(accepted.rowCount)await c.query('DELETE FROM help_jobs WHERE report_id=$1',[accepted.rows[0].id]);
+      return accepted;
+    });
     if(!result.rowCount)throw new HttpError(409,'Tin đã được tiếp nhận hoặc đã đóng.');
     req.auditTarget='Tiếp nhận tin · '+id;
     return send(true);

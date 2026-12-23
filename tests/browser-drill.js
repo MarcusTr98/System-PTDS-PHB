@@ -8,7 +8,7 @@ const url=new URL(process.env.DATABASE_URL);
 if(!['localhost','127.0.0.1'].includes(url.hostname))throw Error();
 const name='hb_ui_'+randomUUID().replaceAll('-','')+'_test';
 url.pathname='/'+name;
-const password=randomUUID(),env={...process.env,NODE_ENV:'test',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,DEPUTY_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3291'};
+const password=randomUUID(),env={...process.env,NODE_ENV:'test',DUTY_PHONE:'',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,DEPUTY_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3291'};
 const base='http://127.0.0.1:3291';
 let child,browser;
 await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
@@ -33,6 +33,9 @@ try{
   await page.setViewportSize({width:360,height:760});
   await page.goto(base+'/#page/public');
   await page.waitForSelector('.public-brand .info-tip');
+  await page.waitForSelector('#exercise-note');
+  await page.waitForSelector('#duty-example');
+  if(await page.locator('a[href*="00xx"]').count())throw Error('Số mẫu không được phép gọi');
   for(const width of [320,360,430,600]){
     await page.setViewportSize({width,height:820});
     await check();

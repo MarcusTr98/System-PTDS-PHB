@@ -1153,3 +1153,8 @@ html{scroll-padding-block:90px 100px}
   .people-controls button{flex:0 0 44px;width:44px;min-width:44px}
   #citizen-status-form #citizen-people{flex:0 0 62px;width:62px}
 }
+.ticket-priority{display:inline-block;width:fit-content;border-radius:8px;padding:4px 9px;background:#edf3f7;color:#375565;font-weight:700;font-size:14px;margin-right:8px}
+.ticket-priority[data-level=khan_cap]{background:#be3225;color:white}
+.ticket-priority[data-level=cao]{background:#fff1d7;color:#81400c}
+#exercise-note{color:#805007;background:#fff7df;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.45}
+#duty-example{grid-column:1/-1;background:#f1f6f7;color:#425e68;border-radius:10px;padding:9px;text-align:center;font-size:14px}

@@ -1,14 +1,14 @@
 import { withIncidentTransaction } from '../db/incident-transaction.js';
-import {hashCode,limit} from '../realtime/priority.js';
+import {hashCode,limit,wakeHelp} from '../realtime/priority.js';
 import { readJson } from '../shared/http-errors.js';
-import { pool } from '../db/database.js';
+import { pool,preview } from '../db/database.js';
 import { currentIncident } from './su-kien.js';
 
 export async function handleCitizenStatus(req, path, json, res) {
   if (path !== '/api/cong-dan/trang-thai') return false;
   if (req.method === 'GET') {
     const incident = await currentIncident();
-    return json(res, 200, { data:{ duty:/^(?:0|\+84)\d{9,10}$/.test(process.env.DUTY_PHONE||'')?process.env.DUTY_PHONE:null, accepting:!!incident, incident:incident ? {id:incident.id,name:incident.name}:null } });
+    return json(res, 200, { data:{ exercise:!!preview||process.env.NODE_ENV!=='production', duty:/^(?:0|\+84)\d{9,10}$/.test(process.env.DUTY_PHONE||'')?process.env.DUTY_PHONE:null, accepting:!!incident, incident:incident ? {id:incident.id,name:incident.name}:null } });
   }
   if (req.method !== 'POST') return false;
   const incident = await currentIncident();
@@ -49,6 +49,7 @@ export async function handleCitizenStatus(req, path, json, res) {
   });
   if(result.rowCount){
     req.auditTarget=result.rows[0].id;
+    if(body.status==='can_ho_tro')wakeHelp();
   }
   if (result.rowCount) return json(res,201,{data:{id:result.rows[0].id,createdAt:result.rows[0].created_at,status:'da_gui'}});
   const old=await pool.query(`SELECT id,created_at,incident_id,status,people_count FROM citizen_status_reports

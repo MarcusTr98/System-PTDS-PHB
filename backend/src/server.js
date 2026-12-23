@@ -1,6 +1,6 @@
 import {watchChanges} from "./realtime/updates.js";
 import {scanSite,stock} from './operations/logistics.js';
-import {priority,audit,dispatchHelp} from './realtime/priority.js';
+import {priority,audit,wakeHelp} from './realtime/priority.js';
 import {field} from './operations/field.js';
 import {adminGate} from './auth/admin.js';
 import { HttpError } from './shared/http-errors.js';
@@ -239,12 +239,7 @@ if(!schema.rows[0].ready){
   await pool.end();
   throw Error('Kiểm tra migration 033 và quyền đọc, ghi trên login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.');
 }
-async function work(){
-  try{await dispatchHelp();}
-  catch{console.error('Lỗi hàng đợi thông báo. Sẽ thử lại.');}
-  finally{setTimeout(work,5000).unref();}
-}
-void work();
+wakeHelp();
 server.listen(Number(process.env.PORT || 3000), preview?'0.0.0.0':'127.0.0.1', () => {
   console.log('Ứng dụng đang chạy tại http://localhost:' + (process.env.PORT || 3000));
 });

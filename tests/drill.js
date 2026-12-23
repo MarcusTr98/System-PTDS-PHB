@@ -1,13 +1,13 @@
 import {installClean} from './clean-install.js';
 import {restoreDrill} from './restore-drill.js';
-import {mkdirSync,mkdtempSync,rmSync,readFileSync,renameSync} from 'node:fs';
+import {readdirSync,mkdirSync,mkdtempSync,rmSync,readFileSync,renameSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
 import {publishPair} from '../backend/src/maintenance/backup-pair.js';
 // Create a disposable local database. Never seed or write to the source database.
 import {execFileSync} from 'node:child_process';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes} from 'node:crypto';
 import {pool} from '../backend/src/db/database.js';
 
 const url=new URL(process.env.DATABASE_URL);
@@ -27,7 +27,19 @@ try {
     try{
       const mirror=resolve(cwd,'mirror');
       mkdirSync(mirror);
-      execFileSync(process.execPath,[resolve('backend/src/maintenance/backup.js')],{cwd,env:{...env,BACKUP_MIRROR_DIR:mirror},stdio:'inherit'});
+      const backup=resolve('backend/src/maintenance/backup.js');
+      const secret={...env,BACKUP_KEY:randomBytes(32).toString('hex')};
+      execFileSync(process.execPath,[backup],{cwd,env:secret,stdio:'pipe'});
+      const archives=readdirSync(resolve(cwd,'backups'));
+      assert.equal(archives.length,1);
+      const id=archives[0];
+      assert.match(id,/^[a-f0-9]{32}$/);
+      const encrypted=resolve(cwd,'backups',id);
+      assert.deepEqual(readdirSync(encrypted).sort(),['01-schema.sql.gcm','02-data.sql.gcm']);
+      execFileSync(process.execPath,[resolve('backend/src/maintenance/unseal.js'),encrypted,cwd],{cwd,env:secret});
+      await restoreDrill(pool,env,['01-schema.sql','02-data.sql'].map(file=>resolve(cwd,id,file)));
+      console.log('OK · Phục hồi PostgreSQL từ cặp SQL đã giải mã');
+      execFileSync(process.execPath,[backup,'--test-pair'],{cwd,env:{...env,BACKUP_MIRROR_DIR:mirror},stdio:'inherit'});
       const files=['01-schema.sql','02-data.sql'].map(f=>resolve(cwd,'backups',f));
       await restoreDrill(pool,env,files);
       const read=()=>['01-schema.sql','02-data.sql'].map(f=>readFileSync(resolve(mirror,f),'utf8'));
@@ -41,6 +53,7 @@ try {
       }),/simulated failure/);
       assert.deepEqual(read(),pair);
     }finally{rmSync(cwd,{recursive:true,force:true});}
+    execFileSync(process.execPath,['tests/p0-queue.js'],{env,stdio:'inherit'});
   } finally {
     await pool.query('DROP DATABASE '+name);
   }

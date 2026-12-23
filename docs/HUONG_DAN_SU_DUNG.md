@@ -12,6 +12,8 @@ Tài liệu dành cho người dân, cán bộ tại tổ và Ban Chỉ huy. Đ�
 | Chỉ huy phó | Đăng nhập → Ban chỉ huy | Điều phối, duyệt và phát lệnh |
 | Chỉ huy trưởng (admin) | Đăng nhập → Ban chỉ huy | Điều hành, quản lý hồ sơ, tài khoản, nhập CSV và sao lưu |
 
+**Lần đầu đăng nhập chỉ huy.** Đổi mật khẩu khởi tạo, đăng nhập lại và làm theo hướng dẫn Authenticator khi vận hành chính thức. Giữ kín mã QR thiết lập và mã xác thực.
+
 **Lần đầu đăng nhập tại tổ.** Nhập số điện thoại đã đăng ký và mã kích hoạt 6 số do admin cấp riêng. Mã có hạn 15 phút và chỉ dùng một lần. Khi được yêu cầu, nhập lại mã rồi đặt và xác nhận PIN cá nhân trong 5 phút. Nếu hủy hoặc hết hạn, liên hệ admin cấp mã mới. Nếu đã bật xác thực hai bước, nhập thêm mã từ ứng dụng xác thực.
 
 **Trên điện thoại.** Dùng thanh dưới để mở các mục thường dùng, chọn **Thêm** để xem phần còn lại. Trên máy tính, dùng menu bên trái. Bấm **Địa bàn và cứu hộ** để mở ba danh mục con. Chọn tên tài khoản để vào **Hồ sơ và công việc**, xem **Thông báo** hoặc **Đăng xuất**. Nếu bị đổi tổ, khóa tài khoản hoặc cấp lại mã, hãy đăng nhập lại và kiểm tra địa bàn trước khi thao tác.
@@ -19,9 +21,9 @@ Tài liệu dành cho người dân, cán bộ tại tổ và Ban Chỉ huy. Đ�
 ## 2. Người dân gửi tin và xem kết quả
 
 1. Mở **Cổng thông tin → Báo tình trạng của tôi**. Kiểm tra sự kiện đang tiếp nhận.
-2. Chọn **An toàn** hoặc **Cần hỗ trợ**, nhập số người và chọn tổ. Nếu có thể, bấm **Đính kèm vị trí hiện tại**. Nếu không bật được vị trí, ghi rõ địa chỉ và mốc dễ nhận biết.
-3. Ghi nhu cầu cụ thể, ví dụ “Hai người ở tầng hai, một người cần hỗ trợ di chuyển”. Bấm **Gửi trạng thái** một lần.
-4. Kiểm tra kết quả gửi và giữ kín mã tra cứu. Mở **Tra cứu, cập nhật tình trạng và tin chờ gửi** để xem tiến độ. Trước khi cán bộ tiếp nhận, có thể thay đổi số người hoặc trạng thái. Khi đã tiếp nhận, liên hệ trực ban nếu thông tin thay đổi.
+2. Chọn **An toàn** hoặc **Cần hỗ trợ**, nhập số người và chọn tổ. Nếu có thể, bấm **Đính kèm vị trí của tôi**. Nếu không bật được vị trí, ghi rõ địa chỉ và mốc dễ nhận biết.
+3. Ghi nhu cầu cụ thể, ví dụ “Hai người ở tầng hai, một người cần hỗ trợ di chuyển”. Bấm **Gửi yêu cầu hỗ trợ** hoặc **Báo an toàn** một lần.
+4. Kiểm tra kết quả gửi và giữ kín mã tra cứu. Mở **Tin báo của tôi · Tra cứu và cập nhật** để xem tiến độ. Trước khi cán bộ tiếp nhận, có thể thay đổi số người hoặc trạng thái. Khi đã tiếp nhận, liên hệ trực ban nếu thông tin thay đổi.
 5. Nếu mất mạng, tin chờ trên máy chưa được xác nhận đến trực ban. Giữ trang mở hoặc mở lại sau khi có mạng, chọn **Gửi lại tin đang chờ** và kiểm tra biên nhận. Không tạo tin mới chỉ vì phản hồi chậm. Khi cần trợ giúp khẩn cấp, liên hệ trực tiếp lực lượng tại địa phương.
 
 **Tìm điểm sơ tán.** Chọn **Xem điểm sơ tán** hoặc mở **Bản đồ chung** và chạm biểu tượng ngôi nhà. Đối chiếu tên, địa chỉ và hướng tiếp cận. Nếu nền bản đồ lỗi, chọn **Thử lại** hoặc **Danh sách điểm sơ tán**. Xác nhận điểm đang mở và tuyến đi an toàn với cán bộ địa phương. Ghim ước tính không xác nhận đường đang đi được.
@@ -57,7 +59,7 @@ Tài liệu dành cho người dân, cán bộ tại tổ và Ban Chỉ huy. Đ�
 ## 5. Quản lý địa bàn, lượt trú và vật tư
 
 - **Tổ dân phố.** Tìm tổ, kiểm tra cán bộ phụ trách và ghim trên bản đồ. Báo admin khi địa chỉ hoặc tọa độ không đúng.
-- **Điểm sơ tán.** Chọn đúng điểm → **Ghi lượt đến, đi và nhu cầu**. Chọn chiều, nhập số người và xác nhận. Khi dùng QR, đối chiếu tên điểm, số người và nút xác nhận đến hoặc rời điểm. Không ghi tay lần nữa cho cùng một lượt QR. Khi bị chặn do thiếu hoặc vượt sức chứa, kiểm tra số liệu và liên hệ người phụ trách.
+- **Điểm sơ tán.** Chọn đúng điểm → **Ghi lượt đến, đi và nhu cầu**. Chọn chiều, nhập số người và xác nhận. Khi dùng QR, đối chiếu tên điểm, số người và nút xác nhận đến hoặc rời điểm. QR chỉ ghi nhận tự khai. Cán bộ kiểm đếm thực tế và ghi xác nhận mỗi lượt đến, đi đúng một lần, kể cả với người đã quét QR. Chỉ số đang trú và sức chứa còn lại chỉ dựa vào số đã xác nhận. Khi bị chặn do thiếu hoặc vượt sức chứa, kiểm tra số liệu và liên hệ người phụ trách.
 - **Nhu cầu tại điểm.** Chọn nhóm vật tư, nhập số lượng và đơn vị rồi chọn **Ghi nhu cầu**. Ghi nhu cầu không đồng nghĩa đã cấp hàng.
 - **Tủ cứu hộ tại cầu.** Chọn đúng cầu và vật tư. Dùng **Nhập** khi bổ sung, **Xuất** khi cấp phát, **Kiểm kê** khi ghi số thực đếm. Nếu có người vừa cập nhật, tải lại, đối chiếu tồn và lịch sử trước khi ghi tiếp.
 

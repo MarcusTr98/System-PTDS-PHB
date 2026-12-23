@@ -76,9 +76,19 @@ export async function loadSites(background=false) {
     window.dispatchEvent(new CustomEvent('siteinfo',{detail:{item:card,site}}));
     const qr = document.createElement('a'); qr.href = '/api/dieu-hanh/diem/' + site.code + '/qr';
     qr.textContent = 'Mở / in QR điểm danh'; qr.target = '_blank'; qr.rel = 'noopener';
-    qr.hidden=!site.qr_enabled;
-    card.addEventListener('capacitychange',e=>{qr.hidden=!e.detail.qr_enabled;});
-    if(document.body.dataset.group==='command'){
+    const command=document.body.dataset.group==='command';
+    qr.hidden=!command||!site.qr_enabled;
+    const qrStatus=document.createElement('small');
+    let revision=site.qr_revision;
+    function showQR(data){
+      revision=data.qr_revision;
+      qr.hidden=!command||!data.qr_enabled;
+      qrStatus.textContent=data.qr_enabled?'QR đang hoạt động':'QR đã thu hồi';
+    }
+    card.addEventListener('capacitychange',e=>showQR(e.detail));
+    if(command){
+      card.append(qrStatus);
+      showQR(site);
       for(const [action,label] of [['rotate','Cấp QR mới'],['revoke','Thu hồi QR']]){
         const button=document.createElement('button');
         button.textContent=label;
@@ -86,7 +96,7 @@ export async function loadSites(background=false) {
           if(!confirm(label+' cho '+site.name+'? Mã cũ sẽ ngừng hoạt động.'))return;
           button.disabled=true;
           try{
-            const response=await fetch(qr.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+            const response=await fetch(qr.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,revision})});
             if(!response.ok)throw Error((await response.json()).message);
             await loadSites();
           }catch(error){alert(error.message);}finally{button.disabled=false;}

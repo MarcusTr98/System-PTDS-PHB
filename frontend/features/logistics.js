@@ -79,14 +79,14 @@ async function scan(key){
     const r=await send({});
     heading.textContent=r.name;
     info.textContent=[r.address,r.event,r.inside?'Nhóm bạn đã tự khai '+r.inside+' người tại điểm.':r.capacity?'Còn '+Math.max(0,r.capacity-r.occupied)+' chỗ.':'Liên hệ cán bộ để xác nhận chỗ.'].filter(Boolean).join(' · ');
-    button.textContent=r.inside?'Xác nhận rời điểm':'Xác nhận đã đến';
+    button.textContent=r.inside?'Tự khai rời điểm':'Tự khai đã đến';
     if(!r.inside&&(!r.capacity||r.occupied>=r.capacity)){
       form.hidden=true;
       status.textContent='Chưa thể ghi lượt đến. Vui lòng liên hệ cán bộ tại điểm.';
       return;
     }
     count.max=r.inside||Math.min(100,r.capacity-r.occupied);count.value=r.inside||1;
-    status.textContent=r.inside?'Nhập số người rời đi.':'Chỉ ghi người chưa được cán bộ ghi tay. Dùng lại trình duyệt này khi rời điểm.';
+    status.textContent=r.inside?'Nhập số người rời đi.':'Mỗi nhóm chỉ tự khai một lần. Gặp cán bộ để xác nhận số người. Dùng lại trình duyệt này khi rời điểm.';
     form.hidden=false;
     let pending;
     form.onsubmit=async e=>{
@@ -95,7 +95,7 @@ async function scan(key){
         if(pending?.count!==count.valueAsNumber)pending={count:count.valueAsNumber,direction:r.inside?'di':'den',requestId:crypto.randomUUID(),incidentId:r.incidentId};
         const updated=await send(pending);
         form.hidden=true;info.textContent=r.event;
-        status.textContent='Đã ghi nhận '+pending.count+' người '+(r.inside?'rời điểm.':'đến điểm.')+' Nhóm còn '+updated.inside+' người tại đây.';
+        status.textContent='Đã lưu tự khai cho '+pending.count+' người '+(r.inside?'rời điểm.':'đến điểm.')+' Nhóm còn '+updated.inside+' người theo tự khai. Vui lòng báo cán bộ xác nhận lượt này.';
       }catch(err){status.textContent=err.message||'Chưa xác nhận được. Thử lại trên thiết bị này.';}
       finally{button.disabled=false;}
     };

@@ -6,6 +6,7 @@ import { ViewData } from '../core/view-data.js';
 let rescueRows = [];
 let orderRows = [];
 let rescueCoordinates = null;
+const priorityLabels={khan_cap:'Khẩn cấp',cao:'Ưu tiên cao',thuong:'Thường',thap:'Ưu tiên thấp'};
 const rescueLabels = { moi_nhan: 'Mới nhận', dang_xac_minh: 'Đang xác minh', da_phan_cong: 'Đã phân công', da_ket_thuc: 'Đã kết thúc' };
 function renderRescueSummary() {
   const container = el('rescue-summary');
@@ -60,7 +61,11 @@ function renderRescues(teams = rescueTeams) {
     if(report.citizen_report_id)title.textContent+=' · Tin dân gửi';
     if(report.landmark)detail.textContent+=' · '+report.landmark;
     if(report.outcome)detail.textContent+=' · Kết quả: '+report.outcome;
-    card.append(title, time, detail);
+    const badge=document.createElement('span');
+    badge.className='ticket-priority';
+    badge.dataset.level=report.priority;
+    badge.textContent=priorityLabels[report.priority]||'Chưa phân loại';
+    card.append(badge,title, time, detail);
     const action = actions[report.status];
     if (action) {
       let team,outcome;

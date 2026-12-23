@@ -192,7 +192,10 @@ async function checkIntake(){
     const payload=await response.json();
     if(!response.ok) throw new Error();
     const duty=document.getElementById('duty-call');
+    document.getElementById('exercise-note').hidden=!payload.data.exercise;
+    document.getElementById('duty-example').hidden=!payload.data.exercise||!!payload.data.duty;
     duty.hidden=!payload.data.duty;
+    if(!payload.data.duty)duty.removeAttribute('href');
     if(payload.data.duty)duty.href='tel:'+payload.data.duty;
     if(payload.data.accepting) {
       if(submit.disabled&&!submit.dataset.incident)document.getElementById('citizen-status-result').textContent='';

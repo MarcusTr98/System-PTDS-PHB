@@ -40,6 +40,7 @@ async function matches(user,value){
 }
 const production=process.env.NODE_ENV==='production';
 const live=production&&!preview;
+const environment=preview?'preview':live?'live':'local';
 const digest=value=>createHash('sha256').update(value).digest();
 const fingerprint=value=>digest(value||'').toString('hex');
 const revoke=id=>pool.query('DELETE FROM login_sessions WHERE account_id=$1',[id]);
@@ -48,7 +49,7 @@ async function reserve(bucket){
     ON CONFLICT(bucket) DO UPDATE SET
     attempts=CASE WHEN login_limits.until_at<now()-interval '30 minutes' THEN 1 ELSE login_limits.attempts+1 END,
     until_at=CASE WHEN login_limits.until_at<now()-interval '30 minutes' THEN now()+interval '1 minute'
-      WHEN login_limits.attempts>=5 THEN now()+make_interval(secs=>60*(1<<least(4,(login_limits.attempts-5)/3)))
+      WHEN login_limits.attempts>=5 THEN now()+make_interval(secs=>60*(1<<least(4,login_limits.attempts-5)))
       ELSE login_limits.until_at END
     WHERE login_limits.attempts<6 OR login_limits.until_at<=now()
     RETURNING attempts`,[bucket]);
@@ -291,7 +292,13 @@ export async function adminGate(req,path,json,res){
   const token=req.headers.cookie?.match(/(?:^|;\s*)hb_admin=([a-f0-9]{64})(?:;|$)/)?.[1];
   const now=Date.now();
   const sid=token&&digest(token);
-  const session=token&&(await pool.query('SELECT state FROM login_sessions WHERE token_hash=$1 AND expires>$2',[sid,now])).rows[0]?.state;
+  const read=req.method==='GET';
+  if(read&&publicReads.has(path))return false;
+  const account=token&&(await pool.query(`SELECT ls.state AS session, current_user_data.* FROM login_sessions ls
+    JOIN LATERAL (${accountSql} AND u.id=ls.account_id) AS current_user_data ON true
+    WHERE ls.token_hash=$1 AND ls.expires>$2 AND ls.deadline>$2 AND ls.state->>'environment'=$3`,[sid,now,environment])).rows[0];
+  const session=account?.session;
+  if(account)delete account.session;
   const forget=()=>pool.query('DELETE FROM login_sessions WHERE token_hash=$1',[sid]);
   const save=()=>pool.query('UPDATE login_sessions SET state=$2 WHERE token_hash=$1',[sid,session]);
   async function countFailure(max){
@@ -320,7 +327,12 @@ export async function adminGate(req,path,json,res){
       throw new HttpError(401,'Thông tin đăng nhập không hợp lệ.');
     }
     if(user.totp_secret){
-      if(!b.otp){req.auditSaved=true;return json(res,200,{requireOtp:true});}
+      if(!b.otp){
+        // A correct first factor is a challenge, not a failed OTP attempt.
+        await pool.query('UPDATE login_limits SET attempts=greatest(0,attempts-1) WHERE bucket=$1',[bucket]);
+        req.auditSaved=true;
+        return json(res,200,{requireOtp:true});
+      }
       await verifyOtp(user,b.otp);
     }
     if(initialPin){
@@ -339,7 +351,7 @@ export async function adminGate(req,path,json,res){
     await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
     const restricted=production&&admin&&(!user.password_hash||(live&&!user.totp_secret));
     const age=initialPin||restricted?300:3600;
-    const state={group:user.access_group,initialPin,version:user.auth_version,area:user.area_id,role:user.role,username:user.username,credential:fingerprint(user.password_hash),factor:fingerprint(user.totp_secret),id:user.id,phone:user.login_phone};
+    const state={environment,group:user.access_group,initialPin,version:user.auth_version,area:user.area_id,role:user.role,username:user.username,credential:fingerprint(user.password_hash),factor:fingerprint(user.totp_secret),id:user.id,phone:user.login_phone};
     await pool.query('INSERT INTO login_sessions(token_hash,account_id,state,expires,deadline) VALUES($1,$2,$3,$4,$5)',
       [digest(key),user.id,state,now+age*1000,now+(age===300?300000:28800000)]);
     cookie(key,age);
@@ -356,10 +368,8 @@ export async function adminGate(req,path,json,res){
     }
     await forget();cookie('',0);return json(res,200,{active:false});
   }
-  const read=req.method==='GET';
-  if(read&&publicReads.has(path))return false;
   const guestWrite=req.method==='POST'&&['/api/visit','/api/xuat-csv','/api/diem-danh','/api/cong-dan/trang-thai','/api/nguy-co','/api/tra-cuu'].includes(path);
-  let user=session?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
+  let user=account||null;
   if(user&&(user.auth_version!==session.version||user.area_id!==session.area||user.role!==session.role||fingerprint(user.password_hash)!==session.credential||fingerprint(user.totp_secret)!==session.factor||user.username!==session.username||user.access_group!==session.group))user=null;
   if(user?.access_group==='staff'&&(!user.login_phone||user.login_phone!==session.phone)) user=null;
   if(!user&&token){await forget();cookie('',0);}
@@ -376,20 +386,29 @@ export async function adminGate(req,path,json,res){
     if(path==='/api/admin/session')return json(res,200,profile(null));
     throw new HttpError(403,'Đổi PIN ban đầu trước khi sử dụng.');
   }
-  if(path==='/api/admin/session'&&read) return json(res,200,profile(user));
+  if(path==='/api/admin/session'&&read&&(!user||req.headers['x-hb-active']!=='1'))return json(res,200,profile(user));
+  const activity=path==='/api/admin/session'&&read;
   const staffOrder=user?.access_group==='staff'&&user.area_id&&
     ((read&&path==='/api/dieu-hanh/lenh')||(req.method==='POST'&&/^\/api\/dieu-hanh\/lenh\/[a-f0-9-]{36}$/i.test(path)));
-  if(!user||!staffOrder&&user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
+  if(!user||!activity&&!staffOrder&&user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
     throw new HttpError(403,'Tài khoản không có quyền truy cập.');
   req.user=user;
-  if(!read&&!session.initialPin){
+  if((!read||activity)&&!session.initialPin){
     const renewed=await pool.query(`UPDATE login_sessions SET expires=least(deadline,$2::bigint+3600000)
       WHERE token_hash=$1 AND expires<$2::bigint+900000 AND deadline>expires RETURNING expires`,[sid,now]);
     if(renewed.rowCount)cookie(token,Math.floor((renewed.rows[0].expires-now)/1000));
   }
+  if(activity)return json(res,200,profile(user));
   if(path==='/api/admin/readiness'&&read){
     if(user.username!=='admin')throw new HttpError(403,'Chỉ quản trị viên được rà soát.');
     const {rows}=await pool.query(checklistSql);
+    if(live){
+      const missing=await pool.query(`SELECT username AS code,
+        CASE WHEN password_hash IS NULL THEN 'Chỉ huy cần đổi mật khẩu' ELSE 'Chỉ huy chưa bật MFA' END AS issue
+        FROM users WHERE access_group='command' AND enabled AND (password_hash IS NULL OR totp_secret IS NULL)`);
+      rows.push(...missing.rows);
+    }
+    if(!/^(?:0|\+84)\d{9,10}$/.test(process.env.DUTY_PHONE||''))rows.push({issue:'Chưa có số trực ban đã xác minh',code:'DUTY_PHONE'});
     return json(res,200,{rows,https:!!process.env.APP_PUBLIC_URL?.startsWith('https://'),mirror:!!process.env.BACKUP_MIRROR_DIR});
   }
   if(path==='/api/admin/command-profile'&&req.method==='POST'){

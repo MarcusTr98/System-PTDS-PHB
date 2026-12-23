@@ -11,8 +11,10 @@ import {neonUrl} from '../auth/preview.js';
 const url=new URL(process.env.DATABASE_URL);
 if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname)) throw Error('Chỉ sao lưu PostgreSQL cục bộ.');
 const remote=process.argv[2]==='--neon';
-if(remote&&!process.env.BACKUP_KEY&&existsSync('.env.backup'))process.loadEnvFile('.env.backup');
-const encrypted=!!process.env.BACKUP_KEY||remote||process.env.NODE_ENV==='production';
+const testPair=process.argv[2]==='--test-pair'&&process.env.NODE_ENV==='test'&&/^\/hb_drill_[a-f0-9]{32}_test$/.test(url.pathname);
+const demoPair=process.argv[2]==='--demo-import'&&process.env.NODE_ENV!=='production'&&/_(demo|test)$/.test(url.pathname);
+const encrypted=!testPair&&!demoPair;
+if(encrypted&&!process.env.BACKUP_KEY&&existsSync('.env.backup'))process.loadEnvFile('.env.backup');
 const key=encrypted?archiveKey():null;
 const target=remote?neonUrl(process.env.NEON_DATABASE_URL):url;
 const db=remote?new pg.Pool({connectionString:target.href}):pool;
@@ -50,6 +52,10 @@ try {
   await source.query("SET LOCAL TIME ZONE 'UTC'");
   const lock=await source.query('SELECT pg_try_advisory_xact_lock(734281905) AS acquired');
   if(!lock.rows[0].acquired)throw Error('Đã có tác vụ sao lưu.');
+  if(demoPair){
+    const demo=await source.query("SELECT EXISTS(SELECT FROM staff WHERE demo_key IS NOT NULL) OR EXISTS(SELECT FROM sites WHERE code LIKE 'DEMO-%') AS ok");
+    if(!demo.rows[0].ok)throw Error('Chỉ xuất dữ liệu diễn tập để khởi tạo Neon.');
+  }
   const snapshot=(await source.query('SELECT pg_export_snapshot() AS id')).rows[0].id;
   const dump=(mode,file)=>{
     const fd=openSync(file,'a',0o600);
@@ -64,7 +70,7 @@ try {
   const restored=new pg.Pool({connectionString:temp.href,options:'-c timezone=UTC'});
   const a=schema+'.'+id,b=data+'.'+id;
   try {
-    for(const file of [a,b])appendFileSync(file,'-- Hong Bang backup '+id+'\n');
+    for(const file of [a,b])appendFileSync(file,'-- Hong Bang backup '+id+'\n',{flag:'wx',mode:0o600});
     dump('--schema-only',a);
     appendFileSync(a,'\nCREATE TABLE public.hb_pair_'+id+' (guard integer);\n');
     appendFileSync(b,'\nDROP TABLE public.hb_pair_'+id+';\n');

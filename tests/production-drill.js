@@ -12,7 +12,7 @@ assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname));
 const name='hb_delivery_'+randomUUID().replaceAll('-','');
 url.pathname='/'+name;
 const password=randomUUID();
-const env={...process.env,NODE_ENV:'production',MFA_KEY:randomUUID().replaceAll('-','').repeat(2),DATABASE_URL:url.href,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3297'};
+const env={...process.env,NODE_ENV:'production',DUTY_PHONE:'',TRUST_PROXY_HOPS:'1',MFA_KEY:randomUUID().replaceAll('-','').repeat(2),DATABASE_URL:url.href,SUPER_ADMIN_PASSWORD:password,DEPUTY_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3297'};
 const db=new pg.Client({connectionString:url.href});
 async function start(expectBlocked,work){
   const child=spawn(process.execPath,['backend/src/server.js'],{env,stdio:['ignore','pipe','pipe']});
@@ -33,6 +33,17 @@ try{
   let saved;
   await start(false,async()=>{
     const send=(path,body,Cookie='')=>fetch('http://127.0.0.1:3297/api/admin/'+path,{method:'POST',headers:{Cookie,'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const attempt=ip=>fetch('http://127.0.0.1:3297/api/admin/login',{method:'POST',
+      headers:{'Content-Type':'application/json','X-Forwarded-For':ip},body:JSON.stringify({username:'admin',password:'invalid'})});
+    for(let i=0;i<6;i++)assert.equal((await attempt('192.0.2.1')).status,401);
+    assert.equal((await attempt('198.51.100.1, 192.0.2.1')).status,429);
+    await db.query("UPDATE login_limits SET until_at=now()-interval '1 second'");
+    assert.equal((await attempt('192.0.2.1')).status,401);
+    assert.equal((await db.query("SELECT until_at>now()+interval '100 seconds' AS longer FROM login_limits WHERE attempts=7")).rows[0].longer,true);
+    assert.equal((await attempt('192.0.2.2')).status,401);
+    const intake=await fetch('http://127.0.0.1:3297/api/cong-dan/trang-thai').then(r=>r.json());
+    assert.equal(intake.data.exercise,false);
+    assert.equal(intake.data.duty,null);
     const auth=await send('login',{username:'admin',password});
     let cookie=auth.headers.get('set-cookie').split(';')[0];
     assert.equal((await auth.json()).setup,'password');
@@ -56,9 +67,22 @@ try{
   await start(false,async()=>{
     const session=()=>fetch('http://127.0.0.1:3297/api/admin/session',{headers:{Cookie:saved}}).then(r=>r.json());
     assert.equal((await session()).active,true);
+    const deadline=Date.now()+25*60000;
+    await db.query('UPDATE login_sessions SET deadline=$1,expires=$2',[deadline,Date.now()+100000]);
+    const getExpiry=async()=>Number((await db.query('SELECT expires FROM login_sessions')).rows[0].expires);
+    const before=await getExpiry();
+    await session();
+    assert.equal(await getExpiry(),before);
+    const active=await fetch('http://127.0.0.1:3297/api/admin/session',{headers:{Cookie:saved,'X-HB-Active':'1'}});
+    assert.match(active.headers.get('set-cookie'),/Max-Age=/);
+    assert.equal(await getExpiry(),deadline);
     await db.query('UPDATE login_sessions SET expires=0');
     assert.equal((await session()).active,false);
   });
+  if(process.env.PLAYWRIGHT_MODULE){
+    const {commandSetup}=await import('./command-browser.js');
+    await start(false,()=>commandSetup(password));
+  }
   await db.query("UPDATE map_features SET marker_origin='review'");
   await start(true);
   const verify=lat=>execFileSync(process.execPath,['backend/src/maintenance/verify-marker.js','TDP-A',lat,'106.68','QA'],{env,stdio:'pipe'});

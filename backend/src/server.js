@@ -1,3 +1,24 @@
+import {demoGate} from './auth/demo-gate.js';
+import {gzip} from 'node:zlib';
+import {promisify} from 'node:util';
+import {createHash} from 'node:crypto';
+const compress=promisify(gzip);
+const assets=new Map();
+let lastAlert=0;
+function monitor(res,path){
+  res.once('finish',()=>{
+    if(res.statusCode<500)return;
+    const event={status:res.statusCode,route:path.split('/')[1]==='api'?'api':'web',time:new Date().toISOString()};
+    console.error(JSON.stringify(event));
+    const url=process.env.ALERT_WEBHOOK;
+    if(!url?.startsWith('https://')||Date.now()-lastAlert<60000)return;
+    lastAlert=Date.now();
+    fetch(url,{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:'PTDS '+JSON.stringify(event)}),signal:AbortSignal.timeout(4000)})
+      .then(r=>{if(!r.ok)console.error('Webhook HTTP',r.status);})
+      .catch(()=>console.error('Không gửi được cảnh báo'));
+  });
+}
 import {watchChanges} from "./realtime/updates.js";
 import {scanSite,stock} from './operations/logistics.js';
 import {priority,audit,wakeHelp} from './realtime/priority.js';
@@ -7,7 +28,7 @@ import { HttpError } from './shared/http-errors.js';
 import { IncidentConflict } from './db/incident-transaction.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { pool,preview } from './db/database.js';
+import { pool,preview,demoPin } from './db/database.js';
 import { handleRescue } from './operations/cau-cuu.js';
 import { handleOrders } from './operations/lenh.js';
 import { handleSites } from './operations/diem-so-tan.js';
@@ -20,6 +41,7 @@ import { preliminaryReport } from './operations/reports.js';
 import { handleDirectory } from './operations/danh-muc.js';
 import { completeCitizenReport, handleCitizenStatus } from './operations/citizen-status.js';
 const files = new Map([
+  ['/validation.js',['core/validation.js','text/javascript; charset=utf-8']],
   ['/core.js', ['core/core.js', 'text/javascript; charset=utf-8']],
   ['/bootstrap.js', ['bootstrap.js', 'text/javascript; charset=utf-8']],
   ['/data-exchange.js', ['data/data-exchange.js', 'text/javascript; charset=utf-8']],
@@ -79,14 +101,25 @@ const server = createServer(async (req, res) => {
   res.setHeader("Referrer-Policy","no-referrer");
   res.setHeader("X-Frame-Options","DENY");
   if(path.startsWith("/api/"))res.setHeader("Cache-Control","no-store");
+  monitor(res,path);
+  res.setHeader('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src https://www.google.com/maps https://www.google.com/maps/ https://maps.google.com/maps; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://api.open-meteo.com; worker-src 'self' blob:");
+  if(process.env.APP_PUBLIC_URL?.startsWith('https://'))res.setHeader('Strict-Transport-Security','max-age=31536000');
+  if(path==='/healthz'&&req.method==='GET'){
+    res.setHeader('Cache-Control','no-store');
+    try{await pool.query({text:'SELECT 1',query_timeout:3000});return json(res,200,{ok:true});}
+    catch{return json(res,503,{ok:false});}
+  }
   if(preview){
     res.setHeader('Cache-Control','private, no-store');
     res.setHeader('X-Robots-Tag','noindex, nofollow');
-    if(req.url==='/healthz'&&req.method==='GET')return json(res,200,{ok:true});
-    if(!preview(req.headers.authorization)){
-      res.setHeader('WWW-Authenticate','Basic realm="Hong Bang preview"');
-      return json(res,401,{message:'Cần đăng nhập bản thử.'});
-    }
+    try{if(await demoGate(req,res,path,preview))return;}
+    catch{return json(res,500,{message:'Không thể mở bản thử.'});}
+  }
+  if(path==='/api/branding'&&req.method==='GET'){
+    const {UNIT_NAME,UNIT_LOGO,UNIT_COLOR}=process.env;
+    return json(res,200,{unit:UNIT_NAME,logo:UNIT_LOGO?.startsWith('https://')?UNIT_LOGO:null,
+      color:/^#[a-f0-9]{6}$/i.test(UNIT_COLOR)?UNIT_COLOR:null,
+      demoPin});
   }
   audit(req,res,path);
   try {
@@ -189,9 +222,23 @@ const server = createServer(async (req, res) => {
     if (req.method !== 'GET') return json(res, 405, { message: 'Phương thức chưa hỗ trợ.' });
     if (files.has(path)) {
       const [name, type] = files.get(path);
-      const content = await readFile(new URL(name.startsWith('../') ? '../../' + name.slice(3) : '../../frontend/' + name, import.meta.url));
+      let asset=assets.get(name);
+      if(!asset){
+        const raw=await readFile(new URL(name.startsWith('../') ? '../../' + name.slice(3) : '../../frontend/' + name, import.meta.url));
+        const zipped=raw.length>1024&&/text|javascript|json|svg/.test(type)?await compress(raw):null;
+        asset={raw,zipped,etag:'W/"'+createHash('sha256').update(raw).digest('hex')+'"'};
+        if(process.env.NODE_ENV==='production')assets.set(name,asset);
+      }
+      if(!preview){
+        res.setHeader('Cache-Control',type.startsWith('image/')?'public, max-age=3600':'no-cache');
+        res.setHeader('ETag',asset.etag);
+        if(req.headers['if-none-match']===asset.etag){res.writeHead(304);return res.end();}
+      }
+      res.setHeader('Vary','Accept-Encoding');
+      const zipped=asset.zipped&&req.headers['accept-encoding']?.split(',').some(v=>v.trim()==='gzip');
+      if(zipped)res.setHeader('Content-Encoding','gzip');
       res.writeHead(200, { 'Content-Type': type });
-      return res.end(content);
+      return res.end(zipped?asset.zipped:asset.raw);
     }
     if (path === '/api/tong-quan') {
       const [counts, areas, sites, cabinets] = await Promise.all([

@@ -194,6 +194,7 @@ function renderOrders() {
       else if (order.status === 'da_phat' && !recipient.report) {
         const input = document.createElement('input');
         input.placeholder = 'Nội dung báo cáo';
+        input.required = true;
         input.maxLength = 2000;
         row.append(input);
         const button = document.createElement('button');

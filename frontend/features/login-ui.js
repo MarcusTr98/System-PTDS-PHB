@@ -106,7 +106,15 @@ function render(adding=false){
   }
   if(table.value==='sites'){
     field('address','Địa chỉ');
-    field('manager','Người quản lý');
+    const manager=document.createElement('label'),select=document.createElement('select');
+    manager.textContent='Cán bộ quản lý điểm';
+    select.name='manager_id';
+    select.add(new Option('Dùng thông tin liên hệ bên dưới',''));
+    for(const staff of catalog.staff)if(staff.active||staff.id===data.manager_id)
+      select.add(new Option(staff.name+' · '+(staff.login_phone||staff.role),staff.id));
+    select.value=data.manager_id||'';
+    manager.append(select);form.append(manager);
+    field('manager','Liên hệ dự phòng');
     field('approach','Lối tiếp cận công khai');
     field('photo','Liên kết ảnh thực tế (HTTPS)','url');
     field('capacity','Sức chứa đã xác nhận','number');
@@ -179,11 +187,13 @@ el('catalog-file').onchange=async event=>{
   const output=key==='staff'?el('staff-feedback'):status;
   try{
     catalog=await api('catalog');
-    const {parseCsv}=await import('../data/csv-import.js');
+    const {parseCsv,validateCsvFile}=await import('../data/csv-import.js');
+    validateCsvFile(file);
     const [head,...lines]=parseCsv(await file.text());
     const keys=columns[key].split(' ');
     if(!head||head.length!==keys.length||keys.some((k,i)=>head[i]!==labels[k])||!lines.length)
       throw Error('Dùng đúng cột của tệp xuất từ danh mục này.');
+    if(lines.length>1000)throw Error('Mỗi lần nhập tối đa 1.000 dòng.');
     const rows=lines.map((line,i)=>{
       const fail=()=>{throw Error('Kiểm tra dòng dữ liệu '+(i+1));};
       if(line.length!==keys.length) fail();
@@ -191,6 +201,7 @@ el('catalog-file').onchange=async event=>{
         let v=line[j].trim();
         if(/^'[=+@-]/.test(v))v=v.slice(1);
         if(['capacity','latitude','longitude','low','high','upperLow','upperHigh','life_jackets','buoys'].includes(k)){
+          if(v&&!/^-?(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v))fail();
           v=v===''?null:Number(v);
           if(v!==null&&!Number.isFinite(v))fail();
         }else if(['active','published'].includes(k)){
@@ -344,6 +355,12 @@ function setupFactor(session){
     }
   });
 }
+async function loginFailed(form,error){
+  el('login-ui-status').textContent='';
+  const field=form.elements.otp||form.elements.pin||form.elements.password;
+  await ask(error.message||'Kiểm tra lại thông tin đăng nhập.',true,'Không thể đăng nhập');
+  field.focus();field.select();
+}
 el('login-ui').onsubmit=async event=>{
   event.preventDefault();
   const login=event.currentTarget;
@@ -352,7 +369,7 @@ el('login-ui').onsubmit=async event=>{
     login.reset();
     history.replaceState(null,'','/#page/overview');
     location.reload();
-  }catch(error){el('login-ui-status').textContent=error.message;}
+  }catch(error){await loginFailed(login,error);}
 };
 el('staff-logout').onclick=async()=>{
   try{
@@ -379,9 +396,40 @@ el('phone-login').onsubmit=async event=>{
     showStaff(result.staff);
     history.replaceState(null,'','/#page/workspaces');
     location.reload();
-  }catch(error){el('login-ui-status').textContent=error.message;}
+  }catch(error){await loginFailed(el('phone-login'),error);}
 };
+async function showDevices(){
+  const list=el('device-list');
+  list.textContent='Đang tải…';
+  try{
+    const {rows}=await api('devices');
+    list.replaceChildren();
+    for(const device of rows){
+      const row=document.createElement('article'),info=document.createElement('small');
+      const agent=device.agent||'';
+      const browser=/Edg/.test(agent)?'Edge':/Firefox|FxiOS/.test(agent)?'Firefox':/Chrome|CriOS/.test(agent)?'Chrome':/Safari/.test(agent)?'Safari':'Trình duyệt khác';
+      const platform=['Android','iPhone','iPad','Windows','Macintosh','Linux'].find(name=>agent.includes(name));
+      info.textContent=[browser,platform].filter(Boolean).join(' · ');
+      info.title=agent;
+      row.append(device.current?'Thiết bị này':'Phiên khác',info);
+      if(device.started)row.append('Đăng nhập '+new Date(Number(device.started)).toLocaleString('vi-VN'));
+      if(!device.current&&device.id){
+        const button=document.createElement('button');
+        button.type='button';button.textContent='Thu hồi phiên';
+        button.onclick=async()=>{
+          if(!await ask('Đăng xuất thiết bị này?'))return;
+          button.disabled=true;
+          try{await api('devices',{device:device.id});await showDevices();}
+          catch(error){button.disabled=false;await ask(error.message,true);}
+        };
+        row.append(button);
+      }
+      list.append(row);
+    }
+  }catch(error){list.textContent=error.message;}
+}
 export async function initLogin(session){
+  el('devices').ontoggle=()=>{if(el('devices').open)void showDevices();};
   if(session.group==='command')el('mfa-panel').remove();
   else setupFactor(session);
   showStaff(session.staff);

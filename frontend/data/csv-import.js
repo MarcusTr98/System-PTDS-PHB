@@ -22,7 +22,13 @@ const csvForms = [
     endpoint:'/api/ban-do', payload: v => ({ name:v.name, published:false,
       geometry:{ type:'Point', coordinates:[v.longitude ? Number(v.longitude) : NaN, v.latitude ? Number(v.latitude) : NaN] } }) }
 ];
+export function validateCsvFile(file){
+  if(!/\.csv$/i.test(file.name)||!file.size)throw Error('Chọn tệp CSV có dữ liệu.');
+  if(file.size>1000000)throw Error('Tệp CSV tối đa 1 MB.');
+}
 export function parseCsv(text) {
+  if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(text))
+    throw Error('CSV chứa ký tự điều khiển không hợp lệ.');
   const rows = [];
   let row = [], field = '', quoted = false;
   text = text.replace(/^\uFEFF/, '');
@@ -67,10 +73,10 @@ if(document.body.dataset.operator==='admin')for (const config of csvForms) {
     try {
       const file = input.files[0];
       if (!file) return;
-      if (file.size > 1000000) throw new Error('File tối đa 1 MB.');
+      validateCsvFile(file);
       const [rawHeader, ...rows] = parseCsv(await file.text());
       const header = rawHeader?.map(csvColumnKey);
-      if (!header || keys.some(key => !header.map(x => x.trim()).includes(key))) throw new Error('Tên cột chưa khớp file mẫu.');
+      if (!header || new Set(header).size!==header.length || rows.some(row=>row.length!==header.length) || keys.some(key => !header.map(x => x.trim()).includes(key))) throw new Error('Tên cột chưa khớp file mẫu.');
       if (!rows.length || rows.length > 500) throw new Error('Chọn từ 1 đến 500 dòng dữ liệu.');
       records = rows.map(row => Object.fromEntries(keys.map(key => [key, (row[header.findIndex(h => h.trim() === key)] || '').trim()])));
       records.forEach((record,i)=>{
@@ -78,7 +84,7 @@ if(document.body.dataset.operator==='admin')for (const config of csvForms) {
           const input=document.getElementById(config.fields[key]).cloneNode(false);
           input.readOnly=false;
           input.value=record[key];
-          if(!input.checkValidity()||(input.required&&!record[key])||(record[key]&&input.type==='number'&&!input.value))
+          if((input.maxLength>=0&&record[key].length>input.maxLength)||!input.checkValidity()||(input.required&&!record[key])||(record[key]&&input.type==='number'&&!input.value))
             throw Error('Kiểm tra dòng '+(i+2)+' · '+csvLabels[key]);
         }
         if('latitude' in record&&!!record.latitude!==!!record.longitude)

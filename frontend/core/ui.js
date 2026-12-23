@@ -1,10 +1,16 @@
-export function ask(message,notice=false){
+import {initValidation} from './validation.js';
+export function ask(message,notice=false,title){
   return new Promise(resolve=>{
     const dialog=document.createElement('dialog');
     dialog.className='question-box';
     dialog.innerHTML='<form method="dialog"><h2 id="question-title"></h2><p></p><div><button class="secondary" value="no">Hủy</button><button value="yes"></button></div></form>';
     dialog.setAttribute('aria-labelledby','question-title');
-    dialog.querySelector('h2').textContent=notice?'Thông báo':'Xác nhận thao tác';
+    dialog.querySelector('h2').textContent=title||(notice?'Thông báo':'Xác nhận thao tác');
+    if(title){
+      dialog.setAttribute('role','alertdialog');
+      dialog.querySelector('p').id='question-description';
+      dialog.setAttribute('aria-describedby','question-description');
+    }
     dialog.querySelector('p').textContent=message;
     const [cancel,ok]=dialog.querySelectorAll('button');
     cancel.hidden=notice;
@@ -38,6 +44,7 @@ function pinBoxes(input){
   draw();
 }
 export function initUI(session){
+  initValidation(ask);
   const clock=document.getElementById('local-clock');
   const fmt=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const mobile=matchMedia('(max-width:700px)');

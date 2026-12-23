@@ -1,3 +1,4 @@
+import {fillDemoStock} from './demo-stock.js';
 import { readFile } from 'node:fs/promises';
 import { pool } from '../db/database.js';
 
@@ -55,6 +56,7 @@ try {
   }
   for (const bridge of bridges)
     await db.query('INSERT INTO cabinets(code,name,route,latitude,longitude,note,status) VALUES($1,$2,$3,$4,$5,$6,\'chua_kiem_ke\') ON CONFLICT(code) DO NOTHING',bridge);
+  await fillDemoStock(db);
   for (const [i,[name,address,lat,lng]] of schools.entries()) {
     const [low,high,upperLow,upperHigh,facility,note]=assumptions[i];
     await db.query(`INSERT INTO sites(code,name,address,assumptions,latitude,longitude) VALUES($1,$2,$3,$4,$5,$6)

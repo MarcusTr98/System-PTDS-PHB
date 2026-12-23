@@ -1,3 +1,4 @@
+import {readJson} from '../shared/http-errors.js';
 import { pool } from '../db/database.js';
 export async function handlePublicNotices(req, json, res) {
   if (req.method === 'GET') {
@@ -5,13 +6,7 @@ export async function handlePublicNotices(req, json, res) {
     return json(res, 200, { data: r.rows });
   }
   if (req.method !== 'POST') return false;
-  let raw = '';
-  for await (const chunk of req) {
-    raw += chunk.toString();
-    if (raw.length > 8000) return json(res, 400, { message: 'Nội dung quá dài.' });
-  }
-  let body;
-  try { body = JSON.parse(raw); } catch { return json(res, 400, { message: 'Dữ liệu chưa đúng.' }); }
+  const body=await readJson(req,16000);
   if (typeof body?.title !== 'string' || !body.title.trim() || body.title.length > 200 ||
       typeof body.body !== 'string' || !body.body.trim() || body.body.length > 3000)
     return json(res, 400, { message: 'Nhập tiêu đề và nội dung.' });

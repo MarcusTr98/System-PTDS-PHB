@@ -1,3 +1,4 @@
+import {readJson} from '../shared/http-errors.js';
 import {validGeometry} from '../shared/geometry.js';
 import { pool } from '../db/database.js';
 
@@ -12,13 +13,7 @@ export async function handleMapFeatures(req, path, json, res) {
   }
   const item = path.match(/^\/api\/ban-do\/([0-9a-f-]{36})$/i);
   if (req.method === 'PATCH' && item) {
-    let raw = '';
-    for await (const chunk of req) {
-      raw += chunk.toString();
-      if (raw.length > 1000) return json(res, 400, { message: 'Dữ liệu quá dài.' });
-    }
-    let body;
-    try { body = JSON.parse(raw); } catch { return json(res, 400, { message: 'Dữ liệu chưa đúng.' }); }
+    const body=await readJson(req,1000);
     if (typeof body?.published !== 'boolean') return json(res, 400, { message: 'Chọn trạng thái hiển thị.' });
     const result = await pool.query('UPDATE map_features SET published=$1 WHERE demo_area_id IS NULL AND id=$2 RETURNING id', [body.published, item[1]]);
     return json(res, result.rowCount ? 200 : 404, { message: result.rowCount ? 'Đã cập nhật.' : 'Không tìm thấy.' });
@@ -28,13 +23,7 @@ export async function handleMapFeatures(req, path, json, res) {
     return json(res, result.rowCount ? 200 : 404, { message: result.rowCount ? 'Đã xóa.' : 'Không tìm thấy.' });
   }
   if (path !== '/api/ban-do' || req.method !== 'POST') return false;
-  let raw = '';
-  for await (const chunk of req) {
-    raw += chunk.toString();
-    if (raw.length > 30000) return json(res, 400, { message: 'Đường quá dài.' });
-  }
-  let body;
-  try { body = JSON.parse(raw); } catch { return json(res, 400, { message: 'Dữ liệu chưa đúng.' }); }
+  const body=await readJson(req,30000);
   const g = body?.geometry;
   const valid=validGeometry(g);
   if(!valid&&g?.type==='Polygon')return json(res,400,{message:'Chọn 3–200 đỉnh, tránh cạnh tự cắt, điểm trùng hoặc ba đỉnh liên tiếp thẳng hàng.'});

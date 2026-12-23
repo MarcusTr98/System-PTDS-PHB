@@ -6,10 +6,10 @@ export const checklistSql=`
         AND (s.login_phone IS NULL OR u.password_hash IS NULL OR u.activation_until IS NOT NULL)
     UNION ALL SELECT 'Tổ thiếu cán bộ phụ trách',a.code FROM areas a WHERE NOT a.is_example AND NOT EXISTS(
       SELECT FROM staff_assignments x JOIN staff s ON x.staff_id=s.id JOIN users u ON u.staff_id=s.id
-      WHERE x.area_id=a.id AND s.active AND u.enabled AND x.starts_at<=now() AND (x.ends_at IS NULL OR x.ends_at>now()))
+      WHERE x.area_id=a.id AND x.role=s.role AND s.active AND u.enabled AND x.starts_at<=now() AND (x.ends_at IS NULL OR x.ends_at>now()))
     UNION ALL SELECT 'Điểm cần đối chiếu vị trí, sức chứa hoặc phụ trách',code FROM sites
       WHERE NOT is_example AND (latitude IS NULL OR longitude IS NULL OR capacity IS NULL OR capacity<=0
-        OR NULLIF(trim(manager),'') IS NULL OR NULLIF(trim(address),'') IS NULL OR assumptions->>'low' IS NOT NULL OR code LIKE 'DEMO-%')
+        OR (NULLIF(trim(manager),'') IS NULL AND NOT EXISTS(SELECT FROM staff WHERE id=sites.manager_id AND active)) OR NULLIF(trim(address),'') IS NULL OR assumptions->>'low' IS NOT NULL OR code LIKE 'DEMO-%')
     UNION ALL SELECT 'Tủ thiếu vị trí hoặc kiểm kê',c.code FROM cabinets c
       WHERE c.latitude IS NULL OR c.longitude IS NULL OR
         (SELECT count(DISTINCT item_name) FROM cabinet_items WHERE cabinet_id=c.id

@@ -8,8 +8,8 @@ const url=new URL(process.env.DATABASE_URL);
 if(!['localhost','127.0.0.1'].includes(url.hostname))throw Error();
 const name='hb_ui_'+randomUUID().replaceAll('-','')+'_test';
 url.pathname='/'+name;
-const password=randomUUID(),env={...process.env,NODE_ENV:'test',DUTY_PHONE:'',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,DEPUTY_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3291'};
-const base='http://127.0.0.1:3291';
+const password=randomUUID(),env={...process.env,NODE_ENV:'test',DEMO_PIN:'1',DUTY_PHONE:'',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,DEPUTY_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3292'};
+const base='http://127.0.0.1:3292';
 let child,browser;
 await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
 try{
@@ -18,6 +18,18 @@ try{
  child=spawn('node',[process.cwd()+'/backend/src/server.js'],{env,stdio:['ignore','pipe','inherit']});
  await new Promise((r,j)=>{child.stdout.once('data',r);child.once('exit',j)});
  browser=await chromium.launch();
+ const demo=await browser.newPage({viewport:{width:360,height:800}});
+ demo.setDefaultTimeout(4000);
+ await demo.route('**/*',route=>{
+   const path=new URL(route.request().url()).pathname;
+   if(path==='/demo-login.js')return route.fulfill({path:'frontend/demo-login.js',contentType:'text/javascript'});
+   return route.fulfill({path:'frontend/demo.html',contentType:'text/html'});
+ });
+ await demo.goto(base+'/demo');
+ await demo.click('main button');
+ await demo.waitForSelector('dialog[open]');
+ await demo.click('dialog button');
+ await demo.close();
  const page=await browser.newPage({serviceWorkers:'block'});
  page.setDefaultTimeout(4000);
  const errors=[];page.on('pageerror',e=>errors.push(e));
@@ -28,7 +40,7 @@ try{
   await post(api,'su-kien/hien-tai',{name:'Diễn tập mưa lớn tại Hồng Bàng',type:'Mô phỏng'});
   const get=async path=>(await api.get(base+'/api/'+path)).json();
   const account=(await get('admin/users')).rows.find(u=>u.login==='0000000101');
-  const {activationCode}=await(await api.post(base+'/api/admin/pin',{data:{id:account.id}})).json();
+  const activationCode='000000';
   const check=async()=>{const result=await page.evaluate(()=>[location.hash,document.body.dataset.group,innerWidth,document.documentElement.scrollWidth]);console.log(result);if(result[2]<result[3])throw Error('overflow')};
   await page.setViewportSize({width:360,height:760});
   await page.goto(base+'/#page/public');
@@ -80,18 +92,52 @@ try{
   await page.check('#citizen-status-form [value=an_toan]');
   if(await page.isChecked('#citizen-urgent')||await page.locator('#citizen-urgent').isVisible())throw Error('Mức khẩn cấp khi an toàn');
   await page.goto(base+'/#page/login');
+  await page.waitForSelector('#phone-login');
+  for(const width of [320,768,1440,360]){
+    await page.setViewportSize({width,height:800});
+    await check();
+  }
   const login=async pin=>{
    await page.fill('#phone-login [name=phone]',account.login);
    await page.fill('#phone-login [name=pin]',pin);
    await page.click('#phone-login button');
   };
+  const dismissError=async text=>{
+    const box=page.locator('dialog[role=alertdialog]');
+    await box.waitFor();
+    if(process.env.FORM_PREVIEW&&text==='không hợp lệ')await page.screenshot({path:process.env.FORM_PREVIEW+'error.png'});
+    if(!(await box.textContent()).includes(text))throw Error(await box.textContent());
+    await box.locator('button:visible').click();
+    await box.waitFor({state:'detached'});
+  };
+  await page.click('#phone-login button');
+  await dismissError('bắt buộc');
+  await page.fill('#phone-login [name=phone]','abc123');
+  await page.fill('#phone-login [name=pin]','123456');
+  await page.click('#phone-login button');
+  await dismissError('số điện thoại');
+  await login('345678');
+  await dismissError('không hợp lệ');
   await login(activationCode);
   const personal=activationCode==='539812'?'539813':'539812';
   await page.fill('dialog [name=current]',activationCode);
+  await page.fill('.pin-dialog [name=pin]','000000');
+  await page.fill('.pin-dialog [name=repeat]','000000');
+  await page.click('.pin-dialog [data-action=save]');
+  await dismissError('không được');
   for(const key of ['pin','repeat'])await page.fill('dialog [name='+key+']',personal);
   await Promise.all([page.waitForEvent('load'),page.click('.pin-dialog [data-action=save]')]);
   await login(personal);
   await page.waitForSelector('#staff-orders');
+  const other=(await browser.newContext()).request;
+  const replay=await other.post(base+'/api/admin/phone',{data:{phone:account.login,pin:activationCode}});
+  if(replay.status()!==401)throw Error('Mã ban đầu vẫn còn hiệu lực');
+  await post(other,'admin/phone',{phone:account.login,pin:personal});
+  const sessions=(await(await page.request.get(base+'/api/admin/devices')).json()).rows;
+  if(sessions.length!==2)throw Error('Số phiên không đúng');
+  await post(page.request,'admin/devices',{device:sessions.find(s=>!s.current).id});
+  if((await other.get(base+'/api/tinh-hinh')).status()!==403)throw Error('Chưa thu hồi phiên');
+  console.log('Đổi PIN demo, chặn dùng lại mã và thu hồi từ xa thành công');
   await check();
   const incidentId=(await get('su-kien/hien-tai')).data.id;
   const areaId=(await(await page.request.get(base+'/api/admin/session')).json()).staff.area;
@@ -138,9 +184,39 @@ try{
   await page.goto(base+'/#page/login');
   await page.click('.login-panel details summary');
   await page.fill('#login-ui [name=username]','admin');
+  await page.fill('#login-ui [name=password]','wrong-password');
+  await page.click('#login-ui button');
+  await dismissError('không hợp lệ');
   await page.fill('#login-ui [name=password]',password);
   await Promise.all([page.waitForEvent('load'),page.click('#login-ui button')]);
+  await page.goto(base+'/#page/staff');
+  await page.click('.directory-list summary');
+  await page.waitForSelector('#staff [data-op=pin]');
+  for(const width of [320,360,768,1024,1440]){
+    await page.setViewportSize({width,height:800});
+    await check();
+    if(width===1440&&process.env.FORM_PREVIEW){
+      await page.locator('#person-table').scrollIntoViewIfNeeded();
+      await page.screenshot({path:process.env.FORM_PREVIEW+'staff.png'});
+    }
+    if(await page.locator('#staff button[data-op]').evaluateAll(buttons=>buttons.some(b=>b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)))throw Error('Tràn nút cán bộ');
+  }
   await page.setViewportSize({width:1024,height:768});
+  await page.goto(base+'/#page/areas/sites');
+  await page.locator('#site-form').evaluate(form=>{
+    for(const parent of document.querySelectorAll('details'))if(parent.contains(form))parent.open=true;
+  });
+  await page.fill('#site-name','   ');
+  await page.fill('#site-code','TEST-UI');
+  await page.click('#site-form [type=submit]');
+  await dismissError('khoảng trắng');
+  await page.fill('#site-name','Điểm thử');
+  await page.fill('#site-capacity','-2');
+  await page.click('#site-form [type=submit]');
+  await dismissError('tối thiểu');
+  await page.fill('#site-capacity','1.5');
+  await page.click('#site-form [type=submit]');
+  await dismissError('số nguyên');
   await page.goto(base+'/?admin#page/rescue');
   await page.waitForSelector('#rescue-list',{state:'attached'});
   await page.waitForSelector('#triage button');

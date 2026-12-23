@@ -1,3 +1,4 @@
+import {cabinetMap} from './field.js';
 import {el,getData,postRescue} from '../core/core.js';
 import {map,mapSymbol,refresh} from '../core/app.js';
 import {ask} from '../core/ui.js';
@@ -143,6 +144,9 @@ function stockBook(){
     const c=rows.find(r=>r.id===id);if(!c)return;
     selected=id;form.hidden=false;
     for(const b of host.children)b.setAttribute('aria-pressed',String(b.dataset.id===id));
+    const preview=el('stock-map');
+    preview.replaceChildren();
+    cabinetMap(preview,c);
     el('stock-name').textContent=c.name+' · '+c.route;
     note.value='';inputs();status.textContent='';void logs();
     if(scroll)el('stock-panel').scrollIntoView({block:'start'});
@@ -155,7 +159,7 @@ function stockBook(){
       b.append(node('strong',c.name),node('span','Áo phao · '+fmt(c.life_jackets)),node('span','Phao · '+fmt(c.buoys)));
       b.onclick=()=>select(c.id,true);host.append(b);
     }
-    if(!rows.length){form.hidden=true;history.replaceChildren();host.replaceChildren();return;}
+    if(!rows.length){el('stock-map').replaceChildren();form.hidden=true;history.replaceChildren();host.replaceChildren();return;}
     selected=rows.find(c=>c.id===selected)?.id||rows[0].id;
     if(document.body.dataset.page==='cabinets')select(selected,false);
   });
@@ -199,6 +203,7 @@ export function setupLogistics(session){
       el('stock-list').replaceChildren(...detail.cabinets.map(c=>{
         const row=node('article',null,'rescue-card');
         row.append(node('strong',c.name),node('p',c.route||''),node('p','Áo phao · '+(c.life_jackets??'—')+'   Phao · '+(c.buoys??'—')));
+        cabinetMap(row,c);
         return row;
       }));
     });

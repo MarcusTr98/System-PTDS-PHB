@@ -71,8 +71,12 @@ export function startSituation(){
         window.dispatchEvent(new CustomEvent("intake",{detail:data}));
         render();
       }
+      lastSync=new Date().toLocaleTimeString('vi-VN');
+      stale=false;
+      updateBadge();
       timestamp.textContent=data.incident?data.incident.name+' · '+new Date().toLocaleTimeString('vi-VN'):'Chưa mở sự kiện';
     }catch(error){
+      stale=true;updateBadge();
       if(error.status===403){
         layer.clearLayers();
         history.replaceState(null,'','/#page/login');
@@ -92,11 +96,12 @@ export function startSituation(){
   window.addEventListener('pagechanged',load);
   window.addEventListener('incidentchange',load);
   const badge=el('live-state');
-  let stream;
+  let stream,lastSync='',stale=false;
   function updateBadge(){
     const live=stream?.readyState===1;
-    badge.dataset.live=String(live&&navigator.onLine);
-    badge.textContent=!navigator.onLine?'Mất mạng · dữ liệu có thể cũ':live?'Cập nhật trực tiếp':'Cập nhật định kỳ';
+    badge.dataset.live=String(live&&navigator.onLine&&!stale);
+    const state=stale?'Dữ liệu có thể cũ':!navigator.onLine?'Mất mạng · dữ liệu có thể cũ':live?'Cập nhật trực tiếp':'Cập nhật định kỳ';
+    badge.textContent=state+(lastSync?' · Đồng bộ lúc '+lastSync:' · Chưa đồng bộ');
   }
   const changes=new Set();
   let running=false;
@@ -156,6 +161,7 @@ export function startSituation(){
     stream?.close();
     if(window.EventSource&&!document.hidden&&navigator.onLine){
       stream=new EventSource('/api/updates');
+      stream.addEventListener('revoked',()=>location.reload());
       stream.onopen=()=>{
         updateBadge();load();
         if(opened)void sync(['operations','sites','map','notices']);
@@ -188,6 +194,18 @@ async function dashboard({incident,rows}){
   if(snapshot.incidentId!==(incident?.id??null))throw Error('Đã đổi sự kiện.');
   const sites=snapshot.data;
   if(document.body.dataset.page!=='overview')return;
+  const waiting=rows.filter(r=>kind(r)==='help'&&!r.accepted_at).sort((a,b)=>Number(b.urgent)-Number(a.urgent)||Date.parse(a.created_at)-Date.parse(b.created_at));
+  const panel=el('unclaimed');
+  panel.hidden=!waiting.length;
+  const link=document.createElement('a');
+  link.href='#page/rescue';
+  link.textContent=waiting.length+' tin chưa tiếp nhận →';
+  panel.replaceChildren(link);
+  for(const r of waiting.slice(0,3)){
+    const line=document.createElement('div');
+    line.textContent=(r.urgent?'Khẩn cấp · ':'')+(r.area||'Chưa rõ tổ')+' · '+r.people_count+' người · '+new Date(r.created_at).toLocaleTimeString('vi-VN');
+    panel.append(line);
+  }
   overviewExtras(incident,rows,sites);
   const totals={help:0,safe:0,done:0};
   const byArea=new Map();

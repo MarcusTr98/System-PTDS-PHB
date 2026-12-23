@@ -1,6 +1,12 @@
 // Invalidate topics only. Data reads are independently authorized by adminGate.
 const streams=new Map(),pending=new Set();
 let timer;
+export function disconnectDevice(device){
+  for(const [client,entry] of streams)if(entry.device===device){
+    client.end('event: revoked\ndata: logout\n\n');
+    streams.delete(client);
+  }
+}
 function topic(path){
   if(/^\/api\/(su-kien|dieu-hanh\/su-kien)/.test(path))return 'incident';
   if(path.startsWith('/api/vi-tri-chia-se'))return 'positions';
@@ -17,7 +23,7 @@ export function watchChanges(req,res,path){
   if(['/api/updates','/api/public-updates'].includes(path)&&req.method==='GET'){
     res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'});
     res.write('retry: 4000\n\n');
-    streams.set(res,req.user?.access_group||'public');
+    streams.set(res,{group:req.user?.access_group||'public',device:req.device});
     const heartbeat=setInterval(()=>res.write(': ping\n\n'),15000);
     const expiry=setTimeout(()=>res.end(),60000);
     res.once('close',()=>{
@@ -36,7 +42,7 @@ export function watchChanges(req,res,path){
     if(timer)return;
     timer=setTimeout(()=>{
       timer=null;
-      for(const [client,group] of streams){
+      for(const [client,{group}] of streams){
         const allowed=[...pending].filter(t=>group==='command'||shared.has(t)||(group==='staff'&&['sites','orders'].includes(t)));
         if(allowed.length&&!client.writableNeedDrain)client.write('data: refresh '+allowed.join(' ')+'\n\n');
       }

@@ -831,4 +831,31 @@ CREATE TABLE help_jobs (
 CREATE INDEX help_due ON help_jobs(due);
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('033_safety.sql','1b029121d125c6bcf3c292f58c960a311a6bf7b5bf8f655126b89f8824f4f7d0');
+
+-- 034_operations.sql
+ALTER TABLE login_sessions ADD CONSTRAINT session_window CHECK (expires<=deadline AND failures>=0);
+ALTER TABLE login_limits ADD CONSTRAINT login_attempts CHECK (attempts>=0);
+ALTER TABLE help_jobs ADD CONSTRAINT help_attempts CHECK (attempts>=0);
+ALTER TABLE activity_log ADD CONSTRAINT http_status CHECK (status BETWEEN 100 AND 599);
+ALTER TABLE staff_assignments ADD CONSTRAINT assignment_window CHECK (ends_at IS NULL OR ends_at>=starts_at);
+CREATE UNIQUE INDEX one_current_area ON staff_assignments(staff_id) WHERE ends_at IS NULL;
+CREATE INDEX log_retention ON activity_log(at);
+CREATE INDEX sessions_by_account ON login_sessions(account_id);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('034_operations.sql','2d3af7bb9dc5773d3c20decb3eedafd6e7d2881cd2d0b8eb895bf244b73794c2');
+
+-- 035_roles.sql
+ALTER TABLE staff ADD CONSTRAINT staff_role_code FOREIGN KEY(role) REFERENCES work_roles(code);
+ALTER TABLE staff_assignments ADD CONSTRAINT assignment_role_code FOREIGN KEY(role) REFERENCES work_roles(code);
+ALTER TABLE staff_assignments ADD CONSTRAINT local_assignment CHECK (role NOT IN ('CHI_HUY_TRUONG','CHI_HUY_PHO','THU_KY')) NOT VALID;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('035_roles.sql','c23503fe8c2c6d6766519b7eb735cd73ba366ff01635207515d5a8150c56a9c1');
+
+-- 036_device_ids.sql
+-- Give existing sessions a separate, non-secret identifier for remote sign-out.
+UPDATE login_sessions
+SET state=jsonb_set(state,'{device}',to_jsonb(replace(gen_random_uuid()::text,'-','')))
+WHERE NOT (state ? 'device');
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('036_device_ids.sql','d69ae9fa131cca85f46379526f6bff64089268d2d7b994efcfd0e2b3f977a41b');
 COMMIT;

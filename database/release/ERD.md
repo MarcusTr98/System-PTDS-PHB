@@ -419,6 +419,7 @@ erDiagram
     text demo_key
     text login_phone
   }
+  work_roles ||--o{ staff : role
   staff_assignments {
     uuid id
     uuid staff_id
@@ -429,6 +430,7 @@ erDiagram
     timestamp_with_time_zone created_at
   }
   areas ||--o{ staff_assignments : area_id
+  work_roles ||--o{ staff_assignments : role
   staff ||--o{ staff_assignments : staff_id
   staff_work_roles {
     uuid staff_id

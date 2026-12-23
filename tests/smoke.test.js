@@ -5,7 +5,7 @@ const base = 'http://127.0.0.1:3198';
 let server;
 test('Trang và API đọc dữ liệu phát triển', async () => {
   server = spawn(process.execPath, ['backend/src/server.js'], {
-    env: { ...process.env, PORT: '3198' }, stdio: ['ignore','pipe','pipe']
+    env: { ...process.env, PORT: '3198',APP_PUBLIC_URL:'https://test.example' }, stdio: ['ignore','pipe','pipe']
   });
   try {
     let output = '';
@@ -20,6 +20,12 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
         reject(new Error('Server dừng: ' + code + ' ' + output));
       });
     });
+    assert.equal((await fetch(base+'/healthz')).status,200);
+    const css=await fetch(base+'/style.css',{headers:{'Accept-Encoding':'gzip'}});
+    assert.equal(css.headers.get('content-encoding'),'gzip');
+    assert.match(css.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+    assert.equal(css.headers.get('strict-transport-security'),'max-age=31536000');
+    assert.equal((await fetch(base+'/style.css',{headers:{'If-None-Match':css.headers.get('etag')}})).status,304);
     for (const path of ['/', '/public-directory.js', '/workspaces.js', '/navigation.js', '/style.css', '/api/to-dan-pho', '/api/diem-so-tan', '/app.js', '/workflows.js', '/view-data.js', '/operations.js', '/offline.js', '/sw.js',
       '/manifest.webmanifest', '/icon-192.png', '/leaflet.js', '/api/tong-quan',
       '/api/su-kien/hien-tai', '/api/dieu-hanh/chi-so', '/api/dieu-hanh/can-bo', '/api/dieu-hanh/diem',

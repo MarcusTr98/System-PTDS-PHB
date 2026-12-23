@@ -43,8 +43,21 @@ function initializeMap() {
     clearTimeout(tileTimer);
     tileTimer=setTimeout(()=>{warning.hidden=false;},8000);
   }).on('tileerror',()=>{failed=true;warning.hidden=false;})
-    .on('load',()=>{clearTimeout(tileTimer);warning.hidden=!failed;}).addTo(map);
-  el('tile-retry').onclick=()=>{warning.hidden=true;tiles.redraw();};
+    .on('load',()=>{clearTimeout(tileTimer);warning.hidden=map.hasLayer(tiles)&&!failed;}).addTo(map);
+  el('tile-light').onclick=()=>{
+    clearTimeout(tileTimer);
+    tiles.remove();
+    warning.hidden=false;
+    warning.querySelector('span').textContent='Đang dùng sơ đồ các điểm, không có nền đường phố.';
+    el('tile-light').hidden=true;
+    if(el('tile-addresses').hidden)el('tile-directory').click();
+  };
+  el('tile-retry').onclick=()=>{
+    warning.hidden=true;
+    warning.querySelector('span').textContent='Nền bản đồ tải chậm hoặc thiếu một số vùng.';
+    el('tile-light').hidden=false;
+    if(map.hasLayer(tiles))tiles.redraw();else tiles.addTo(map);
+  };
   el('tile-directory').onclick=()=>{
     const directory=el('tile-addresses');
     directory.hidden=!directory.hidden;
@@ -172,6 +185,11 @@ function renderMap(data) {
         const box=document.createElement('div');
         const heading=document.createElement('strong');heading.textContent='Tủ cứu hộ · '+item.name;
         box.append(heading,document.createElement('br'),'Áo phao · '+(item.life_jackets??'—'),document.createElement('br'),'Phao · '+(item.buoys??'—'));
+        const directions=document.createElement('a');
+        directions.href='https://www.google.com/maps/dir/?'+new URLSearchParams({api:1,destination:[lat,lng].join(',')});
+        directions.target='_blank';directions.rel='noopener noreferrer';
+        directions.textContent='Chỉ đường Google Maps ↗';
+        box.append(document.createElement('br'),directions);
         if(document.body.dataset.group==='command'){
           const link=document.createElement('a');link.textContent='Mở sổ tủ →';link.href='#page/areas/cabinets';
           link.onclick=()=>window.dispatchEvent(new CustomEvent('opencabinet',{detail:item.id}));

@@ -29,6 +29,37 @@ function focusPoint(coords,name){
   map.openPopup(node('strong',name),coords,{autoPan:false});
 }
 let origin;
+function destinationMap(item,name,dest,destination,popup=false){
+  if(!popup&&dest.every(Number.isFinite)){
+    const frame=node('iframe',null,'school-map');
+    frame.loading='lazy';
+    frame.title='Google Maps · '+name;
+    frame.referrerPolicy='no-referrer';
+    frame.allowFullscreen=true;
+    frame.src='https://www.google.com/maps?'+new URLSearchParams({q:destination,z:17,t:'k',hl:'vi',output:'embed'});
+    item.prepend(frame);
+  }
+  const actions=node('div',null,'map-tool-actions');
+  if(!popup)actions.append(button('Xem bản đồ',()=>focusPoint(dest,name)));
+  if(origin)actions.append(node('span',(map.distance(origin,dest)/1000).toFixed(2)+' km đường chim bay'));
+  actions.append(button('Chỉ đường Google Maps ↗',()=>{
+    const params=new URLSearchParams({api:1,destination});
+    if(origin)params.set('origin',origin.join(','));
+    window.open('https://www.google.com/maps/dir/?'+params,'_blank','noopener,noreferrer');
+  }));
+  item.append(actions);
+}
+
+export function cabinetMap(item,cabinet){
+  if(cabinet.latitude==null||cabinet.longitude==null){
+    item.append(node('small','Chưa có tọa độ của tủ.'));
+    return;
+  }
+  const point=[Number(cabinet.latitude),Number(cabinet.longitude)];
+  destinationMap(item,cabinet.name,point,point.join(','));
+  item.append(node('small','Vị trí tham khảo · Kiểm tra lối tiếp cận trước khi đi.'));
+}
+
 function siteInfo(item,s,popup=false){
 
   if(s.photo&&!popup){
@@ -48,24 +79,8 @@ function siteInfo(item,s,popup=false){
     const address=s.name.includes('Lương Thế Vinh')?'Đường số 7, KĐT Him Lam, Hồng Bàng':s.address;
     const destination=sample?[s.name,address,'Hải Phòng, Việt Nam'].filter(Boolean).join(', '):dest.join(',');
     if(sample)item.append(node('br'),node('small','Google Maps tra theo tên và địa chỉ. Ghim nội bộ và khoảng cách chỉ là ước tính.'));
-    if(!popup&&dest.every(Number.isFinite)){
-      const frame=node('iframe',null,'school-map');
-      frame.loading='lazy';
-      frame.title='Google Maps · '+s.name;
-      frame.referrerPolicy='no-referrer';
-      frame.allowFullscreen=true;
-      frame.src='https://www.google.com/maps?'+new URLSearchParams({q:destination,z:17,t:'k',hl:'vi',output:'embed'});
-      item.prepend(frame);
-    }
-    const actions=node('div',null,'map-tool-actions');
-    if(!popup)actions.append(button('Xem bản đồ',()=>focusPoint(dest,s.name)));
-    if(origin)actions.append(node('span',(map.distance(origin,dest)/1000).toFixed(2)+' km đường chim bay'));
-    actions.append(button('Chỉ đường Google Maps ↗',()=>{
-      const params=new URLSearchParams({api:1,destination});
-      if(origin)params.set('origin',origin.join(','));
-      window.open('https://www.google.com/maps/dir/?'+params,'_blank','noopener,noreferrer');
-    }));
-    item.append(actions,node('small','Tuyến tham khảo, chưa kiểm chứng ngập hoặc đường cấm. Xác nhận điểm đang mở trước khi đi.'));
+    destinationMap(item,s.name,dest,destination,popup);
+    item.append(node('small','Tuyến tham khảo, chưa kiểm chứng ngập hoặc đường cấm. Xác nhận điểm đang mở trước khi đi.'));
   }
   const names={nuoc:'Nước',thuc_an:'Thức ăn',y_te:'Y tế',dien:'Điện',khac:'Khác'};
   if(s.occupied!=null){
@@ -393,17 +408,6 @@ export function initField(session){
   const label=()=>el('map-download').textContent='Tải CSV · '+el('map-dataset').selectedOptions[0]?.text;
   el('map-dataset').addEventListener('change',label);
   window.addEventListener('pagechanged',label);
-  document.addEventListener('submit',e=>{
-    const first=[...e.target.elements].find(n=>n.required&&typeof n.value==='string'&&!n.value.trim()&&n.willValidate);
-    if(first){
-      e.preventDefault();e.stopImmediatePropagation();
-      first.setCustomValidity('Vui lòng nhập nội dung, không chỉ nhập khoảng trắng.');
-      first.reportValidity();
-      first.setCustomValidity('');
-    }
-  },true);
-  document.addEventListener('invalid',e=>e.target.classList.add('invalid-field'),true);
-  document.addEventListener('input',e=>e.target.classList.remove('invalid-field'));
   const observer=new MutationObserver(changes=>{
     for(const {target} of changes){
       const n=target.closest?.('[role=status], [id$="-message"]');

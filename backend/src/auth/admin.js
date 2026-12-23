@@ -1,5 +1,6 @@
+import {disconnectDevice} from '../realtime/updates.js';
 import {source} from './source.js';
-import {preview} from '../db/database.js';
+import {preview,demoPin} from '../db/database.js';
 import {checklistSql} from '../maintenance/checklist.js';
 import {manageOtp,verifyOtp} from './mfa.js';
 import {validGeometry} from '../shared/geometry.js';
@@ -56,7 +57,7 @@ async function reserve(bucket){
   if(!result.rowCount)throw new HttpError(429,'Quá nhiều lần thử từ mạng này. Vui lòng chờ rồi thử lại.');
 }
 const catalogs={
-  sites:'SELECT id,code,name,address,capacity,latitude,longitude,assumptions,manager,approach,photo FROM sites WHERE NOT is_example ORDER BY code',
+  sites:'SELECT id,code,name,address,capacity,latitude,longitude,assumptions,manager_id,manager,approach,photo FROM sites WHERE NOT is_example ORDER BY code',
   staff:`SELECT id,name,active,role,login_phone,(SELECT area_id FROM staff_assignments
     WHERE staff_id=staff.id AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1) AS area
     FROM staff WHERE NOT is_example ORDER BY name`,
@@ -115,6 +116,7 @@ async function update(b,client) {
     if(b.login_phone && !phone) throw new HttpError(400,'Số điện thoại cần 10 chữ số, bắt đầu bằng 0.');
       const old=(await client.query('SELECT active,role,login_phone FROM staff WHERE id=$1 FOR UPDATE',[b.id])).rows[0];
       if(!old||typeof b.role!=='string'||!(await client.query('SELECT 1 FROM work_roles WHERE code=$1',[b.role])).rowCount) invalid();
+      if(!b.active)b.area=null;
       if(b.area&&!(await client.query('SELECT 1 FROM areas WHERE id::text=$1 AND NOT is_example',[b.area])).rowCount) invalid();
       if(b.active&&['TO_TRUONG','THUONG_TRUC_DAN_SU'].includes(b.role)&&(!b.area||!phone))
         throw new HttpError(400,'Cần chọn tổ và nhập số điện thoại cho cán bộ đang công tác.');
@@ -126,6 +128,8 @@ async function update(b,client) {
         throw new HttpError(409,'Không đổi chức danh của tài khoản chỉ huy đã liên kết.');
       if((!b.active||b.role!=='CHI_HUY_TRUONG')&&(await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND username='admin'",[b.id])).rowCount)
         throw new HttpError(409,'Không thể vô hiệu hóa Chỉ huy trưởng.');
+      if(!b.active&&old.active&&(await client.query('SELECT 1 FROM sites WHERE manager_id=$1',[b.id])).rowCount)
+        throw new HttpError(409,'Hãy chuyển người quản lý điểm trước khi ngừng công tác.');
       const result=await client.query('UPDATE staff SET name=$2,active=$3,role=$4,login_phone=$5 WHERE id=$1',[...args,b.active,b.role,phone]);
       if(old.login_phone!==phone){
         await client.query("UPDATE users SET password_hash=NULL WHERE staff_id=$1 AND access_group='staff'",[b.id]);
@@ -155,7 +159,16 @@ async function update(b,client) {
       (b.capacity!==null&&!positive(b.capacity))||
       (!range.every(n=>n===null)&&(!range.every(positive)||low>high||upperLow>upperHigh||upperHigh>high||upperLow>low))) invalid();
     for(const key of ['manager','approach','photo'])if(b[key]!=null&&!validText(b[key],500))invalid();
-    if(b.photo&&!/^https:\/\/[^\s]+$/i.test(b.photo)) invalid();
+    if(b.photo){
+      if(!/^https:\/\/[^\s]+$/i.test(b.photo)||!URL.canParse(b.photo))invalid();
+      const url=new URL(b.photo);
+      if(url.username||url.password)invalid();
+    }
+    if(b.manager_id!==undefined){
+      if(b.manager_id&&!(await client.query('SELECT 1 FROM staff WHERE id::text=$1 AND active AND NOT is_example FOR SHARE',[b.manager_id])).rowCount)
+        throw new HttpError(400,'Chọn cán bộ đang công tác.');
+      await client.query('UPDATE sites SET manager_id=$2 WHERE id=$1',[b.id,b.manager_id||null]);
+    }
     const current=await client.query('SELECT capacity FROM sites WHERE id=$1 FOR UPDATE',[b.id]);
     if(current.rows[0]?.capacity!==b.capacity){
       const occupied=await client.query(`SELECT coalesce(sum(CASE WHEN v.direction='den' THEN v.count ELSE -v.count END),0)::int n
@@ -275,7 +288,7 @@ function normalizePhone(value){
   return /^0\d{9}$/.test(phone)?phone:null;
 }
 const accountSql=`SELECT u.id,u.password_hash,u.activation_until,u.auth_version,u.totp_secret,u.last_login_at,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
-  (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.starts_at<=now() AND (a.ends_at IS NULL OR a.ends_at>now())
+  (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.role=s.role AND a.starts_at<=now() AND (a.ends_at IS NULL OR a.ends_at>now())
    ORDER BY starts_at DESC LIMIT 1) AS area_id
   FROM users u LEFT JOIN staff s ON s.id=u.staff_id
   WHERE u.enabled AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example))`;
@@ -321,9 +334,11 @@ export async function adminGate(req,path,json,res){
     const user=valid&&(await pool.query(accountSql+(admin?
       " AND u.access_group='command' AND u.username=$1":
       " AND u.access_group='staff' AND s.login_phone=$1"),[admin?b.username:phone])).rows[0];
-    const initialPin=user&&!admin&&user.activation_until!=null;
-    if(!user||(!admin&&(!user.password_hash||b.pin==='000000'||!/^\d{6}$/.test(b.pin)))||
-        (initialPin&&!(user.activation_until>now))||!await matches(user,admin?b.password:b.pin)){
+    const firstDemo=user&&!admin&&demoPin&&
+      !user.password_hash&&!user.last_login_at&&user.activation_until==null&&b.pin==='000000';
+    const initialPin=!!(firstDemo||(user&&!admin&&user.activation_until!=null));
+    if(!firstDemo&&(!user||(!admin&&(!user.password_hash||typeof b.pin!=='string'||b.pin==='000000'||!/^\d{6}$/.test(b.pin)))||
+        (initialPin&&!(user.activation_until>now))||!await matches(user,admin?b.password:b.pin))){
       throw new HttpError(401,'Thông tin đăng nhập không hợp lệ.');
     }
     if(user.totp_secret){
@@ -337,7 +352,9 @@ export async function adminGate(req,path,json,res){
     }
     if(initialPin){
       // Only one concurrent login can claim this activation code.
-      const used=await pool.query(`UPDATE users SET activation_until='-infinity'
+      const used=firstDemo?await pool.query(`UPDATE users SET activation_until='-infinity'
+        WHERE id=$1 AND enabled AND password_hash IS NULL AND auth_version=$2 AND activation_until IS NULL AND last_login_at IS NULL`,
+        [user.id,user.auth_version]):await pool.query(`UPDATE users SET activation_until='-infinity'
         WHERE id=$1 AND enabled AND password_hash=$2 AND auth_version=$3 AND activation_until>clock_timestamp()`,
         [user.id,user.password_hash,user.auth_version]);
       if(!used.rowCount)throw new HttpError(401,'Mã đã dùng hoặc hết hạn.');
@@ -351,7 +368,7 @@ export async function adminGate(req,path,json,res){
     await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
     const restricted=production&&admin&&(!user.password_hash||(live&&!user.totp_secret));
     const age=initialPin||restricted?300:3600;
-    const state={environment,group:user.access_group,initialPin,version:user.auth_version,area:user.area_id,role:user.role,username:user.username,credential:fingerprint(user.password_hash),factor:fingerprint(user.totp_secret),id:user.id,phone:user.login_phone};
+    const state={device:randomBytes(16).toString('hex'),agent:req.headers['user-agent']?.slice(0,180),started:now,firstDemo:!!firstDemo,environment,group:user.access_group,initialPin,version:user.auth_version,area:user.area_id,role:user.role,username:user.username,credential:fingerprint(user.password_hash),factor:fingerprint(user.totp_secret),id:user.id,phone:user.login_phone};
     await pool.query('INSERT INTO login_sessions(token_hash,account_id,state,expires,deadline) VALUES($1,$2,$3,$4,$5)',
       [digest(key),user.id,state,now+age*1000,now+(age===300?300000:28800000)]);
     cookie(key,age);
@@ -390,13 +407,35 @@ export async function adminGate(req,path,json,res){
   const activity=path==='/api/admin/session'&&read;
   const staffOrder=user?.access_group==='staff'&&user.area_id&&
     ((read&&path==='/api/dieu-hanh/lenh')||(req.method==='POST'&&/^\/api\/dieu-hanh\/lenh\/[a-f0-9-]{36}$/i.test(path)));
-  if(!user||!activity&&!staffOrder&&user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
+  if(!user||!activity&&!staffOrder&&user.access_group!=='command'&&path!=='/api/admin/devices'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
     throw new HttpError(403,'Tài khoản không có quyền truy cập.');
   req.user=user;
+  req.device=session.device;
   if((!read||activity)&&!session.initialPin){
     const renewed=await pool.query(`UPDATE login_sessions SET expires=least(deadline,$2::bigint+3600000)
       WHERE token_hash=$1 AND expires<$2::bigint+900000 AND deadline>expires RETURNING expires`,[sid,now]);
     if(renewed.rowCount)cookie(token,Math.floor((renewed.rows[0].expires-now)/1000));
+  }
+  if(path==='/api/admin/devices'){
+    if(read){
+      const {rows}=await pool.query(`SELECT state->>'device' AS id,state->>'agent' AS agent,state->>'started' AS started,
+        token_hash=$2 AS current,expires FROM login_sessions WHERE account_id=$1 AND expires>$3 AND deadline>$3
+        AND state->>'environment'=$4 AND state->>'version'=$5 ORDER BY expires DESC`,[user.id,sid,now,environment,String(user.auth_version)]);
+      return json(res,200,{rows});
+    }
+    if(req.method!=='POST')throw new HttpError(405,'Sai phương thức.');
+    const {device}=await readJson(req,512);
+    if(typeof device!=='string'||!/^[0-9a-f]{32}$/.test(device))throw new HttpError(400,'Thiết bị không hợp lệ.');
+    const removed=await pool.query(`WITH revoked AS (
+      DELETE FROM login_sessions WHERE account_id=$1 AND token_hash<>$2 AND state->>'device'=$3
+      RETURNING state->>'push' AS endpoint
+    ), detached AS (
+      DELETE FROM push_devices WHERE user_id=$1 AND endpoint IN (SELECT endpoint FROM revoked)
+    ) SELECT 1 FROM revoked`,[user.id,sid,device]);
+    if(!removed.rowCount)throw new HttpError(404,'Không tìm thấy phiên khác.');
+    disconnectDevice(device);
+    req.auditTarget='Thu hồi phiên từ xa';
+    return json(res,200,{ok:true});
   }
   if(activity)return json(res,200,profile(user));
   if(path==='/api/admin/readiness'&&read){
@@ -458,7 +497,7 @@ export async function adminGate(req,path,json,res){
     const {id,current,pin:requested}=await readJson(req,1024);
     if(!self&&requested!==undefined)throw new HttpError(400,'Hệ thống tự tạo mã kích hoạt riêng.');
     const pin=self?requested:String(randomInt(100000,1000000));
-    if(self&&(user.access_group!=='staff'||!await matches(user,current))){
+    if(self&&(user.access_group!=='staff'||!(session.initialPin&&session.firstDemo&&current==='000000')&&!await matches(user,current))){
       await countFailure(5);
       throw new HttpError(400,'PIN hiện tại chưa đúng.');
     }

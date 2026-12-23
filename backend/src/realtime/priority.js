@@ -123,8 +123,11 @@ export async function priority(req,path,json,res){
     if(b.remove)await pool.query('DELETE FROM push_devices WHERE endpoint=$1 AND user_id=$2',[b.endpoint,req.user.id]);
     else{
       if(!/^[\w-]{87}$/.test(b.keys?.p256dh)||!/^[\w-]{22}$/.test(b.keys?.auth))throw new HttpError(400,'Đăng ký không hợp lệ.');
-      await pool.query(`INSERT INTO push_devices(endpoint,user_id,subscription) VALUES($1,$2,$3)
-        ON CONFLICT(endpoint) DO UPDATE SET user_id=$2,subscription=$3,registered_at=now()`,[b.endpoint,req.user.id,b]);
+      await pool.query(`WITH linked AS (
+          UPDATE login_sessions SET state=jsonb_set(state,'{push}',to_jsonb($1::text))
+          WHERE account_id=$2 AND state->>'device'=$4 RETURNING account_id
+        ) INSERT INTO push_devices(endpoint,user_id,subscription) SELECT $1,account_id,$3 FROM linked
+        ON CONFLICT(endpoint) DO UPDATE SET user_id=$2,subscription=$3,registered_at=now()`,[b.endpoint,req.user.id,b,req.device]);
     }
     return send(true);
   }

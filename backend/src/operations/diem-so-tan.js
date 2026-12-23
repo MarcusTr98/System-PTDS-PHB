@@ -12,7 +12,7 @@ export async function handleSites(req, path, json, res) {
   const incident = req.incidentId;
   const base = '/api/dieu-hanh/diem';
   if (path === base && req.method === 'GET') {
-    const r = await pool.query(`SELECT s.qr_enabled,CASE WHEN $2::boolean THEN md5(s.qr_key::text) END AS qr_revision,s.code, s.name, s.capacity,s.address,s.latitude,s.longitude,s.manager,s.approach,s.assumptions,s.photo,
+    const r = await pool.query(`SELECT s.qr_enabled,CASE WHEN $2::boolean THEN md5(s.qr_key::text) END AS qr_revision,s.code, s.name, s.capacity,s.address,s.latitude,s.longitude,coalesce((SELECT name FROM staff WHERE id=s.manager_id),s.manager) AS manager,s.approach,s.assumptions,s.photo,
       COALESCE(sum(CASE WHEN v.direction='den' THEN v.count ELSE -v.count END) FILTER(WHERE v.qr_hash IS NOT NULL),0)::int AS qr_count,
       (SELECT json_agg(json_build_object('category',category,'quantity',quantity,'unit',unit)) FROM site_needs WHERE site_id=s.id AND incident_id=$1) AS needs,
       COALESCE(sum(CASE WHEN v.direction='den' THEN v.count WHEN v.direction='di' THEN -v.count ELSE 0 END) FILTER(WHERE v.qr_hash IS NULL),0)::int AS occupied
@@ -83,7 +83,7 @@ export async function handleSites(req, path, json, res) {
   if (need && req.method === 'POST') {
     const b = await readJson(req, 12000);
     if (!['nuoc','thuc_an','y_te','dien','khac'].includes(b.category) ||
-      !Number.isInteger(b.quantity) || b.quantity < 1 || typeof b.unit !== 'string' || !b.unit.trim() || b.unit.length > 30)
+      !Number.isInteger(b.quantity) || b.quantity < 1 || b.quantity > 2147483647 || typeof b.unit !== 'string' || !b.unit.trim() || b.unit.length > 30)
       return json(res,400,{message:'Kiểm tra nhóm, số lượng và đơn vị.'});
     const r = await withIncidentTransaction(pool, incident, c => c.query(`INSERT INTO site_needs (incident_id,site_id,category,quantity,unit,status)
       SELECT $1,id,$2,$3,$4,'moi' FROM sites WHERE code=$5 AND is_example=false RETURNING id`, [incident,b.category,b.quantity,b.unit.trim(),need[1]]));

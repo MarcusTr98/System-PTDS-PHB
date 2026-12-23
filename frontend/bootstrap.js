@@ -56,3 +56,20 @@ if(session.group!=='public'){
   startSituation();
 }
 window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});
+
+fetch('/api/branding').then(r=>r.json()).then(({unit,logo,color,demoPin})=>{
+  if(unit){
+    for(const id of ['unit-name','login-unit'])document.getElementById(id).textContent=unit;
+    document.querySelector('.side-footer small').textContent=unit;
+    document.querySelector('.identity').setAttribute('aria-label','Phòng thủ dân sự · '+unit);
+    document.querySelector('.public-brand h1').textContent='Phòng thủ dân sự '+unit;
+    document.querySelector('.public-brand + p').textContent='Thông tin và hướng dẫn dành cho người dân trên địa bàn '+unit+'.';
+    document.querySelector('.hero-kicker').textContent='Hệ thống Phòng thủ dân sự · '+unit;
+    document.title='Phòng thủ dân sự · '+unit;
+  }
+  if(logo)for(const mark of document.querySelectorAll('img.brand-mark,.public-brand img')){
+    mark.alt=unit||'Logo đơn vị';mark.src=logo;
+  }
+  if(color)document.documentElement.style.setProperty('--teal',color);
+  if(demoPin)document.getElementById('pin-help').textContent='Lần đầu dùng mã 000000 và đặt PIN riêng trong 5 phút. Nếu đã được cấp mã thay thế, hãy dùng mã đó.';
+}).catch(()=>{});

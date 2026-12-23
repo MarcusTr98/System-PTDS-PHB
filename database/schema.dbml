@@ -641,7 +641,9 @@ Ref: sos_reports.area_id > areas.id
 Ref: citizen_status_reports.id - sos_reports.citizen_report_id
 Ref: sos_reports.incident_id > incidents.id
 Ref: sos_reports.parent_id > sos_reports.id
+Ref: staff.role > work_roles.code
 Ref: staff_assignments.area_id > areas.id
+Ref: staff_assignments.role > work_roles.code
 Ref: staff_assignments.staff_id > staff.id
 Ref: staff_work_roles.role_code > work_roles.code
 Ref: staff_work_roles.staff_id > staff.id

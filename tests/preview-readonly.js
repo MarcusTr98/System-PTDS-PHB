@@ -37,7 +37,7 @@ try{
     const request=route.request();
     if(new URL(request.url()).origin!==origin)return route.abort();
     if(request.method()!=='GET')return route.fulfill({status:200,json:{data:true}});
-    return route.continue();
+    return route.continue({headers:{...request.headers(),...headers}});
   });
   await page.goto(origin+'/#page/public',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#exercise-note');

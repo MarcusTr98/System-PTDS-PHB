@@ -389,11 +389,14 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     await request('/api/danh-muc/diem', { code, name: 'Điểm DEMO', capacity: 10 });
     const edit=(payload,auth)=>fetch(base+'/api/admin/catalog',{method:'PATCH',headers:{Cookie:auth,'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const directory=await (await fetch(base+'/api/admin/catalog',{headers:{Cookie:cookie}})).json();
-    const entry=directory.sites.find(s=>s.name==='Điểm DEMO'&&s.capacity===10);
-    const change={...entry,table:'sites',address:'A',low:10,high:20,upperLow:5,upperHigh:12,facility:'B',note:'C'};
+    const entry=directory.sites.find(s=>s.code===code);
+    const custodian=directory.staff.find(s=>s.active);
+    const change={...entry,manager_id:custodian.id,table:'sites',address:'A',low:10,high:20,upperLow:5,upperHigh:12,facility:'B',note:'C'};
     assert.equal((await edit(change,'')).status,403);
     assert.equal((await edit({...change,low:30},cookie)).status,400);
     assert.equal((await edit(change,cookie)).status,200);
+    assert.equal((await edit({...change,manager_id:randomUUID()},cookie)).status,400);
+    assert.equal((await request('/api/dieu-hanh/diem')).data.find(s=>s.code===code).manager,custodian.name);
     const visitPath = '/api/dieu-hanh/diem/' + code + '/luot';
     const visit = { direction: 'den', count: 8, requestId: randomUUID() };
     assert.equal((await edit({...change,capacity:null},cookie)).status,200);

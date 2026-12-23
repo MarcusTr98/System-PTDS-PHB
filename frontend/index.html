@@ -35,7 +35,7 @@
   <aside class="sidebar" id="sidebar" aria-label="Điều hướng chính">
     <a class="identity" href="#page/overview" aria-label="Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam">
       <img class="brand-mark" src="/icon-192.png" width="48" height="48" alt="Quốc huy Việt Nam">
-      <span><strong>Hệ Thống<br>Phòng Thủ Dân Sự</strong><small>Hồng Bàng, Hải Phòng,<br>Việt Nam</small></span>
+      <span><strong>Hệ Thống<br>Phòng Thủ Dân Sự</strong><small id="unit-name">Hồng Bàng, Hải Phòng,<br>Việt Nam</small></span>
     </a>
     <div class="nav-caption">DANH MỤC CHỨC NĂNG</div>
     <nav class="side-nav">
@@ -172,14 +172,14 @@
         <a class="public-login" href="#page/login">Đăng nhập cán bộ</a>
       </section>
       <section class="login-panel" data-view="login" hidden>
-        <p class="eyebrow">HỒNG BÀNG</p><h1>Đăng nhập cán bộ</h1>
-        <p class="muted">Truy cập không gian công việc.</p>
+        <div class="login-brand"><svg aria-hidden="true"><use href="#i-users"/></svg><span id="login-unit">Hồng Bàng · Hải Phòng</span></div><h1>Đăng nhập cán bộ</h1>
+        <p class="muted">Phòng thủ dân sự · Cổng điều hành</p>
         <form id="phone-login" class="stack-form">
           <label>Số điện thoại cán bộ<input name="phone" type="tel" autocomplete="tel" required></label>
           <label>PIN hoặc mã kích hoạt<input type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="current-password"></label>
-          <button>Đăng nhập</button><small>Dùng mã riêng do quản trị viên cấp trong 15 phút. Sau khi đăng nhập lần đầu, đặt PIN cá nhân trong 5 phút.</small>
+          <button>Đăng nhập</button><small id="pin-help">Dùng mã riêng do quản trị viên cấp trong 15 phút. Sau khi đăng nhập lần đầu, đặt PIN cá nhân trong 5 phút.</small>
         </form>
-        <details><summary>Ban chỉ huy</summary>
+        <details><summary>Đăng nhập Ban chỉ huy</summary>
         <form id="login-ui"  class="stack-form">
           <label>Tên tài khoản <input name="username" autocomplete="username" required placeholder="Nhập tên tài khoản"></label>
           <label>Mật khẩu <input name="password" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu"></label>
@@ -196,6 +196,7 @@
           <div class="profile-avatar" id="profile-avatar"></div>
           <div><h2 id="profile-name"></h2><span id="profile-role"></span></div>
           <dl id="profile-fields"></dl>
+          <details id="devices"><summary>Thiết bị đăng nhập</summary><div id="device-list"></div></details>
           <details id="mfa-panel"><summary>Xác thực hai bước</summary>
             <form id="mfa-form" class="stack-form">
               <p id="mfa-description"></p>
@@ -246,6 +247,7 @@
         <div class="dash-heading"><h2>Tình hình sự kiện</h2><span id="dash-time"></span></div>
         <div id="dash-cards"></div><small class="muted">Ba chỉ số hỗ trợ và an toàn tính theo tin khai báo. Số đang trú ẩn tính riêng theo lượt đến và đi.</small>
         <div id="capacity-alerts" role="status"></div>
+        <section id="unclaimed" hidden></section>
         <section class="hour-panel">
           <div class="panel-heading"><h2>Diễn biến theo giờ</h2><select id="hour-range" aria-label="Khoảng thời gian"><option value="6">6 giờ qua</option><option value="12">12 giờ qua</option><option value="24">24 giờ qua</option></select></div>
           <div class="hour-key"><span>Cần hỗ trợ</span><span>Báo an toàn</span><span>Đã hỗ trợ</span></div>
@@ -324,6 +326,7 @@
         </section>
         <div id="tile-warning" role="status" hidden>
           <span>Nền bản đồ tải chậm hoặc thiếu một số vùng.</span>
+          <button type="button" class="secondary" id="tile-light">Tắt nền bản đồ</button>
           <button type="button" id="tile-retry">Thử lại</button>
           <button type="button" id="tile-directory" aria-controls="tile-addresses" aria-expanded="false" class="secondary">Danh sách điểm sơ tán</button>
         </div>
@@ -422,7 +425,7 @@
         <div class="page-heading"><p class="eyebrow">NGHIỆP VỤ</p><h1>Điểm sơ tán</h1><p class="muted">Ghi lượt đến, đi, nhu cầu và xem mã QR.</p></div>
         <section><h2>Thêm điểm sơ tán</h2>
           <form id="site-form" class="stack-form">
-            <label>Mã điểm <input id="site-code" maxlength="40" pattern="[A-Za-z0-9_-]+" required></label>
+            <label>Mã điểm <input id="site-code" maxlength="40" pattern="[A-Za-z0-9_\-]+" required></label>
             <label>Tên điểm <input id="site-name" maxlength="200" required></label>
             <label>Địa chỉ <input id="site-address" maxlength="300"></label>
             <label>Sức chứa <input id="site-capacity" type="number" min="1"></label>
@@ -448,6 +451,7 @@
           <div id="stock-list"></div>
         </section>
         <section id="stock-panel" hidden>
+          <div id="stock-map"></div>
           <h2 id="stock-name">Chọn tủ để kiểm kê</h2>
           <form class="stack-form" id="stock-form" hidden>
             <label>Vật tư<select name="item" required><option>Áo phao</option><option>Phao</option></select></label>

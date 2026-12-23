@@ -61,6 +61,9 @@ try{
     const views=!i?['public','login','map']:command?[...common,...internal]:common;
     const p=await ctx.newPage();
     await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    // Only stub the external document. The browser must allow it through CSP.
+    await p.route('https://www.google.com/maps?*',r=>r.fulfill({contentType:'text/html',body:'<main>Map loaded</main>'}));
+    p.setDefaultTimeout(5000);
     p.on('pageerror',e=>errors.push([role,e.message]));
     p.on('response',r=>{if(r.url().startsWith(base+'/api/')&&r.status()>=400)errors.push([role,r.status(),new URL(r.url()).pathname])});
     await p.goto(base+'/#page/'+views[0]);
@@ -69,6 +72,25 @@ try{
       for(const v of views){
         await p.goto(base+'/#page/'+v);
         await p.waitForFunction(key=>document.body.dataset.page===key,v.split('/').pop(),{timeout:3000});
+        if(width===360&&process.env.CLEAN_INSTALL!=='1'){
+          if(v==='public')await p.locator('#public-sites').evaluate(el=>el.open=true);
+          const root=({'public':'#public-site-list','areas/sites':'#site-operations','areas/cabinets':command?'#stock-map':'#stock-list'})[v];
+          if(root){
+            const frame=p.locator(root+' iframe.school-map').first();
+            await frame.scrollIntoViewIfNeeded();
+            await frame.contentFrame().getByText('Map loaded').waitFor();
+            if(v==='areas/cabinets'){
+              const cabinets=(await get('tong-quan')).cabinets;
+              if(cabinets.length!==9||cabinets.some(c=>c.life_jackets!==4||c.buoys!==4))throw Error('Sai tồn tủ mẫu');
+              await p.locator(root).getByText('Chỉ đường Google Maps',{exact:false}).first().waitFor();
+            }
+          }
+          if(v==='overview'){
+            await p.waitForSelector('#dash-cards a');
+            const colors=await p.locator('#dash-cards a').evaluateAll(items=>items.map(item=>getComputedStyle(item).backgroundImage));
+            if(new Set(colors).size!==4)throw Error('Màu tổng quan trùng nhau');
+          }
+        }
         if(v==='system'&&role==='admin'){
           await p.locator('#readiness').evaluate(el=>el.open=true);
           await p.locator('#readiness p').first().waitFor();

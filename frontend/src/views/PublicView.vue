@@ -3,6 +3,27 @@ import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import PublicNotices from '../components/PublicNotices.vue';
+import { useCitizen } from '../composables/useCitizen.js';
+import { usePublicDirectory } from '../composables/usePublicDirectory.js';
+import PublicSite from '../components/PublicSite.vue';
+const {
+  intake,
+  incident,
+  result,
+  sending,
+  duty,
+  exercise,
+  condition,
+  people,
+  check,
+  open,
+  step,
+  choose,
+  locate,
+  send,
+} = useCitizen();
+const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites } =
+  usePublicDirectory(check);
 </script>
 <template>
   <section id="public-home" class="public-home" data-view="public" hidden>
@@ -11,7 +32,9 @@ import PublicNotices from '../components/PublicNotices.vue';
       <h1>Phòng thủ dân sự Hồng Bàng</h1>
     </div>
     <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
-    <p id="exercise-note" hidden>Diễn tập · Chỉ dùng dữ liệu mẫu. Không gọi thử các số khẩn cấp.</p>
+    <p id="exercise-note" :hidden="!exercise">
+      Diễn tập · Chỉ dùng dữ liệu mẫu. Không gọi thử các số khẩn cấp.
+    </p>
     <p class="call-hint">Chạm vào số bên dưới để gọi khẩn cấp</p>
     <nav class="urgent-calls" aria-label="Gọi khẩn cấp">
       <svg class="call-symbol" aria-hidden="true" width="0" height="0">
@@ -41,15 +64,19 @@ import PublicNotices from '../components/PublicNotices.vue';
           ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>115</b
         >Cấp cứu</a
       >
-      <span id="duty-example" hidden>Trực ban phường · 09076400xx (số mẫu)</span>
-      <a id="duty-call" hidden
+      <span id="duty-example" :hidden="!exercise || !!duty">Trực ban phường · 09076400xx (số mẫu)</span>
+      <a id="duty-call" :hidden="!duty" :href="duty ? 'tel:' + duty : undefined"
         ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>Gọi trực ban
         phường</a
       >
     </nav>
-    <a class="citizen-status-cta" href="#citizen-status-form" id="citizen-status-open">
-      <strong>Báo tình trạng của tôi</strong
-      ><span id="citizen-intake-state">Đang kiểm tra khả năng tiếp nhận…</span>
+    <a
+      class="citizen-status-cta"
+      href="#citizen-status-form"
+      id="citizen-status-open"
+      @click.prevent="open"
+    >
+      <strong>Báo tình trạng của tôi</strong><span id="citizen-intake-state">{{ intake }}</span>
     </a>
     <section
       class="citizen-status-panel"
@@ -58,7 +85,7 @@ import PublicNotices from '../components/PublicNotices.vue';
       hidden
     >
       <h2 id="citizen-status-title">Bạn và gia đình có an toàn không?</h2>
-      <form id="citizen-status-form" class="stack-form">
+      <form id="citizen-status-form" @submit.prevent="send" @change="choose" class="stack-form">
         <fieldset class="status-choices" aria-label="Chọn tình trạng">
           <label><UiInput type="radio" name="condition" value="can_ho_tro" required /> Cần hỗ trợ</label>
           <label><UiInput type="radio" name="condition" value="an_toan" required /> An toàn</label>
@@ -70,9 +97,17 @@ import PublicNotices from '../components/PublicNotices.vue';
         <div class="people-row">
           <label for="citizen-people">Số người</label>
           <div class="people-controls">
-            <UiButton type="button" id="people-less" aria-label="Giảm một người" disabled>−</UiButton>
+            <UiButton
+              type="button"
+              id="people-less"
+              aria-label="Giảm một người"
+              :disabled="!(people > 1)"
+              @click="step(-1)"
+              >−</UiButton
+            >
             <UiInput
               id="citizen-people"
+              @input="people = $event.target.valueAsNumber"
               type="number"
               min="1"
               max="1000"
@@ -80,11 +115,18 @@ import PublicNotices from '../components/PublicNotices.vue';
               required
               inputmode="numeric"
             />
-            <UiButton type="button" id="people-more" aria-label="Thêm một người">+</UiButton>
+            <UiButton
+              type="button"
+              id="people-more"
+              :disabled="people >= 1000"
+              @click="step(1)"
+              aria-label="Thêm một người"
+              >+</UiButton
+            >
           </div>
         </div>
         <div class="citizen-place">
-          <UiButton id="citizen-locate" type="button" class="secondary">
+          <UiButton id="citizen-locate" @click="locate" type="button" class="secondary">
             <svg
               aria-hidden="true"
               width="20"
@@ -125,20 +167,33 @@ import PublicNotices from '../components/PublicNotices.vue';
             placeholder="Bạn cần hỗ trợ gì?"
           ></textarea>
         </UiDropdown>
-        <UiButton type="submit" id="citizen-submit">Gửi tình trạng</UiButton>
+        <UiButton
+          type="submit"
+          id="citizen-submit"
+          :data-incident="incident || undefined"
+          :busy="sending"
+          :disabled="!incident"
+          >{{
+            condition === 'can_ho_tro'
+              ? 'Gửi yêu cầu hỗ trợ'
+              : condition === 'an_toan'
+                ? 'Báo an toàn'
+                : 'Gửi tình trạng'
+          }}</UiButton
+        >
       </form>
-      <p id="citizen-status-result" role="status" aria-live="polite"></p>
+      <p id="citizen-status-result" role="status" aria-live="polite">{{ result }}</p>
       <p class="public-data-note">
         Ban chỉ huy và cán bộ phụ trách sẽ nhận tin cùng vị trí bạn đính kèm. Không ghi số giấy tờ cá
         nhân.
       </p>
     </section>
     <nav class="public-quick-actions" aria-label="Tra cứu nhanh">
-      <a href="#public-sites" id="quick-sites"
+      <a href="#public-sites" id="quick-sites" @click.prevent="show('public-sites')"
         ><span aria-hidden="true">⌖</span><strong>Tìm điểm sơ tán</strong
         ><small>Xem danh sách địa điểm</small></a
       >
-      <a href="#public-notices" id="quick-alerts"
+      <a href="#public-notices" id="quick-alerts" @click.prevent="show('public-notices')"
         ><span aria-hidden="true">!</span><strong>Xem thông báo</strong
         ><small>Cập nhật từ địa phương</small></a
       >
@@ -147,31 +202,51 @@ import PublicNotices from '../components/PublicNotices.vue';
       <article>
         <h2>Địa bàn dân phố</h2>
         <p>Tìm tên tổ dân phố trong danh sách địa bàn.</p>
-        <UiButton type="button" id="public-areas-open" class="secondary">Xem danh sách</UiButton>
+        <UiButton
+          type="button"
+          id="public-areas-open"
+          @click.prevent="show('public-areas')"
+          class="secondary"
+          >Xem danh sách</UiButton
+        >
       </article>
       <article>
         <h2>Thông báo công khai</h2>
         <p>Xem thông tin đã công bố bên dưới.</p>
-        <a href="#public-notices" id="public-notices-link">Xem thông báo</a>
+        <a href="#public-notices" id="public-notices-link" @click.prevent="show('public-notices')"
+          >Xem thông báo</a
+        >
       </article>
       <article>
         <h2>Thông tin sơ tán</h2>
         <p>Tra cứu địa chỉ và đường đến điểm sơ tán.</p>
-        <UiButton type="button" id="public-sites-open" class="secondary">Xem điểm sơ tán</UiButton>
+        <UiButton
+          type="button"
+          id="public-sites-open"
+          @click.prevent="show('public-sites')"
+          class="secondary"
+          >Xem điểm sơ tán</UiButton
+        >
       </article>
       <article>
         <h2>Liên hệ hỗ trợ</h2>
         <p>Khi cần hỗ trợ khẩn cấp, hãy liên hệ lực lượng chức năng tại địa phương.</p>
       </article>
     </div>
-    <UiDropdown id="public-areas" class="public-directory">
+    <UiDropdown id="public-areas" @toggle="$event.target.open && loadAreas()" class="public-directory">
       <summary>Danh sách tổ dân phố</summary>
-      <ol id="public-area-list"></ol>
+      <ol id="public-area-list">
+        <li v-if="areaStatus">{{ areaStatus }}</li>
+        <li v-for="row in areaRows" v-else :key="row.code">{{ row.name }}</li>
+      </ol>
     </UiDropdown>
-    <UiDropdown id="public-sites" class="public-directory">
+    <UiDropdown id="public-sites" @toggle="$event.target.open && loadSites()" class="public-directory">
       <summary>Danh mục điểm sơ tán</summary>
       <p class="public-data-note">Xác nhận điểm đang tiếp nhận trước khi di chuyển.</p>
-      <ul id="public-site-list" class="list"></ul>
+      <ul id="public-site-list" class="list">
+        <li v-if="siteStatus">{{ siteStatus }}</li>
+        <PublicSite v-for="site in siteRows" v-else :key="site.code" :site="site" />
+      </ul>
     </UiDropdown>
     <section>
       <h2>Thông báo công khai</h2>

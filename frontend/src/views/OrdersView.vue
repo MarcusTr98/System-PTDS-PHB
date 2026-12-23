@@ -5,6 +5,9 @@ import { defineAsyncComponent } from 'vue';
 import { orders } from '../composables/useDispatch.js';
 const OrderCard = defineAsyncComponent(() => import('../components/OrderCard.vue'));
 const { rows, visible, ready, sync } = orders;
+import { useOrderForm } from '../composables/useOrderForm.js';
+import UiDropdown from '../components/UiDropdown.vue';
+const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderForm();
 </script>
 <template>
   <div data-view="orders" hidden>
@@ -14,13 +17,50 @@ const { rows, visible, ready, sync } = orders;
     </div>
     <section>
       <h2>Soạn lệnh</h2>
-      <form id="order-form" class="stack-form">
+      <form id="order-form" @submit.prevent="submit" @reset="reset" class="stack-form">
         <label>Tiêu đề <UiInput id="order-title" maxlength="200" required /></label>
         <label>Nội dung <textarea id="order-summary" maxlength="2000" required></textarea></label>
-        <select hidden id="order-areas" multiple></select>
-        <div id="clusters"></div>
-        <UiButton type="button" id="select-all-areas" class="secondary">Chọn tất cả tổ</UiButton>
-        <UiButton type="submit">Lưu lệnh nháp</UiButton>
+        <select hidden id="order-areas" multiple>
+          <option
+            v-for="area in areas"
+            :key="area.id"
+            :value="area.id"
+            :selected="selected.has(area.id)"
+          >
+            {{ area.name }}
+          </option>
+        </select>
+        <div id="clusters">
+          <strong>Tổ nhận lệnh · {{ selected.size }}/{{ areas.length }}</strong>
+          <UiDropdown v-for="group in groups" :key="group.label">
+            <summary>{{ group.label }} ({{ group.rows.length }})</summary>
+            <label
+              ><input
+                type="checkbox"
+                :checked="group.rows.every((a) => selected.has(a.id))"
+                :indeterminate="
+                  group.rows.some((a) => selected.has(a.id)) &&
+                  group.rows.some((a) => !selected.has(a.id))
+                "
+                @change="toggle(group.rows, $event.target.checked)"
+              />Cả cụm</label
+            >
+            <div>
+              <label v-for="area in group.rows" :key="area.id"
+                ><input v-model="selected" type="checkbox" :value="area.id" />{{ area.name }}</label
+              >
+            </div>
+          </UiDropdown>
+        </div>
+        <UiButton
+          type="button"
+          id="select-all-areas"
+          class="secondary"
+          :aria-pressed="all"
+          @click="toggle(areas, !all)"
+          >{{ all ? 'Bỏ chọn tất cả' : 'Chọn tất cả tổ' }}</UiButton
+        >
+        <UiButton type="submit" :busy="busy">Lưu lệnh nháp</UiButton>
       </form>
       <p id="order-status" role="status"></p>
     </section>

@@ -25,13 +25,11 @@ function renderRescueSummary() {
   el('summary-updated').textContent = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN');
 }
 export async function loadRescueSummary() {
-  if(import.meta.env?.PROD)return (await import('../src/composables/useDispatch.js')).loadRescues(true);
   const reports = await getData('/api/dieu-hanh/cau-cuu');
   rescueRows = reports.data;
   renderRescueSummary();
 }
 export async function loadRescues() {
-  if(import.meta.env?.PROD)return (await import('../src/composables/useDispatch.js')).loadRescues();
   const [reports, teams] = await Promise.all([getData('/api/dieu-hanh/cau-cuu'), getData('/api/dieu-hanh/doi')]);
   rescueRows = reports.data;
   renderRescueSummary();
@@ -128,17 +126,14 @@ el('rescue-form').addEventListener('submit', async event => {
   finally { button.disabled = false; }
 });
 
-if(!import.meta.env?.PROD){
 el('rescue-filter-status').onchange = () => renderRescues();
 el('rescue-filter-area').onchange = () => renderRescues();
 el('rescue-filter-date').onchange = () => renderRescues();
-}
 
 export async function orderPost(path, body) {
   return postRescue(path, body);
 }
 export async function loadOrders() {
-  if(import.meta.env?.PROD)return (await import('../src/composables/useDispatch.js')).loadOrders();
   const { data } = await getData('/api/dieu-hanh/lenh');
   orderRows = data;
   renderOrders();
@@ -214,11 +209,9 @@ function renderOrders() {
     list.append(card);
   }
 }
-if(!import.meta.env?.PROD){
 el('order-filter-status').onchange = renderOrders;
 el('order-filter-area').onchange = renderOrders;
 el('order-filter-date').onchange = renderOrders;
-}
 el('order-form').addEventListener('submit', async event => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -270,7 +263,7 @@ function searchableList(inputId,listId) {
     el('area-total').textContent=count?count+' / '+el(listId).children.length+' tổ dân phố':'Không tìm thấy tổ phù hợp.';
   });
 }
-if(!import.meta.env?.PROD)searchableList('area-search','areas');
+searchableList('area-search','areas');
 
 
 el('rescue-locate').addEventListener('click', () => {

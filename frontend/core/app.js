@@ -219,8 +219,10 @@ export async function refresh() {
   el('refresh').disabled = true;
   try {
     const data = await getData('/api/tong-quan');
-    const { loadIncident } = await import('../features/workflows.js');
-    if(document.body.dataset.group!=='public') await loadIncident();
+    if(document.body.dataset.group!=='public'){
+      const {loadIncident}=import.meta.env?.PROD?await import('../src/composables/useIncident.js'):await import('../features/workflows.js');
+      await loadIncident();
+    }
     for (const key of ['areas', 'sites', 'cabinets']) el('count-' + key).textContent = data.counts[key];
     if(!import.meta.env?.PROD)renderList('areas', data.areas, x => x.code + ' · ' + x.name);
     renderMap(data);
@@ -239,9 +241,11 @@ export async function refresh() {
     const filterArea = el('rescue-filter-area');
     filterArea.replaceChildren(new Option('Tất cả', ''));
     for (const area of data.areas) filterArea.add(new Option(area.name, area.id));
-    const orderAreas = el('order-areas');
-    orderAreas.replaceChildren();
-    for (const area of data.areas) orderAreas.add(new Option(area.name, area.id));
+    if(!import.meta.env?.PROD){
+      const orderAreas = el('order-areas');
+      orderAreas.replaceChildren();
+      for (const area of data.areas) orderAreas.add(new Option(area.name, area.id));
+    }
     const orderFilter = el('order-filter-area');
     orderFilter.replaceChildren(new Option('Tất cả', ''));
     for (const area of data.areas) orderFilter.add(new Option(area.name, area.id));
@@ -272,22 +276,24 @@ export async function loadStaffDirectory(){
 }
 const pageLoads = new Map();
 export async function loadPageData(page) {
-  const loaders = {
+  if (import.meta.env?.PROD && !['overview','rescue','orders','sites','staff','notifications','workspaces'].includes(page))return;
+  const loaders = import.meta.env?.PROD ? null : {
     overview: () => Promise.all([import('../features/operations.js').then(m => m.loadMetrics()), import('../features/workflows.js').then(m => m.loadRescues())]),
     rescue: () => import('../features/workflows.js').then(m => m.loadRescues()),
     orders: () => import('../features/workflows.js').then(m => m.loadOrders()),
     sites: () => import('../features/operations.js').then(m => m.loadOperations('sites')),
     staff: loadStaffDirectory,
     notifications: () => import('../features/operations.js').then(m => m.loadOperations('notifications')),
-    workspaces: () => Promise.all([(import.meta.env?.PROD?import('../src/composables/useWorkspace.js'):import('../features/workspaces.js')).then(m => m.loadWorkspace()),import('../features/operations.js').then(m=>m.loadOperations('notifications'))])
+    workspaces: () => Promise.all([import('../features/workspaces.js').then(m => m.loadWorkspace()),import('../features/operations.js').then(m=>m.loadOperations('notifications'))])
   };
-  if (!loaders[page]) return;
+  if (loaders && !Object.hasOwn(loaders,page)) return;
   const request = (pageLoads.get(page) || 0) + 1;
   pageLoads.set(page, request);
   const status = el('page-load-status');
   if (status) { status.hidden = false; status.textContent = 'Đang tải dữ liệu…'; }
   try {
-    await loaders[page]();
+    const actions=loaders??(await import('../src/services/pageData.js')).loaders;
+    await actions[page]();
     if (status && document.body.dataset.page === page && pageLoads.get(page) === request) status.hidden = true;
   } catch (error) {
     if (status && document.body.dataset.page === page && pageLoads.get(page) === request)

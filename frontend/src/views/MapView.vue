@@ -23,6 +23,11 @@ onUnmounted(() => {
   observer?.disconnect();
   cancelAnimationFrame(frame);
 });
+function jumpToSites() {
+  const field = document.getElementById('find-site');
+  field.focus({ preventScroll: true });
+  field.scrollIntoView({ block: 'center' });
+}
 </script>
 <template>
   <div data-view="map" class="page-heading" hidden>
@@ -31,7 +36,7 @@ onUnmounted(() => {
   </div>
   <section aria-label="Bản đồ chung" class="map-panel shared-map" id="shared-map" hidden>
     <div class="quick-jump">
-      <UiButton type="button" data-view="sites" id="jump-sites" hidden
+      <UiButton type="button" data-view="sites" id="jump-sites" @click="jumpToSites" hidden
         >Tìm điểm và xem số chỗ ↓</UiButton
       >
     </div>

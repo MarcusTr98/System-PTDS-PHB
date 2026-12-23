@@ -1,3 +1,4 @@
+import {checkWrites} from './write-drill.js';
 import {checkWeakNetwork} from './network-drill.js';
 import {installClean} from './clean-install.js';
 // Optional Playwright installation. Restrict network access to the disposable local server.
@@ -261,6 +262,7 @@ try{
   await page.locator('#rescue-list button',{hasText:'Kết thúc'}).click();
   await page.locator('#rescue-list p',{hasText:'Kết quả: Đã hỗ trợ'}).waitFor();
   console.log('rescue workflow ok');
+  if(process.env.FRONTEND_MODE==='vue'&&process.env.CLEAN_INSTALL==='1')await checkWrites({page,browser,base,deputy,incidentId,get});
   await page.setViewportSize({width:1440,height:920});await check();
   await logout();
   if(errors.length)throw errors[0];

@@ -93,3 +93,11 @@ export function useWorkspace() {
   }
   return { profile, summary, orders, links, passwordStatus, saving, changePassword };
 }
+export const notifications = shallowRef(null);
+let inboxGeneration = 0;
+export async function loadNotifications() {
+  const current = ++inboxGeneration;
+  const { data } = await getData('/api/dieu-hanh/thong-bao');
+  if (current === inboxGeneration)
+    notifications.value = { data, command: document.body.dataset.group === 'command' };
+}

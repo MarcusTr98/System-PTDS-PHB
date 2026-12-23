@@ -193,7 +193,7 @@ function inbox(command){
           const ticket=r.ticket_id?{id:r.ticket_id}:await postRescue('/api/dieu-hanh/phieu-tu-tin',{incidentId:incident.id,id:r.id});
           if(location.hash!=='#page/rescue')location.hash='page/rescue';
           for(const key of ['status','area','date'])el('rescue-filter-'+key).value='';
-          const {loadRescues}=await import('./workflows.js');
+          const {loadRescues}=import.meta.env?.PROD?await import('../src/composables/useDispatch.js'):await import('./workflows.js');
           await loadRescues();
           el('situation-refresh').click();
           el('ticket-'+ticket.id)?.scrollIntoView({block:'center'});
@@ -372,7 +372,7 @@ export function initField(session){
       if(a.marker?.coordinates)row.append(button('Xem',()=>focusPoint([...a.marker.coordinates].reverse(),a.name)));
     });
     el('area-search').dispatchEvent(new Event('input'));
-    if(command)recipients(areas);
+    if(!import.meta.env?.PROD&&command)recipients(areas);
   });
   if(command){
     const wrap=node('div',null,'field-map'),canvas=el('map'),site=el('site-form').closest('section');

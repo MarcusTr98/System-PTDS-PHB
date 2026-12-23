@@ -36,3 +36,30 @@ export function directoryRepository(pool) {
       ]),
   };
 }
+
+export function catalogRepository(pool) {
+  const lists = {
+    roles: 'SELECT code,name,description FROM work_roles ORDER BY name',
+    sites: 'SELECT code,name,address,capacity FROM sites WHERE is_example=false ORDER BY code',
+    teams: 'SELECT id,name FROM teams WHERE is_example=false ORDER BY name',
+  };
+  return {
+    list: async (kind) => (await pool.query(lists[kind])).rows,
+    async addSite(name, fields) {
+      const { code, address, capacity, latitude, longitude } = fields;
+      const result = await pool.query(
+        `INSERT INTO sites(code,name,address,capacity,latitude,longitude)
+ VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(code) DO NOTHING RETURNING id`,
+        [code, name, address || null, capacity ?? null, latitude ?? null, longitude ?? null]
+      );
+      return result.rows[0]?.id;
+    },
+    async addTeam(name) {
+      const result = await pool.query(
+        "INSERT INTO teams(name,availability) VALUES($1,'san_sang') RETURNING id",
+        [name]
+      );
+      return result.rows[0].id;
+    },
+  };
+}

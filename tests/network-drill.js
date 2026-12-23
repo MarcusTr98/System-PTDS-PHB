@@ -19,6 +19,11 @@ export async function checkWeakNetwork(browser, base) {
     await page.route('**/*', (r) =>
       new URL(r.request().url()).origin === base ? r.continue() : r.abort()
     );
+    const reads = new Map();
+    page.on('request', (request) => {
+      const path = new URL(request.url()).pathname;
+      if (request.method() === 'GET') reads.set(path, (reads.get(path) ?? 0) + 1);
+    });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(base + '/#page/public', { waitUntil: 'domcontentloaded' });
@@ -26,6 +31,21 @@ export async function checkWeakNetwork(browser, base) {
     await page.waitForFunction(() =>
       document.getElementById('status').textContent.includes('Cập nhật lúc')
     );
+    await page
+      .locator('#citizen-intake-state')
+      .filter({ hasText: 'Hiện chưa mở đợt nhận báo trạng thái' })
+      .waitFor();
+    assert.ok(await page.isDisabled('#citizen-submit'));
+    await page.waitForFunction(
+      () => document.getElementById('public-notices').textContent !== 'Đang tải…'
+    );
+    for (const path of [
+      '/api/thong-bao-cong-khai',
+      '/api/cong-dan/trang-thai',
+      '/api/ban-do/cong-khai',
+    ]) {
+      assert.equal(reads.get(path), 1, path);
+    }
     const palette = () => {
       const style = getComputedStyle(document.documentElement);
       return ['--ink', '--muted', '--teal', '--deep', '--line', '--paper', '--gold', '--white'].map(

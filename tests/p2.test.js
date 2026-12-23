@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
 import { migrationFiles } from '../backend/src/db/migrations.js';
 import { getData } from '../frontend/core/core.js';
 import { summary, sections } from '../frontend/core/report-data.js';
@@ -56,4 +56,11 @@ test('Báo cáo tách QR và người đang trú, loại tin đã hỗ trợ kh�
     [0, 5, 3, 2, 5]
   );
   assert.equal(sections(data)[1][2][0].at(-1), 'Còn 1 chỗ');
+});
+
+test('Các ID tĩnh của giao diện P0/P1 vẫn có trong template Vue', () => {
+  const ids = (source) => Array.from(source.matchAll(/\sid="([^"]+)"/g), (match) => match[1]);
+  const templates = globSync('frontend/src/**/*.vue').map(read);
+  const available = new Set(templates.flatMap(ids));
+  assert.deepEqual(ids(read('frontend/index.html')).filter((id) => !available.has(id)), []);
 });

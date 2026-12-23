@@ -27,12 +27,12 @@ if(session.group==='command')document.body.dataset.operator=session.staff.login;
 const {initUI}=await import('./core/ui.js');
 initUI(session);
 document.body.dataset.role=session.staff?.role||'';
-const [{initLogin},{loadPublicNotices}]=await Promise.all([
+const [{initLogin},directory]=await Promise.all([
   import('./features/login-ui.js'),
-  import('./features/public-directory.js'),
-  import('./features/operations.js'),
+  import.meta.env?.PROD?null:import('./features/public-directory.js'),
+  import.meta.env?.PROD?null:import('./features/operations.js'),
   import('./data/offline.js'),
-  import('./features/workflows.js')
+  import.meta.env?.PROD?null:import('./features/workflows.js')
 ]);
 await initLogin(session);
 const { loadMapFeatures } = await import('./maps/map-editor.js');
@@ -41,15 +41,16 @@ if(document.body.dataset.operator==='admin')await import('./data/csv-import.js')
 if(!import.meta.env?.PROD)await import('./features/reports.js');
 await import('./data/data-exchange.js');
 const { showPage } = await import('./core/navigation.js');
-void loadPublicNotices();
+if(directory)void directory.loadPublicNotices();
 const {initField}=await import('./features/field.js');
 initField(session);
 const {setupLogistics}=await import('./features/logistics.js');
 setupLogistics(session);
 const {setupPriority}=await import('./features/priority.js');
 setupPriority(session);
+if(import.meta.env?.PROD)window.dispatchEvent(new Event('publicready'));
 showPage();
-void loadMapFeatures();
+if(!import.meta.env?.PROD||session.group!=='public')void loadMapFeatures();
 void refresh();
 if(session.group!=='public'){
   const {startSituation}=await import('./features/situation.js');

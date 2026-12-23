@@ -126,7 +126,7 @@ export function startSituation(){
       const directory=batch.has('directory');
       if(directory||batch.has('incident'))await refresh();
       if(batch.has('map')||directory)await import('../maps/map-editor.js').then(m=>m.loadMapFeatures());
-      if(batch.has('notices')||directory)await import('./public-directory.js').then(m=>m.loadPublicNotices());
+      if(batch.has('notices')||directory)await (import.meta.env?.PROD?import('../src/composables/useNotices.js').then(m=>m.useNotices().reload()):import('./public-directory.js').then(m=>m.loadPublicNotices()));
       if(batch.has('sites')||batch.has('intake')||batch.has('operations')||batch.has('incident')){
         await load();
         window.dispatchEvent(new Event('siteschanged'));

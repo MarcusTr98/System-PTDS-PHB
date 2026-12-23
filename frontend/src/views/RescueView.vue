@@ -6,6 +6,8 @@ import { defineAsyncComponent } from 'vue';
 import { rescue } from '../composables/useDispatch.js';
 const RescueCard = defineAsyncComponent(() => import('../components/RescueCard.vue'));
 const { rows, visible, ready, sync } = rescue;
+import { useRescueForm } from '../composables/useRescueForm.js';
+const { busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam } = useRescueForm();
 </script>
 <template>
   <div data-view="rescue" hidden>
@@ -22,7 +24,7 @@ const { rows, visible, ready, sync } = rescue;
       <UiDropdown
         ><summary>Nhập hộ tin nhận qua điện thoại</summary>
         <p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
-        <form id="rescue-form" class="stack-form">
+        <form id="rescue-form" @submit.prevent="submit" class="stack-form">
           <label
             >Tổ dân phố
             <select id="rescue-area">
@@ -54,20 +56,20 @@ const { rows, visible, ready, sync } = rescue;
               <option value="khan_cap">Khẩn cấp</option>
             </select></label
           >
-          <UiButton type="button" id="rescue-locate">Gắn vị trí hiện tại</UiButton>
-          <p id="rescue-location-status" role="status"></p>
-          <UiButton type="submit">Ghi nhận tin</UiButton>
+          <UiButton type="button" id="rescue-locate" @click="locate">Gắn vị trí hiện tại</UiButton>
+          <p id="rescue-location-status" role="status">{{ locationStatus }}</p>
+          <UiButton type="submit" :busy="busy">Ghi nhận tin</UiButton>
         </form>
         <p id="rescue-status" role="status"></p
       ></UiDropdown>
     </section>
     <section>
       <h2>Đội hỗ trợ</h2>
-      <form id="team-form" class="stack-form">
+      <form id="team-form" @submit.prevent="createTeam" class="stack-form">
         <label>Tên đội <UiInput id="team-name" maxlength="200" required /></label
-        ><UiButton type="submit">Thêm đội</UiButton>
+        ><UiButton type="submit" :busy="teamBusy">Thêm đội</UiButton>
       </form>
-      <p id="team-status" role="status"></p>
+      <p id="team-status" role="status">{{ teamStatus }}</p>
     </section>
     <section>
       <h2>Danh sách xử lý</h2>

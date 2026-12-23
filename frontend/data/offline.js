@@ -76,5 +76,5 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
 window.addEventListener('online', () => { updateConnection(); syncPending(); });
 window.addEventListener('offline', updateConnection);
 if(operator)setInterval(()=>{if(!document.hidden)void syncPending().catch(()=>{});},30000);
-document.getElementById('sync-pending').onclick = async () => { await syncPending(true); if(navigator.onLine) await import('../features/workflows.js').then(m => m.loadRescues()).catch(()=>{}); };
+document.getElementById('sync-pending').onclick = async () => { await syncPending(true); if(navigator.onLine) await (import.meta.env?.PROD?import('../src/composables/useDispatch.js'):import('../features/workflows.js')).then(m => m.loadRescues()).catch(()=>{}); };
 updateConnection().then(syncPending).catch(() => {});

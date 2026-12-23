@@ -3,6 +3,8 @@ import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import { updated, breakdown } from '../composables/useDispatch.js';
+import { useIncident, metrics } from '../composables/useIncident.js';
+const { incident, busy, message, change } = useIncident();
 </script>
 <template>
   <div data-view="overview" hidden>
@@ -64,9 +66,14 @@ import { updated, breakdown } from '../composables/useDispatch.js';
     <section class="incident-panel">
       <div>
         <p class="eyebrow">SỰ KIỆN HIỆN TẠI</p>
-        <h2 id="incident-name">Chưa mở sự kiện</h2>
+        <h2 id="incident-name">{{ incident?.name ?? 'Chưa mở sự kiện' }}</h2>
       </div>
-      <form id="incident-form" class="inline-form">
+      <form
+        id="incident-form"
+        :hidden="!!incident"
+        @submit.prevent="change('hien-tai', $event.currentTarget)"
+        class="inline-form"
+      >
         <label
           >Tên sự kiện
           <UiInput
@@ -78,11 +85,15 @@ import { updated, breakdown } from '../composables/useDispatch.js';
         <label
           >Loại sự kiện <UiInput id="incident-type" maxlength="80" required placeholder="Ví dụ: Mưa lớn"
         /></label>
-        <UiButton type="submit">Mở sự kiện</UiButton>
+        <UiButton type="submit" :disabled="busy">Mở sự kiện</UiButton>
       </form>
-      <UiDropdown id="compound" hidden
+      <UiDropdown id="compound" :hidden="!incident"
         ><summary>+ Thêm thiên tai đồng thời</summary>
-        <form id="compound-form" class="inline-form">
+        <form
+          id="compound-form"
+          @submit.prevent="change('bo-sung', $event.currentTarget)"
+          class="inline-form"
+        >
           <label
             >Loại thiên tai bổ sung<UiInput
               id="extra-type"
@@ -90,12 +101,20 @@ import { updated, breakdown } from '../composables/useDispatch.js';
               maxlength="60"
               placeholder="Ví dụ: Sạt lở"
           /></label>
-          <UiButton>Thêm vào đợt này</UiButton>
+          <UiButton :disabled="busy">Thêm vào đợt này</UiButton>
         </form>
         <small>Dùng chung tin cầu cứu, lượt sơ tán và báo cáo của đợt hiện tại.</small></UiDropdown
       >
-      <UiButton id="close-incident" class="secondary" type="button" hidden>Kết thúc sự kiện</UiButton>
-      <p id="incident-message" role="status"></p>
+      <UiButton
+        id="close-incident"
+        class="secondary"
+        type="button"
+        :hidden="!incident"
+        :disabled="busy"
+        @click="change('ket-thuc')"
+        >Kết thúc sự kiện</UiButton
+      >
+      <p id="incident-message" role="status">{{ message }}</p>
     </section>
     <div class="dash-grid">
       <section>
@@ -116,8 +135,9 @@ import { updated, breakdown } from '../composables/useDispatch.js';
     <UiDropdown class="csv-panel"
       ><summary>Thông tin trực ban và danh mục</summary>
       <p>
-        Tin cầu cứu mở <b id="metric-sos"></b> · Lệnh đang phát <b id="metric-orders"></b> · Đang trú ẩn
-        <b id="metric-people"></b>
+        Tin cầu cứu mở <b id="metric-sos">{{ metrics.sos }}</b> · Lệnh đang phát
+        <b id="metric-orders">{{ metrics.orders }}</b> · Đang trú ẩn
+        <b id="metric-people">{{ metrics.people }}</b>
       </p>
       <span id="summary-updated">{{ updated }}</span>
       <div id="rescue-summary" class="summary-bars">

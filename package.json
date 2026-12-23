@@ -27,8 +27,8 @@
     "test:cloud": "node tests/cloud-readonly.js",
     "build": "vite build",
     "dev:ui": "vite build --watch",
-    "lint": "eslint frontend/src backend/src/config backend/src/directory backend/src/middleware backend/src/notices backend/src/routes backend/src/server.js vite.config.js",
-    "format:check": "prettier --check frontend/src backend/src/config backend/src/directory backend/src/middleware backend/src/notices backend/src/routes backend/src/server.js vite.config.js"
+    "lint": "eslint frontend/src backend/src/config backend/src/directory backend/src/middleware backend/src/notices backend/src/routes backend/src/incidents backend/src/operations/su-kien.js backend/src/operations/danh-muc.js backend/src/server.js vite.config.js",
+    "format:check": "prettier --check frontend/src backend/src/config backend/src/directory backend/src/middleware backend/src/notices backend/src/routes backend/src/incidents backend/src/operations/su-kien.js backend/src/operations/danh-muc.js backend/src/server.js vite.config.js"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

@@ -1,11 +1,35 @@
 <script setup>
+import NotificationInbox from '../components/NotificationInbox.vue';
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import { useWorkspace } from '../composables/useWorkspace.js';
-import { defineAsyncComponent } from 'vue';
+import { defineAsyncComponent, ref } from 'vue';
 const LocalOrder = defineAsyncComponent(() => import('../components/LocalOrder.vue'));
 const { profile, summary, links, orders, passwordStatus, saving, changePassword } = useWorkspace();
+import { useNotices } from '../composables/useNotices.js';
+import { publishNotice } from '../services/notices.js';
+const { reload } = useNotices();
+const publishing = ref(false),
+  noticeStatus = ref('');
+async function publish(event) {
+  if (publishing.value) return;
+  const form = event.currentTarget;
+  publishing.value = true;
+  try {
+    const response = await publishNotice(
+      form.querySelector('#notice-title').value,
+      form.querySelector('#notice-body').value
+    );
+    noticeStatus.value = response.message;
+    form.reset();
+    await reload();
+  } catch (error) {
+    noticeStatus.value = error.message || 'Chưa công bố được.';
+  } finally {
+    publishing.value = false;
+  }
+}
 </script>
 <template>
   <div data-view="workspaces" hidden>
@@ -114,16 +138,16 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
     </section>
     <section>
       <h2>Hộp thông báo</h2>
-      <div id="notifications"></div>
+      <NotificationInbox />
     </section>
     <section>
       <h2>Công bố thông báo</h2>
-      <form id="public-notice-form" class="stack-form">
+      <form id="public-notice-form" @submit.prevent="publish" class="stack-form">
         <label>Tiêu đề <UiInput id="notice-title" required maxlength="200" /></label>
         <label>Nội dung <textarea id="notice-body" required maxlength="3000"></textarea></label>
-        <UiButton type="submit">Công bố</UiButton>
+        <UiButton type="submit" :busy="publishing">Công bố</UiButton>
       </form>
-      <p id="notice-status" role="status"></p>
+      <p id="notice-status" role="status">{{ noticeStatus }}</p>
     </section>
   </div>
 </template>

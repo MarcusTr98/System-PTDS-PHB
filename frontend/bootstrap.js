@@ -1,4 +1,4 @@
-import { refresh } from './app.js';
+import { refresh } from './core/app.js';
 
 // Khởi tạo các biểu mẫu sau khi bản đồ và trạng thái chung đã sẵn sàng.
 let session={group:'public'};
@@ -8,35 +8,35 @@ try{
 }catch{}
 document.body.dataset.group=session.group;
 if(session.group==='command')document.body.dataset.operator=session.staff.login;
-const {initUI}=await import('./ui.js');
+const {initUI}=await import('./core/ui.js');
 initUI(session);
 document.body.dataset.role=session.staff?.role||'';
-await import('./workflows.js');
-await import('./operations.js');
-await import('./offline.js');
-await import('./public-directory.js');
-await import('./workspaces.js');
-const {initLogin}=await import('./login-ui.js');
+await import('./features/workflows.js');
+await import('./features/operations.js');
+await import('./data/offline.js');
+await import('./features/public-directory.js');
+await import('./features/workspaces.js');
+const {initLogin}=await import('./features/login-ui.js');
 await initLogin(session);
-const { loadMapFeatures } = await import('./map-editor.js');
-await import('./map-location.js');
-await import('./csv-import.js');
-await import('./reports.js');
-await import('./data-exchange.js');
-const { showPage } = await import('./navigation.js');
-const { loadPublicNotices } = await import('./public-directory.js');
+const { loadMapFeatures } = await import('./maps/map-editor.js');
+await import('./maps/map-location.js');
+await import('./data/csv-import.js');
+await import('./features/reports.js');
+await import('./data/data-exchange.js');
+const { showPage } = await import('./core/navigation.js');
+const { loadPublicNotices } = await import('./features/public-directory.js');
 void loadPublicNotices();
-const {initField}=await import('./field.js');
+const {initField}=await import('./features/field.js');
 initField(session);
-const {setupLogistics}=await import('./logistics.js');
+const {setupLogistics}=await import('./features/logistics.js');
 setupLogistics(session);
-const {setupPriority}=await import('./priority.js');
+const {setupPriority}=await import('./features/priority.js');
 setupPriority(session);
 showPage();
 void loadMapFeatures();
 void refresh();
 if(session.group!=='public'){
-  const {startSituation}=await import('./situation.js');
+  const {startSituation}=await import('./features/situation.js');
   startSituation();
 }
 window.addEventListener('pageshow',event=>{if(event.persisted) location.reload();});

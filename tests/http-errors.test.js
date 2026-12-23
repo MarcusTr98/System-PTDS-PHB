@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Readable } from 'node:stream';
-import { HttpError, readJson } from '../backend/src/http-errors.js';
+import { HttpError, readJson } from '../backend/src/shared/http-errors.js';
 test('Đọc đối tượng JSON qua nhiều đoạn', async () => {
   assert.deepEqual(await readJson(Readable.from(['{"name":','"A"}'])), { name:'A' });
 });

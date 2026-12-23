@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { IncidentConflict, lockActiveIncident, withIncidentTransaction } from '../backend/src/incident-transaction.js';
+import { IncidentConflict, lockActiveIncident, withIncidentTransaction } from '../backend/src/db/incident-transaction.js';
 
 test('Chỉ ghi khi sự kiện còn mở', async () => {
   await assert.rejects(lockActiveIncident({ query: async () => ({ rowCount: 0 }) }, 'old'), IncidentConflict);

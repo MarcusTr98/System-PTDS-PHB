@@ -3,7 +3,7 @@ import {installClean} from './clean-install.js';
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 import {spawn,execFileSync} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
-const {pool}=await import(process.cwd()+'/backend/src/database.js');
+const {pool}=await import(process.cwd()+'/backend/src/db/database.js');
 const url=new URL(process.env.DATABASE_URL);
 if(!['localhost','127.0.0.1'].includes(url.hostname))throw Error();
 const name='hb_ui_'+randomUUID().replaceAll('-','')+'_test';

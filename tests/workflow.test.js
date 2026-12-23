@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rescueTransition, orderTransition, visitTotalAfter } from '../backend/src/workflow.js';
+import { rescueTransition, orderTransition, visitTotalAfter } from '../backend/src/shared/workflow.js';
 test('Các bước xử lý tin theo thứ tự', () => {
   assert.deepEqual(rescueTransition('xac_minh'), ['moi_nhan', 'dang_xac_minh']);
   assert.deepEqual(rescueTransition('phan_cong'), ['dang_xac_minh', 'da_phan_cong']);

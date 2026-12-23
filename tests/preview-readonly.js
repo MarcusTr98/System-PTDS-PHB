@@ -17,6 +17,11 @@ for(const path of ['/','/style.css','/bootstrap.js','/features/public-directory.
   const file=path==='/'?'/index.html':path==='/style.css'?'/assets/style.css':path;
   assert.ok(await res.text()===readFileSync('frontend'+file,'utf8'),'Bản chưa khớp '+path);
 }
+const overview=await read('/api/tong-quan');
+assert.match(overview.headers.get('content-security-policy')||'',/frame-src https:\/\/www\.google\.com\/maps/);
+const {cabinets}=await overview.json();
+assert.ok(cabinets.length>0);
+console.log('Tủ có số liệu áo phao và phao',cabinets.filter(c=>c.life_jackets!=null&&c.buoys!=null).length,'/',cabinets.length);
 const status=await read('/api/cong-dan/trang-thai');
 assert.equal(status.status,200);
 const {data}=await status.json();

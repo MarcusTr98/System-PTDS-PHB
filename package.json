@@ -22,7 +22,9 @@
     "db:backup": "node backend/src/maintenance/backup.js",
     "neon:import": "node backend/src/maintenance/neon-import.js",
     "neon:backup": "node backend/src/maintenance/backup.js --neon",
-    "render:env": "node backend/src/maintenance/render-env.js"
+    "render:env": "node backend/src/maintenance/render-env.js",
+    "logs:retention": "node backend/src/maintenance/log-retention.js",
+    "test:cloud": "node tests/cloud-readonly.js"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

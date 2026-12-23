@@ -1108,24 +1108,42 @@ html{scroll-padding-block:90px 100px}
 #readiness input {min-width:0;width:100%}
 #readiness p {font-size:.92rem;line-height:1.55}
 
-.urgent-calls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:16px 0}
-.urgent-calls a:not([hidden]){display:grid;place-items:center;padding:10px 2px;border:1px solid #38516b;border-radius:14px;background:#132841;color:#d4e3f4;text-decoration:none;font-size:clamp(12px,3vw,14px)}
-.urgent-calls b{color:#fff;font-size:22px;line-height:1.4;font-variant-numeric:tabular-nums}
+.call-hint{margin:16px 0 8px;font-weight:650;color:#364f5b}
+.urgent-calls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.urgent-calls a:not([hidden]){display:grid;place-items:center;gap:2px;padding:9px 0;border:1px solid #c2e1f6;border-radius:13px;background:#f0f8ff;color:#17548c;text-decoration:none;font-size:clamp(12px,3vw,14px)}
+.urgent-calls a:first-child,.urgent-calls a:nth-child(3){color:#ad341d;background:#fff4ed;border-color:#ffd4bf}
+.urgent-calls b{font-size:23px;line-height:1.25;letter-spacing:.02em}
 #duty-call{grid-column:1/-1;min-height:44px}
-#citizen-status-panel{color-scheme:dark;background:linear-gradient(145deg,#152d44,#0b1627 65%);border:1px solid #334c65;border-radius:22px;padding:clamp(16px,4vw,32px);color:#f2f7ff;text-align:left;box-shadow:0 15px 45px #08192b25}
-#citizen-status-panel h2{color:white;font-size:clamp(23px,4vw,32px);letter-spacing:-.035em;margin:6px 0}
-#citizen-status-panel .eyebrow{color:#79e1d8;letter-spacing:.12em}
-#citizen-status-panel :is(.muted,.public-data-note,p[role=status]){color:#bfd1e5;background:transparent}
-#citizen-status-form{gap:16px}
-#citizen-status-form>label,#citizen-status-form legend{color:#e4eefb;font-weight:550}
-#citizen-status-form :is(input:not([type=radio],[type=checkbox]),select,textarea){background:#0b1829;color:white;border:1px solid #486079;border-radius:12px;min-height:48px;font-size:16px;padding:12px}
-#citizen-status-form ::placeholder{color:#9eb2ca}
-#citizen-status-form .status-choices label{background:#321e31;color:#ffafba;border:1px solid #834158;border-radius:14px;min-height:58px}
-#citizen-status-form .status-choices label:last-child{background:#0e3334;color:#88f0d4;border-color:#286e63}
-#citizen-status-form .status-choices label:has(:checked){background:#ac2947;border-color:#ff97a9;color:white}
-#citizen-status-form .status-choices label:last-child:has(:checked){background:#086553;border-color:#69f2cf}
+#citizen-status-open{padding:14px 18px;border-radius:14px;background:#00796e;margin:14px 0}
+#citizen-status-panel{color-scheme:light;background:white;border:1px solid #cce4df;border-radius:20px;padding:clamp(14px,3vw,26px);color:#163542;text-align:left;box-shadow:0 6px 22px #104d4710;margin:12px 0}
+#citizen-status-title{color:#133b46;font-size:clamp(20px,3vw,26px);letter-spacing:-.025em;margin:0 0 16px;line-height:1.24}
+#citizen-status-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px;align-items:center}
+#citizen-status-form>label,.people-row label{font-size:15px;color:#234752}
+#citizen-status-form .status-choices label{justify-content:center;min-height:62px;border:2px solid #ffc6bc;background:#fff4f1;color:#ad3225;font-size:17px}
+#citizen-status-form .status-choices label:last-child{background:#edfcf5;color:#006a51;border-color:#a9e9ce}
+#citizen-status-form .status-choices label:has(:checked){background:#ffe2dc;border-color:#cf3726;color:#992619}
+#citizen-status-form .status-choices label:last-child:has(:checked){background:#cff7e6;border-color:#01815f;color:#005541}
+#citizen-status-form .status-choices input{accent-color:currentColor;color:inherit}
 #citizen-status-form .urgent-toggle{display:none}
-#citizen-status-form:has([value=can_ho_tro]:checked) .urgent-toggle{display:flex;align-items:center;gap:10px;color:#ffc3cd}
-#citizen-urgent{width:22px;min-height:22px;flex:none;margin:0}
-#citizen-status-form #citizen-submit{background:#75e1d4;color:#082933;border-radius:12px;min-height:50px;font-weight:700}
-#citizen-status-form #citizen-locate{background:#223b55;color:#dceeff;border-color:#476987}
+#citizen-status-form:has([value=can_ho_tro]:checked) .urgent-toggle{grid-column:1/-1;display:flex;align-items:center;gap:10px;background:#fff7e5;color:#88400c;padding:12px;border-radius:12px;cursor:pointer;min-height:48px}
+#citizen-urgent{width:22px;height:22px;min-height:22px;flex:none;margin:0;accent-color:#b33421}
+.people-row,.people-controls{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.people-controls button{width:46px;min-height:46px;padding:0;border:1px solid #b5ded9;color:#00675f;background:#e9faf7;border-radius:12px;font-size:24px;touch-action:manipulation}
+#citizen-status-form :is(input:not([type=radio],[type=checkbox]),select,textarea){background:#fff;color:#153846;border:1px solid #aac7ce;border-radius:11px;min-height:46px;font-size:16px;padding:10px;min-width:0}
+#citizen-status-form #citizen-people{width:66px;text-align:center;appearance:textfield;padding:6px;font-size:19px;font-weight:700}
+#citizen-people::-webkit-inner-spin-button,#citizen-people::-webkit-outer-spin-button{appearance:none;margin:0}
+#citizen-status-form #citizen-locate{display:flex;justify-content:center;align-items:center;gap:9px;width:100%;background:#ecf6ff;color:#125997;border:1px solid #b4d8f7;border-radius:12px;min-height:48px;font-size:16px}
+#citizen-location-status{font-size:14px;margin:6px 0 0;overflow-wrap:anywhere}
+#citizen-extra{grid-column:1/-1;padding:0;margin:0;background:transparent;border:none}
+#citizen-extra summary{cursor:pointer;padding:10px 0;color:#12685f;font-weight:650;min-height:44px}
+#citizen-extra textarea{width:100%}
+#citizen-status-form #citizen-submit{background:#00796b;color:white;border:none;border-radius:13px;min-height:54px;font-size:18px;font-weight:700}
+#citizen-status-form:has([value=can_ho_tro]:checked) #citizen-submit{background:#c73626}
+#citizen-status-panel .public-data-note{background:transparent;padding:0;color:#526d78;margin:12px 0 0;font-size:13px;line-height:1.5}
+@media(max-width:760px){
+  #citizen-status-form{grid-template-columns:minmax(0,1fr);gap:10px}
+  #citizen-status-form .status-choices label{padding:8px 3px;gap:5px;font-size:15px;min-height:56px}
+  #citizen-status-form .status-choices{min-width:0;gap:6px}
+  .people-controls button{flex:0 0 44px;width:44px;min-width:44px}
+  #citizen-status-form #citizen-people{flex:0 0 62px;width:62px}
+}

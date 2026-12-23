@@ -35,12 +35,30 @@ try{
   await page.click('#citizen-status-open');
   await page.check('#citizen-status-form [value=can_ho_tro]');
   await page.check('#citizen-urgent');
+  await page.click('#people-more');
+  if(await page.inputValue('#citizen-people')!=='2')throw Error('Tăng số người');
+  await page.click('#people-less');
+  if(await page.inputValue('#citizen-people')!=='1'||!await page.isDisabled('#people-less'))throw Error('Giảm số người');
+  await page.click('#citizen-extra summary');
+  await page.fill('#citizen-details','Cần di chuyển');
+  await page.click('#citizen-extra summary');
+  for(const width of [360,768,1280]){
+    await page.setViewportSize({width,height:800});
+    await check();
+    if(process.env.FORM_PREVIEW){
+      await page.setViewportSize({width,height:1050});
+      const panel=page.locator('#citizen-status-panel');
+      await panel.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+      await panel.screenshot({path:process.env.FORM_PREVIEW+width+'.png'});
+    }
+  }
+  await page.setViewportSize({width:360,height:760});
   for(const number of [112,113,114,115]){
     if(!await page.locator('a[href="tel:'+number+'"]').isVisible())throw Error('Thiếu nút gọi '+number);
   }
   await check();
   await page.check('#citizen-status-form [value=an_toan]');
-  if(await page.locator('#citizen-urgent').isVisible())throw Error('Mức khẩn cấp khi an toàn');
+  if(await page.isChecked('#citizen-urgent')||await page.locator('#citizen-urgent').isVisible())throw Error('Mức khẩn cấp khi an toàn');
   await page.goto(base+'/#page/login');
   const login=async pin=>{
    await page.fill('#phone-login [name=phone]',account.login);
@@ -68,6 +86,7 @@ try{
   await page.getByText('Đã báo cáo · Đã thực hiện').waitFor();
   console.log('staff order ok');
   await page.goto(base+'/#page/map');
+  if(await page.locator('#jump-map').count())throw Error('Nút đến bản đồ còn hiển thị');
   await page.waitForSelector('#tile-warning');
   await page.click('#tile-retry');
   await page.waitForSelector('#tile-warning');

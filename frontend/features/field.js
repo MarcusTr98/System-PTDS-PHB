@@ -348,7 +348,7 @@ export function initField(session){
   window.addEventListener('reportloaded',e=>archive(e.detail));
   window.addEventListener('directoryready',({detail:{areas}})=>{
     const select=el('citizen-area'),selected=select.value||session.staff?.area;
-    select.replaceChildren(new Option('Chưa xác định · chỉ gửi ban chỉ huy',''));
+    select.replaceChildren(new Option('Chưa rõ tổ · gửi ban chỉ huy',''));
     for(const a of areas)select.add(new Option(a.name,a.id,false,selected===a.id));
     areas.forEach((a,i)=>{
       const row=el('areas').children[i];

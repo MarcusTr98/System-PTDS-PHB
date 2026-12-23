@@ -25,7 +25,6 @@ function tagSite(card,s){
 }
 search.oninput=roomFilter.onchange=filterSites;
 el('jump-sites').onclick=()=>{search.focus({preventScroll:true});search.scrollIntoView({block:'center'});};
-el('jump-map').onclick=()=>el('map').scrollIntoView({block:'center'});
 let generation=0,polling=false;
 async function pollSites(){
   if(document.hidden||document.body.dataset.page!=='sites'||polling)return;

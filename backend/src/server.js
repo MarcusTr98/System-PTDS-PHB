@@ -232,6 +232,12 @@ if(preview){
   if(!history.rows.some(row=>row.filename==='032_handover.sql'))throw Error('Cần xác minh dữ liệu preview trước khi nâng cấp.');
   await runMigrations(pool);
 }
+const schema=await pool.query(`SELECT to_regclass('public.login_limits') IS NOT NULL
+  AND to_regclass('public.login_sessions') IS NOT NULL AND to_regclass('public.help_jobs') IS NOT NULL AS ready`);
+if(!schema.rows[0].ready){
+  await pool.end();
+  throw Error('Thiếu bảng đăng nhập hoặc hàng đợi. Kiểm tra DATABASE_URL, chạy npm run db:migrate rồi khởi động lại.');
+}
 async function work(){
   try{await dispatchHelp();}
   catch{console.error('Lỗi hàng đợi thông báo. Sẽ thử lại.');}

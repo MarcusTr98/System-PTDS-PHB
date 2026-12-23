@@ -93,6 +93,7 @@
           <h1>Phòng thủ dân sự Hồng Bàng</h1>
         </div>
         <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
+        <p class="call-hint">Nếu cần cứu hộ khẩn cấp, hãy gọi ngay</p>
         <nav class="urgent-calls" aria-label="Gọi khẩn cấp">
           <a href="tel:112"><b>112</b>Cứu nạn</a>
           <a href="tel:113"><b>113</b>Công an</a>
@@ -104,34 +105,42 @@
           <strong>Báo tình trạng của tôi</strong><span id="citizen-intake-state">Đang kiểm tra khả năng tiếp nhận…</span>
         </a>
         <section class="citizen-status-panel" id="citizen-status-panel" aria-labelledby="citizen-status-title" hidden>
-          <p class="eyebrow">CẬP NHẬT TÌNH TRẠNG</p>
-          <h2 id="citizen-status-title">Tình trạng gia đình</h2>
-          <p class="muted">Nếu tính mạng bị đe dọa, hãy gọi ngay số khẩn cấp ở trên.</p>
+          <h2 id="citizen-status-title">Bạn và gia đình có an toàn không?</h2>
           <form id="citizen-status-form" class="stack-form">
-            <fieldset class="status-choices">
-              <legend>Chọn tình trạng</legend>
+            <fieldset class="status-choices" aria-label="Chọn tình trạng">
               <label><input type="radio" name="condition" value="can_ho_tro" required> Cần hỗ trợ</label>
-              <label><input type="radio" name="condition" value="an_toan" required> Đang an toàn</label>
+              <label><input type="radio" name="condition" value="an_toan" required> An toàn</label>
             </fieldset>
-            <label class="urgent-toggle"><input type="checkbox" id="citizen-urgent"> Có người đang nguy hiểm đến tính mạng</label>
-            <label>Số người trong nhóm
-              <input id="citizen-people" type="number" min="1" max="1000" value="1" required inputmode="numeric">
-            </label>
+            <label class="urgent-toggle"><input type="checkbox" id="citizen-urgent"> Có người đang gặp nguy hiểm đến tính mạng</label>
+            <div class="people-row">
+              <label for="citizen-people">Số người</label>
+              <div class="people-controls">
+                <button type="button" id="people-less" aria-label="Giảm một người" disabled>−</button>
+                <input id="citizen-people" type="number" min="1" max="1000" value="1" required inputmode="numeric">
+                <button type="button" id="people-more" aria-label="Thêm một người">+</button>
+              </div>
+            </div>
+            <div class="citizen-place">
+              <button id="citizen-locate" type="button" class="secondary">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 0v4m0 16v4M0 12h4m16 0h4"/></svg>
+                Đính kèm vị trí của tôi
+              </button>
+              <p id="citizen-location-status" role="status"></p>
+            </div>
             <label>Tổ dân phố (nếu biết)
-              <select id="citizen-area"><option value="">Chưa xác định</option></select>
+              <select id="citizen-area"><option value="">Chưa rõ tổ</option></select>
             </label>
-            <label>Mốc gần vị trí (không bắt buộc)
-              <input id="citizen-landmark" maxlength="200" placeholder="Tên đường, công trình gần đó">
+            <label>Địa chỉ hoặc mốc gần bạn
+              <input id="citizen-landmark" maxlength="200" placeholder="Ví dụ: Cổng chợ, số nhà, tên đường">
             </label>
-            <button id="citizen-locate" type="button" class="secondary">Đính kèm vị trí hiện tại</button>
-            <p id="citizen-location-status" role="status"></p>
-            <label>Thông tin thêm (không bắt buộc)
-              <textarea id="citizen-details" maxlength="1000" placeholder="Mô tả ngắn nhu cầu hoặc tình trạng"></textarea>
-            </label>
-            <p class="public-data-note">Vị trí và nội dung tin được chia sẻ với ban chỉ huy và cán bộ phụ trách để hỗ trợ bạn. Tránh ghi số giấy tờ hoặc thông tin riêng tư không cần thiết. Nếu chưa rõ tổ, tin sẽ đến ban chỉ huy.</p>
-            <button type="submit" id="citizen-submit">Gửi trạng thái</button>
+            <details id="citizen-extra">
+              <summary>Thêm lời nhắn (nếu cần)</summary>
+              <textarea aria-label="Lời nhắn" id="citizen-details" maxlength="1000" placeholder="Bạn cần hỗ trợ gì?"></textarea>
+            </details>
+            <button type="submit" id="citizen-submit">Gửi tình trạng</button>
           </form>
           <p id="citizen-status-result" role="status" aria-live="polite"></p>
+          <p class="public-data-note">Ban chỉ huy và cán bộ phụ trách sẽ nhận tin cùng vị trí bạn đính kèm. Không ghi số giấy tờ cá nhân.</p>
         </section>
         <nav class="public-quick-actions" aria-label="Tra cứu nhanh">
           <a href="#public-sites" id="quick-sites"><span aria-hidden="true">⌖</span><strong>Tìm điểm sơ tán</strong><small>Xem danh sách địa điểm</small></a>
@@ -266,7 +275,6 @@
 
         <div class="quick-jump">
           <button type="button" data-view="sites" id="jump-sites" hidden>Tìm điểm và xem số chỗ ↓</button>
-          <button type="button" data-view="map" id="jump-map" hidden>Đến bản đồ ↓</button>
         </div>
         <div class="data-exchange" id="map-downloads">
           <select id="map-dataset" aria-label="Danh sách tải xuống">

@@ -105,9 +105,30 @@ document.getElementById('public-notices-link').addEventListener('click', event =
 });
 
 const citizenForm = document.getElementById('citizen-status-form');
+const people=document.getElementById('citizen-people');
+const less=document.getElementById('people-less');
+const more=document.getElementById('people-more');
+function updateCount(){
+  less.disabled=!(people.valueAsNumber>1);
+  more.disabled=people.valueAsNumber>=1000;
+}
+less.onclick=()=>{people.stepDown();updateCount();};
+more.onclick=()=>{people.stepUp();updateCount();};
+people.addEventListener('input',updateCount);
+function updateCondition(){
+  const condition=citizenForm.elements.condition.value;
+  if(condition!=='can_ho_tro')document.getElementById('citizen-urgent').checked=false;
+  document.getElementById('citizen-submit').textContent=condition==='can_ho_tro'?'Gửi yêu cầu hỗ trợ':
+    condition==='an_toan'?'Báo an toàn':'Gửi tình trạng';
+}
+citizenForm.addEventListener('change',event=>{
+  if(event.target.name==='condition')updateCondition();
+});
 let citizenCoordinates = null;
-window.addEventListener('clearpoint',()=>{citizenCoordinates=null;});
+let locationRequest=0;
+window.addEventListener('clearpoint',()=>{locationRequest++;citizenCoordinates=null;});
 window.addEventListener('attachpoint',({detail:[latitude,longitude]})=>{
+  locationRequest++;
   citizenCoordinates={latitude,longitude};
   document.getElementById('citizen-location-status').textContent='Đã đính kèm '+latitude.toFixed(6)+', '+longitude.toFixed(6);
 });
@@ -115,10 +136,13 @@ document.getElementById('citizen-locate').addEventListener('click', () => {
   const status = document.getElementById('citizen-location-status');
   if (!navigator.geolocation) { status.textContent='Thiết bị chưa hỗ trợ định vị.'; return; }
   status.textContent='Đang xin quyền định vị của thiết bị…';
+  const request=++locationRequest;
   navigator.geolocation.getCurrentPosition(({coords}) => {
+    if(request!==locationRequest)return;
     window.dispatchEvent(new CustomEvent('located',{detail:[coords.latitude,coords.longitude]}));
     status.textContent='Đã chọn '+coords.latitude.toFixed(6)+', '+coords.longitude.toFixed(6)+'. Chỉ gửi khi xác nhận.';
   }, () => {
+    if(request!==locationRequest)return;
     status.textContent='Chưa lấy được vị trí. Bạn vẫn có thể gửi tổ dân phố hoặc mốc gần đó.';
   }, {timeout:12000,maximumAge:30000});
 });
@@ -140,7 +164,11 @@ citizenForm.addEventListener('submit', async event => {
         longitude:citizenCoordinates?.longitude ?? null,
         details:document.getElementById('citizen-details').value
     });
+    locationRequest++;
     citizenForm.reset(); citizenCoordinates=null;
+    document.getElementById('citizen-extra').open=false;
+    updateCount();
+    updateCondition();
     window.dispatchEvent(new Event('statussent'));
     document.getElementById('citizen-location-status').textContent='';
   } catch(error) { result.textContent=error.message || 'Mất kết nối. Trạng thái chưa được gửi.'; }

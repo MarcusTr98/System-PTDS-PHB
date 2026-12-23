@@ -59,7 +59,7 @@ export async function sendCitizen(body){
        !await ask('Máy này vừa gửi tin. Nếu cần đổi tình trạng, hãy tra cứu tin cũ. Bạn vẫn muốn gửi tin riêng cho nhóm khác?'))
       throw Error('Đã hủy gửi tin mới.');
     if(entries.some(x=>x.body&&!x.error&&x.body.incidentId===body.incidentId&&
-      ['areaId','landmark','status','peopleCount','details','latitude','longitude'].every(k=>body[k]===x.body[k])))
+      ['urgent','areaId','landmark','status','peopleCount','details','latitude','longitude'].every(k=>body[k]===x.body[k])))
       throw Error('Tin này đã ở hàng chờ.');
     await citizenBox.put(item);saved=true;
   }catch(e){if(e.message==='Tin này đã ở hàng chờ.'||e.message==='Đã hủy gửi tin mới.')throw e;}

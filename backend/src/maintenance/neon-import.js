@@ -15,15 +15,16 @@ const empty="NOT EXISTS(SELECT FROM pg_class WHERE relnamespace='public'::regnam
 try{
   if(!['localhost','127.0.0.1','[::1]'].includes(new URL(process.env.DATABASE_URL).hostname))throw Error('Nguồn phải là PostgreSQL cục bộ.');
   if(psql(['-Atc','SELECT '+empty]).trim()!=='t')throw Error('Neon đã có dữ liệu, dừng nhập.');
+  if(process.env.BACKUP_KEY||process.env.NODE_ENV==='production')throw Error('Chỉ nhập bản diễn tập cục bộ chưa mã hóa.');
   execFileSync(process.execPath,['backend/src/maintenance/backup.js'],{stdio:'inherit'});
   const files=['backups/01-schema.sql','backups/02-data.sql'];
   const data=readFileSync(files[1],'utf8');
   const tables=[...data.matchAll(/^COPY public\.(\w+) .* FROM stdin;\n([\s\S]*?)^\\\.$/gm)];
-  if(tables.length!==39)throw Error('Cần rà lại danh mục bảng trước khi nhập.');
+  if(tables.length!==42)throw Error('Cần rà lại danh mục bảng trước khi nhập.');
   const check=tables.map(([,name,body])=>'IF (SELECT count(*) FROM public."'+name+'") <> '+(body.split('\n').length-1)+" THEN RAISE EXCEPTION 'Sai số dòng'; END IF;").join('\n');
   psql(['-1','-c',"DO $$ BEGIN IF NOT ("+empty+") THEN RAISE EXCEPTION 'DB đã có dữ liệu'; END IF; END $$",
     '-f',files[0],'-f',files[1],'-c','DO $$ BEGIN '+check+' END $$']);
-  console.log('Đã nạp và đối chiếu số dòng 39 bảng trên Neon.');
+  console.log('Đã nạp và đối chiếu số dòng 42 bảng trên Neon.');
 }catch(error){
   console.error(error.status!==undefined?'Lỗi PostgreSQL. Kiểm tra kết nối trực tiếp, phiên bản và quyền Neon.':error.message);
   process.exitCode=1;

@@ -1,3 +1,5 @@
+import {source} from './source.js';
+import {preview} from '../db/database.js';
 import {checklistSql} from '../maintenance/checklist.js';
 import {manageOtp,verifyOtp} from './mfa.js';
 import {validGeometry} from '../shared/geometry.js';
@@ -19,7 +21,7 @@ async function backup(req){
   try{
     await promisify(execFile)(process.execPath,[fileURLToPath(new URL('../maintenance/backup.js',import.meta.url))]);
     req.auditTarget='Đã phục hồi thử và đối chiếu dữ liệu';
-    return {message:'Đã sao lưu và kiểm tra 01-schema.sql và 02-data.sql lúc '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'.'};
+    return {message:'Đã sao lưu và kiểm tra phục hồi lúc '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})+'.'};
   }catch{
     throw new HttpError(500,'Sao lưu thất bại. Kiểm tra PostgreSQL, dung lượng và quyền tạo cơ sở dữ liệu tạm.');
   }finally{backingUp=false;}
@@ -36,9 +38,22 @@ async function matches(user,value){
   const [salt,key]=user.password_hash.split(':');
   return timingSafeEqual(await derive(value,salt,64),Buffer.from(key,'hex'));
 }
-const sessions=new Map();
+const production=process.env.NODE_ENV==='production';
+const live=production&&!preview;
 const digest=value=>createHash('sha256').update(value).digest();
-const attempts=new Map();
+const fingerprint=value=>digest(value||'').toString('hex');
+const revoke=id=>pool.query('DELETE FROM login_sessions WHERE account_id=$1',[id]);
+async function reserve(bucket){
+  const result=await pool.query(`INSERT INTO login_limits VALUES($1,1,now()+interval '1 minute')
+    ON CONFLICT(bucket) DO UPDATE SET
+    attempts=CASE WHEN login_limits.until_at<now()-interval '30 minutes' THEN 1 ELSE login_limits.attempts+1 END,
+    until_at=CASE WHEN login_limits.until_at<now()-interval '30 minutes' THEN now()+interval '1 minute'
+      WHEN login_limits.attempts>=5 THEN now()+make_interval(secs=>60*(1<<least(4,(login_limits.attempts-5)/3)))
+      ELSE login_limits.until_at END
+    WHERE login_limits.attempts<6 OR login_limits.until_at<=now()
+    RETURNING attempts`,[bucket]);
+  if(!result.rowCount)throw new HttpError(429,'Quá nhiều lần thử từ mạng này. Vui lòng chờ rồi thử lại.');
+}
 const catalogs={
   sites:'SELECT id,code,name,address,capacity,latitude,longitude,assumptions,manager,approach,photo FROM sites WHERE NOT is_example ORDER BY code',
   staff:`SELECT id,name,active,role,login_phone,(SELECT area_id FROM staff_assignments
@@ -275,7 +290,14 @@ const staffReads=new Set(['/api/updates','/api/tinh-hinh','/api/dieu-hanh/thong-
 export async function adminGate(req,path,json,res){
   const token=req.headers.cookie?.match(/(?:^|;\s*)hb_admin=([a-f0-9]{64})(?:;|$)/)?.[1];
   const now=Date.now();
-  const session=sessions.get(token);
+  const sid=token&&digest(token);
+  const session=token&&(await pool.query('SELECT state FROM login_sessions WHERE token_hash=$1 AND expires>$2',[sid,now])).rows[0]?.state;
+  const forget=()=>pool.query('DELETE FROM login_sessions WHERE token_hash=$1',[sid]);
+  const save=()=>pool.query('UPDATE login_sessions SET state=$2 WHERE token_hash=$1',[sid,session]);
+  async function countFailure(max){
+    const row=(await pool.query('UPDATE login_sessions SET failures=failures+1 WHERE token_hash=$1 RETURNING failures',[sid])).rows[0];
+    if(!row||row.failures>=max){await forget();throw new HttpError(429,'Vui lòng đăng nhập lại.');}
+  }
   res.setHeader('Cache-Control','no-store');
   const cookie=(value,age)=>res.setHeader('Set-Cookie',
     'hb_admin='+value+'; HttpOnly; SameSite=Strict; Path=/; Max-Age='+age+(req.socket.encrypted||process.env.APP_PUBLIC_URL?.startsWith('https://')?'; Secure':''));
@@ -286,10 +308,8 @@ export async function adminGate(req,path,json,res){
     const admin=path==='/api/admin/login';
     const phone=normalizePhone(b.phone);
     const account=admin?'command:'+b.username:'staff:'+phone;
-    for(const [id,a] of attempts)if(a.until<=now)attempts.delete(id);
-    const attempt=attempts.get(account)||{count:0,until:now+60000};
-    if(attempt.count>=6)throw new HttpError(429,'Vui lòng thử lại sau một phút.');
-    attempt.count++;attempts.set(account,attempt);
+    const bucket=digest(JSON.stringify([source(req),account]));
+    await reserve(bucket);
     const valid=admin?typeof b.username==='string':phone;
     const user=valid&&(await pool.query(accountSql+(admin?
       " AND u.access_group='command' AND u.username=$1":
@@ -310,14 +330,20 @@ export async function adminGate(req,path,json,res){
         [user.id,user.password_hash,user.auth_version]);
       if(!used.rowCount)throw new HttpError(401,'Mã đã dùng hoặc hết hạn.');
     }
-    attempts.delete(account);req.user=user;
+    await pool.query('DELETE FROM login_limits WHERE bucket=$1',[bucket]);req.user=user;
     req.auditTarget=initialPin?'Đổi PIN lần đầu':user.name||user.username;
-    for(const [key,expires] of sessions) if(expires.expires<=now) sessions.delete(key);
-    sessions.delete(token);
+    await pool.query('DELETE FROM login_sessions WHERE expires<=$1',[now]);
+    await pool.query("DELETE FROM login_limits WHERE until_at<now()-interval '30 minutes'");
+    await forget();
     const key=randomBytes(32).toString('hex');
     await pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]);
-    sessions.set(key,{initialPin,version:user.auth_version,area:user.area_id,role:user.role,username:user.username,credential:user.password_hash,factor:user.totp_secret,expires:now+(initialPin?300000:3600000),id:user.id,phone:user.login_phone});
-    cookie(key,initialPin?300:3600);
+    const restricted=production&&admin&&(!user.password_hash||(live&&!user.totp_secret));
+    const age=initialPin||restricted?300:3600;
+    const state={group:user.access_group,initialPin,version:user.auth_version,area:user.area_id,role:user.role,username:user.username,credential:fingerprint(user.password_hash),factor:fingerprint(user.totp_secret),id:user.id,phone:user.login_phone};
+    await pool.query('INSERT INTO login_sessions(token_hash,account_id,state,expires,deadline) VALUES($1,$2,$3,$4,$5)',
+      [digest(key),user.id,state,now+age*1000,now+(age===300?300000:28800000)]);
+    cookie(key,age);
+    if(restricted)return json(res,200,{setup:user.password_hash?'mfa':'password'});
     if(initialPin)return json(res,200,{mustChange:true});
     return json(res,200,profile(user));
   }
@@ -328,15 +354,23 @@ export async function adminGate(req,path,json,res){
       if(typeof body?.endpoint==='string'&&body.endpoint)
         await pool.query('DELETE FROM push_devices WHERE user_id=$1 AND endpoint=$2',[session.id,body.endpoint]);
     }
-    sessions.delete(token);cookie('',0);return json(res,200,{active:false});
+    await forget();cookie('',0);return json(res,200,{active:false});
   }
   const read=req.method==='GET';
   if(read&&publicReads.has(path))return false;
   const guestWrite=req.method==='POST'&&['/api/visit','/api/xuat-csv','/api/diem-danh','/api/cong-dan/trang-thai','/api/nguy-co','/api/tra-cuu'].includes(path);
-  let user=session?.expires>now?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
-  if(user&&(user.auth_version!==session.version||user.area_id!==session.area||user.role!==session.role||user.password_hash!==session.credential||user.totp_secret!==session.factor))user=null;
+  let user=session?(await pool.query(accountSql+' AND u.id=$1',[session.id])).rows[0]:null;
+  if(user&&(user.auth_version!==session.version||user.area_id!==session.area||user.role!==session.role||fingerprint(user.password_hash)!==session.credential||fingerprint(user.totp_secret)!==session.factor||user.username!==session.username||user.access_group!==session.group))user=null;
   if(user?.access_group==='staff'&&(!user.login_phone||user.login_phone!==session.phone)) user=null;
-  if(!user&&token){sessions.delete(token);cookie('',0);}
+  if(!user&&token){await forget();cookie('',0);}
+  if(production&&user?.access_group==='command'&&(!user.password_hash||(live&&!user.totp_secret))){
+    const allowed=user.password_hash?'/api/admin/mfa':'/api/admin/password';
+    if(path!==allowed){
+      if(path==='/api/admin/session')return json(res,200,profile(null));
+      if(guestWrite)user=null;
+      else throw new HttpError(403,'Hoàn tất đổi mật khẩu và xác thực hai bước.');
+    }
+  }
   if(guestWrite){req.user=user?.access_group==='staff'&&session.initialPin?null:user;return false;}
   if(user?.access_group==='staff'&&session.initialPin&&path!=='/api/admin/my-pin'){
     if(path==='/api/admin/session')return json(res,200,profile(null));
@@ -348,6 +382,11 @@ export async function adminGate(req,path,json,res){
   if(!user||!staffOrder&&user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
     throw new HttpError(403,'Tài khoản không có quyền truy cập.');
   req.user=user;
+  if(!read&&!session.initialPin){
+    const renewed=await pool.query(`UPDATE login_sessions SET expires=least(deadline,$2::bigint+3600000)
+      WHERE token_hash=$1 AND expires<$2::bigint+900000 AND deadline>expires RETURNING expires`,[sid,now]);
+    if(renewed.rowCount)cookie(token,Math.floor((renewed.rows[0].expires-now)/1000));
+  }
   if(path==='/api/admin/readiness'&&read){
     if(user.username!=='admin')throw new HttpError(403,'Chỉ quản trị viên được rà soát.');
     const {rows}=await pool.query(checklistSql);
@@ -382,12 +421,13 @@ export async function adminGate(req,path,json,res){
   if(path==='/api/admin/backup'&&req.method==='POST')return json(res,200,await backup(req));
   if(path==='/api/admin/mfa'&&req.method==='POST'){
     const body=await readJson(req,1024);
-    session.mfaAttempts=(session.mfaAttempts||0)+1;
-    if(session.mfaAttempts>6){sessions.delete(token);throw new HttpError(429,'Vui lòng đăng nhập lại.');}
+    if(live&&user.access_group==='command'&&body.action==='disable')throw new HttpError(403,'Chỉ huy phải bật MFA.');
+    await countFailure(7);
     if(!await matches(user,body.current))throw new HttpError(401,'Mật khẩu hoặc PIN chưa đúng.');
     const result=await manageOtp(user,session,body);
+    if(result.secret)await save();
     if('enabled' in result){
-      for(const [k,v] of sessions)if(v.id===user.id)sessions.delete(k);
+      await revoke(user.id);
       cookie('',0);
     }
     return json(res,200,result);
@@ -400,8 +440,7 @@ export async function adminGate(req,path,json,res){
     if(!self&&requested!==undefined)throw new HttpError(400,'Hệ thống tự tạo mã kích hoạt riêng.');
     const pin=self?requested:String(randomInt(100000,1000000));
     if(self&&(user.access_group!=='staff'||!await matches(user,current))){
-      session.attempts=(session.attempts||0)+1;
-      if(session.attempts>=5)sessions.delete(token);
+      await countFailure(5);
       throw new HttpError(400,'PIN hiện tại chưa đúng.');
     }
     if(typeof pin!=='string'||!/^\d{6}$/.test(pin)||pin===current)throw new HttpError(400,'Nhập PIN mới gồm 6 chữ số.');
@@ -421,7 +460,7 @@ export async function adminGate(req,path,json,res){
     SELECT * FROM changed`,[target,hash,prior.auth_version,self]);
     if(!updated.rowCount)throw new HttpError(400,'Chọn tài khoản cán bộ tổ.');
     req.auditTarget=(self?'Đổi PIN cá nhân':'Cấp mã kích hoạt')+' · '+target;
-    for(const [k,v] of sessions)if(v.id===target)sessions.delete(k);
+    await revoke(target);
     if(!self)return json(res,200,{activationCode:pin,expiresAt:updated.rows[0].activation_until});
     cookie('',0);
     return json(res,200,{message:'Đã cập nhật PIN. Cán bộ cần đăng nhập lại.'});
@@ -431,17 +470,16 @@ export async function adminGate(req,path,json,res){
     if(typeof next!=='string'||next!==repeat||next!==next.trim()||next.length<12||next.length>128||next===current||!/[\p{L}]/u.test(next)||!/[0-9]/.test(next))
       throw new HttpError(400,'Mật khẩu phải khớp, khác mật khẩu cũ, có chữ và số, dài 12–128 ký tự, không có khoảng trắng đầu cuối.');
     if(!await matches(user,current)){
-      session.attempts=(session.attempts||0)+1;
-      if(session.attempts>=5)sessions.delete(token);
+      await countFailure(5);
       throw new HttpError(400,'Mật khẩu hiện tại chưa đúng.');
     }
     const salt=randomBytes(16).toString('hex');
     const hash=salt+':'+(await derive(next,salt,64)).toString('hex');
     const changed=await pool.query("UPDATE users SET password_hash=$2 WHERE id=$1 AND access_group='command' AND password_hash IS NOT DISTINCT FROM $3",[user.id,hash,user.password_hash]);
     if(!changed.rowCount)throw new HttpError(409,'Phiên đã thay đổi. Hãy đăng nhập lại.');
-    for(const [key,item] of sessions)if(item.id===user.id&&key!==token)sessions.delete(key);
-    session.credential=hash;
-    session.attempts=0;
+    await pool.query('DELETE FROM login_sessions WHERE account_id=$1 AND token_hash<>$2',[user.id,sid]);
+    session.credential=fingerprint(hash);
+    await save();
     return json(res,200,{message:'Đã đổi mật khẩu và đăng xuất các phiên khác.'});
   }
   if(path==='/api/admin/users'&&read){
@@ -460,7 +498,7 @@ export async function adminGate(req,path,json,res){
     if(!result.rowCount)throw new HttpError(409,'Chỉ được khóa hoặc mở tài khoản cán bộ.');
     if(!enabled)await pool.query('DELETE FROM push_devices WHERE user_id=$1',[id]);
     req.auditTarget=(enabled?'Mở khóa':'Khóa')+' tài khoản · '+id;
-    if(!enabled)for(const [key,value] of sessions)if(value.id===id)sessions.delete(key);
+    if(!enabled)await revoke(id);
     return json(res,200,{enabled});
   }
   if(path==='/api/admin/position'&&req.method==='PATCH'){

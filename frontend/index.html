@@ -93,20 +93,28 @@
           <h1>Phòng thủ dân sự Hồng Bàng</h1>
         </div>
         <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
+        <nav class="urgent-calls" aria-label="Gọi khẩn cấp">
+          <a href="tel:112"><b>112</b>Cứu nạn</a>
+          <a href="tel:113"><b>113</b>Công an</a>
+          <a href="tel:114"><b>114</b>Cứu hỏa</a>
+          <a href="tel:115"><b>115</b>Cấp cứu</a>
+          <a id="duty-call" hidden>Gọi trực ban phường</a>
+        </nav>
         <a class="citizen-status-cta" href="#citizen-status-form" id="citizen-status-open">
           <strong>Báo tình trạng của tôi</strong><span id="citizen-intake-state">Đang kiểm tra khả năng tiếp nhận…</span>
         </a>
         <section class="citizen-status-panel" id="citizen-status-panel" aria-labelledby="citizen-status-title" hidden>
           <p class="eyebrow">CẬP NHẬT TÌNH TRẠNG</p>
-          <h2 id="citizen-status-title">Bạn và gia đình hiện thế nào?</h2>
-          <p class="muted">Nếu cần cứu hộ khẩn cấp, hãy liên hệ trực tiếp lực lượng chức năng.</p>
+          <h2 id="citizen-status-title">Tình trạng gia đình</h2>
+          <p class="muted">Nếu tính mạng bị đe dọa, hãy gọi ngay số khẩn cấp ở trên.</p>
           <form id="citizen-status-form" class="stack-form">
             <fieldset class="status-choices">
               <legend>Chọn tình trạng</legend>
               <label><input type="radio" name="condition" value="can_ho_tro" required> Cần hỗ trợ</label>
               <label><input type="radio" name="condition" value="an_toan" required> Đang an toàn</label>
             </fieldset>
-            <label>Số người được báo cáo
+            <label class="urgent-toggle"><input type="checkbox" id="citizen-urgent"> Có người đang nguy hiểm đến tính mạng</label>
+            <label>Số người trong nhóm
               <input id="citizen-people" type="number" min="1" max="1000" value="1" required inputmode="numeric">
             </label>
             <label>Tổ dân phố (nếu biết)
@@ -120,7 +128,7 @@
             <label>Thông tin thêm (không bắt buộc)
               <textarea id="citizen-details" maxlength="1000" placeholder="Mô tả ngắn nhu cầu hoặc tình trạng"></textarea>
             </label>
-            <p class="public-data-note">Kiểm tra ghim và tổ dân phố trước khi gửi. Nếu chưa rõ tổ, tin sẽ đến ban chỉ huy.</p>
+            <p class="public-data-note">Vị trí và nội dung tin được chia sẻ với ban chỉ huy và cán bộ phụ trách để hỗ trợ bạn. Tránh ghi số giấy tờ hoặc thông tin riêng tư không cần thiết. Nếu chưa rõ tổ, tin sẽ đến ban chỉ huy.</p>
             <button type="submit" id="citizen-submit">Gửi trạng thái</button>
           </form>
           <p id="citizen-status-result" role="status" aria-live="polite"></p>

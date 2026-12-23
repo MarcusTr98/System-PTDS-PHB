@@ -248,6 +248,38 @@ form.onsubmit=async event=>{
 };
 async function authenticate(path,form){
   const result=await api(path,Object.fromEntries(new FormData(form)));
+  if(result.setup){
+    const dialog=document.createElement('dialog');
+    dialog.className='pin-dialog';
+    const title=document.createElement('h2');
+    dialog.append(title);
+    document.body.append(dialog);
+    dialog.onclose=()=>location.reload();
+    if(result.setup==='password'){
+      title.textContent='Đổi mật khẩu khởi tạo';
+      const change=document.createElement('form');
+      change.className='stack-form';
+      change.innerHTML='<p>Dùng 12–128 ký tự, gồm chữ và số.</p><label>Mật khẩu mới<input type="password" name="next" autocomplete="new-password" required minlength="12" maxlength="128"></label><label>Nhập lại<input type="password" name="repeat" autocomplete="new-password" required></label><button>Lưu và đăng nhập lại</button><p role="status"></p>';
+      change.onsubmit=async event=>{
+        event.preventDefault();
+        try{
+          await api('password',{current:form.elements.password.value,...Object.fromEntries(new FormData(change))},'PATCH');
+          form.reset();
+          location.reload();
+        }catch(error){change.querySelector('[role=status]').textContent=error.message;}
+      };
+      dialog.append(change);
+    }else{
+      title.textContent='Bật xác thực hai bước để tiếp tục';
+      form.reset();
+      const panel=el('mfa-panel');
+      dialog.append(panel);
+      panel.open=true;
+      setupFactor({staff:true,group:'command'});
+    }
+    dialog.showModal();
+    return;
+  }
   if(result.requireOtp){
     let input=form.elements.otp;
     if(!input){

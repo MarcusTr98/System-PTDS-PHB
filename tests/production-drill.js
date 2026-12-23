@@ -1,3 +1,4 @@
+import {TOTP} from 'otpauth';
 import {spawn,execFileSync} from 'node:child_process';
 import {once} from 'node:events';
 import assert from 'node:assert/strict';
@@ -11,7 +12,7 @@ assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname));
 const name='hb_delivery_'+randomUUID().replaceAll('-','');
 url.pathname='/'+name;
 const password=randomUUID();
-const env={...process.env,NODE_ENV:'production',DATABASE_URL:url.href,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3297'};
+const env={...process.env,NODE_ENV:'production',MFA_KEY:randomUUID().replaceAll('-','').repeat(2),DATABASE_URL:url.href,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3297'};
 const db=new pg.Client({connectionString:url.href});
 async function start(expectBlocked,work){
   const child=spawn(process.execPath,['backend/src/server.js'],{env,stdio:['ignore','pipe','pipe']});
@@ -29,13 +30,35 @@ await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
 try{
   await db.connect();
   await db.query(readFileSync('database/release/install.sql','utf8'));
+  let saved;
   await start(false,async()=>{
     const send=(path,body,Cookie='')=>fetch('http://127.0.0.1:3297/api/admin/'+path,{method:'POST',headers:{Cookie,'Content-Type':'application/json'},body:JSON.stringify(body)});
     const auth=await send('login',{username:'admin',password});
-    const cookie=auth.headers.get('set-cookie').split(';')[0];
+    let cookie=auth.headers.get('set-cookie').split(';')[0];
+    assert.equal((await auth.json()).setup,'password');
+    assert.equal((await send('catalog',{},cookie)).status,403);
+    const next=randomUUID()+'A1';
+    const changed=await fetch('http://127.0.0.1:3297/api/admin/password',{method:'PATCH',
+      headers:{Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify({current:password,next,repeat:next})});
+    assert.equal(changed.status,200);
+    const first=await send('login',{username:'admin',password:next});
+    assert.equal((await first.json()).setup,'mfa');
+    cookie=first.headers.get('set-cookie').split(';')[0];
+    assert.equal((await send('catalog',{},cookie)).status,403);
+    const setup=await (await send('mfa',{current:next,action:'start'},cookie)).json();
+    const otp=new TOTP({secret:setup.secret});
+    assert.equal((await send('mfa',{current:next,action:'confirm',code:otp.generate({timestamp:Date.now()-30000})},cookie)).status,200);
+    const logged=await send('login',{username:'admin',password:next,otp:otp.generate()});
+    saved=cookie=logged.headers.get('set-cookie').split(';')[0];
+    assert.equal((await send('mfa',{current:next,action:'disable'},cookie)).status,403);
     assert.equal((await send('catalog',{table:'areas',rows:[{code:'TDP-A',name:'Tổ A',latitude:20.86,longitude:106.68}]},cookie)).status,200);
   });
-  await start(false);
+  await start(false,async()=>{
+    const session=()=>fetch('http://127.0.0.1:3297/api/admin/session',{headers:{Cookie:saved}}).then(r=>r.json());
+    assert.equal((await session()).active,true);
+    await db.query('UPDATE login_sessions SET expires=0');
+    assert.equal((await session()).active,false);
+  });
   await db.query("UPDATE map_features SET marker_origin='review'");
   await start(true);
   const verify=lat=>execFileSync(process.execPath,['backend/src/maintenance/verify-marker.js','TDP-A',lat,'106.68','QA'],{env,stdio:'pipe'});

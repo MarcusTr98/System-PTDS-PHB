@@ -40,11 +40,11 @@ export async function manageOtp(user,session,body){
   if(body.action==='start'&&!user.totp_secret){
     key();
     const secret=new Secret({size:20}).base32;
-    session.setup={secret,expires:Date.now()+300000};
+    session.setup={secret:encrypt(user.id,secret),expires:Date.now()+300000};
     return {secret,qr:await QRCode.toDataURL(authenticator(user,secret).toString(),{margin:2,width:240})};
   }
   if(body.action==='confirm'&&!user.totp_secret&&session.setup?.expires>Date.now()){
-    const secret=session.setup.secret;
+    const secret=decrypt(user.id,session.setup.secret);
     const counter=step(user,secret,body.code);
     const saved=await pool.query('UPDATE users SET totp_secret=$2,totp_step=$3 WHERE id=$1 AND totp_secret IS NULL AND password_hash IS NOT DISTINCT FROM $4',
       [user.id,encrypt(user.id,secret),counter,user.password_hash]);

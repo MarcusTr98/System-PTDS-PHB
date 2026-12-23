@@ -21,6 +21,7 @@ try {
     if(process.env.CLEAN_INSTALL==='1')await installClean(env);
     else for(const task of ['db:setup:dev','db:seed:demo'])execFileSync('npm',['run',task],{stdio:'inherit',env});
     execFileSync('npm',['run','test:business'],{stdio:'inherit',env});
+    execFileSync(process.execPath,['backend/src/maintenance/retention.js'],{stdio:'inherit',env});
     execFileSync(process.execPath,['backend/src/maintenance/readiness.js'],{env});
     const cwd=mkdtempSync(resolve(tmpdir(),'hb-backup-'));
     try{

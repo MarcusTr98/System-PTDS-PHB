@@ -1,3 +1,4 @@
+import {archive,archiveKey} from './archive.js';
 import {publishPair} from './backup-pair.js';
 import {execFileSync} from 'node:child_process';
 import {existsSync,mkdirSync,openSync,closeSync,appendFileSync,unlinkSync} from 'node:fs';
@@ -10,6 +11,9 @@ import {neonUrl} from '../auth/preview.js';
 const url=new URL(process.env.DATABASE_URL);
 if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname)) throw Error('Chỉ sao lưu PostgreSQL cục bộ.');
 const remote=process.argv[2]==='--neon';
+if(remote&&!process.env.BACKUP_KEY&&existsSync('.env.backup'))process.loadEnvFile('.env.backup');
+const encrypted=!!process.env.BACKUP_KEY||remote||process.env.NODE_ENV==='production';
+const key=encrypted?archiveKey():null;
 const target=remote?neonUrl(process.env.NEON_DATABASE_URL):url;
 const db=remote?new pg.Pool({connectionString:target.href}):pool;
 const mac='/Applications/Postgres.app/Contents/Versions/latest/bin';
@@ -19,6 +23,9 @@ if(url.username) env.PGUSER=decodeURIComponent(url.username);
 if(url.password) env.PGPASSWORD=decodeURIComponent(url.password);
 const dumpEnv=remote?{...env,PGHOST:target.hostname,PGPORT:target.port||'5432',PGUSER:decodeURIComponent(target.username),
   PGPASSWORD:decodeURIComponent(target.password),PGSSLMODE:'verify-full',PGSSLROOTCERT:'system'}:env;
+for(const vars of [env,dumpEnv]){
+  for(const k of Object.keys(vars))if(!['PATH','HOME','LANG','TMPDIR','PGHOST','PGPORT','PGUSER','PGPASSWORD','PGSSLMODE','PGSSLROOTCERT'].includes(k))delete vars[k];
+}
 function run(name,args,stdout='inherit'){
   execFileSync(join(bin,name),['--no-password',...args],{env:name==='pg_dump'?dumpEnv:env,stdio:['ignore',stdout,'inherit']});
 }
@@ -80,13 +87,16 @@ try {
       await restored.end();
       await pool.query('DROP DATABASE '+name);
     }
-    if(!remote&&process.env.BACKUP_MIRROR_DIR){
-      const mirror=process.env.BACKUP_MIRROR_DIR;
-      if(!existsSync(mirror))throw Error('Chưa gắn thư mục sao lưu thứ hai.');
-      publishPair(mirror,[a,b]);
+    const mirror=process.env.BACKUP_MIRROR_DIR;
+    if(mirror&&!existsSync(mirror))throw Error('Chưa gắn thư mục sao lưu thứ hai.');
+    if(encrypted){
+      console.log(await archive(dir,[a,b],id,key));
+      if(mirror)await archive(mirror,[a,b],id,key);
+    }else{
+      if(mirror)publishPair(mirror,[a,b]);
+      publishPair(dir,[a,b]);
+      console.log(schema,data);
     }
-    publishPair(dir,[a,b]);
-    console.log(schema,data);
   } finally {
     for(const file of [a,b])if(existsSync(file))unlinkSync(file);
   }

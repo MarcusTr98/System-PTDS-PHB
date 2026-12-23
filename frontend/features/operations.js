@@ -77,6 +77,24 @@ export async function loadSites(background=false) {
     window.dispatchEvent(new CustomEvent('siteinfo',{detail:{item:card,site}}));
     const qr = document.createElement('a'); qr.href = '/api/dieu-hanh/diem/' + site.code + '/qr';
     qr.textContent = 'Mở / in QR điểm danh'; qr.target = '_blank'; qr.rel = 'noopener';
+    qr.hidden=!site.qr_enabled;
+    card.addEventListener('capacitychange',e=>{qr.hidden=!e.detail.qr_enabled;});
+    if(document.body.dataset.group==='command'){
+      for(const [action,label] of [['rotate','Cấp QR mới'],['revoke','Thu hồi QR']]){
+        const button=document.createElement('button');
+        button.textContent=label;
+        button.onclick=async()=>{
+          if(!confirm(label+' cho '+site.name+'? Mã cũ sẽ ngừng hoạt động.'))return;
+          button.disabled=true;
+          try{
+            const response=await fetch(qr.href,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action})});
+            if(!response.ok)throw Error((await response.json()).message);
+            await loadSites();
+          }catch(error){alert(error.message);}finally{button.disabled=false;}
+        };
+        card.append(button);
+      }
+    }
     const count = document.createElement('input'); count.type = 'number'; count.min = '1'; count.max = '1000'; count.value = '1'; count.setAttribute('aria-label','Số người');
     count.required=true;count.title='Số người *';
     const direction = document.createElement('select'); direction.add(new Option('Đến','den')); direction.add(new Option('Đi','di'));
@@ -91,7 +109,7 @@ export async function loadSites(background=false) {
       count.max=arrival?Math.min(1000,room):1000;
       save.disabled=arrival&&!room;
       save.textContent=arrival?'Ghi lượt đến':'Ghi lượt đi';
-      hint.textContent=save.disabled?(site.capacity?'Điểm đã đầy. Chỉ ghi lượt đi.':'Cần xác nhận sức chứa trước khi ghi lượt đến.'):'Chỉ ghi tay cho người không dùng QR.';
+      hint.textContent=save.disabled?(site.capacity?'Điểm đã đầy. Chỉ ghi lượt đi.':'Cần xác nhận sức chứa trước khi ghi lượt đến.'):'Xác nhận mỗi người một lần, kể cả người đã tự khai QR.';
     }
     direction.onchange=validateVisit;
     card.addEventListener('capacitychange',e=>{
@@ -131,7 +149,7 @@ export async function loadSites(background=false) {
     summary.textContent='Ghi lượt đến, đi và nhu cầu';
     card.append(tools);
     tools.append(summary);
-    const hint=document.createElement('p');hint.textContent='Chỉ ghi tay cho người không dùng QR.';tools.append(hint);validateVisit();card.insertBefore(qr,tools);
+    const hint=document.createElement('p');hint.textContent='Xác nhận mỗi người một lần, kể cả người đã tự khai QR.';tools.append(hint);validateVisit();card.insertBefore(qr,tools);
     for(const controls of [[count,direction,save],[category,quantity,unit,need]]){
       const row=document.createElement('div');
       row.className='site-entry';

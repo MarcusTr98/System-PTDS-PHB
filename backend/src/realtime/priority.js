@@ -1,3 +1,4 @@
+import {source} from '../auth/source.js';
 import * as webpush from 'web-push';
 import {createHash,randomBytes} from 'node:crypto';
 import {pool} from '../db/database.js';
@@ -9,7 +10,7 @@ const limits=new Map();
 export function limit(req,kind,max){
   const now=Date.now();
   for(const [key,v] of limits)if(v.until<now)limits.delete(key);
-  const key=kind+req.socket.remoteAddress;
+  const key=kind+source(req);
   if(!limits.has(key))limits.set(key,{until:now+60000,n:0});
   if(++limits.get(key).n>max)throw new HttpError(429,'Quá nhiều lần gửi. Vui lòng chờ một phút.');
 }
@@ -35,18 +36,22 @@ async function vapid(){
   keys=(await pool.query('SELECT * FROM push_keys')).rows[0];
   return keys;
 }
-export async function notifyHelp(id){
+async function notifyHelp(id,delivered){
   const devices=await pool.query(`SELECT d.subscription FROM push_devices d JOIN users u ON u.id=d.user_id
     LEFT JOIN staff s ON s.id=u.staff_id JOIN citizen_status_reports r ON r.id=$1
-    WHERE u.enabled AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example)) AND (u.access_group='command' OR u.password_hash IS NOT NULL) AND
+    WHERE r.status='can_ho_tro' AND EXISTS(SELECT FROM incidents i WHERE i.id=r.incident_id AND i.status='dang_dien_ra' AND i.mode='thuc')
+    AND r.accepted_at IS NULL AND r.completed_at IS NULL AND u.enabled AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example)) AND (u.access_group='command' OR u.password_hash IS NOT NULL) AND
     (u.access_group='command' OR r.area_id=(SELECT area_id FROM staff_assignments
     WHERE staff_id=s.id AND starts_at<=now() AND (ends_at IS NULL OR ends_at>now()) ORDER BY starts_at DESC LIMIT 1))`,[id]);
   if(!devices.rowCount)return;
   const k=await vapid();
   await Promise.allSettled(devices.rows.map(async({subscription})=>{
+    const key=hashCode(subscription.endpoint);
+    if(delivered.includes(key))return;
     try{
       await webpush.sendNotification(subscription,JSON.stringify({id}),{TTL:300,urgency:'high',timeout:8000,
         vapidDetails:{subject:process.env.VAPID_SUBJECT||'mailto:admin@example.org',publicKey:k.public_key,privateKey:k.private_key}});
+      await pool.query('UPDATE help_jobs SET delivered=array_append(delivered,$2) WHERE report_id=$1',[id,key]);
     }catch(e){
       if([404,410].includes(e.statusCode))await pool.query('DELETE FROM push_devices WHERE endpoint=$1',[subscription.endpoint]);
       else console.warn('Không gửi được thông báo nền',e.statusCode||'offline');
@@ -143,17 +148,40 @@ export async function priority(req,path,json,res){
     if(!['an_toan','can_ho_tro'].includes(b.status)||!Number.isInteger(b.count)||b.count<1||b.count>1000)throw new HttpError(400,'Kiểm tra số người và tình trạng.');
     const changed=await withIncidentTransaction(pool,row.incident_id,async c=>{
       const result=await c.query(`UPDATE citizen_status_reports
-      SET status=$2,people_count=$3,updated_at=now() WHERE id=$1 AND completed_at IS NULL AND accepted_at IS NULL
+      SET status=$2,urgent=urgent AND $2='can_ho_tro',people_count=$3,updated_at=now() WHERE id=$1 AND completed_at IS NULL AND accepted_at IS NULL
       AND (status<>$2 OR people_count<>$3) RETURNING status,people_count,updated_at`,[row.id,b.status,b.count]);
-      if(result.rowCount&&b.status==='can_ho_tro')await c.query('DELETE FROM report_reads WHERE report_id=$1',[row.id]);
+      if(result.rowCount){
+        await c.query('DELETE FROM help_jobs WHERE report_id=$1',[row.id]);
+        if(b.status==='can_ho_tro'){
+          await c.query('DELETE FROM report_reads WHERE report_id=$1',[row.id]);
+          await c.query('INSERT INTO help_jobs(report_id) VALUES($1)',[row.id]);
+        }
+      }
       return result;
     });
     if(!changed.rowCount)throw new HttpError(409,'Tin đã tiếp nhận hoặc nội dung không đổi. Tra cứu lại.');
     Object.assign(row,changed.rows[0]);
-    if(row.status==='can_ho_tro'){
-      void notifyHelp(row.id).catch(()=>console.warn('Chưa gửi được thông báo.'));
-    }
   }
   const {id,incident_id,...result}=row;
   return send(result);
+}
+
+// Claim a short lease before network I/O. A crashed worker leaves the job retryable.
+export async function dispatchHelp(){
+  await pool.query(`DELETE FROM help_jobs j USING citizen_status_reports r, incidents i
+    WHERE r.id=j.report_id AND i.id=r.incident_id AND
+    (r.accepted_at IS NOT NULL OR r.completed_at IS NOT NULL OR r.status<>'can_ho_tro'
+      OR i.status<>'dang_dien_ra' OR i.mode<>'thuc')`);
+  const jobs=await pool.query(`WITH batch AS (
+    SELECT j.report_id FROM help_jobs j JOIN citizen_status_reports r ON r.id=j.report_id
+    WHERE due<=now() ORDER BY r.urgent DESC,due LIMIT 10 FOR UPDATE OF j SKIP LOCKED)
+    UPDATE help_jobs j SET attempts=attempts+1,due=now()+interval '1 minute'
+    FROM batch WHERE batch.report_id=j.report_id RETURNING j.*`);
+  await Promise.all(jobs.rows.map(async job=>{
+    const {report_id:id,attempts}=job;
+    const remind=attempts===4||attempts===3&&(await pool.query('SELECT urgent FROM citizen_status_reports WHERE id=$1',[id])).rows[0]?.urgent;
+    await notifyHelp(id,remind?[]:job.delivered);
+    await pool.query(`UPDATE help_jobs SET due=now()+make_interval(secs=>$3)
+      WHERE report_id=$1 AND attempts=$2`,[id,attempts,[0,20,40,120,300][attempts]||900]);
+  }));
 }

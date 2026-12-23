@@ -147,7 +147,8 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const receipt=randomUUID();
     await request(statusPath,{...citizen,incidentId:undefined},409);
     await request(statusPath,{...citizen,requestId:''},400);
-    const submission={...citizen,code:receipt};
+    await request(statusPath,{...citizen,urgent:'yes'},400);
+    const submission={...citizen,code:receipt,urgent:true};
     assert.equal((await fetch(base+'/api/updates')).status,403);
     const updates=await fetch(base+'/api/updates',{headers:{Cookie:cookie},signal:AbortSignal.timeout(4000)});
     assert.match(updates.headers.get('content-type'),/event-stream/);
@@ -167,6 +168,8 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.deepEqual(concurrent.map(r=>r.status).sort(),[200,200,201]);
     const help=concurrent[0].data;
     assert.ok(concurrent.every(r=>r.data.id===help.id));
+    assert.equal((await request('/api/tinh-hinh')).rows[0].urgent,true);
+    await request(statusPath,{...submission,urgent:false},409);
     await request(statusPath,{...submission,latitude:20.87,longitude:106.66},409);
     await request(statusPath,{...submission,landmark:'Địa điểm khác'},409);
     await request('/api/da-doc',{id:help.id});
@@ -400,17 +403,17 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     await dbQr.end();
     const scan={key,device:randomUUID(),incidentId,direction:'den',count:4,requestId:randomUUID()};
     const pathQr='/api/diem-danh';
-    assert.equal((await request(pathQr,scan)).data.occupied,10);
+    assert.equal((await request(pathQr,scan)).data.occupied,6);
     assert.equal((await request(pathQr,scan)).data.inside,4);
     const snapshot=(await request('/api/bao-cao/so-bo?incident='+incidentId)).data;
     await request('/api/kho',{incident:incidentId,content:'Đối soát',revision:snapshot.revision});
     const shelter=snapshot.sites.find(s=>s.code===code);
-    assert.deepEqual([shelter.qr,shelter.manual,shelter.arrivals-shelter.departures],[4,6,10]);
+    assert.deepEqual([shelter.qr,shelter.manual,shelter.arrivals-shelter.departures],[4,6,6]);
     const area=snapshot.areas.find(a=>a.done===3);
     assert.deepEqual([area.tickets,area.safe,area.waiting],[2,5,0]);
     assert.equal(snapshot.reports.reduce((n,r)=>n+r.people,0),5);
     await request(pathQr,{...scan,requestId:randomUUID()},409);
-    await request(pathQr,{...scan,device:randomUUID(),requestId:randomUUID()},409);
+    await request(pathQr,{...scan,count:5,device:randomUUID(),requestId:randomUUID()},409);
     await request(visitPath,{direction:'di',count:7,requestId:randomUUID()},409);
     for(const remaining of [2,0]){
       assert.equal((await request(pathQr,{...scan,direction:'di',count:2,requestId:randomUUID()})).data.inside,remaining);
@@ -418,7 +421,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const groups=[randomUUID(),randomUUID()].map(device=>({...scan,device,requestId:randomUUID()}));
     const arrivals=await Promise.all(groups.map(body=>fetch(base+pathQr,{method:'POST',
       headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})));
-    assert.deepEqual(arrivals.map(r=>r.status).sort(),[200,409]);
+    assert.deepEqual(arrivals.map(r=>r.status).sort(),[200,200]);
     const timings=await Promise.all(Array.from({length:50},async()=>{
       const start=performance.now();
       const result=await request('/api/tinh-hinh');
@@ -428,6 +431,13 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     console.log('50 lượt đọc đồng thời, p95 (ms)',Math.ceil(timings.sort((a,b)=>a-b)[47]));
     const winner=groups[arrivals.findIndex(r=>r.ok)];
     assert.equal((await request(pathQr,{...winner,direction:'di',requestId:randomUUID()})).data.occupied,6);
+    const qrPath='/api/dieu-hanh/diem/'+code+'/qr';
+    await request(qrPath,{action:'revoke'});
+    await request(pathQr,{key,device:randomUUID()},404);
+    await request(qrPath,{action:'rotate'});
+    await request(pathQr,{key,device:randomUUID()},404);
+    const qrResponse=await fetch(base+qrPath,{headers:{Cookie:cookie}});
+    assert.match(qrResponse.headers.get('content-type'),/svg/);
     await request('/api/kho',{incident:incidentId,content:'Dữ liệu cũ',revision:snapshot.revision},409);
     await request('/api/su-kien/ket-thuc',{incidentId});
     opened=false;

@@ -1,6 +1,6 @@
 import {watchChanges} from "./realtime/updates.js";
 import {scanSite,stock} from './operations/logistics.js';
-import {priority,audit} from './realtime/priority.js';
+import {priority,audit,dispatchHelp} from './realtime/priority.js';
 import {field} from './operations/field.js';
 import {adminGate} from './auth/admin.js';
 import { HttpError } from './shared/http-errors.js';
@@ -111,10 +111,12 @@ const server = createServer(async (req, res) => {
     if(['/api/nguy-co','/api/duyet','/api/nhan-tin','/api/kho'].includes(path))return await field(req,path,json,res);
     if (path==='/api/tinh-hinh' && req.method==='GET'){
       const incident=await currentIncident();
-      const rows=incident?(await pool.query(`SELECT r.id,r.status,r.people_count,r.completed_at, (SELECT id FROM sos_reports WHERE citizen_report_id=r.id) AS ticket_id,r.latitude,r.longitude,
+      const rows=incident?(await pool.query(`SELECT r.id,r.urgent,r.status,r.people_count,
+        (r.status='can_ho_tro' AND r.accepted_at IS NULL AND r.completed_at IS NULL AND
+         now()>=coalesce(r.updated_at,r.created_at)+CASE WHEN r.urgent THEN interval '1 minute' ELSE interval '3 minutes' END) AS overdue,r.completed_at, (SELECT id FROM sos_reports WHERE citizen_report_id=r.id) AS ticket_id,r.latitude,r.longitude,
         EXISTS(SELECT FROM report_reads WHERE report_id=r.id AND user_id=$4) AS seen,r.updated_at,r.landmark,r.details,r.accepted_at,r.created_at,a.name AS area FROM citizen_status_reports r
         LEFT JOIN areas a ON a.id=r.area_id WHERE r.incident_id=$1 AND ($2::boolean OR r.area_id=$3)
-        ORDER BY r.created_at DESC`,[incident.id,req.user.access_group==='command',req.user.area_id,req.user.id])).rows:[];
+        ORDER BY r.urgent DESC,r.created_at DESC`,[incident.id,req.user.access_group==='command',req.user.area_id,req.user.id])).rows:[];
       return json(res,200,{incident,rows});
     }
     if (path === '/api/bao-cao/su-kien' && req.method === 'GET') {
@@ -154,7 +156,7 @@ const server = createServer(async (req, res) => {
     if (path.startsWith('/api/dieu-hanh/')) {
       const incident = await currentIncident();
       req.incidentId = incident?.id || null;
-      if (req.method === 'POST' && !path.startsWith('/api/dieu-hanh/can-bo') &&
+      if (req.method === 'POST' && !path.startsWith('/api/dieu-hanh/can-bo') && !/^\/api\/dieu-hanh\/diem\/[\w-]+\/qr$/.test(path) &&
           (!incident || req.headers['x-incident-id'] !== incident.id))
         throw new IncidentConflict();
     }
@@ -172,7 +174,7 @@ const server = createServer(async (req, res) => {
       const r = await pool.query(`SELECT
         (SELECT count(*)::int FROM sos_reports WHERE incident_id=$1 AND status <> 'da_ket_thuc') AS sos,
         (SELECT count(*)::int FROM orders WHERE incident_id=$1 AND status='da_phat') AS orders,
-        (SELECT COALESCE(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int FROM shelter_visits WHERE incident_id=$1) AS people,
+        (SELECT COALESCE(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int FROM shelter_visits WHERE qr_hash IS NULL AND incident_id=$1) AS people,
         (SELECT count(*)::int FROM notifications WHERE incident_id=$1 AND status='moi') AS notifications`,[req.incidentId]);
       return json(res,200,{data:r.rows[0]});
     }
@@ -224,6 +226,18 @@ if(process.env.NODE_ENV==='production'){
   if(preview&&!rows[0].demo)throw Error('Bản thử chỉ dùng dữ liệu diễn tập.');
   if(!preview&&rows[0].demo)throw Error('Không dùng cơ sở dữ liệu diễn tập cho vận hành.');
 }
+if(preview){
+  const {runMigrations}=await import('./db/migrations.js');
+  const history=await pool.query('SELECT filename FROM schema_migrations');
+  if(!history.rows.some(row=>row.filename==='032_handover.sql'))throw Error('Cần xác minh dữ liệu preview trước khi nâng cấp.');
+  await runMigrations(pool);
+}
+async function work(){
+  try{await dispatchHelp();}
+  catch{console.error('Lỗi hàng đợi thông báo. Sẽ thử lại.');}
+  finally{setTimeout(work,5000).unref();}
+}
+void work();
 server.listen(Number(process.env.PORT || 3000), preview?'0.0.0.0':'127.0.0.1', () => {
   console.log('Ứng dụng đang chạy tại http://localhost:' + (process.env.PORT || 3000));
 });

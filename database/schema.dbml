@@ -133,6 +133,7 @@ Table citizen_status_reports {
   accepted_by "uuid"
   receipt_hash "text"
   updated_at "timestamp with time zone"
+  urgent "boolean" [not null]
   indexes {
     id [pk]
     receipt_hash [unique]
@@ -153,6 +154,16 @@ Table field_hazards {
   reviewed_at "timestamp with time zone"
   indexes {
     id [pk]
+  }
+}
+
+Table help_jobs {
+  report_id "uuid" [not null]
+  due "timestamp with time zone" [not null]
+  attempts "integer" [not null]
+  delivered "text[]" [not null]
+  indexes {
+    report_id [pk]
   }
 }
 
@@ -211,6 +222,27 @@ Table legacy_bridges_022 {
   indexes {
     id [pk]
     code [unique]
+  }
+}
+
+Table login_limits {
+  bucket "bytea" [not null]
+  attempts "integer" [not null]
+  until_at "timestamp with time zone" [not null]
+  indexes {
+    bucket [pk]
+  }
+}
+
+Table login_sessions {
+  token_hash "bytea" [not null]
+  account_id "uuid" [not null]
+  state "jsonb" [not null]
+  expires "bigint" [not null]
+  deadline "bigint" [not null]
+  failures "integer" [not null]
+  indexes {
+    token_hash [pk]
   }
 }
 
@@ -451,6 +483,7 @@ Table sites {
   approach "text"
   photo "text"
   qr_key "uuid" [not null]
+  qr_enabled "boolean" [not null]
   indexes {
     id [pk]
     code [unique]
@@ -570,8 +603,10 @@ Ref: citizen_status_reports.accepted_by > users.id [delete: set null]
 Ref: citizen_status_reports.area_id > areas.id
 Ref: citizen_status_reports.incident_id > incidents.id
 Ref: field_hazards.incident_id > incidents.id [delete: cascade]
+Ref: citizen_status_reports.id - help_jobs.report_id [delete: cascade]
 Ref: households.area_id > areas.id
 Ref: landmarks.area_id > areas.id
+Ref: login_sessions.account_id > users.id [delete: cascade]
 Ref: areas.id - map_features.demo_area_id
 Ref: notifications.incident_id > incidents.id
 Ref: order_recipients.acknowledged_by > users.id [delete: set null]

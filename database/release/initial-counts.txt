@@ -8,10 +8,13 @@ cabinet_reports 0
 cabinets 0
 citizen_status_reports 0
 field_hazards 0
+help_jobs 0
 households 0
 incidents 0
 landmarks 0
 legacy_bridges_022 0
+login_limits 0
+login_sessions 0
 map_features 0
 notifications 0
 order_recipients 0
@@ -25,7 +28,7 @@ report_versions 0
 road_conditions 0
 routes 0
 safe_reports 0
-schema_migrations 22
+schema_migrations 23
 shelter_visits 0
 site_areas 0
 site_needs 0

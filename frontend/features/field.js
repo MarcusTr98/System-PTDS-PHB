@@ -153,17 +153,23 @@ function inbox(command){
     badge.hidden=!fresh.length;badge.textContent=fresh.length;
     el('account-menu').classList.toggle('new-alerts',!!fresh.length);
     el('account-menu').querySelector('summary').setAttribute('aria-label','Menu tài khoản · '+fresh.length+' tin chưa đọc');
-    banner.hidden=!fresh.length;
+    const overdue=pending.filter(r=>r.overdue);
+    banner.hidden=!fresh.length&&!overdue.length;
     if(fresh.length){
       banner.textContent='● '+fresh.length+' tin cần hỗ trợ · '+(fresh[0].area||'Chưa rõ tổ')+' →';
       banner.onclick=()=>{mark(fresh[0]);banner.hidden=true;view(fresh[0]);};
+    }
+    if(overdue.length){
+      banner.textContent=overdue.length+' tin quá hạn tiếp nhận · '+(overdue[0].area||'Chưa rõ tổ')+' →';
+      banner.onclick=()=>view(overdue[0]);
     }
     for(const host of command?[personal,el('triage')]:[personal]){
       host.replaceChildren();
       if(!pending.length)host.textContent='Không có tin chờ xử lý.';
       for(const r of pending){
         const row=node('article',null,'rescue-card');
-        row.append(node('strong',(r.area||'Chưa rõ tổ')+' · '+r.people_count+' người · '+(r.accepted_at?'Đã tiếp nhận':'Chờ nhận')),
+        const late=r.overdue;
+        row.append(node('strong',(r.urgent?'KHẨN · ':'')+(late?'Quá hạn tiếp nhận · ':'')+(r.area||'Chưa rõ tổ')+' · '+r.people_count+' người · '+(r.accepted_at?'Đã tiếp nhận':'Chờ nhận')),
           node('p',[new Date(r.created_at).toLocaleString('vi-VN'),r.landmark,r.details].filter(Boolean).join(' · ')));
         if(r.latitude!=null)row.append(button('Xem vị trí',()=>{mark(r);view(r);}));
         else row.append(node('span','Chưa có tọa độ '));

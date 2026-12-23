@@ -52,7 +52,7 @@ export function siteSummary(card,s){
     if(s.occupied>=cap*.9)block.classList.add('near-limit');
     block.append(bar);
   }
-  block.append(node('small','QR · '+s.qr_count+' người   |   Ghi tay · '+(s.occupied-s.qr_count)+' người'));
+  block.append(node('small','Tự khai QR · '+s.qr_count+' người (không cộng vào số đang trú) | Đã xác nhận · '+s.occupied+' người'));
   const old=card.querySelector('.visit-summary');
   if(old)old.replaceWith(block);
   else card.append(block);
@@ -78,7 +78,7 @@ async function scan(key){
     const send=async body=>(await postRescue('/api/diem-danh',{device,key,...body})).data;
     const r=await send({});
     heading.textContent=r.name;
-    info.textContent=[r.address,r.event,r.inside?'Nhóm bạn đang có '+r.inside+' người tại điểm.':r.capacity?'Còn '+Math.max(0,r.capacity-r.occupied)+' chỗ.':'Liên hệ cán bộ để xác nhận chỗ.'].filter(Boolean).join(' · ');
+    info.textContent=[r.address,r.event,r.inside?'Nhóm bạn đã tự khai '+r.inside+' người tại điểm.':r.capacity?'Còn '+Math.max(0,r.capacity-r.occupied)+' chỗ.':'Liên hệ cán bộ để xác nhận chỗ.'].filter(Boolean).join(' · ');
     button.textContent=r.inside?'Xác nhận rời điểm':'Xác nhận đã đến';
     if(!r.inside&&(!r.capacity||r.occupied>=r.capacity)){
       form.hidden=true;

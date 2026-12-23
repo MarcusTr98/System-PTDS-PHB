@@ -20,9 +20,9 @@ export async function handleRescue(req, path, json, res) {
       if(source.completed_at)throw new HttpError(409,'Tin đã hoàn thành.');
       const {rows:[created]}=await client.query(`INSERT INTO sos_reports
         (incident_id,citizen_report_id,client_request_id,area_id,latitude,longitude,landmark,people_count,notes,status,priority,received_at)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'moi_nhan','thuong',$10) RETURNING id`,
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'moi_nhan',$11,$10) RETURNING id`,
         [exerciseId,id,randomUUID(),source.area_id,source.latitude,source.longitude,source.landmark,source.people_count,
-          source.details||'Người dân cần hỗ trợ',source.created_at]);
+          source.details||'Người dân cần hỗ trợ',source.created_at,source.urgent?'khan_cap':'thuong']);
       await client.query(`INSERT INTO audit_events(actor_id,action,entity_type,entity_id,occurred_at,summary)
         VALUES($1,'lap_phieu','sos_reports',$2,now(),'Lập phiếu từ tin người dân')`,[req.user.staff_id,created.id]);
       await notify(client,'cau_cuu_moi',exerciseId);

@@ -3,7 +3,6 @@ import {HttpError,readJson} from '../shared/http-errors.js';
 import {hashCode,limit} from '../realtime/priority.js';
 import {currentIncident} from './su-kien.js';
 import {withIncidentTransaction} from '../db/incident-transaction.js';
-import {notify} from './diem-so-tan.js';
 
 const uuid=v=>typeof v==='string'&&/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v);
 const error=(message,status=400)=>{throw new HttpError(status,message);};
@@ -18,7 +17,7 @@ export async function scanSite(req,json,res){
   const token=hashCode(event.id+b.device);
   const result=await withIncidentTransaction(pool,event.id,async c=>{
     await c.query('SELECT pg_advisory_xact_lock(hashtext($1))',[token]);
-    const site=(await c.query('SELECT id,name,address,capacity FROM sites WHERE qr_key=$1 AND NOT is_example FOR UPDATE',[b.key])).rows[0];
+    const site=(await c.query('SELECT id,name,address,capacity FROM sites WHERE qr_enabled AND qr_key=$1 AND NOT is_example FOR UPDATE',[b.key])).rows[0];
     if(!site)error('Mã điểm không còn hiệu lực.',404);
     req.auditTarget=site.id;
     const active=(await c.query(`SELECT site_id,sum(CASE WHEN direction='den' THEN count ELSE -count END)::int AS n
@@ -26,7 +25,7 @@ export async function scanSite(req,json,res){
       HAVING sum(CASE WHEN direction='den' THEN count ELSE -count END)>0`,[event.id,token])).rows[0];
     if(active&&active.site_id!==site.id)error('Bạn đang được ghi nhận tại điểm khác. Hãy xác nhận rời điểm đó trước.',409);
     const total=(await c.query(`SELECT coalesce(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int n
-      FROM shelter_visits WHERE incident_id=$1 AND site_id=$2`,[event.id,site.id])).rows[0].n;
+      FROM shelter_visits WHERE incident_id=$1 AND site_id=$2 AND qr_hash IS NULL`,[event.id,site.id])).rows[0].n;
     const info={name:site.name,address:site.address,incidentId:event.id,event:event.name,capacity:site.capacity,occupied:total,inside:active?.n||0};
     if(!b.direction)return info;
     if(!uuid(b.requestId)||!['den','di'].includes(b.direction)||!Number.isInteger(b.count)||b.count<1||b.count>100)
@@ -45,8 +44,8 @@ export async function scanSite(req,json,res){
     if(arrival&&site.capacity!=null&&after>site.capacity)error('Không đủ chỗ theo sức chứa xác nhận. Liên hệ cán bộ tại điểm.',409);
     await c.query(`INSERT INTO shelter_visits(incident_id,site_id,direction,count,client_request_id,recorded_at,qr_hash)
       VALUES($1,$2,$3,$4,$5,now(),$6)`,[event.id,site.id,b.direction,b.count,requestId,token]);
-    if(site.capacity&&total<.9*site.capacity&&after>=.9*site.capacity)await notify(c,'diem_gan_day',event.id);
-    return {...info,occupied:after,inside:info.inside+after-total};
+
+    return {...info,inside:info.inside+(arrival?b.count:-b.count)};
   });
   return json(res,200,{data:result});
 }

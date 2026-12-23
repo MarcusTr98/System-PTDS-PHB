@@ -1,5 +1,5 @@
 import { withIncidentTransaction } from '../db/incident-transaction.js';
-import {hashCode,limit,notifyHelp} from '../realtime/priority.js';
+import {hashCode,limit} from '../realtime/priority.js';
 import { readJson } from '../shared/http-errors.js';
 import { pool } from '../db/database.js';
 import { currentIncident } from './su-kien.js';
@@ -8,7 +8,7 @@ export async function handleCitizenStatus(req, path, json, res) {
   if (path !== '/api/cong-dan/trang-thai') return false;
   if (req.method === 'GET') {
     const incident = await currentIncident();
-    return json(res, 200, { data:{ accepting:!!incident, incident:incident ? {id:incident.id,name:incident.name}:null } });
+    return json(res, 200, { data:{ duty:/^(?:0|\+84)\d{9,10}$/.test(process.env.DUTY_PHONE||'')?process.env.DUTY_PHONE:null, accepting:!!incident, incident:incident ? {id:incident.id,name:incident.name}:null } });
   }
   if (req.method !== 'POST') return false;
   const incident = await currentIncident();
@@ -16,6 +16,8 @@ export async function handleCitizenStatus(req, path, json, res) {
   limit(req,'status',40);
   const body = await readJson(req, 6000);
   const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  const urgent=body.urgent??false;
+  if(typeof urgent!=='boolean'||(urgent&&body.status!=='can_ho_tro'))return json(res,400,{message:'Kiểm tra mức khẩn cấp.'});
   if (!['an_toan','can_ho_tro'].includes(body.status) ||
       !Number.isInteger(body.peopleCount) || body.peopleCount < 1 || body.peopleCount > 1000 ||
       (body.areaId && !uuid(body.areaId)) ||
@@ -34,22 +36,26 @@ export async function handleCitizenStatus(req, path, json, res) {
     return json(res,409,{message:'Sự kiện đã thay đổi. Hãy tải lại trang.'});
   if(body.code!=null&&!uuid(body.code))return json(res,400,{message:'Mã tra cứu không hợp lệ.'});
   const receipt=body.code?hashCode(body.code):null;
-  const result = await withIncidentTransaction(pool,incident.id, client => client.query(`INSERT INTO citizen_status_reports
-    (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details,receipt_hash)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+  const result = await withIncidentTransaction(pool,incident.id, async client => {
+    const saved=await client.query(`INSERT INTO citizen_status_reports
+    (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details,receipt_hash,urgent)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
     ON CONFLICT DO NOTHING RETURNING id,created_at`,
     [incident.id,requestId,body.status,body.peopleCount,body.areaId || null,body.latitude ?? null,
-      body.longitude ?? null,body.landmark?.trim() || null,body.details?.trim() || null,receipt]));
+      body.longitude ?? null,body.landmark?.trim() || null,body.details?.trim() || null,receipt,urgent]);
+    if(saved.rowCount&&body.status==='can_ho_tro')
+      await client.query('INSERT INTO help_jobs(report_id) VALUES($1)',[saved.rows[0].id]);
+    return saved;
+  });
   if(result.rowCount){
     req.auditTarget=result.rows[0].id;
-    if(body.status==='can_ho_tro')void notifyHelp(req.auditTarget).catch(()=>console.warn('Chưa gửi được thông báo.'));
   }
   if (result.rowCount) return json(res,201,{data:{id:result.rows[0].id,createdAt:result.rows[0].created_at,status:'da_gui'}});
   const old=await pool.query(`SELECT id,created_at,incident_id,status,people_count FROM citizen_status_reports
-    WHERE request_id=$1 AND receipt_hash IS NOT DISTINCT FROM $2 AND area_id IS NOT DISTINCT FROM $3
+    WHERE request_id=$1 AND urgent=$8 AND receipt_hash IS NOT DISTINCT FROM $2 AND area_id IS NOT DISTINCT FROM $3
     AND latitude IS NOT DISTINCT FROM $4 AND longitude IS NOT DISTINCT FROM $5
     AND landmark IS NOT DISTINCT FROM $6 AND details IS NOT DISTINCT FROM $7`,
-    [requestId,receipt,body.areaId||null,body.latitude??null,body.longitude??null,body.landmark?.trim()||null,body.details?.trim()||null]);
+    [requestId,receipt,body.areaId||null,body.latitude??null,body.longitude??null,body.landmark?.trim()||null,body.details?.trim()||null,urgent]);
   if (!old.rowCount || old.rows[0].incident_id!==incident.id || old.rows[0].status!==body.status || old.rows[0].people_count!==body.peopleCount)
     return json(res,409,{message:'Mã gửi đã được dùng cho một báo cáo khác.'});
   return json(res,200,{data:{id:old.rows[0].id,createdAt:old.rows[0].created_at,status:'da_gui_truoc_do'}});

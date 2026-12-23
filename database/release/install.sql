@@ -810,4 +810,25 @@ UPDATE map_features SET marker_origin='review' WHERE demo_area_id IS NOT NULL;
 COMMENT ON COLUMN map_features.marker_origin IS 'Nguồn ghim. Ghim cũ cần đối chiếu trước khi vận hành';
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('032_handover.sql','880351a093942750f8087a8182fb7be66c1b3ee96457d6cc62240aa0799bfabf');
+
+-- 033_safety.sql
+CREATE TABLE login_sessions (
+ token_hash bytea PRIMARY KEY, account_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ state jsonb NOT NULL, expires bigint NOT NULL, deadline bigint NOT NULL,
+ failures int NOT NULL DEFAULT 0
+);
+CREATE INDEX login_expiry ON login_sessions(expires);
+CREATE TABLE login_limits (
+ bucket bytea PRIMARY KEY, attempts int NOT NULL, until_at timestamptz NOT NULL
+);
+ALTER TABLE sites ADD COLUMN qr_enabled boolean NOT NULL DEFAULT true;
+ALTER TABLE citizen_status_reports ADD COLUMN urgent boolean NOT NULL DEFAULT false;
+CREATE TABLE help_jobs (
+ report_id uuid PRIMARY KEY REFERENCES citizen_status_reports(id) ON DELETE CASCADE,
+ due timestamptz NOT NULL DEFAULT now(), attempts int NOT NULL DEFAULT 0,
+ delivered text[] NOT NULL DEFAULT '{}'
+);
+CREATE INDEX help_due ON help_jobs(due);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('033_safety.sql','1b029121d125c6bcf3c292f58c960a311a6bf7b5bf8f655126b89f8824f4f7d0');
 COMMIT;

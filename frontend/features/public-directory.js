@@ -132,6 +132,7 @@ citizenForm.addEventListener('submit', async event => {
     result.textContent=await sendCitizen({
         incidentId:button.dataset.incident, requestId:crypto.randomUUID(),
         status:citizenForm.elements.condition.value,
+        urgent:citizenForm.elements.condition.value==='can_ho_tro'&&document.getElementById('citizen-urgent').checked,
         peopleCount:Number(document.getElementById('citizen-people').value),
         areaId:document.getElementById('citizen-area').value || null,
         landmark:document.getElementById('citizen-landmark').value,
@@ -162,6 +163,9 @@ async function checkIntake(){
     const response=await fetch('/api/cong-dan/trang-thai');
     const payload=await response.json();
     if(!response.ok) throw new Error();
+    const duty=document.getElementById('duty-call');
+    duty.hidden=!payload.data.duty;
+    if(payload.data.duty)duty.href='tel:'+payload.data.duty;
     if(payload.data.accepting) {
       if(submit.disabled&&!submit.dataset.incident)document.getElementById('citizen-status-result').textContent='';
       if(!submit.dataset.incident)submit.disabled=false;

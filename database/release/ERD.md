@@ -108,6 +108,7 @@ erDiagram
     uuid accepted_by
     text receipt_hash
     timestamp_with_time_zone updated_at
+    boolean urgent
   }
   users |o--o{ citizen_status_reports : accepted_by
   areas |o--o{ citizen_status_reports : area_id
@@ -125,6 +126,13 @@ erDiagram
     timestamp_with_time_zone reviewed_at
   }
   incidents ||--o{ field_hazards : incident_id
+  help_jobs {
+    uuid report_id
+    timestamp_with_time_zone due
+    integer attempts
+    text__ delivered
+  }
+  citizen_status_reports ||--o| help_jobs : report_id
   households {
     uuid id
     uuid area_id
@@ -167,6 +175,20 @@ erDiagram
     text note
     integer life_jackets
   }
+  login_limits {
+    bytea bucket
+    integer attempts
+    timestamp_with_time_zone until_at
+  }
+  login_sessions {
+    bytea token_hash
+    uuid account_id
+    jsonb state
+    bigint expires
+    bigint deadline
+    integer failures
+  }
+  users ||--o{ login_sessions : account_id
   map_features {
     uuid id
     text name
@@ -362,6 +384,7 @@ erDiagram
     text approach
     text photo
     uuid qr_key
+    boolean qr_enabled
   }
   staff |o--o{ sites : manager_id
   sos_reports {

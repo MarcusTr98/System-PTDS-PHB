@@ -23,7 +23,7 @@ function tagSite(card,s){
   card.dataset.search=normalize([s.code,s.name,s.address].join(' '));
   card.dataset.room=!s.capacity?'unknown':s.occupied>=s.capacity?'full':'free';
 }
-search.oninput=roomFilter.onchange=filterSites;
+if(!import.meta.env?.PROD)search.oninput=roomFilter.onchange=filterSites;
 el('jump-sites').onclick=()=>{search.focus({preventScroll:true});search.scrollIntoView({block:'center'});};
 let generation=0,polling=false;
 async function pollSites(){
@@ -33,11 +33,14 @@ async function pollSites(){
   catch{el('sites-time').textContent='Chưa cập nhật được. Số liệu có thể đã cũ.';}
   finally{polling=false;}
 }
+if(!import.meta.env?.PROD){
 setInterval(pollSites,10000);
 window.addEventListener('siteschanged',pollSites);
 window.addEventListener('online',pollSites);
 document.addEventListener('visibilitychange',pollSites);
+}
 export async function loadSites(background=false) {
+  if(import.meta.env?.PROD)return (await import('../src/composables/useSites.js')).loadSites(background);
   const container=el('site-operations');
   if(background&&!container.dataset.ready)return;
   const current=background?generation:++generation;

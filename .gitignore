@@ -7,3 +7,10 @@ __pycache__/
 /.env.render
 
 /.env.backup
+/frontend/dist/
+/.env.development
+/.env.staging
+/.env.production
+/.env.test
+/.env.local
+/.env.*.local

@@ -29,7 +29,8 @@ Website giúp người dân báo tình trạng, cán bộ tổ tiếp nhận nhi
 Dùng Node.js 24 và PostgreSQL 14 trở lên. Tạo cơ sở dữ liệu cục bộ trống có tên kết thúc bằng `_demo`. Sao chép [tệp mẫu](.env.example) thành `.env`, điền `DATABASE_URL`, ba mật khẩu chỉ huy riêng và `MFA_KEY` gồm 64 ký tự hex.
 
 ```sh
-npm ci
+npm ci --include=dev
+npm run build
 npm run db:setup:dev
 npm run db:seed:demo
 npm start
@@ -38,6 +39,8 @@ npm start
 Mở [localhost:3000](http://localhost:3000). Đăng nhập bằng `admin` và mật khẩu đã đặt trong `SUPER_ADMIN_PASSWORD`.
 
 ## Phát triển và bảo trì
+
+Xem [kiến trúc P2](docs/P2.md) và [hướng dẫn Render và Neon](docs/HUONG_DAN_DEPLOY_RENDER_NEON.md). Chạy `npm run lint`, `npm run format:check` và `npm run build` khi thay đổi frontend.
 
 - [Backend](backend/src/) xử lý API, xác thực, nghiệp vụ và cập nhật trực tiếp. [Frontend](frontend/) chia theo giao diện chung, chức năng, bản đồ và dữ liệu.
 - Chạy `npm test` để kiểm tra nhanh. Xem [điều kiện kiểm thử bàn giao](database/release/README.md#kiểm-thử-nội-bộ-trước-khi-triển-khai) trước khi chạy `npm run test:handover`.

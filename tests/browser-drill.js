@@ -1,3 +1,4 @@
+import {checkWeakNetwork} from './network-drill.js';
 import {installClean} from './clean-install.js';
 // Optional Playwright installation. Restrict network access to the disposable local server.
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -18,6 +19,7 @@ try{
  child=spawn('node',[process.cwd()+'/backend/src/server.js'],{env,stdio:['ignore','pipe','inherit']});
  await new Promise((r,j)=>{child.stdout.once('data',r);child.once('exit',j)});
  browser=await chromium.launch();
+ if(process.env.FRONTEND_MODE==='vue'&&process.env.CLEAN_INSTALL==='1')await checkWeakNetwork(browser,base);
  const demo=await browser.newPage({viewport:{width:360,height:800}});
  demo.setDefaultTimeout(4000);
  await demo.route('**/*',route=>{
@@ -39,6 +41,21 @@ try{
   await post(api,'admin/login',{username:'admin',password});
   await post(api,'su-kien/hien-tai',{name:'Diễn tập mưa lớn tại Hồng Bàng',type:'Mô phỏng'});
   const get=async path=>(await api.get(base+'/api/'+path)).json();
+  const offline=await browser.newPage();
+  try{
+    await offline.route('**/*',r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
+    await offline.goto(base+'/#page/public');
+    await offline.waitForFunction(()=>!!navigator.serviceWorker.controller,null,{timeout:12000});
+    const title='Thông báo '+randomUUID();
+    await post(api,'thong-bao-cong-khai',{title,body:'Kiểm thử đồng bộ'});
+    await offline.getByText(title).waitFor({timeout:10000});
+    const paths=await offline.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>(await(await caches.open(key)).keys()).map(req=>new URL(req.url).pathname))));
+    if(paths.flat().some(path=>path.startsWith('/api/')))throw Error('Cache chứa dữ liệu API');
+    await offline.context().setOffline(true);
+    await offline.reload({waitUntil:'domcontentloaded'});
+    await offline.waitForSelector('#public-home:not([hidden])',{timeout:10000});
+    console.log('SSE thông báo, tải lại ngoại tuyến và phạm vi cache đạt');
+  }finally{await offline.close();}
   const account=(await get('admin/users')).rows.find(u=>u.login==='0000000101');
   const activationCode='000000';
   const check=async()=>{const result=await page.evaluate(()=>[location.hash,document.body.dataset.group,innerWidth,document.documentElement.scrollWidth]);console.log(result);if(result[2]<result[3])throw Error('overflow')};
@@ -200,6 +217,21 @@ try{
       await page.screenshot({path:process.env.FORM_PREVIEW+'staff.png'});
     }
     if(await page.locator('#staff button[data-op]').evaluateAll(buttons=>buttons.some(b=>b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)))throw Error('Tràn nút cán bộ');
+  }
+  if(process.env.CLEAN_INSTALL==='1'){
+    await page.click('#admin-directory > summary');
+    await page.selectOption('#edit-table','areas');
+    const [file]=await Promise.all([page.waitForEvent('download'),page.click('#export-records')]);
+    const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.click('#import-records')]);
+    const {readFile}=await import('node:fs/promises');
+    await picker.setFiles({name:file.suggestedFilename(),mimeType:'text/csv',buffer:await readFile(await file.path())});
+    await page.waitForSelector('dialog.question-box[open]');
+    const [result]=await Promise.all([
+      page.waitForResponse(r=>r.url()===base+'/api/admin/catalog'&&r.request().method()==='POST'),
+      page.click('dialog.question-box button[value=yes]')
+    ]);
+    if(!result.ok()||(await get('tong-quan')).areas.length!==2)throw Error('Nhập lại CSV làm sai danh mục');
+    console.log('Xuất và nhập lại CSV địa bàn đạt');
   }
   await page.setViewportSize({width:1024,height:768});
   await page.goto(base+'/#page/areas/sites');

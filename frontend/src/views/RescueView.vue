@@ -1,0 +1,102 @@
+<script setup>
+import UiButton from '../components/UiButton.vue';
+import UiInput from '../components/UiInput.vue';
+import UiDropdown from '../components/UiDropdown.vue';
+import { defineAsyncComponent } from 'vue';
+import { rescue } from '../composables/useDispatch.js';
+const RescueCard = defineAsyncComponent(() => import('../components/RescueCard.vue'));
+const { rows, visible, ready, sync } = rescue;
+</script>
+<template>
+  <div data-view="rescue" hidden>
+    <div class="page-heading">
+      <p class="eyebrow">NGHIỆP VỤ</p>
+      <h1>Tiếp nhận cầu cứu</h1>
+      <p class="muted">Theo dõi và phân công yêu cầu hỗ trợ.</p>
+    </div>
+    <section>
+      <h2>Tin cần hỗ trợ</h2>
+      <div id="triage"></div>
+    </section>
+    <section>
+      <UiDropdown
+        ><summary>Nhập hộ tin nhận qua điện thoại</summary>
+        <p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
+        <form id="rescue-form" class="stack-form">
+          <label
+            >Tổ dân phố
+            <select id="rescue-area">
+              <option value="">Chưa xác định</option>
+            </select></label
+          >
+          <label
+            >Số người cần hỗ trợ
+            <UiInput id="rescue-count" type="number" min="1" max="1000" value="1" required
+          /></label>
+          <label
+            >Nội dung cầu cứu
+            <textarea
+              id="rescue-notes"
+              maxlength="1000"
+              required
+              placeholder="Mô tả tình huống và nhu cầu hỗ trợ"
+            ></textarea>
+          </label>
+          <label
+            >Mốc gần vị trí
+            <UiInput id="rescue-landmark" maxlength="200" placeholder="Ví dụ: gần cổng trường"
+          /></label>
+          <label
+            >Mức ưu tiên
+            <select id="rescue-priority">
+              <option value="thuong">Thường</option>
+              <option value="cao">Cao</option>
+              <option value="khan_cap">Khẩn cấp</option>
+            </select></label
+          >
+          <UiButton type="button" id="rescue-locate">Gắn vị trí hiện tại</UiButton>
+          <p id="rescue-location-status" role="status"></p>
+          <UiButton type="submit">Ghi nhận tin</UiButton>
+        </form>
+        <p id="rescue-status" role="status"></p
+      ></UiDropdown>
+    </section>
+    <section>
+      <h2>Đội hỗ trợ</h2>
+      <form id="team-form" class="stack-form">
+        <label>Tên đội <UiInput id="team-name" maxlength="200" required /></label
+        ><UiButton type="submit">Thêm đội</UiButton>
+      </form>
+      <p id="team-status" role="status"></p>
+    </section>
+    <section>
+      <h2>Danh sách xử lý</h2>
+      <div class="filter-bar">
+        <label
+          >Trạng thái
+          <select id="rescue-filter-status" @change="sync">
+            <option value="">Tất cả</option>
+            <option value="moi_nhan">Mới nhận</option>
+            <option value="dang_xac_minh">Đang xác minh</option>
+            <option value="da_phan_cong">Đã phân công</option>
+            <option value="da_ket_thuc">Đã kết thúc</option>
+          </select></label
+        >
+        <label
+          >Địa bàn
+          <select id="rescue-filter-area" @change="sync">
+            <option value="">Tất cả</option>
+          </select></label
+        >
+        <label>Ngày tiếp nhận <UiInput id="rescue-filter-date" @change="sync" type="date" /></label>
+      </div>
+      <p id="rescue-filter-count" class="muted" role="status">
+        <template v-if="ready">{{ visible.length }} / {{ rows.length }} tin</template>
+      </p>
+      <div id="rescue-list">
+        <template v-if="ready && !visible.length">Chưa có tin phù hợp.</template
+        ><RescueCard v-for="item in visible" :key="item.id" :report="item" />
+      </div>
+    </section>
+  </div>
+</template>

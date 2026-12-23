@@ -1,0 +1,182 @@
+<script setup>
+import UiButton from '../components/UiButton.vue';
+import UiInput from '../components/UiInput.vue';
+import UiDropdown from '../components/UiDropdown.vue';
+import PublicNotices from '../components/PublicNotices.vue';
+</script>
+<template>
+  <section id="public-home" class="public-home" data-view="public" hidden>
+    <div class="public-brand">
+      <img src="/icon-192.png" width="68" height="68" alt="Quốc huy Việt Nam" />
+      <h1>Phòng thủ dân sự Hồng Bàng</h1>
+    </div>
+    <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
+    <p id="exercise-note" hidden>Diễn tập · Chỉ dùng dữ liệu mẫu. Không gọi thử các số khẩn cấp.</p>
+    <p class="call-hint">Chạm vào số bên dưới để gọi khẩn cấp</p>
+    <nav class="urgent-calls" aria-label="Gọi khẩn cấp">
+      <svg class="call-symbol" aria-hidden="true" width="0" height="0">
+        <symbol id="call-icon" viewBox="0 0 24 24">
+          <path
+            d="M5 3h3l2 5-2.5 2.5a16 16 0 0 0 6 6L16 14l5 2v3a2 2 0 0 1-2.2 2A18 18 0 0 1 3 5.2 2 2 0 0 1 5 3Z"
+          />
+        </symbol>
+      </svg>
+      <a href="tel:112"
+        ><b
+          ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>112</b
+        >Cứu nạn</a
+      >
+      <a href="tel:113"
+        ><b
+          ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>113</b
+        >Công an</a
+      >
+      <a href="tel:114"
+        ><b
+          ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>114</b
+        >Cứu hỏa</a
+      >
+      <a href="tel:115"
+        ><b
+          ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>115</b
+        >Cấp cứu</a
+      >
+      <span id="duty-example" hidden>Trực ban phường · 09076400xx (số mẫu)</span>
+      <a id="duty-call" hidden
+        ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>Gọi trực ban
+        phường</a
+      >
+    </nav>
+    <a class="citizen-status-cta" href="#citizen-status-form" id="citizen-status-open">
+      <strong>Báo tình trạng của tôi</strong
+      ><span id="citizen-intake-state">Đang kiểm tra khả năng tiếp nhận…</span>
+    </a>
+    <section
+      class="citizen-status-panel"
+      id="citizen-status-panel"
+      aria-labelledby="citizen-status-title"
+      hidden
+    >
+      <h2 id="citizen-status-title">Bạn và gia đình có an toàn không?</h2>
+      <form id="citizen-status-form" class="stack-form">
+        <fieldset class="status-choices" aria-label="Chọn tình trạng">
+          <label><UiInput type="radio" name="condition" value="can_ho_tro" required /> Cần hỗ trợ</label>
+          <label><UiInput type="radio" name="condition" value="an_toan" required /> An toàn</label>
+        </fieldset>
+        <label class="urgent-toggle"
+          ><UiInput type="checkbox" id="citizen-urgent" /> Có người đang gặp nguy hiểm đến tính
+          mạng</label
+        >
+        <div class="people-row">
+          <label for="citizen-people">Số người</label>
+          <div class="people-controls">
+            <UiButton type="button" id="people-less" aria-label="Giảm một người" disabled>−</UiButton>
+            <UiInput
+              id="citizen-people"
+              type="number"
+              min="1"
+              max="1000"
+              value="1"
+              required
+              inputmode="numeric"
+            />
+            <UiButton type="button" id="people-more" aria-label="Thêm một người">+</UiButton>
+          </div>
+        </div>
+        <div class="citizen-place">
+          <UiButton id="citizen-locate" type="button" class="secondary">
+            <svg
+              aria-hidden="true"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="8" />
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 0v4m0 16v4M0 12h4m16 0h4" />
+            </svg>
+            Đính kèm vị trí của tôi
+          </UiButton>
+          <p id="citizen-location-status" role="status"></p>
+        </div>
+        <label
+          >Tổ dân phố (nếu biết)
+          <select id="citizen-area">
+            <option value="">Chưa rõ tổ</option>
+          </select>
+        </label>
+        <label
+          >Địa chỉ hoặc mốc gần bạn
+          <UiInput
+            id="citizen-landmark"
+            maxlength="200"
+            placeholder="Ví dụ: Cổng chợ, số nhà, tên đường"
+          />
+        </label>
+        <UiDropdown id="citizen-extra">
+          <summary>Thêm lời nhắn (nếu cần)</summary>
+          <textarea
+            aria-label="Lời nhắn"
+            id="citizen-details"
+            maxlength="1000"
+            placeholder="Bạn cần hỗ trợ gì?"
+          ></textarea>
+        </UiDropdown>
+        <UiButton type="submit" id="citizen-submit">Gửi tình trạng</UiButton>
+      </form>
+      <p id="citizen-status-result" role="status" aria-live="polite"></p>
+      <p class="public-data-note">
+        Ban chỉ huy và cán bộ phụ trách sẽ nhận tin cùng vị trí bạn đính kèm. Không ghi số giấy tờ cá
+        nhân.
+      </p>
+    </section>
+    <nav class="public-quick-actions" aria-label="Tra cứu nhanh">
+      <a href="#public-sites" id="quick-sites"
+        ><span aria-hidden="true">⌖</span><strong>Tìm điểm sơ tán</strong
+        ><small>Xem danh sách địa điểm</small></a
+      >
+      <a href="#public-notices" id="quick-alerts"
+        ><span aria-hidden="true">!</span><strong>Xem thông báo</strong
+        ><small>Cập nhật từ địa phương</small></a
+      >
+    </nav>
+    <div class="public-cards">
+      <article>
+        <h2>Địa bàn dân phố</h2>
+        <p>Tìm tên tổ dân phố trong danh sách địa bàn.</p>
+        <UiButton type="button" id="public-areas-open" class="secondary">Xem danh sách</UiButton>
+      </article>
+      <article>
+        <h2>Thông báo công khai</h2>
+        <p>Xem thông tin đã công bố bên dưới.</p>
+        <a href="#public-notices" id="public-notices-link">Xem thông báo</a>
+      </article>
+      <article>
+        <h2>Thông tin sơ tán</h2>
+        <p>Tra cứu địa chỉ và đường đến điểm sơ tán.</p>
+        <UiButton type="button" id="public-sites-open" class="secondary">Xem điểm sơ tán</UiButton>
+      </article>
+      <article>
+        <h2>Liên hệ hỗ trợ</h2>
+        <p>Khi cần hỗ trợ khẩn cấp, hãy liên hệ lực lượng chức năng tại địa phương.</p>
+      </article>
+    </div>
+    <UiDropdown id="public-areas" class="public-directory">
+      <summary>Danh sách tổ dân phố</summary>
+      <ol id="public-area-list"></ol>
+    </UiDropdown>
+    <UiDropdown id="public-sites" class="public-directory">
+      <summary>Danh mục điểm sơ tán</summary>
+      <p class="public-data-note">Xác nhận điểm đang tiếp nhận trước khi di chuyển.</p>
+      <ul id="public-site-list" class="list"></ul>
+    </UiDropdown>
+    <section>
+      <h2>Thông báo công khai</h2>
+      <PublicNotices />
+    </section>
+    <a class="public-login" href="#page/login">Đăng nhập cán bộ</a>
+  </section>
+</template>

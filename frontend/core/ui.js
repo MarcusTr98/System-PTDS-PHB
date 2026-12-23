@@ -1,5 +1,6 @@
 import {initValidation} from './validation.js';
 export function ask(message,notice=false,title){
+  if(import.meta.env?.PROD)return import('../src/composables/useConfirm.js').then(m=>m.confirmAction(message,notice,title));
   return new Promise(resolve=>{
     const dialog=document.createElement('dialog');
     dialog.className='question-box';
@@ -46,6 +47,7 @@ function pinBoxes(input){
 export function initUI(session){
   initValidation(ask);
   const clock=document.getElementById('local-clock');
+  if(!clock.hasAttribute('data-vue-clock')){
   const fmt=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',weekday:'long',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const mobile=matchMedia('(max-width:700px)');
   const short=new Intl.DateTimeFormat('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
@@ -55,10 +57,11 @@ export function initUI(session){
     clock.title=fmt.format(now);
   }
   mobile.addEventListener('change',tick);
+  tick();setInterval(tick,15000);
+  }
   setupHeader(session);
   setupHints();
   startWeather();
-  tick();setInterval(tick,15000);
   document.getElementById('copyright').textContent='© '+new Date().getFullYear()+' · Hệ Thống Phòng Thủ Dân Sự – Hồng Bàng, Hải Phòng';
   document.getElementById('greeting').textContent=session.staff?'Xin chào, Đồng chí '+session.staff.name:'Xin chào · Hồng Bàng, Hải Phòng';
 

@@ -1,0 +1,58 @@
+// Called from browser-drill against its disposable PostgreSQL database.
+import assert from 'node:assert/strict';
+
+export async function checkWeakNetwork(browser, base) {
+  const page = await browser.newPage({
+    serviceWorkers: 'block',
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const client = await page.context().newCDPSession(page);
+    await client.send('Network.enable');
+    await client.send('Network.emulateNetworkConditions', {
+      offline: false,
+      latency: 150,
+      downloadThroughput: 150000,
+      uploadThroughput: 75000,
+      connectionType: 'cellular3g',
+    });
+    await page.route('**/*', (r) =>
+      new URL(r.request().url()).origin === base ? r.continue() : r.abort()
+    );
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto(base + '/#page/public', { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('#public-home:not([hidden])');
+    await page.waitForFunction(() =>
+      document.getElementById('status').textContent.includes('Cập nhật lúc')
+    );
+    const palette = () => {
+      const style = getComputedStyle(document.documentElement);
+      return ['--ink', '--muted', '--teal', '--deep', '--line', '--paper', '--gold', '--white'].map(
+        (key) => style.getPropertyValue(key).trim()
+      );
+    };
+    const baseline = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+      await baseline.addStyleTag({
+        content: await (await page.request.get(base + '/style.css')).text(),
+      });
+      const expected = await baseline.evaluate(palette);
+      assert.ok(expected.every(Boolean));
+      const branding = await (await page.request.get(base + '/api/branding')).json();
+      if (branding.color) expected[2] = branding.color;
+      assert.deepEqual(await page.evaluate(palette), expected);
+    } finally {
+      await baseline.close();
+    }
+    await page.goto(base + '/#page/map');
+    await page.waitForSelector('#map.leaflet-container');
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto(base + '/#page/login');
+    await page.waitForSelector('#phone-login');
+    assert.deepEqual(errors, []);
+    console.log('Mạng giới hạn, chuyển trang và xoay màn hình đạt');
+  } finally {
+    await page.close();
+  }
+}

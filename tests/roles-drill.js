@@ -72,6 +72,14 @@ try{
       for(const v of views){
         await p.goto(base+'/#page/'+v);
         await p.waitForFunction(key=>document.body.dataset.page===key,v.split('/').pop(),{timeout:3000});
+        if(v==='reports'){
+          await p.waitForSelector('#report-content .field-chart');
+          await p.waitForSelector('#export-report:enabled');
+          if(role==='admin'&&width===360){
+            const [file]=await Promise.all([p.waitForEvent('download'),p.click('#export-report')]);
+            if(!file.suggestedFilename().endsWith('.csv')||await file.failure())throw Error('Lỗi xuất CSV');
+          }
+        }
         if(width===360&&process.env.CLEAN_INSTALL!=='1'){
           if(v==='public')await p.locator('#public-sites').evaluate(el=>el.open=true);
           const root=({'public':'#public-site-list','areas/sites':'#site-operations','areas/cabinets':command?'#stock-map':'#stock-list'})[v];
@@ -80,6 +88,12 @@ try{
             await frame.scrollIntoViewIfNeeded();
             await frame.contentFrame().getByText('Map loaded').waitFor();
             if(v==='areas/cabinets'){
+              if(role==='admin'){
+                await p.fill('#stock-form [name=count]','4');
+                await p.click('#stock-form button');
+                await p.click('dialog.question-box button[value=yes]');
+                await p.getByText('Đã ghi kiểm kê áo phao.',{exact:true}).waitFor();
+              }
               const cabinets=(await get('tong-quan')).cabinets;
               if(cabinets.length!==9||cabinets.some(c=>c.life_jackets!==4||c.buoys!==4))throw Error('Sai tồn tủ mẫu');
               await p.locator(root).getByText('Chỉ đường Google Maps',{exact:false}).first().waitFor();
@@ -91,6 +105,7 @@ try{
             if(new Set(colors).size!==4)throw Error('Màu tổng quan trùng nhau');
           }
         }
+        if(v==='system')await p.waitForSelector('#activity-log[open] .audit-list article');
         if(v==='system'&&role==='admin'){
           await p.locator('#readiness').evaluate(el=>el.open=true);
           await p.locator('#readiness p').first().waitFor();

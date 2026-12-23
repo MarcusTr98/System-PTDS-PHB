@@ -1,6 +1,6 @@
-# Từ điển dữ liệu PostgreSQL 032
+# Từ điển dữ liệu PostgreSQL 036
 
-39 bảng, 310 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
+42 bảng, 325 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
 
 ## Cách đọc
 
@@ -19,7 +19,7 @@
 6. [Lịch sử nhập, xuất và kiểm kê](#cabinet_log) (`cabinet_log`, 11 cột)
 7. [Phản ánh về tủ cứu hộ](#cabinet_reports) (`cabinet_reports`, 8 cột)
 8. [Tủ cứu hộ tại cầu](#cabinets) (`cabinets`, 10 cột)
-9. [Tin tình trạng người dân](#citizen_status_reports) (`citizen_status_reports`, 16 cột)
+9. [Tin tình trạng người dân](#citizen_status_reports) (`citizen_status_reports`, 17 cột)
 10. [Nguy cơ tại hiện trường](#field_hazards) (`field_hazards`, 10 cột)
 11. [Hộ dân cần theo dõi](#households) (`households`, 8 cột)
 12. [Sự kiện điều hành và diễn tập](#incidents) (`incidents`, 8 cột)
@@ -42,7 +42,7 @@
 29. [Lượt đến và đi tại điểm sơ tán](#shelter_visits) (`shelter_visits`, 11 cột)
 30. [Phân tuyến tổ đến điểm sơ tán](#site_areas) (`site_areas`, 5 cột)
 31. [Nhu cầu tại điểm sơ tán](#site_needs) (`site_needs`, 8 cột)
-32. [Điểm sơ tán](#sites) (`sites`, 16 cột)
+32. [Điểm sơ tán](#sites) (`sites`, 17 cột)
 33. [Yêu cầu cầu cứu](#sos_reports) (`sos_reports`, 16 cột)
 34. [Cán bộ và người phụ trách](#staff) (`staff`, 8 cột)
 35. [Phân công cán bộ theo địa bàn](#staff_assignments) (`staff_assignments`, 7 cột)
@@ -50,6 +50,9 @@
 37. [Đội hỗ trợ](#teams) (`teams`, 6 cột)
 38. [Tài khoản đăng nhập](#users) (`users`, 12 cột)
 39. [Danh mục vai trò](#work_roles) (`work_roles`, 3 cột)
+40. [Hàng đợi nhắc hỗ trợ](#help_jobs) (`help_jobs`, 4 cột)
+41. [Giới hạn đăng nhập](#login_limits) (`login_limits`, 3 cột)
+42. [Phiên đăng nhập](#login_sessions) (`login_sessions`, 6 cột)
 
 <a id="activity_log"></a>
 ## Nhật ký sử dụng website — `activity_log`
@@ -79,8 +82,8 @@ Khóa chính id.
 | `boundary` | jsonb | Có | — | Ranh giới dạng GeoJSON |
 | `source` | text | Có | — | Nguồn dữ liệu |
 | `verified_at` | timestamptz | Có | — | Thời điểm xác nhận |
-| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 | `is_example` | boolean | Không | false | Cờ bản ghi minh họa |
+| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 
 <a id="assignments"></a>
 ## Nhiệm vụ hỗ trợ — `assignments`
@@ -205,6 +208,7 @@ Khóa chính id.
 | `accepted_by` | uuid | Có | — | Tài khoản tiếp nhận → `users.id` |
 | `receipt_hash` | text | Có | — | Giá trị băm mã tra cứu riêng của người dân |
 | `updated_at` | timestamptz | Có | — | Lần cập nhật gần nhất |
+| `urgent` | boolean | Không | false | Người gửi đánh dấu cần hỗ trợ khẩn |
 
 <a id="field_hazards"></a>
 ## Nguy cơ tại hiện trường — `field_hazards`
@@ -253,8 +257,8 @@ Khóa chính id.
 | `status` | text | Không | — | Trạng thái sự kiện |
 | `starts_at` | timestamptz | Không | — | Bắt đầu |
 | `ends_at` | timestamptz | Có | — | Kết thúc |
-| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 | `type` | text | Có | — | Loại nghiệp vụ |
+| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 
 <a id="landmarks"></a>
 ## Mốc địa phương và địa điểm trên bản đồ — `landmarks`
@@ -555,13 +559,14 @@ Khóa chính id.
 | `capacity` | integer | Có | — | Sức chứa đã khảo sát |
 | `manager_id` | uuid | Có | — | Người phụ trách → `staff.id` |
 | `surveyed_at` | timestamptz | Có | — | Ngày khảo sát |
-| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 | `is_example` | boolean | Không | false | Cờ bản ghi minh họa |
+| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 | `assumptions` | jsonb | Có | — | Thông tin ước tính, tách khỏi sức chứa đã xác minh |
 | `manager` | text | Có | — | Người phụ trách |
 | `approach` | text | Có | — | Lối tiếp cận điểm |
 | `photo` | text | Có | — | Địa chỉ ảnh minh họa |
 | `qr_key` | uuid | Không | gen_random_uuid() | Khóa QR của điểm, giới hạn chia sẻ |
+| `qr_enabled` | boolean | Không | true | Cho phép sử dụng mã QR hiện tại của điểm |
 
 <a id="sos_reports"></a>
 ## Yêu cầu cầu cứu — `sos_reports`
@@ -596,10 +601,10 @@ Khóa chính id.
 |---|---|---|---|---|
 | `id` | uuid | Không | gen_random_uuid() | Mã định danh bản ghi |
 | `name` | text | Không | — | Họ tên |
-| `role` | text | Không | — | Vai trò công tác |
+| `role` | text | Không | — | Vai trò công tác → `work_roles.code` |
 | `active` | boolean | Không | true | Đang tham gia |
-| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 | `is_example` | boolean | Không | false | Cờ bản ghi minh họa |
+| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 | `demo_key` | text | Có | — | Mã dữ liệu diễn tập |
 | `login_phone` | text | Có | — | Số điện thoại đăng nhập cán bộ |
 
@@ -613,7 +618,7 @@ Khóa chính id.
 | `id` | uuid | Không | gen_random_uuid() | Mã định danh bản ghi |
 | `staff_id` | uuid | Không | — | Cán bộ → `staff.id` |
 | `area_id` | uuid | Không | — | Tổ phụ trách → `areas.id` |
-| `role` | text | Không | — | Vai trò tại tổ |
+| `role` | text | Không | — | Vai trò tại tổ → `work_roles.code` |
 | `starts_at` | timestamptz | Không | — | Bắt đầu phân công |
 | `ends_at` | timestamptz | Có | — | Kết thúc phân công |
 | `created_at` | timestamptz | Không | now() | Thời điểm tạo |
@@ -639,8 +644,8 @@ Khóa chính id.
 | `name` | text | Không | — | Tên đội |
 | `contact` | text | Có | — | Thông tin liên hệ công vụ |
 | `availability` | text | Không | — | Tình trạng sẵn sàng |
-| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 | `is_example` | boolean | Không | false | Cờ bản ghi minh họa |
+| `created_at` | timestamptz | Không | now() | Thời điểm tạo |
 
 <a id="users"></a>
 ## Tài khoản đăng nhập — `users`
@@ -672,6 +677,43 @@ Khóa chính code.
 | `code` | text | Không | — | Mã nghiệp vụ |
 | `name` | text | Không | — | Tên hiển thị |
 | `description` | text | Không | — | Mô tả |
+
+<a id="help_jobs"></a>
+## Hàng đợi nhắc hỗ trợ — `help_jobs`
+
+Khóa chính report_id.
+
+| Trường | Kiểu PostgreSQL | Cho NULL | Mặc định | Diễn giải và tham chiếu |
+|---|---|---|---|---|
+| `report_id` | uuid | Không | — | Tin cần nhắc → `citizen_status_reports.id` |
+| `due` | timestamptz | Không | now() | Thời điểm xử lý tiếp |
+| `attempts` | integer | Không | 0 | Số lần thử |
+| `delivered` | text[] | Không | {} | Danh sách đích đã nhận |
+
+<a id="login_limits"></a>
+## Giới hạn đăng nhập — `login_limits`
+
+Khóa chính bucket.
+
+| Trường | Kiểu PostgreSQL | Cho NULL | Mặc định | Diễn giải và tham chiếu |
+|---|---|---|---|---|
+| `bucket` | bytea | Không | — | Khóa nhóm giới hạn |
+| `attempts` | integer | Không | — | Số lần thử |
+| `until_at` | timestamptz | Không | — | Mốc xét lại giới hạn |
+
+<a id="login_sessions"></a>
+## Phiên đăng nhập — `login_sessions`
+
+Khóa chính token_hash. Dữ liệu phiên chỉ dùng nội bộ.
+
+| Trường | Kiểu PostgreSQL | Cho NULL | Mặc định | Diễn giải và tham chiếu |
+|---|---|---|---|---|
+| `token_hash` | bytea | Không | — | Giá trị băm mã phiên |
+| `account_id` | uuid | Không | — | Tài khoản → `users.id` |
+| `state` | jsonb | Không | — | Trạng thái xác thực và định danh thiết bị từ 036 |
+| `expires` | bigint | Không | — | Hạn phiên theo hoạt động, mili giây Unix |
+| `deadline` | bigint | Không | — | Hạn tối đa, mili giây Unix |
+| `failures` | integer | Không | 0 | Số lần xác thực thất bại |
 
 ## Khung nhìn `cabinet_directory`
 

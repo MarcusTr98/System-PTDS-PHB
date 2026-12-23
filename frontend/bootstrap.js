@@ -27,20 +27,20 @@ if(session.group==='command')document.body.dataset.operator=session.staff.login;
 const {initUI}=await import('./core/ui.js');
 initUI(session);
 document.body.dataset.role=session.staff?.role||'';
-await import('./features/workflows.js');
-await import('./features/operations.js');
-await import('./data/offline.js');
-await import('./features/public-directory.js');
-await import('./features/workspaces.js');
-const {initLogin}=await import('./features/login-ui.js');
+const [{initLogin},{loadPublicNotices}]=await Promise.all([
+  import('./features/login-ui.js'),
+  import('./features/public-directory.js'),
+  import('./features/operations.js'),
+  import('./data/offline.js'),
+  import('./features/workflows.js')
+]);
 await initLogin(session);
 const { loadMapFeatures } = await import('./maps/map-editor.js');
 await import('./maps/map-location.js');
-await import('./data/csv-import.js');
-await import('./features/reports.js');
+if(document.body.dataset.operator==='admin')await import('./data/csv-import.js');
+if(!import.meta.env?.PROD)await import('./features/reports.js');
 await import('./data/data-exchange.js');
 const { showPage } = await import('./core/navigation.js');
-const { loadPublicNotices } = await import('./features/public-directory.js');
 void loadPublicNotices();
 const {initField}=await import('./features/field.js');
 initField(session);

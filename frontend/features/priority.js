@@ -185,6 +185,11 @@ export function setupPriority(session){
     await inspect();await ask('Đã tắt thông báo nền.',true);
   }));
   if(session.group==='command'){
+    if(import.meta.env?.PROD){
+      if(session.staff.login==='admin')setupReadiness();
+      window.dispatchEvent(new CustomEvent('commandready',{detail:session.staff.login}));
+      return;
+    }
     const logs=element('details'),body=element('div');logs.className='csv-panel';
     logs.id='activity-log';
     if(session.staff.login==='admin'){

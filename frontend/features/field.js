@@ -22,7 +22,7 @@ function button(text,action){
   };
   return b;
 }
-function focusPoint(coords,name){
+export function focusPoint(coords,name){
   el('map').scrollIntoView({block:'center'});
   map.invalidateSize();
   map.flyTo(coords,17,{duration:.45});
@@ -313,7 +313,7 @@ function guest(session){
 
 const drafts=new Map();
 function archive({incident,sites,totals,revision}){
-  const host=el('report-content');
+  const host=el('report-archive')||el('report-content');
   const chart=node('div',null,'field-chart');
   const series=[...totals,...sites.map(s=>[s.name,s.arrivals-s.departures])];
   const max=Math.max(1,...series.map(x=>x[1]));
@@ -365,7 +365,7 @@ export function initField(session){
     const select=el('citizen-area'),selected=select.value||session.staff?.area;
     select.replaceChildren(new Option('Chưa rõ tổ · gửi ban chỉ huy',''));
     for(const a of areas)select.add(new Option(a.name,a.id,false,selected===a.id));
-    areas.forEach((a,i)=>{
+    if(!import.meta.env?.PROD)areas.forEach((a,i)=>{
       const row=el('areas').children[i];
       row.replaceChildren(node('small',a.code),node('strong',a.name));
       row.dataset.search=a.code+' '+a.name;

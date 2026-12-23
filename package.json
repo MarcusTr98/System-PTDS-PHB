@@ -24,7 +24,11 @@
     "neon:backup": "node backend/src/maintenance/backup.js --neon",
     "render:env": "node backend/src/maintenance/render-env.js",
     "logs:retention": "node backend/src/maintenance/log-retention.js",
-    "test:cloud": "node tests/cloud-readonly.js"
+    "test:cloud": "node tests/cloud-readonly.js",
+    "build": "vite build",
+    "dev:ui": "vite build --watch",
+    "lint": "eslint frontend/src backend/src/config backend/src/directory backend/src/middleware backend/src/notices backend/src/routes backend/src/server.js vite.config.js",
+    "format:check": "prettier --check frontend/src backend/src/config backend/src/directory backend/src/middleware backend/src/notices backend/src/routes backend/src/server.js vite.config.js"
   },
   "dependencies": {
     "leaflet": "^1.9.4",
@@ -32,6 +36,18 @@
     "otpauth": "^9.6.0",
     "pg": "^8.13.0",
     "qrcode": "^1.5.4",
-    "web-push": "^4.0.0"
+    "web-push": "^4.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "eslint": "^9.39.5",
+    "eslint-plugin-vue": "^10.14.0",
+    "lucide-vue-next": "^1.0.0",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "vite": "^7.3.8",
+    "vue": "^3.5.48"
   }
 }

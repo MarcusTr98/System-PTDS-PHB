@@ -948,7 +948,11 @@ body.expanded-map #map .leaflet-bottom{bottom:env(safe-area-inset-bottom)}
 #stock-list span{font-size:13px;font-weight:500}
 #stock-panel{scroll-margin-top:80px}
 #stock-form{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
-#stock-history article{display:grid;gap:4px;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#stock-history{display:grid;gap:8px;clear:both}
+#stock-history article{display:grid;gap:4px;padding:12px 14px;overflow-wrap:anywhere}
+#stock-history article>strong{font-size:15px;font-weight:600;line-height:1.45;letter-spacing:normal}
+#stock-history article>small{font-size:13px;line-height:1.45}
+#stock-history article>p{font-size:14px;margin:0}
 #stock-history small,.visit-summary small{color:var(--muted)}
 .visit-summary{display:grid;gap:6px;padding:10px 12px;border-radius:9px;margin-block:10px;background:#e7f5ef}
 .visit-summary.near-limit{background:#fff1c8}
@@ -1220,4 +1224,3 @@ main button.secondary,dialog button.secondary,.hero-button{background:#eff9fa;co
 #stock-map .map-tool-actions{margin-bottom:10px}
 #stock-map small{display:block;margin-bottom:16px;color:var(--muted)}
 #stock-panel form{min-width:0}
-#stock-history{clear:both}

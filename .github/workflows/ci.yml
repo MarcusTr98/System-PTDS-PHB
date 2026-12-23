@@ -19,6 +19,7 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
+      FRONTEND_MODE: vue
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/hong_bang_test
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/hong_bang_test
     steps:
@@ -28,6 +29,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - run: npm run db:generate
+      - run: git diff --exit-code -- database/schema.dbml database/release
       - run: node tests/upgrade-033.js
       - run: npm run db:setup:dev
       - run: npm test
@@ -37,3 +43,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run test:roles
+      - run: CLEAN_INSTALL=1 npm run test:browser
+      - run: CLEAN_INSTALL=1 npm run test:roles
+      - run: FRONTEND_MODE=legacy CLEAN_INSTALL=1 npm run test:browser

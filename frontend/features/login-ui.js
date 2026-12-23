@@ -361,9 +361,7 @@ async function loginFailed(form,error){
   await ask(error.message||'Kiểm tra lại thông tin đăng nhập.',true,'Không thể đăng nhập');
   field.focus();field.select();
 }
-el('login-ui').onsubmit=async event=>{
-  event.preventDefault();
-  const login=event.currentTarget;
+export async function commandLogin(login){
   try{
     if(!await authenticate('login',login))return;
     login.reset();
@@ -371,6 +369,7 @@ el('login-ui').onsubmit=async event=>{
     location.reload();
   }catch(error){await loginFailed(login,error);}
 };
+if(!import.meta.env?.PROD)el('login-ui').onsubmit=e=>{e.preventDefault();return commandLogin(e.currentTarget);};
 el('staff-logout').onclick=async()=>{
   try{
     const sub=await navigator.serviceWorker?.getRegistration().then(r=>r?.pushManager?.getSubscription()).catch(()=>null);
@@ -388,16 +387,16 @@ function showStaff(staff){
   const initials=staff.name.trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
   link.querySelector('b').textContent=el('profile-avatar').textContent=initials;
 }
-el('phone-login').onsubmit=async event=>{
-  event.preventDefault();
+export async function phoneLogin(phoneForm){
   try{
-    const result=await authenticate('phone',event.currentTarget);
+    const result=await authenticate('phone',phoneForm);
     if(!result)return;
     showStaff(result.staff);
     history.replaceState(null,'','/#page/workspaces');
     location.reload();
   }catch(error){await loginFailed(el('phone-login'),error);}
 };
+if(!import.meta.env?.PROD)el('phone-login').onsubmit=e=>{e.preventDefault();return phoneLogin(e.currentTarget);};
 async function showDevices(){
   const list=el('device-list');
   list.textContent='Đang tải…';

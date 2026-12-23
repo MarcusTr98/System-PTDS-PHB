@@ -195,8 +195,8 @@ function stockBook(){
 
 export function setupLogistics(session){
   legend(session.group);
-  if(session.group==='command')stockBook();
-  if(session.group==='staff'){
+  if(!import.meta.env?.PROD&&session.group==='command')stockBook();
+  if(!import.meta.env?.PROD&&session.group==='staff'){
     el('stock-directory').hidden=false;
     el('stock-refresh').onclick=refresh;
     window.addEventListener('directoryready',({detail})=>{

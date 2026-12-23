@@ -1,8 +1,8 @@
-# Phát hành PostgreSQL • 001–032
+# Phát hành PostgreSQL • 001–036
 
-Có 22 migration, đánh số không liên tục theo backend/src/db/migrations.js. Chọn một luồng sau.
+Có 26 migration, đánh số không liên tục theo backend/src/db/migrations.js. Chọn một luồng sau.
 
-* Cài sạch trên DB trống bằng `psql -X -v ON_ERROR_STOP=1 -d hb_new -f database/release/install.sql` sau khi tạo hb_new. File gồm DDL, view, trigger, dữ liệu trong migration, lịch sử checksum. Đối chiếu initial-counts.txt (8 vai trò, 3 tài khoản chỉ huy, 22 dòng lịch sử). Đặt bí mật khởi tạo riêng theo .env.example và đổi ngay. Không có địa bàn, hồ sơ hay sự kiện từ máy nguồn.
+* Cài sạch trên DB trống bằng `psql -X -v ON_ERROR_STOP=1 -d hb_new -f database/release/install.sql` sau khi tạo hb_new. File gồm DDL, view, trigger, dữ liệu trong migration, lịch sử checksum. Đối chiếu initial-counts.txt (8 vai trò, 3 tài khoản chỉ huy, 26 dòng lịch sử). Đặt bí mật khởi tạo riêng theo .env.example và đổi ngay. Không có địa bàn, hồ sơ hay sự kiện từ máy nguồn.
 * DB đã dùng thì sao lưu trước, kiểm tra DATABASE_URL rồi chạy `npm run db:migrate`. Không chạy install.sql hay tự đánh dấu baseline. Nếu thiếu lịch sử hãy đối chiếu cấu trúc và dữ liệu trên bản sao trước.
 * Diễn tập riêng dùng `npm run db:setup:dev` trên DB thử trống. Dữ liệu mẫu nằm trong mã seed. Không đưa dữ liệu này vào vận hành. Nhập danh mục đã duyệt theo docs/bieu_mau, kiểm tra tổ, điểm, tuyến, phân công, tài khoản rồi mới mở sự kiện.
 * Muốn đủ dữ liệu đang có thì phục hồi cặp SQL riêng vào DB trống theo hướng dẫn dưới. Không cài SQL tổng trước khi restore.
@@ -47,16 +47,20 @@ Baseline ghi nhận các phiên bản đến mốc đã chọn và chạy phần
 
 ## Kiểm thử nội bộ trước khi triển khai
 
-- `npm test` kiểm tra 16 trường hợp nền. `npm run test:handover` cần Playwright và Chromium đã cài, PostgreSQL cục bộ có quyền tạo DB, các cổng 3199, 3291 và 3297 trống. Có thể chỉ định PLAYWRIGHT_MODULE và PLAYWRIGHT_BROWSERS_PATH. Trên macOS/Linux, chạy `QA_LOAD=1 npm run test:handover` để thêm thử tải.
+- `npm test` kiểm tra các trường hợp nền. `npm run test:handover` cần Playwright và Chromium đã cài, PostgreSQL cục bộ có quyền tạo DB, các cổng 3199, 3291, 3292 và 3297 trống. Có thể chỉ định PLAYWRIGHT_MODULE và PLAYWRIGHT_BROWSERS_PATH. Trên macOS/Linux, chạy `QA_LOAD=1 npm run test:handover` để thêm thử tải.
 - Kiểm tra production chạy trên DB riêng, thêm tổ có tọa độ rồi khởi động lại, chặn ghim mẫu và ghim chưa duyệt, từ chối tọa độ xác nhận sai. Bộ nghiệp vụ, trình duyệt và phân quyền mỗi bộ dùng DB mới từ install.sql, tự tạo hồ sơ thử bằng API và khởi động lại trước khi kiểm tra. Chạy thêm `npm run test:drill`, `npm run test:browser`, `npm run test:roles` không bật CLEAN_INSTALL để kiểm tra dữ liệu mẫu.
-- Kết quả cục bộ gồm 102 lượt kiểm tra API đọc, 138 lượt mở trang ở 360, 820 và 1440 px cho sáu vai trò. Đã kiểm tra PIN, xác thực bổ sung, khóa và đổi tổ, thu hồi phiên, quyền nhập và xóa, phân công cứu hộ, duyệt và phát lệnh, phản hồi, đồng bộ lại, giới hạn chỗ và QR, báo cáo, khôi phục 39 bảng, lỗi sai cặp và lỗi thay tệp. Lượt thử tải riêng với 12 phiên của ba tài khoản chỉ huy có 720 lượt đọc tình hình, p95 30 ms. Đây là phép đo localhost ngắn hạn.
-- Chưa kiểm thử từng tổ hợp CRUD và tệp CSV trên từng thiết bị. Chromium giả lập kích thước, chặn dịch vụ ngoài và tắt service worker trong bài thử giao diện.
+- Kết quả cục bộ gồm 102 lượt kiểm tra API đọc, 138 lượt mở trang ở 360, 820 và 1440 px cho sáu vai trò. Đã kiểm tra PIN, xác thực bổ sung, khóa và đổi tổ, thu hồi phiên, quyền nhập và xóa, phân công cứu hộ, duyệt và phát lệnh, phản hồi, đồng bộ lại, giới hạn chỗ và QR, báo cáo, khôi phục 42 bảng, lỗi sai cặp và lỗi thay tệp. Lượt thử tải riêng với 12 phiên của ba tài khoản chỉ huy có 720 lượt đọc tình hình, p95 30 ms. Đây là phép đo localhost ngắn hạn.
+- Chưa kiểm thử từng tổ hợp CRUD và tệp CSV trên từng thiết bị. Chromium giả lập kích thước và chặn dịch vụ ngoài. Bài kiểm thử tải lại ngoại tuyến dùng Service Worker thật, tách khỏi các bài giao diện còn lại.
 
 ## Cài mới và xác minh ghim dành cho đội kỹ thuật
 
-1. Chuẩn bị Node.js 24, PostgreSQL có bộ công cụ cùng phiên bản máy chủ, tạo database trống tên riêng cho khách. Chạy `npm ci`. Dùng tệp mẫu .env.example để tạo .env. Điền DATABASE_URL, ba mật khẩu riêng và MFA_KEY 32 byte dạng hex. Đặt NODE_ENV=production và APP_PUBLIC_URL bằng địa chỉ HTTPS công khai, không kèm đường dẫn. Đặt máy chủ web sau proxy HTTPS chuyển tới localhost, tắt đệm phản hồi cho hai đường dẫn SSE /api/updates và /api/public-updates.
+1. Chuẩn bị Node.js 24, PostgreSQL có bộ công cụ cùng phiên bản máy chủ, tạo database trống tên riêng cho khách. Chạy `npm ci --include=dev` và `npm run build`. Dùng tệp mẫu .env.example để tạo .env. Điền DATABASE_URL, ba mật khẩu riêng và MFA_KEY 32 byte dạng hex. Đặt NODE_ENV=production và APP_PUBLIC_URL bằng địa chỉ HTTPS công khai, không kèm đường dẫn. Đặt máy chủ web sau proxy HTTPS chuyển tới localhost, tắt đệm phản hồi cho hai đường dẫn SSE /api/updates và /api/public-updates.
 2. Chạy `psql -X -v ON_ERROR_STOP=1 -d TEN_DB -f database/release/install.sql` trên đúng máy chủ. Không nạp dữ liệu demo. Với DB đã có lịch sử, sao lưu rồi chạy `npm run db:migrate` thay cho install.sql.
 3. Chạy `npm start`. Đăng nhập admin, vào **Nhật ký và sao lưu → Kiểm tra dữ liệu và thiết lập chỉ huy**. Đối chiếu quyết định phân công, tạo liên kết thuky, chihuypho rồi admin. Liên kết admin sẽ yêu cầu đăng nhập lại. Chỉ tạo một lần cho mỗi tài khoản. Nếu chức danh đã có hồ sơ, dừng và đối chiếu để tránh trùng. Đổi mật khẩu ban đầu theo từng tài khoản.
 4. Nhập tổ, điểm sơ tán, tủ, đội và cán bộ. Xác minh vị trí ngoài thực địa, ghi sức chứa, người phụ trách và kiểm kê. Dùng mã kích hoạt riêng cho từng cán bộ, kiểm tra phạm vi tổ và thiết bị nhận tin.
 5. Chạy `npm run db:readiness`. Danh sách trống chưa thay thế biên bản khảo sát. Với DB nâng cấp, cột demo_area_id cũ là khóa liên kết. Nguồn ghim dùng marker_origin. Ghim cũ ở trạng thái review, phải đối chiếu từng ghim với hồ sơ đã ký trước khi chạy `npm run db:verify-marker -- MA_TO VI_DO KINH_DO "NGUOI_XAC_NHAN"`. Lệnh chỉ chấp nhận tọa độ trùng và ghi nhật ký. Không chuyển hồ sơ diễn tập thành dữ liệu thật bằng cách đổi nhãn.
 6. Cấu hình BACKUP_MIRROR_DIR tới thư mục riêng trên ổ độc lập đã gắn và có quyền hạn chế, hỗ trợ hard link. Kiểm tra mount trước khi chạy. `npm run db:backup` cần quyền tạo DB tạm. Thực hiện phục hồi trên máy khác theo [hướng dẫn SQL](#sao-lưu-và-phục-hồi), kiểm tra tài khoản và báo cáo. Lưu khóa cấu hình riêng. Đối chiếu mã cặp ở hai vị trí sau mỗi đợt sao lưu. Nếu cần quay lui, đóng ghi, giữ dữ liệu mới để đối soát và khôi phục đúng cặp SQL cùng phiên bản ứng dụng tương ứng.
+
+## Hoàn tác
+
+Runner khóa theo giao dịch và thực hiện ROLLBACK nếu một bước lỗi. Giữ nguyên migration đã phát hành và checksum. Nếu cần quay lui sau COMMIT, dừng luồng ghi, giữ bản sao trạng thái hiện tại, phục hồi bản sao trước nâng cấp vào database trống riêng. Chạy audit.sql, đối chiếu số dòng và kiểm thử đăng nhập, quyền, QR, báo cáo. Đối chiếu và chuyển các ghi phát sinh sau bản sao trước khi chuyển kết nối. Giữ nguyên database nguồn cho đến khi nghiệm thu. Nếu chỉ cần quay lại giao diện, dùng FRONTEND_MODE=legacy và khởi động lại, không phục hồi database.

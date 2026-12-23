@@ -1,0 +1,8 @@
+@import 'tailwindcss/utilities.css' source(none);
+@source inline("select-none tabular-nums overflow-x-auto min-w-[0]");
+:where(table, time, input[type='number'], [id^='metric-'], #stock-history) {
+  font-variant-numeric: tabular-nums;
+}
+:where(td, th) {
+  overflow-wrap: anywhere;
+}

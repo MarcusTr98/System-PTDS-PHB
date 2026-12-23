@@ -13,7 +13,15 @@ export async function apiRequest(path, options = {}) {
   }
   return body;
 }
-export const getData = path => apiRequest(path);
+// Share only concurrent reads in the same task. A later SSE event must read fresh data.
+const reads = new Map();
+export function getData(path) {
+  if (!reads.has(path)) {
+    reads.set(path, apiRequest(path));
+    queueMicrotask(() => reads.delete(path));
+  }
+  return reads.get(path);
+}
 export function postRescue(path, body) {
   return apiRequest(path, {
     method:'POST',

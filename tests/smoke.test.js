@@ -21,6 +21,20 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
       });
     });
     assert.equal((await fetch(base+'/healthz')).status,200);
+    if(process.env.FRONTEND_MODE==='vue'){
+      const html=await (await fetch(base+'/')).text();
+      assert.match(html,/src="\/assets\/main-[\w-]+\.js"/);
+      const sw=await (await fetch(base+'/sw.js')).text();
+      const shell=JSON.parse(sw.match(/^const SHELL = (.*);$/m)[1]);
+      assert.ok(shell.includes('/')&&shell.includes('/data/outbox.js'));
+      for(const path of shell){
+        assert.ok(!path.startsWith('/api/'));
+        const response=await fetch(base+path);
+        assert.equal(response.status,200,path);
+        if(path.startsWith('/assets/'))assert.match(response.headers.get('cache-control'),/immutable/);
+        await response.arrayBuffer();
+      }
+    }
     const css=await fetch(base+'/style.css',{headers:{'Accept-Encoding':'gzip'}});
     assert.equal(css.headers.get('content-encoding'),'gzip');
     assert.match(css.headers.get('content-security-policy'),/frame-ancestors 'none'/);

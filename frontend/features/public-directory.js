@@ -66,6 +66,10 @@ document.getElementById('public-sites').addEventListener('toggle', event => {
 });
 async function loadPublicNotices() {
   const list = document.getElementById('public-notices');
+  if(import.meta.env?.PROD){
+    const {useNotices}=await import('../src/composables/useNotices.js');
+    return useNotices().reload();
+  }
   list.textContent = 'Đang tải…';
   try {
     const response = await fetch('/api/thong-bao-cong-khai');

@@ -1,0 +1,19 @@
+<script setup>
+import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue';
+const ReportPanel = defineAsyncComponent(() => import('../components/ReportPanel.vue'));
+const opened = ref(false);
+function activate({ detail }) {
+  if (detail === 'reports' && document.body.dataset.group === 'command') opened.value = true;
+}
+onMounted(() => window.addEventListener('pagechanged', activate));
+onUnmounted(() => window.removeEventListener('pagechanged', activate));
+</script>
+<template>
+  <div data-view="reports" hidden>
+    <div class="page-heading">
+      <p class="eyebrow">TỔNG HỢP</p>
+      <h1>Báo cáo sơ bộ sau sơ tán</h1>
+    </div>
+    <ReportPanel v-if="opened" />
+  </div>
+</template>

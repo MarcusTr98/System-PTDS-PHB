@@ -72,7 +72,11 @@ try {
       await restored.end();
       await pool.query('DROP DATABASE '+name);
     }
-    if(process.env.BACKUP_MIRROR_DIR)publishPair(process.env.BACKUP_MIRROR_DIR,[a,b]);
+    if(process.env.BACKUP_MIRROR_DIR){
+      const mirror=process.env.BACKUP_MIRROR_DIR;
+      if(!existsSync(mirror))throw Error('Chưa gắn thư mục sao lưu thứ hai.');
+      publishPair(mirror,[a,b]);
+    }
     publishPair('backups',[a,b]);
     console.log(schema,data);
   } finally {

@@ -185,6 +185,7 @@ export function setupPriority(session){
     const logs=element('details'),body=element('div');logs.className='csv-panel';
     logs.id='activity-log';
     if(session.staff.login==='admin'){
+      setupReadiness();
       el('backup-panel').hidden=false;
       const backup=el('backup-now'),result=el('backup-result');
       backup.onclick=async()=>{
@@ -253,5 +254,58 @@ export function setupPriority(session){
         else logs.open=true;
       }
     });
+  }
+}
+
+function setupReadiness(){
+  const panel=element('details',null,'csv-panel');
+  panel.id='readiness';
+  const report=element('div'),summary=element('summary','Kiểm tra dữ liệu và thiết lập chỉ huy');
+  panel.append(summary,button('Kiểm tra lại',refresh),report);
+  el('backup-panel').before(panel);
+  panel.ontoggle=()=>{if(panel.open)void refresh();};
+  let version=0;
+  async function refresh(){
+    const key=++version;
+    report.textContent='Đang kiểm tra…';
+    try{
+      const {rows,https,mirror}=await getData('/api/admin/readiness');
+      if(key!==version)return;
+      report.replaceChildren(element('p',rows.length+' mục cần rà soát. Một hồ sơ có thể xuất hiện ở nhiều nhóm.'));
+      if(!https)report.append(element('p','Chưa cấu hình địa chỉ HTTPS cho QR và thông báo nền.'));
+      if(!mirror)report.append(element('p','Chưa cấu hình nơi lưu bản sao thứ hai.'));
+      const groups=new Map();
+      for(const {issue,code} of rows){
+        if(!groups.has(issue))groups.set(issue,[]);
+        groups.get(issue).push(code);
+      }
+      for(const [issue,codes] of groups){
+        const group=element('details');
+        group.append(element('summary',issue+' ('+codes.length+')'));
+        report.append(group);
+        if(issue!=='Chỉ huy chưa liên kết hồ sơ'){
+          group.append(element('p',codes.join(' · ')));
+          continue;
+        }
+        group.open=true;
+        for(const login of codes){
+          const form=element('form'),input=element('input'),label=element('label',login+' · Họ và tên'),save=element('button','Tạo và liên kết');
+          input.required=true;input.maxLength=100;
+          label.append(input);form.append(label,save);group.append(form);
+          form.onsubmit=async event=>{
+            event.preventDefault();
+            const name=input.value.trim();
+            if(!name||!await ask('Tạo hồ sơ '+name+' cho '+login+'? Người dùng cần đăng nhập lại.'))return;
+            save.disabled=true;
+            try{
+              const result=await postRescue('/api/admin/command-profile',{login,name});
+              if(result.relogin){location.replace('/#page/login');location.reload();return;}
+              await refresh();
+            }catch(error){await ask(error.message,true);}
+            finally{save.disabled=false;}
+          };
+        }
+      }
+    }catch(error){if(key===version)report.textContent=error.message;}
   }
 }

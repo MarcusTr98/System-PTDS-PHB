@@ -327,7 +327,7 @@ el('staff-logout').onclick=async()=>{
     const sub=await navigator.serviceWorker?.getRegistration().then(r=>r?.pushManager?.getSubscription()).catch(()=>null);
     await api('logout',{endpoint:sub?.endpoint});
     if(sub)await sub.unsubscribe().catch(()=>{});history.replaceState(null,'','/#page/public');location.reload();}
-  catch(error){status.textContent=error.message;}
+  catch(error){await ask('Chưa đăng xuất được. '+error.message,true);}
 };
 function showStaff(staff){
   if(!staff) return;
@@ -354,6 +354,9 @@ export async function initLogin(session){
   else setupFactor(session);
   showStaff(session.staff);
   if(session.active){
+    if(session.staff.login!=='admin'){
+      for(const id of ['staff-files','add-person','delete-record','import-records'])el(id).hidden=true;
+    }
     try{await openDirectory();}
     catch(error){status.textContent=error.message;el('admin-directory').hidden=false;}
   }

@@ -1096,3 +1096,14 @@ html{scroll-padding-block:90px 100px}
 #clusters details>label:has(input:checked),#select-all-areas[aria-pressed=true]{background:#11665c;color:#fff;border-color:#11665c}
 #clusters details>label input:checked{accent-color:white}
 #clusters label:has(input:indeterminate){background:#edf4f9;color:#234f70;border-color:#aecadb}
+#staff-order-list .rescue-card > strong,
+#triage .rescue-card > strong,
+#rescue-list .rescue-card > strong {display:block;font-size:1rem;line-height:1.4;letter-spacing:normal}
+#staff-order-list textarea,#rescue-list textarea {width:100%;min-height:88px;resize:vertical}
+#readiness {overflow-wrap:anywhere;margin:12px 0}
+#readiness details {padding:8px 0;border-top:1px solid #dce8e6}
+#readiness summary {cursor:pointer;font-weight:600;line-height:1.5;padding:8px 0}
+#readiness form {display:flex;align-items:end;flex-wrap:wrap;gap:10px;margin:10px 0}
+#readiness label {display:grid;gap:5px;flex:1 1 220px;min-width:0}
+#readiness input {min-width:0;width:100%}
+#readiness p {font-size:.92rem;line-height:1.55}

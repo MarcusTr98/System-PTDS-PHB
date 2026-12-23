@@ -48,7 +48,7 @@ try {
     await db.query('INSERT INTO areas(code,name) VALUES($1,$2) ON CONFLICT(code) DO NOTHING',[code,name]);
     const area = (await db.query('SELECT id FROM areas WHERE code=$1 AND NOT is_example AND (name=$2 OR id IN (SELECT demo_area_id FROM map_features))',[code,name])).rows[0];
     if (!area) throw Error('Sai địa bàn '+code);
-    await db.query('INSERT INTO map_features(name,geometry,demo_area_id) VALUES($1,$2,$3) ON CONFLICT(demo_area_id) DO NOTHING',
+    await db.query('INSERT INTO map_features(name,geometry,demo_area_id,marker_origin) VALUES($1,$2,$3,\'seed\') ON CONFLICT(demo_area_id) DO NOTHING',
       ['TDP '+name+' · '+place,{type:'Point',coordinates:[Number(lng),Number(lat)]},area.id]);
     await addStaff('Nguyễn Văn An '+num,'TO_TRUONG',code,area.id);
     await addStaff('Lê Văn Bình '+num,'THUONG_TRUC_DAN_SU',code,area.id);

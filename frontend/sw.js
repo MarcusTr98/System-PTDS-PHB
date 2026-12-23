@@ -1,4 +1,4 @@
-const CACHE = 'hong-bang-shell-v54';
+const CACHE = 'hong-bang-shell-v56';
 const SHELL = ['/', '/logistics.js','/clusters.js','/clusters.css','/ui.js','/background.jpg','/priority.js','/outbox.js','/field.js', '/core.js', '/situation.js', '/bootstrap.js', '/style.css', '/app.js', '/workflows.js', '/view-data.js', '/operations.js', '/navigation.js', '/public-directory.js', '/workspaces.js', '/login-ui.js', '/map-editor.js', '/map-location.js', '/csv-import.js', '/reports.js', '/offline.js', '/leaflet.js', '/leaflet.css', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...SHELL, '/data-exchange.js'])).then(() => self.skipWaiting()));

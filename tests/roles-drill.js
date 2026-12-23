@@ -1,0 +1,112 @@
+import {installClean} from './clean-install.js';
+// Optional Playwright installation. Restrict network access to the disposable local server.
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
+import {spawn,execFileSync} from 'node:child_process';
+import {randomUUID} from 'node:crypto';
+const {pool}=await import(process.cwd()+'/backend/src/database.js');
+const url=new URL(process.env.DATABASE_URL);
+if(!['localhost','127.0.0.1'].includes(url.hostname))throw Error();
+const name='hb_ui_'+randomUUID().replaceAll('-','')+'_test';
+url.pathname='/'+name;
+const password=randomUUID(),env={...process.env,NODE_ENV:'test',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,SECRETARY_PASSWORD:password,DEPUTY_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3291'};
+const base='http://127.0.0.1:3291';
+let child,browser;
+await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
+try{
+ if(process.env.CLEAN_INSTALL==='1')await installClean(env);
+ else for(const t of ['db:setup:dev','db:seed:demo'])execFileSync('npm',['run',t],{env,stdio:'ignore'});
+ child=spawn('node',[process.cwd()+'/backend/src/server.js'],{env,stdio:['ignore','pipe','inherit']});
+ await new Promise((r,j)=>{child.stdout.once('data',r);child.once('exit',j)});
+ browser=await chromium.launch();
+  const api=(await browser.newContext()).request;
+  const post=async(a,p,data)=>{let r=await a.post(base+'/api/'+p,{data,headers:data.incidentId?{'X-Incident-Id':data.incidentId}:{}});if(!r.ok())throw Error(p+' '+r.status())};
+  await post(api,'admin/login',{username:'admin',password});
+  await post(api,'su-kien/hien-tai',{name:'Diễn tập mưa lớn tại Hồng Bàng',type:'Mô phỏng'});
+  const get=async path=>(await api.get(base+'/api/'+path)).json();
+  const roles=['guest','admin','chihuypho','thuky','TO_TRUONG','THUONG_TRUC_DAN_SU'];
+  const common=['map','areas','areas/sites','areas/cabinets','workspaces'];
+  const internal=['overview','rescue','orders','reports','staff','system'];
+  const checks=[],errors=[];
+  const incidentId=(await get('su-kien/hien-tai')).data.id;
+  const areaId=(await get('tong-quan')).areas[0].id;
+  for(const [i,role] of roles.entries()){
+    const ctx=await browser.newContext({serviceWorkers:'block'});
+    const req=ctx.request;
+    const command=i>0&&i<4;
+    if(command)await post(req,'admin/login',{username:role,password});
+    if(i>=4){
+      const phone=i===4?'0000000101':'0000000201';
+      const user=(await get('admin/users')).rows.find(x=>x.login===phone);
+      const code=(await(await api.post(base+'/api/admin/pin',{data:{id:user.id}})).json()).activationCode;
+      const pin=code==='682497'?'682498':'682497';
+      await post(req,'admin/phone',{phone,pin:code});
+      await post(req,'admin/my-pin',{current:code,pin});
+      await post(req,'admin/phone',{phone,pin});
+    }
+    if(role==='guest'){
+      const code=randomUUID();
+      const body={incidentId,areaId,requestId:randomUUID(),status:'can_ho_tro',peopleCount:2,code};
+      await post(req,'cong-dan/trang-thai',body);
+      await post(req,'cong-dan/trang-thai',body);
+      const result=await req.post(base+'/api/tra-cuu',{data:{code}});
+      if((await result.json()).data.people_count!==2||(await get('tinh-hinh')).rows.length!==1)throw Error('Sai đối soát tin khách');
+      await post(req,'tra-cuu',{code,status:'an_toan',count:2});
+    }
+    const paths=['tong-quan','diem-so-tan','to-dan-pho','thong-bao-cong-khai','ban-do/cong-khai','cong-dan/trang-thai','tinh-hinh','dieu-hanh/lenh','dieu-hanh/diem','danh-muc/vai-tro','su-kien/hien-tai','danh-sach-can-bo','admin/catalog','bao-cao/su-kien','nhat-ky','dieu-hanh/cau-cuu','admin/users'];
+    for(const [k,path] of paths.entries()){
+      const expected=k<6||(k<11&&i)||(k<16&&command)||role==='admin'?200:403;
+      const status=(await req.get(base+'/api/'+path)).status();
+      checks.push([role,path,status,expected]);
+    }
+    const views=!i?['public','login','map']:command?[...common,...internal]:common;
+    const p=await ctx.newPage();
+    await p.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+    p.on('pageerror',e=>errors.push([role,e.message]));
+    p.on('response',r=>{if(r.url().startsWith(base+'/api/')&&r.status()>=400)errors.push([role,r.status(),new URL(r.url()).pathname])});
+    await p.goto(base+'/#page/'+views[0]);
+    for(const width of [360,820,1440]){
+      await p.setViewportSize({width,height:850});
+      for(const v of views){
+        await p.goto(base+'/#page/'+v);
+        await p.waitForFunction(key=>document.body.dataset.page===key,v.split('/').pop(),{timeout:3000});
+        if(v==='system'&&role==='admin'){
+          await p.locator('#readiness').evaluate(el=>el.open=true);
+          await p.locator('#readiness p').first().waitFor();
+        }
+        await p.waitForTimeout(130);
+        const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+        if(overflow>1)errors.push([role,width,v,overflow]);
+      }
+    }
+    await ctx.close();console.log('checked',role,views.length*3);
+  }
+  if(process.env.QA_LOAD==='1'){
+    const sessions=[],times=[];
+    for(let i=0;i<12;i++){
+      const username=['admin','thuky','chihuypho'][i%3];
+      const ctx=await browser.newContext();
+      await post(ctx.request,'admin/login',{username,password});
+      sessions.push(ctx);
+    }
+    for(let round=0;round<60;round++){
+      await Promise.all(sessions.map(async ctx=>{
+        const start=performance.now();
+        const r=await ctx.request.get(base+'/api/tinh-hinh');
+        if(!r.ok()||(await r.json()).rows.length!==1)errors.push(['load',r.status()]);
+        times.push(performance.now()-start);
+      }));
+      await new Promise(resolve=>setTimeout(resolve,500));
+    }
+    console.log('12 sessions',times.length,'reads, p95 ms',Math.ceil(times.sort((a,b)=>a-b)[Math.ceil(times.length*.95)-1]));
+    for(const ctx of sessions)await ctx.close();
+  }
+  errors.push(...checks.filter(x=>x[2]!==x[3]));
+  if(errors.length)throw Error(JSON.stringify(errors));
+  console.log(checks.length,'lượt kiểm tra quyền đọc đạt');
+} finally{
+ await browser?.close();
+ child?.kill();
+ if(child&&child.exitCode===null)await new Promise(r=>child.once('exit',r));
+ await pool.query('DROP DATABASE '+name);
+ await pool.end();
+}

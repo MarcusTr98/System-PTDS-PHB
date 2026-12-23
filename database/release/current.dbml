@@ -222,6 +222,7 @@ Table map_features {
   created_at "timestamp with time zone" [not null]
   symbol "text" [not null]
   demo_area_id "uuid"
+  marker_origin "text" [not null]
   indexes {
     id [pk]
     demo_area_id [unique]

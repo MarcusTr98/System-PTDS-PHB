@@ -8,15 +8,15 @@ Bản phát triển chạy cục bộ. Giao diện không còn chế độ diễ
 
 **Chưa dùng để tiếp nhận cầu cứu hoặc phát lệnh thực tế.** Đã có tài khoản liên kết hồ sơ cán bộ. Cán bộ tổ dùng số điện thoại và PIN. Chưa nghiệm thu thông báo nền trên thiết bị thực tế. Cần chủ quản xác nhận dữ liệu và quy trình trước khi triển khai.
 
-[Kiến trúc, API và kịch bản dùng thử](docs/HUONG_DAN_DO_AN.md)
+[Hướng dẫn sử dụng cho người vận hành](docs/HUONG_DAN_SU_DUNG.md)
 
-[Kế hoạch tiếp theo và điều kiện thí điểm](docs/KE_HOACH_DU_THI_VA_THI_DIEM.md)
+[Kế hoạch chạy thử Internet dành cho đội triển khai](KE_HOACH_DEPLOY_THU.md)
 
 ## Chạy trên Mac
 
 1. Cài Node.js 24 và PostgreSQL 14 trở lên.
 2. Chạy `npm install`.
-3. Tạo `.env` từ `.env.example` và điền `DATABASE_URL` của PostgreSQL cục bộ.
+3. Tạo `.env` từ `.env.example`, điền `DATABASE_URL`, ba mật khẩu chỉ huy riêng và khóa MFA bí mật.
 4. Với cơ sở dữ liệu trống, chạy `npm run db:setup:dev`.
 5. Với cơ sở dữ liệu đã có từ phiên bản trước, xem mục cập nhật bên dưới.
 6. Chạy `npm test` rồi `npm start`. Mở http://localhost:3000.
@@ -27,7 +27,7 @@ Tài khoản Ban chỉ huy dùng mật khẩu riêng trong .env. admin dùng SUP
 
 ### Xác thực hai bước
 
-Trong **Hồ sơ và công việc → Xác thực hai bước**, nhập mật khẩu hoặc PIN hiện tại, quét mã bằng Authenticator và nhập mã 6 số. Cấu hình có hiệu lực sau khi xác nhận. Phiên cũ bị thu hồi. Khi đăng nhập lại, dùng mã mới sau khi đồng hồ chuyển kỳ. Muốn tắt, xác minh lại mật khẩu hoặc PIN và mã hiện tại.
+Cán bộ tổ vào **Hồ sơ và công việc → Xác thực hai bước**, nhập PIN hiện tại, quét mã bằng Authenticator và nhập mã 6 số. Cấu hình có hiệu lực sau khi xác nhận. Phiên cũ bị thu hồi. Khi đăng nhập lại, dùng mã mới sau khi đồng hồ chuyển kỳ. Muốn tắt, xác minh lại mật khẩu hoặc PIN và mã hiện tại.
 
 Cấu hình `MFA_KEY` bằng 32 byte ngẫu nhiên viết dưới dạng 64 ký tự hex. Chỉ tạo một lần cho môi trường mới. Giữ riêng khóa này cùng cấu hình bí mật ngoài Git và ngoài bộ SQL. Nếu mất thiết bị cần quản trị viên xác minh danh tính và xử lý khôi phục thủ công. Không tự đổi khóa trên hệ thống đã kích hoạt MFA.
 
@@ -56,7 +56,7 @@ Chọn Tổ dân phố, Điểm sơ tán hoặc Tủ cứu hộ tại cầu tron
 2. Trong sự kiện đang mở, gửi thử tin khi mất mạng sau khi đã tải trang. Tin chờ được lưu trong IndexedDB trên thiết bị. Giữ trang mở hoặc mở lại khi có mạng nếu trình duyệt không hỗ trợ đồng bộ nền. Tin của sự kiện đã đóng không được chuyển sang sự kiện khác. Xóa tin lỗi và mã lưu trên máy dùng chung sau khi đối chiếu.
 3. Giữ kín mã tra cứu. Người có mã có thể sửa số người và trạng thái trước khi cán bộ tiếp nhận. Khi đã tiếp nhận chỉ có thể xem tiến độ. Tin cũ trước migration 028 không có mã riêng.
 4. Tại **Hồ sơ và công việc**, bật âm và rung cho phiên hiện tại. Dùng **Kiểm tra thông báo** để xem quyền trình duyệt và đăng ký của tài khoản trên máy này. Nút này không gửi thông báo thử. Đăng ký thông báo nền trên thiết bị hỗ trợ, qua HTTPS hoặc localhost. Cấu hình APP_PUBLIC_URL theo địa chỉ web và VAPID_SUBJECT bằng địa chỉ liên hệ dạng mailto của đơn vị trước thí điểm. Khóa VAPID tạo tự động trong PostgreSQL. Thử mở thông báo trên điện thoại khi đóng tab, xác nhận đúng địa bàn và vị trí. Không dùng thông báo nền làm kênh duy nhất.
-5. Ban chỉ huy tra cứu **Hồ sơ và công việc → Nhật ký thao tác** theo tài khoản, mã, lỗi, xóa hoặc nhập và xuất CSV. Mỗi lần tải tối đa 50 dòng. Nhật ký xuất CSV ghi nhận yêu cầu từ giao diện, không xác nhận tệp đã được lưu trên máy. Nhật ký ghi tài khoản, thời gian, API, mã kết quả và đối tượng nếu có. Không lưu nội dung biểu mẫu trong nhật ký. Bản sao database chứa khóa riêng, dữ liệu đăng ký thiết bị và thông tin nhạy cảm, cần giới hạn truy cập.
+5. Ban chỉ huy tra cứu **Nhật ký và sao lưu → Nhật ký thao tác** theo tài khoản, mã, lỗi, xóa hoặc nhập và xuất CSV. Mỗi lần tải tối đa 50 dòng. Nhật ký xuất CSV ghi nhận yêu cầu từ giao diện, không xác nhận tệp đã được lưu trên máy. Nhật ký ghi tài khoản, thời gian, API, mã kết quả và đối tượng nếu có. Không lưu nội dung biểu mẫu trong nhật ký. Bản sao database chứa khóa riêng, dữ liệu đăng ký thiết bị và thông tin nhạy cảm, cần giới hạn truy cập.
 
 ## Quản lý migration
 
@@ -113,15 +113,32 @@ Khi mất mạng, tin ghi hộ được giữ theo tài khoản trên trình duy
 
 ## Hồ sơ đánh giá và bộ SQL tổng
 
-- [Hồ sơ chào giá và mô tả chức năng](docs/Chao-gia-he-thong-PTDS-Hong-Bang.docx).
+- [Chức năng và phạm vi sử dụng](docs/Chao-gia-he-thong-PTDS-Hong-Bang.docx).
 - [Cài đặt, dữ liệu, kiểm tra và phục hồi](database/release/README.md). Dùng [DBML cập nhật](database/release/current.dbml) hoặc [ERD](database/release/ERD.md) cho toàn bộ migration thay cho sơ đồ nền.
 
-## Triển khai bản 031
+## Triển khai bản 032
 
 1. Dừng ghi, giữ bản sao đã kiểm tra của phiên bản trước và lưu cấu hình bí mật riêng. Chạy `npm run db:backup` khi PostgreSQL cục bộ và công cụ sao lưu đã sẵn sàng. Cất cặp SQL trước nâng cấp ở nơi được kiểm soát vì lần sao lưu sau sẽ thay thế cặp hiện hành.
-2. Kiểm tra đích DATABASE_URL, chạy `npm run db:migrate`, sau đó `npm run db:readiness`. Lệnh rà soát chỉ đọc dữ liệu, có thể in mã hồ sơ nội bộ. Kiểm tra cả các tài khoản chỉ huy chưa liên kết hồ sơ. Trên DB sạch, quản trị DB phải liên kết đúng hồ sơ được duyệt với tài khoản chỉ huy trước khi phát lệnh. Không gán quyền theo tên hiển thị.
+2. Kiểm tra đích DATABASE_URL, chạy `npm run db:migrate`, sau đó `npm run db:readiness`. Lệnh rà soát chỉ đọc dữ liệu, có thể in mã hồ sơ nội bộ. Kiểm tra cả các tài khoản chỉ huy chưa liên kết hồ sơ. Trên DB sạch, admin mở **Nhật ký và sao lưu → Kiểm tra dữ liệu và thiết lập chỉ huy** để tạo hồ sơ cho từng tài khoản đã được phê duyệt. Liên kết admin sau cùng rồi đăng nhập lại. Không gán quyền theo tên hiển thị.
 3. Khởi động lại máy chủ, kiểm tra đăng nhập từng vai trò. Cán bộ tổ vào **Hồ sơ và công việc → Lệnh gửi đến tổ** để xác nhận và báo cáo. Ban chỉ huy có thể ghi hộ, xem người thao tác và phân biệt phản hồi trực tiếp.
 4. Trong **Cầu cứu**, tiếp nhận tin rồi chọn **Lập phiếu cứu hộ** hoặc **Hoàn thành tại chỗ**. Phiếu cần xác minh, phân công đội và nhập kết quả trước khi đóng. Lượt đến điểm sơ tán được ghi riêng.
-5. Nếu phải quay lui, giữ lại dữ liệu phát sinh để đối soát, phục hồi cặp trước nâng cấp sang DB mới, kiểm tra báo cáo rồi chuyển cấu hình và mã nguồn về phiên bản tương ứng. Không chạy bản mới trên DB thiếu migration 031.
+5. Nếu phải quay lui, giữ lại dữ liệu phát sinh để đối soát, phục hồi cặp trước nâng cấp sang DB mới, kiểm tra báo cáo rồi chuyển cấu hình và mã nguồn về phiên bản tương ứng. Không chạy bản mới trên DB thiếu migration 032.
 
 `npm run test:drill` kiểm tra nghiệp vụ, khôi phục, lỗi ghép cặp SQL và lỗi thay tệp. `npm run test:browser` cần Playwright và Chromium đã cài, có thể chỉ định đường dẫn module bằng PLAYWRIGHT_MODULE. Dùng cổng 3291 trống và PostgreSQL cục bộ có quyền tạo DB. Phép thử chủ động chặn tải nền bản đồ và tắt service worker để kiểm tra hàng chờ ở trang đang mở.
+
+
+## Kiểm thử nội bộ trước khi triển khai
+
+- `npm test` kiểm tra 16 trường hợp nền. `npm run test:handover` cần Playwright và Chromium đã cài, PostgreSQL cục bộ có quyền tạo DB, các cổng 3199, 3291 và 3297 trống. Có thể chỉ định PLAYWRIGHT_MODULE và PLAYWRIGHT_BROWSERS_PATH. Trên macOS/Linux, chạy `QA_LOAD=1 npm run test:handover` để thêm thử tải.
+- Kiểm tra production chạy trên DB riêng, thêm tổ có tọa độ rồi khởi động lại, chặn ghim mẫu và ghim chưa duyệt, từ chối tọa độ xác nhận sai. Bộ nghiệp vụ, trình duyệt và phân quyền mỗi bộ dùng DB mới từ install.sql, tự tạo hồ sơ thử bằng API và khởi động lại trước khi kiểm tra. Chạy thêm `npm run test:drill`, `npm run test:browser`, `npm run test:roles` không bật CLEAN_INSTALL để kiểm tra dữ liệu mẫu.
+- Kết quả cục bộ gồm 102 lượt kiểm tra API đọc, 138 lượt mở trang ở 360, 820 và 1440 px cho sáu vai trò. Đã kiểm tra PIN, xác thực bổ sung, khóa và đổi tổ, thu hồi phiên, quyền nhập và xóa, phân công cứu hộ, duyệt và phát lệnh, phản hồi, đồng bộ lại, giới hạn chỗ và QR, báo cáo, khôi phục 39 bảng, lỗi sai cặp và lỗi thay tệp. Lượt thử tải riêng với 12 phiên của ba tài khoản chỉ huy có 720 lượt đọc tình hình, p95 30 ms. Đây là phép đo localhost ngắn hạn.
+- Chưa kiểm thử từng tổ hợp CRUD và tệp CSV trên từng thiết bị. Chromium giả lập kích thước, chặn dịch vụ ngoài và tắt service worker trong bài thử giao diện.
+
+## Cài mới và xác minh ghim dành cho đội kỹ thuật
+
+1. Chuẩn bị Node.js 24, PostgreSQL có bộ công cụ cùng phiên bản máy chủ, tạo database trống tên riêng cho khách. Chạy `npm ci`. Dùng tệp mẫu .env.example để tạo .env. Điền DATABASE_URL, ba mật khẩu riêng và MFA_KEY 32 byte dạng hex. Đặt NODE_ENV=production và APP_PUBLIC_URL bằng địa chỉ HTTPS công khai, không kèm đường dẫn. Đặt máy chủ web sau proxy HTTPS chuyển tới localhost, tắt đệm phản hồi cho hai đường dẫn SSE /api/updates và /api/public-updates.
+2. Chạy `psql -X -v ON_ERROR_STOP=1 -d TEN_DB -f database/release/install.sql` trên đúng máy chủ. Không nạp dữ liệu demo. Với DB đã có lịch sử, sao lưu rồi chạy `npm run db:migrate` thay cho install.sql.
+3. Chạy `npm start`. Đăng nhập admin, vào **Nhật ký và sao lưu → Kiểm tra dữ liệu và thiết lập chỉ huy**. Đối chiếu quyết định phân công, tạo liên kết thuky, chihuypho rồi admin. Liên kết admin sẽ yêu cầu đăng nhập lại. Chỉ tạo một lần cho mỗi tài khoản. Nếu chức danh đã có hồ sơ, dừng và đối chiếu để tránh trùng. Đổi mật khẩu ban đầu theo từng tài khoản.
+4. Nhập tổ, điểm sơ tán, tủ, đội và cán bộ. Xác minh vị trí ngoài thực địa, ghi sức chứa, người phụ trách và kiểm kê. Dùng mã kích hoạt riêng cho từng cán bộ, kiểm tra phạm vi tổ và thiết bị nhận tin.
+5. Chạy `npm run db:readiness`. Danh sách trống chưa thay thế biên bản khảo sát. Với DB nâng cấp, cột demo_area_id cũ là khóa liên kết. Nguồn ghim dùng marker_origin. Ghim cũ ở trạng thái review, phải đối chiếu từng ghim với hồ sơ đã ký trước khi chạy `npm run db:verify-marker -- MA_TO VI_DO KINH_DO "NGUOI_XAC_NHAN"`. Lệnh chỉ chấp nhận tọa độ trùng và ghi nhật ký. Không chuyển hồ sơ diễn tập thành dữ liệu thật bằng cách đổi nhãn.
+6. Cấu hình BACKUP_MIRROR_DIR tới thư mục riêng trên ổ độc lập đã gắn và có quyền hạn chế, hỗ trợ hard link. Kiểm tra mount trước khi chạy. `npm run db:backup` cần quyền tạo DB tạm. Thực hiện phục hồi trên máy khác theo [hướng dẫn SQL](../database/release/README.md), kiểm tra tài khoản và báo cáo. Lưu khóa cấu hình riêng. Đối chiếu mã cặp ở hai vị trí sau mỗi đợt sao lưu. Nếu cần quay lui, đóng ghi, giữ dữ liệu mới để đối soát và khôi phục đúng cặp SQL cùng phiên bản ứng dụng tương ứng.

@@ -84,7 +84,9 @@ const server = createServer(async (req, res) => {
         try { expected = new URL(process.env.APP_PUBLIC_URL||'http://' + req.headers.host).origin; } catch {}
         if (!expected || origin !== expected) return json(res, 403, { message:'Nguồn gửi yêu cầu không được phép.' });
       }
-      if (path.startsWith('/api/') && !['GET','HEAD','OPTIONS'].includes(req.method) && (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json')
+      const emptyLogout = path === '/api/admin/logout' && req.method === 'POST'
+        && !req.headers['transfer-encoding'] && (req.headers['content-length'] ?? '0') === '0';
+      if (!emptyLogout && path.startsWith('/api/') && !['GET','HEAD','OPTIONS'].includes(req.method) && (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase() !== 'application/json')
         return json(res, 415, { message:'API yêu cầu Content-Type application/json.' });
     }
     if(req.method!=='GET')watchChanges(req,res,path);
@@ -205,7 +207,7 @@ if(process.env.NODE_ENV==='production'){
   const {rows}=await pool.query(`SELECT current_database() ~* '_(demo|test)$'
     OR EXISTS(SELECT FROM staff WHERE demo_key IS NOT NULL)
     OR EXISTS(SELECT FROM sites WHERE code LIKE 'DEMO-%')
-    OR EXISTS(SELECT FROM map_features WHERE demo_area_id IS NOT NULL) AS demo`);
+    OR EXISTS(SELECT FROM map_features WHERE marker_origin <> 'catalog') AS demo`);
   if(rows[0].demo)throw Error('Không dùng cơ sở dữ liệu diễn tập cho vận hành.');
 }
 server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => {

@@ -262,7 +262,7 @@ form.onsubmit=async event=>{
     }
   }catch(error){status.textContent=error.message;}
 };
-async function authenticate(path,form){
+async function authenticate(path,form,requestOtp){
   const result=await api(path,Object.fromEntries(new FormData(form)));
   if(result.setup){
     const dialog=document.createElement('dialog');
@@ -297,6 +297,11 @@ async function authenticate(path,form){
     return;
   }
   if(result.requireOtp){
+    if(requestOtp){
+      el('login-ui-status').textContent='Nhập mã 6 số rồi chọn Đăng nhập.';
+      await requestOtp(form);
+      return;
+    }
     let input=form.elements.otp;
     if(!input){
       const label=document.createElement('label');
@@ -366,9 +371,9 @@ async function loginFailed(form,error){
   await ask(error.message||'Kiểm tra lại thông tin đăng nhập.',true,'Không thể đăng nhập');
   field.focus();field.select();
 }
-export async function commandLogin(login){
+export async function commandLogin(login,requestOtp){
   try{
-    if(!await authenticate('login',login))return;
+    if(!await authenticate('login',login,requestOtp))return;
     login.reset();
     history.replaceState(null,'','/#page/overview');
     location.reload();
@@ -392,9 +397,9 @@ function showStaff(staff){
   const initials=staff.name.trim().split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
   link.querySelector('b').textContent=el('profile-avatar').textContent=initials;
 }
-export async function phoneLogin(phoneForm){
+export async function phoneLogin(phoneForm,requestOtp){
   try{
-    const result=await authenticate('phone',phoneForm);
+    const result=await authenticate('phone',phoneForm,requestOtp);
     if(!result)return;
     showStaff(result.staff);
     history.replaceState(null,'','/#page/workspaces');

@@ -1,3 +1,5 @@
+import {rescueDraft} from './schemas.js';
+import {availableTeams,rescueTickets} from './read-repository.js';
 import {randomUUID} from 'node:crypto';
 import {withIncidentTransaction} from '../db/incident-transaction.js';
 import { readJson, HttpError } from '../shared/http-errors.js';
@@ -32,17 +34,11 @@ export async function handleRescue(req, path, json, res) {
     return json(res,200,ticket);
   }
   if (path === '/api/dieu-hanh/doi' && req.method === 'GET') {
-    const r = await pool.query("SELECT id, name FROM teams WHERE is_example=false AND availability='san_sang' ORDER BY name");
+    const r = await availableTeams();
     return json(res, 200, { data: r.rows });
   }
   if (path === '/api/dieu-hanh/cau-cuu' && req.method === 'GET') {
-    const r = await pool.query(`SELECT s.id,s.citizen_report_id,s.outcome, s.area_id, s.latitude, s.longitude, s.landmark, s.priority, s.status, s.notes, s.people_count, s.received_at,
-      a.name AS area_name, t.name AS team_name FROM sos_reports s
-      LEFT JOIN areas a ON a.id=s.area_id
-      LEFT JOIN LATERAL (SELECT team_id FROM assignments WHERE sos_id=s.id ORDER BY assigned_at DESC LIMIT 1) x ON true
-      LEFT JOIN teams t ON t.id=x.team_id WHERE s.incident_id=$1 ORDER BY
-        (s.status='da_ket_thuc'),CASE s.priority WHEN 'khan_cap' THEN 0 WHEN 'cao' THEN 1 WHEN 'thuong' THEN 2 ELSE 3 END,
-        s.received_at DESC,s.id`, [exerciseId]);
+    const r = await rescueTickets(exerciseId);
     return json(res, 200, { data: r.rows });
   }
   if (path === '/api/dieu-hanh/cau-cuu' && req.method === 'POST') {
@@ -50,16 +46,7 @@ export async function handleRescue(req, path, json, res) {
     if(body.operator!==undefined&&body.operator!==req.user.username)
       return json(res,409,{message:'Tài khoản đã thay đổi. Đăng nhập đúng tài khoản ghi tin.'});
     if (body.incidentId !== exerciseId) return json(res,409,{message:'Sự kiện đã thay đổi. Vui lòng tải lại.'});
-    const validUuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
-    if (typeof body.requestId !== 'string' || !body.requestId || body.requestId.length > 100 ||
-        (body.areaId != null && !validUuid(body.areaId)) ||
-        (body.latitude != null && (!Number.isFinite(body.latitude) || Math.abs(body.latitude) > 90)) ||
-        (body.longitude != null && (!Number.isFinite(body.longitude) || Math.abs(body.longitude) > 180)) ||
-        ((body.latitude == null) !== (body.longitude == null)) ||
-        (body.landmark != null && (typeof body.landmark !== 'string' || body.landmark.length > 200)) ||
-        (body.priority != null && !['thap','thuong','cao','khan_cap'].includes(body.priority)) ||
-        typeof body.notes !== 'string' || !body.notes.trim() || body.notes.length > 1000 ||
-        !Number.isInteger(body.peopleCount) || body.peopleCount < 1 || body.peopleCount > 1000)
+    if (!rescueDraft.safeParse(body).success)
       return json(res, 400, { message: 'Nhập nội dung và số người từ 1 đến 1.000.' });
     const client = await pool.connect();
     try {

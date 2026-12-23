@@ -29,3 +29,8 @@ export function postRescue(path, body) {
     body:JSON.stringify(body)
   });
 }
+
+// Không sử dụng ghim mẫu đang mâu thuẫn với địa chỉ trường công bố.
+export function locationConflict(s){
+  return /phan ch[uâ]+u? trinh/i.test(s.name)&&(/11\s+Hùng Vương/i.test(s.address)||(+s.latitude===20.8655&&+s.longitude===106.6632));
+}

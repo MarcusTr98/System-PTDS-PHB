@@ -39,7 +39,22 @@ function shell() {
         ...urls,
       ];
       const worker = read('sw.js');
-      const version = createHash('sha256')
+      const versionHash = createHash('sha256');
+      // Static files served outside Rollup have stable URLs even after upgrades.
+      for (const file of [
+        'frontend/manifest.webmanifest',
+        'frontend/assets/icon-192.png',
+        'frontend/assets/icon-512.png',
+        'frontend/assets/background.jpg',
+        'node_modules/leaflet/dist/leaflet.js',
+        'node_modules/leaflet/dist/leaflet.css',
+        'node_modules/leaflet.markercluster/dist/leaflet.markercluster-global.js',
+        'node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css',
+      ]) {
+        this.addWatchFile(file);
+        versionHash.update(readFileSync(file));
+      }
+      const version = versionHash
         .update(JSON.stringify(shell))
         .update(html)
         .update(worker)

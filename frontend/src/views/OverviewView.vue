@@ -1,4 +1,10 @@
 <script setup>
+import { shallowRef } from 'vue';
+import { useWindowEvent } from '../composables/useWindowEvent.js';
+const counts = shallowRef({});
+useWindowEvent('directoryready', ({ detail }) => {
+  counts.value = detail.counts;
+});
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
@@ -150,8 +156,9 @@ const { incident, busy, message, change } = useIncident();
         ></template>
       </div>
       <p>
-        <b id="count-areas"></b> tổ dân phố · <b id="count-sites"></b> điểm sơ tán ·
-        <b id="count-cabinets"></b> tủ cứu hộ
+        <b id="count-areas" class="tabular-nums">{{ counts.areas }}</b> tổ dân phố ·
+        <b id="count-sites" class="tabular-nums">{{ counts.sites }}</b> điểm sơ tán ·
+        <b id="count-cabinets" class="tabular-nums">{{ counts.cabinets }}</b> tủ cứu hộ
       </p>
     </UiDropdown>
   </div>

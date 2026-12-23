@@ -1,4 +1,6 @@
 <script setup>
+import UiSkeleton from './UiSkeleton.vue';
+const loading = ref(false);
 import { computed, ref, shallowRef, nextTick, onMounted, onUnmounted } from 'vue';
 import { map } from '../../core/app.js';
 import { ask } from '../../core/ui.js';
@@ -36,6 +38,7 @@ const citizens = computed(() => {
 let generation = 0;
 async function refresh() {
   const current = ++generation;
+  loading.value = true;
   try {
     const response = await incidents();
     if (current !== generation) return;
@@ -50,10 +53,13 @@ async function refresh() {
     await load();
   } catch {
     if (current === generation) status.value = 'Chưa tải được danh sách sự kiện.';
+  } finally {
+    if (current === generation) loading.value = false;
   }
 }
 async function load() {
   const current = ++generation;
+  loading.value = true;
   data.value = null;
   status.value = 'Đang tổng hợp…';
   try {
@@ -78,6 +84,8 @@ async function load() {
       );
   } catch (error) {
     if (current === generation) status.value = error.message || 'Chưa tải được báo cáo.';
+  } finally {
+    if (current === generation) loading.value = false;
   }
 }
 async function finish(row) {
@@ -136,6 +144,7 @@ onUnmounted(() => {
       </select></label
     >
     <p id="report-status" role="status" class="muted">{{ status }}</p>
+    <UiSkeleton v-if="loading && !data" />
     <div class="map-tool-actions">
       <UiButton id="refresh-report" type="button" @click="refresh">Cập nhật báo cáo</UiButton>
       <UiButton

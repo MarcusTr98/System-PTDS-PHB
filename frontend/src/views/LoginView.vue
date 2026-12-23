@@ -2,7 +2,14 @@
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
-import { ref } from 'vue';
+import { nextTick, reactive, ref } from 'vue';
+import OtpField from '../components/OtpField.vue';
+const challenges = reactive(new Set());
+async function requestOtp(form) {
+  challenges.add(form.id);
+  await nextTick();
+  form.elements.otp.focus();
+}
 const pending = ref(false);
 async function submit(event) {
   if (pending.value) return;
@@ -10,7 +17,7 @@ async function submit(event) {
   pending.value = true;
   try {
     const { commandLogin, phoneLogin } = await import('../../features/login-ui.js');
-    await (form.id === 'phone-login' ? phoneLogin(form) : commandLogin(form));
+    await (form.id === 'phone-login' ? phoneLogin(form, requestOtp) : commandLogin(form, requestOtp));
   } finally {
     pending.value = false;
   }
@@ -36,6 +43,7 @@ async function submit(event) {
           required
           autocomplete="current-password"
       /></label>
+      <OtpField v-if="challenges.has('phone-login')" />
       <UiButton :busy="pending">Đăng nhập</UiButton
       ><small id="pin-help"
         >Dùng mã riêng do quản trị viên cấp trong 15 phút. Sau khi đăng nhập lần đầu, đặt PIN cá nhân
@@ -58,6 +66,7 @@ async function submit(event) {
             required
             placeholder="Nhập mật khẩu"
         /></label>
+        <OtpField v-if="challenges.has('login-ui')" />
         <UiButton :busy="pending" type="submit">Đăng nhập</UiButton>
       </form>
     </UiDropdown>

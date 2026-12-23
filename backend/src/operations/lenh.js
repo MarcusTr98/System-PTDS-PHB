@@ -1,3 +1,5 @@
+import {orderDraft} from './schemas.js';
+import {listOrders} from './read-repository.js';
 import { readJson } from '../shared/http-errors.js';
 import { lockActiveIncident } from '../db/incident-transaction.js';
 import { pool } from '../db/database.js';
@@ -13,26 +15,14 @@ export async function handleOrders(req, path, json, res) {
   const local=req.user.access_group==='staff';
   const base = '/api/dieu-hanh/lenh';
   if (path === base && req.method === 'GET') {
-    const r = await pool.query(`SELECT o.id, EXISTS(SELECT FROM audit_events e WHERE e.entity_type='orders' AND e.entity_id=o.id AND e.action='tao_nhap' AND e.actor_id<>$2) AS independent, o.title, o.summary, o.status, o.published_at, o.created_at,
-      COALESCE(json_agg(json_build_object('areaId', a.id, 'areaName', a.name,
-      'acknowledgedAt', x.acknowledged_at, 'report', x.report,
-      'ackBy',COALESCE(au.username,'Hồ sơ cũ '||left(x.ack_staff::text,8)),'reportBy',COALESCE(ru.username,'Hồ sơ cũ '||left(x.report_staff::text,8)),'proxyAck',au.access_group='command','proxyReport',ru.access_group='command') ORDER BY a.code)
-      FILTER (WHERE a.id IS NOT NULL), '[]') AS recipients
-      FROM orders o LEFT JOIN order_recipients x ON x.order_id=o.id
-      LEFT JOIN users au ON au.id=x.acknowledged_by LEFT JOIN users ru ON ru.id=x.reported_by
-      LEFT JOIN areas a ON a.id=x.area_id WHERE o.incident_id=$1
-      AND ($3::boolean OR (x.area_id=$4 AND o.status IN ('da_phat','da_dong')))
-      GROUP BY o.id ORDER BY o.created_at DESC`, [incident,req.user.staff_id,!local,req.user.area_id]);
+    const r = await listOrders(incident,req.user.staff_id,!local,req.user.area_id);
     return json(res, 200, { data: r.rows,incidentId:incident });
   }
   if (req.method !== 'POST') return false;
   if (path === base) {
     if(!req.user.staff_id)return json(res,403,{message:'Cần liên kết hồ sơ cán bộ trước khi lập lệnh.'});
     const b = await readJson(req);
-    if (typeof b.title !== 'string' || !b.title.trim() || b.title.length > 200 ||
-        typeof b.summary !== 'string' || !b.summary.trim() || b.summary.length > 2000 ||
-        !Array.isArray(b.areaIds) || !b.areaIds.length || b.areaIds.length > 100 ||
-        b.areaIds.some(x => typeof x !== 'string' || !/^[0-9a-f-]{36}$/i.test(x)))
+    if (!orderDraft.safeParse(b).success)
       return json(res, 400, { message: 'Nhập tiêu đề, nội dung và chọn ít nhất một tổ.' });
     const client = await pool.connect();
     try {

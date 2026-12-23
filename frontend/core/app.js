@@ -1,5 +1,5 @@
 import {ask} from './ui.js';
-import { el, getData, state } from './core.js';
+import { el, getData, state, locationConflict } from './core.js';
 export function mapSymbol(symbol, color = '#176b62') {
   const shapes = {
     sites:'<path d="M1 11 12 1l11 10-2 2-1-1v10H4V12l-1 1z" stroke-linejoin="round"/><path d="M9 22v-8h6v8" fill="white"/>',
@@ -12,10 +12,7 @@ export function mapSymbol(symbol, color = '#176b62') {
     html:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="' + color + '" stroke="white" stroke-width="1.5">' +
       (shapes[symbol] || shapes.pin) + '</svg>' });
 }
-// Không sử dụng ghim mẫu đang mâu thuẫn với địa chỉ trường công bố.
-export function locationConflict(s){
-  return /phan ch[uâ]+u? trinh/i.test(s.name)&&(/11\s+Hùng Vương/i.test(s.address)||(+s.latitude===20.8655&&+s.longitude===106.6632));
-}
+export {locationConflict} from './core.js';
 export let map;
 let layers;
 export function updateMapGroup() {
@@ -219,17 +216,19 @@ export async function refresh() {
       const {loadIncident}=import.meta.env?.PROD?await import('../src/composables/useIncident.js'):await import('../features/workflows.js');
       await loadIncident();
     }
-    for (const key of ['areas', 'sites', 'cabinets']) el('count-' + key).textContent = data.counts[key];
+    if(!import.meta.env?.PROD)for (const key of ['areas', 'sites', 'cabinets']) el('count-' + key).textContent = data.counts[key];
     if(!import.meta.env?.PROD)renderList('areas', data.areas, x => x.code + ' · ' + x.name);
     renderMap(data);
-    const directory=el('tile-addresses');
-    directory.replaceChildren();
-    for(const site of data.sites){
-      const entry=document.createElement('li');
-      entry.textContent=[site.name,site.address,locationConflict(site)?'Cần xác minh địa chỉ':''].filter(Boolean).join(' · ');
-      directory.append(entry);
+    if(!import.meta.env?.PROD){
+      const directory=el('tile-addresses');
+      directory.replaceChildren();
+      for(const site of data.sites){
+        const entry=document.createElement('li');
+        entry.textContent=[site.name,site.address,locationConflict(site)?'Cần xác minh địa chỉ':''].filter(Boolean).join(' · ');
+        directory.append(entry);
+      }
+      if(!data.sites.length)directory.textContent='Chưa có điểm sơ tán được công bố.';
     }
-    if(!data.sites.length)directory.textContent='Chưa có điểm sơ tán được công bố.';
     localStorage.setItem('hong-bang-areas', JSON.stringify(data.areas.map(({id,name}) => ({id,name}))));
     const select = el('rescue-area');
     select.replaceChildren(new Option('Chưa xác định', ''));

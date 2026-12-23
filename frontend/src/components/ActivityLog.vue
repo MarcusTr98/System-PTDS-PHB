@@ -1,4 +1,6 @@
 <script setup>
+import UiSkeleton from './UiSkeleton.vue';
+const loading = ref(false);
 import { ref, shallowRef, onMounted, onUnmounted } from 'vue';
 import { getData } from '../../core/core.js';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
@@ -50,6 +52,7 @@ function label(r) {
 }
 async function load(next = false) {
   const current = ++seq;
+  loading.value = true;
   if (!next) {
     rows.value = [];
     params = new URLSearchParams({ q: query.value.trim(), kind: kind.value });
@@ -64,6 +67,8 @@ async function load(next = false) {
     status.value = rows.value.length ? rows.value.length + ' thao tác' : 'Không tìm thấy thao tác.';
   } catch (e) {
     if (current === seq) status.value = e.message;
+  } finally {
+    if (current === seq) loading.value = false;
   }
 }
 function enter() {
@@ -94,6 +99,7 @@ defineExpose({ load });
       ><UiButton>Tra cứu</UiButton>
     </form>
     <p role="status">{{ status }}</p>
+    <UiSkeleton v-if="loading && !rows.length" />
     <div class="audit-head">
       <span
         v-for="heading in ['Thời gian', 'Người thực hiện', 'Thao tác', 'Chi tiết', 'Kết quả']"

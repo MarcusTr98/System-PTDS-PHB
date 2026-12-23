@@ -1,3 +1,4 @@
+import {fieldHazards,reportHistory} from './read-repository.js';
 import {limit} from '../realtime/priority.js';
 import {pool} from '../db/database.js';
 import {readJson,HttpError} from '../shared/http-errors.js';
@@ -28,7 +29,7 @@ export async function field(req,path,json,res){
   }
   if(path==='/api/nguy-co'&&req.method==='GET'){
     const incident=await currentIncident();
-    return send((await pool.query('SELECT * FROM field_hazards WHERE incident_id=$1 AND approved IS NOT FALSE ORDER BY created_at DESC',[incident?.id])).rows);
+    return send((await fieldHazards(incident?.id)).rows);
   }
   if(path==='/api/duyet'&&post){
     const {id,approved}=await readJson(req,512);
@@ -68,7 +69,7 @@ export async function field(req,path,json,res){
       await pool.query('INSERT INTO report_versions(incident_id,author,content,snapshot) VALUES($1,$2,$3,$4)',
         [id,actor,b.content.trim(),{sites,reports,incident,updatedAt,totals,areas}]);
     }
-    return send((await pool.query('SELECT * FROM report_versions WHERE incident_id=$1 ORDER BY created_at DESC',[id])).rows);
+    return send((await reportHistory(id)).rows);
   }
   throw new HttpError(405,'Phương thức không hỗ trợ.');
 }

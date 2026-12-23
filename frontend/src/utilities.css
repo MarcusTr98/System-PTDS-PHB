@@ -67,3 +67,15 @@
     max-width: none;
   }
 }
+table.tabular-nums :is(th, td) {
+  vertical-align: middle;
+  line-height: 1.45;
+  padding-block: 0.625rem;
+}
+table.tabular-nums th {
+  font-weight: 600;
+}
+table.tabular-nums tbody tr:focus-within {
+  outline: 1px solid var(--line);
+  outline-offset: -1px;
+}

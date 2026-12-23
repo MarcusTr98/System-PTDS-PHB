@@ -1,4 +1,16 @@
 <script setup>
+import { locationConflict } from '../../core/core.js';
+import { useWindowEvent } from '../composables/useWindowEvent.js';
+import { shallowRef } from 'vue';
+const addresses = shallowRef(null);
+useWindowEvent('directoryready', ({ detail }) => {
+  addresses.value = detail.sites.map((site) => ({
+    code: site.code,
+    label: [site.name, site.address, locationConflict(site) ? 'Cần xác minh địa chỉ' : '']
+      .filter(Boolean)
+      .join(' · '),
+  }));
+});
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
@@ -129,7 +141,10 @@ function jumpToSites() {
         >Danh sách điểm sơ tán</UiButton
       >
     </div>
-    <ul id="tile-addresses" hidden></ul>
+    <ul id="tile-addresses" hidden>
+      <li v-if="addresses?.length === 0">Chưa có điểm sơ tán được công bố.</li>
+      <li v-for="entry in addresses" :key="entry.code">{{ entry.label }}</li>
+    </ul>
     <div id="map" ref="canvas" aria-label="Bản đồ địa bàn"></div>
     <p id="map-note" class="muted">Đang kiểm tra tọa độ…</p>
     <div class="map-tools">

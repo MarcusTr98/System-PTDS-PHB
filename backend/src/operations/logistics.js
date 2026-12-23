@@ -1,3 +1,4 @@
+import {cabinetHistory} from './read-repository.js';
 import {pool} from '../db/database.js';
 import {HttpError,readJson} from '../shared/http-errors.js';
 import {hashCode,limit} from '../realtime/priority.js';
@@ -55,8 +56,7 @@ export async function stock(req,json,res){
     const q=new URL(req.url,'http://localhost').searchParams;
     const id=q.get('id'),before=q.get('before');
     if(!uuid(id)||before&&!/^\d{1,18}$/.test(before))error('Chọn tủ hợp lệ.');
-    const {rows}=await pool.query(`SELECT id,item,before_count,after_count,actor,action,note,recorded_at FROM cabinet_log
-      WHERE cabinet_id=$1 AND ($2::bigint IS NULL OR id<$2) ORDER BY id DESC LIMIT 50`,[id,before]);
+    const {rows}=await cabinetHistory(id,before);
     return json(res,200,{data:rows});
   }
   if(req.method!=='POST')error('Sai phương thức.',405);

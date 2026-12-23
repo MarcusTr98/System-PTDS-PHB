@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import pg from 'pg';
-import {pool} from '../backend/src/database.js';
+import {pool} from '../backend/src/db/database.js';
 
 const url=new URL(process.env.DATABASE_URL);
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname));
@@ -38,7 +38,7 @@ try{
   await start(false);
   await db.query("UPDATE map_features SET marker_origin='review'");
   await start(true);
-  const verify=lat=>execFileSync(process.execPath,['backend/src/verify-marker.js','TDP-A',lat,'106.68','QA'],{env,stdio:'pipe'});
+  const verify=lat=>execFileSync(process.execPath,['backend/src/maintenance/verify-marker.js','TDP-A',lat,'106.68','QA'],{env,stdio:'pipe'});
   assert.throws(()=>verify('20.11'));
   verify('20.86');
   await start(false);

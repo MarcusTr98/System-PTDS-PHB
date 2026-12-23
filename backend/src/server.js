@@ -1,59 +1,63 @@
-import {watchChanges} from "./updates.js";
-import {scanSite,stock} from './logistics.js';
-import {priority,audit} from './priority.js';
-import {field} from './field.js';
-import {adminGate} from './admin.js';
-import { HttpError } from './http-errors.js';
-import { IncidentConflict } from './incident-transaction.js';
+import {watchChanges} from "./realtime/updates.js";
+import {scanSite,stock} from './operations/logistics.js';
+import {priority,audit} from './realtime/priority.js';
+import {field} from './operations/field.js';
+import {adminGate} from './auth/admin.js';
+import { HttpError } from './shared/http-errors.js';
+import { IncidentConflict } from './db/incident-transaction.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { pool } from './database.js';
-import { handleRescue } from './cau-cuu.js';
-import { handleOrders } from './lenh.js';
-import { handleSites } from './diem-so-tan.js';
-import { handleStaff } from './can-bo.js';
-import { currentIncident, handleIncidents } from './su-kien.js';
-import { handlePublicNotices } from './public-notices.js';
-import { handleMapFeatures } from './map-features.js';
-import { handlePresence } from './map-presence.js';
-import { preliminaryReport } from './reports.js';
-import { handleDirectory } from './danh-muc.js';
-import { completeCitizenReport, handleCitizenStatus } from './citizen-status.js';
+import { pool } from './db/database.js';
+import { handleRescue } from './operations/cau-cuu.js';
+import { handleOrders } from './operations/lenh.js';
+import { handleSites } from './operations/diem-so-tan.js';
+import { handleStaff } from './operations/can-bo.js';
+import { currentIncident, handleIncidents } from './operations/su-kien.js';
+import { handlePublicNotices } from './operations/public-notices.js';
+import { handleMapFeatures } from './maps/map-features.js';
+import { handlePresence } from './maps/map-presence.js';
+import { preliminaryReport } from './operations/reports.js';
+import { handleDirectory } from './operations/danh-muc.js';
+import { completeCitizenReport, handleCitizenStatus } from './operations/citizen-status.js';
 const files = new Map([
-  ['/core.js', ['core.js', 'text/javascript; charset=utf-8']],
+  ['/core.js', ['core/core.js', 'text/javascript; charset=utf-8']],
   ['/bootstrap.js', ['bootstrap.js', 'text/javascript; charset=utf-8']],
-  ['/data-exchange.js', ['data-exchange.js', 'text/javascript; charset=utf-8']],
-  ['/view-data.js', ['view-data.js', 'text/javascript; charset=utf-8']],
-  ['/reports.js', ['reports.js', 'text/javascript; charset=utf-8']],
-  ['/map-location.js', ['map-location.js', 'text/javascript; charset=utf-8']],
-  ['/logistics.js',['logistics.js','text/javascript; charset=utf-8']],
-  ['/priority.js',['priority.js','text/javascript; charset=utf-8']],
-  ['/outbox.js',['outbox.js','text/javascript; charset=utf-8']],
-  ['/field.js',['field.js','text/javascript; charset=utf-8']],
-  ['/csv-import.js', ['csv-import.js', 'text/javascript; charset=utf-8']],
-  ['/map-editor.js', ['map-editor.js', 'text/javascript; charset=utf-8']],
-  ['/situation.js', ['situation.js', 'text/javascript; charset=utf-8']],
-  ['/login-ui.js', ['login-ui.js', 'text/javascript; charset=utf-8']],
-  ['/workspaces.js', ['workspaces.js', 'text/javascript; charset=utf-8']],
-  ['/public-directory.js', ['public-directory.js', 'text/javascript; charset=utf-8']],
-  ['/navigation.js', ['navigation.js', 'text/javascript; charset=utf-8']],
+  ['/data-exchange.js', ['data/data-exchange.js', 'text/javascript; charset=utf-8']],
+  ['/view-data.js', ['core/view-data.js', 'text/javascript; charset=utf-8']],
+  ['/reports.js', ['features/reports.js', 'text/javascript; charset=utf-8']],
+  ['/map-location.js', ['maps/map-location.js', 'text/javascript; charset=utf-8']],
+  ['/logistics.js',['features/logistics.js','text/javascript; charset=utf-8']],
+  ['/priority.js',['features/priority.js','text/javascript; charset=utf-8']],
+  ['/outbox.js',['data/outbox.js','text/javascript; charset=utf-8']],
+  ['/field.js',['features/field.js','text/javascript; charset=utf-8']],
+  ['/csv-import.js', ['data/csv-import.js', 'text/javascript; charset=utf-8']],
+  ['/map-editor.js', ['maps/map-editor.js', 'text/javascript; charset=utf-8']],
+  ['/situation.js', ['features/situation.js', 'text/javascript; charset=utf-8']],
+  ['/login-ui.js', ['features/login-ui.js', 'text/javascript; charset=utf-8']],
+  ['/workspaces.js', ['features/workspaces.js', 'text/javascript; charset=utf-8']],
+  ['/public-directory.js', ['features/public-directory.js', 'text/javascript; charset=utf-8']],
+  ['/navigation.js', ['core/navigation.js', 'text/javascript; charset=utf-8']],
   ['/sw.js', ['sw.js', 'text/javascript; charset=utf-8']],
-  ['/offline.js', ['offline.js', 'text/javascript; charset=utf-8']],
+  ['/offline.js', ['data/offline.js', 'text/javascript; charset=utf-8']],
   ['/manifest.webmanifest', ['manifest.webmanifest', 'application/manifest+json']],
-  ['/icon-192.png', ['icon-192.png', 'image/png']],
-  ['/icon-512.png', ['icon-512.png', 'image/png']],
+  ['/icon-192.png', ['assets/icon-192.png', 'image/png']],
+  ['/icon-512.png', ['assets/icon-512.png', 'image/png']],
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/clusters.js',['../node_modules/leaflet.markercluster/dist/leaflet.markercluster-global.js','text/javascript']],
   ['/clusters.css',['../node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css','text/css']],
   ['/leaflet.js', ['../node_modules/leaflet/dist/leaflet.js', 'text/javascript; charset=utf-8']],
   ['/leaflet.css', ['../node_modules/leaflet/dist/leaflet.css', 'text/css; charset=utf-8']],
-  ['/background.jpg',['background.jpg','image/jpeg']],
-  ['/ui.js',['ui.js','text/javascript; charset=utf-8']],
-  ['/style.css', ['style.css', 'text/css; charset=utf-8']],
-  ['/operations.js', ['operations.js', 'text/javascript; charset=utf-8']],
-  ['/workflows.js', ['workflows.js', 'text/javascript; charset=utf-8']],
-  ['/app.js', ['app.js', 'text/javascript; charset=utf-8']]
+  ['/background.jpg',['assets/background.jpg','image/jpeg']],
+  ['/ui.js',['core/ui.js','text/javascript; charset=utf-8']],
+  ['/style.css', ['assets/style.css', 'text/css; charset=utf-8']],
+  ['/operations.js', ['features/operations.js', 'text/javascript; charset=utf-8']],
+  ['/workflows.js', ['features/workflows.js', 'text/javascript; charset=utf-8']],
+  ['/app.js', ['core/app.js', 'text/javascript; charset=utf-8']]
 ]);
+// Keep previous public URLs for cached clients. New modules use their physical paths.
+for (const [file, type] of [...files.values()]) {
+  if (file.includes('/') && !file.startsWith('../')) files.set('/'+file, [file,type]);
+}
 const queries = new Map([
   ['/api/danh-sach-can-bo', `SELECT s.id,s.login_phone AS phone,r.code AS role_code,s.active,u.enabled,u.id AS user_id,(u.password_hash IS NOT NULL) AS has_pin,u.access_group,u.last_login_at,CASE WHEN u.access_group='command' THEN u.username ELSE s.login_phone END AS login,s.name, r.name AS role_name,a.name AS area,a.code AS area_code
     FROM staff s JOIN staff_work_roles sr ON sr.staff_id = s.id

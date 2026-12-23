@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validGeometry} from '../backend/src/geometry.js';
+import {validGeometry} from '../backend/src/shared/geometry.js';
 
 test('Vùng nguy hiểm phải khép kín, không tự cắt hoặc suy biến',()=>{
   const polygon=points=>validGeometry({type:'Polygon',coordinates:[points]});

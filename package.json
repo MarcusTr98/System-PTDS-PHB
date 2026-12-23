@@ -5,19 +5,19 @@
   "scripts": {
     "start": "node backend/src/server.js",
     "dev": "node --watch backend/src/server.js",
-    "db:generate": "python3 database/schema.py",
-    "db:migrate": "node backend/src/migrate.js",
+    "db:generate": "node backend/src/maintenance/export-schema.js",
+    "db:migrate": "node backend/src/maintenance/migrate.js",
     "test": "node --test tests/*.test.js",
-    "db:setup:dev": "node backend/src/setup-dev.js",
+    "db:setup:dev": "node backend/src/maintenance/setup-dev.js",
     "test:roles": "node tests/roles-drill.js",
     "test:handover": "node tests/production-drill.js && CLEAN_INSTALL=1 npm run test:drill && CLEAN_INSTALL=1 npm run test:browser && CLEAN_INSTALL=1 npm run test:roles",
-    "db:verify-marker": "node backend/src/verify-marker.js",
+    "db:verify-marker": "node backend/src/maintenance/verify-marker.js",
     "test:browser": "node tests/browser-drill.js",
     "test:drill": "node tests/drill.js",
     "test:business": "node --test tests/business.integration.js",
-    "db:seed:demo": "node backend/src/seed-demo.js",
-    "db:readiness": "node backend/src/readiness.js",
-    "db:backup": "node backend/src/backup.js"
+    "db:seed:demo": "node backend/src/maintenance/seed-demo.js",
+    "db:readiness": "node backend/src/maintenance/readiness.js",
+    "db:backup": "node backend/src/maintenance/backup.js"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

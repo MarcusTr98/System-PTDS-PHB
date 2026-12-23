@@ -1,4 +1,16 @@
 <script setup>
+import HarborScene from '../components/HarborScene.vue';
+import {
+  RadioTower,
+  ArrowRight,
+  MapPin,
+  Megaphone,
+  MapPinned,
+  Building2,
+  PhoneCall,
+  Phone,
+  ChevronRight,
+} from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
@@ -27,15 +39,21 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
 </script>
 <template>
   <section id="public-home" class="public-home" data-view="public" hidden>
-    <div class="public-brand">
-      <img src="/icon-192.png" width="68" height="68" alt="Quốc huy Việt Nam" />
-      <h1>Phòng thủ dân sự Hồng Bàng</h1>
-    </div>
-    <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
+    <header class="portal-heading">
+      <HarborScene />
+      <div class="public-brand">
+        <div class="portal-label">Cổng thông tin người dân</div>
+        <img src="/icon-192.png" width="68" height="68" alt="Quốc huy Việt Nam" />
+        <h1>Phòng thủ dân sự Hồng Bàng</h1>
+      </div>
+      <p>Thông tin và hướng dẫn dành cho người dân trên địa bàn phường Hồng Bàng.</p>
+    </header>
     <p id="exercise-note" :hidden="!exercise">
       Diễn tập · Chỉ dùng dữ liệu mẫu. Không gọi thử các số khẩn cấp.
     </p>
-    <p class="call-hint">Chạm vào số bên dưới để gọi khẩn cấp</p>
+    <div class="call-hint">
+      <PhoneCall :size="17" aria-hidden="true" /> Gọi khẩn cấp <small>Chạm vào số để gọi</small>
+    </div>
     <nav class="urgent-calls" aria-label="Gọi khẩn cấp">
       <svg class="call-symbol" aria-hidden="true" width="0" height="0">
         <symbol id="call-icon" viewBox="0 0 24 24">
@@ -76,7 +94,9 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
       id="citizen-status-open"
       @click.prevent="open"
     >
-      <strong>Báo tình trạng của tôi</strong><span id="citizen-intake-state">{{ intake }}</span>
+      <RadioTower aria-hidden="true" :size="25" /><strong>Báo tình trạng của tôi</strong
+      ><span id="citizen-intake-state">{{ intake }}</span
+      ><ArrowRight aria-hidden="true" :size="21" />
     </a>
     <section
       class="citizen-status-panel"
@@ -190,16 +210,18 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
     </section>
     <nav class="public-quick-actions" aria-label="Tra cứu nhanh">
       <a href="#public-sites" id="quick-sites" @click.prevent="show('public-sites')"
-        ><span aria-hidden="true">⌖</span><strong>Tìm điểm sơ tán</strong
+        ><span aria-hidden="true"><MapPin :size="20" /></span><strong>Tìm điểm sơ tán</strong
         ><small>Xem danh sách địa điểm</small></a
       >
       <a href="#public-notices" id="quick-alerts" @click.prevent="show('public-notices')"
-        ><span aria-hidden="true">!</span><strong>Xem thông báo</strong
+        ><span aria-hidden="true"><Megaphone :size="20" /></span><strong>Xem thông báo</strong
         ><small>Cập nhật từ địa phương</small></a
       >
     </nav>
+    <div class="portal-section-title"><h2>Thông tin địa phương</h2></div>
     <div class="public-cards">
       <article>
+        <Building2 :size="19" aria-hidden="true" />
         <h2>Địa bàn dân phố</h2>
         <p>Tìm tên tổ dân phố trong danh sách địa bàn.</p>
         <UiButton
@@ -207,10 +229,11 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
           id="public-areas-open"
           @click.prevent="show('public-areas')"
           class="secondary"
-          >Xem danh sách</UiButton
-        >
+          >Xem danh sách<ChevronRight :size="15" aria-hidden="true"
+        /></UiButton>
       </article>
       <article>
+        <Megaphone :size="19" aria-hidden="true" />
         <h2>Thông báo công khai</h2>
         <p>Xem thông tin đã công bố bên dưới.</p>
         <a href="#public-notices" id="public-notices-link" @click.prevent="show('public-notices')"
@@ -218,6 +241,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
         >
       </article>
       <article>
+        <MapPinned :size="19" aria-hidden="true" />
         <h2>Thông tin sơ tán</h2>
         <p>Tra cứu địa chỉ và đường đến điểm sơ tán.</p>
         <UiButton
@@ -225,10 +249,11 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
           id="public-sites-open"
           @click.prevent="show('public-sites')"
           class="secondary"
-          >Xem điểm sơ tán</UiButton
-        >
+          >Xem điểm sơ tán<ChevronRight :size="15" aria-hidden="true"
+        /></UiButton>
       </article>
       <article>
+        <Phone :size="19" aria-hidden="true" />
         <h2>Liên hệ hỗ trợ</h2>
         <p>Khi cần hỗ trợ khẩn cấp, hãy liên hệ lực lượng chức năng tại địa phương.</p>
       </article>

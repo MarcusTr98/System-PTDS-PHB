@@ -15,7 +15,7 @@ export async function commandSetup(password){
       await page.click('.login-panel details summary');
       await page.fill('#login-ui [name=username]','chihuypho');
       await page.fill('#login-ui [name=password]',current);
-      await page.click('#login-ui button');
+      await page.click('#login-ui button:not([type=button])');
     };
     await login(password);
     const next=randomUUID()+'X1';
@@ -31,7 +31,7 @@ export async function commandSetup(password){
     await Promise.all([page.waitForEvent('load'),page.click('dialog #mfa-save')]);
     await login(next);
     await page.fill('#login-ui [name=otp]',otp.generate());
-    await Promise.all([page.waitForEvent('load'),page.click('#login-ui button')]);
+    await Promise.all([page.waitForEvent('load'),page.click('#login-ui button:not([type=button])')]);
     const session=await page.request.get(base+'/api/admin/session');
     assert.equal((await session.json()).mfa,true);
     console.log('OK · Đổi mật khẩu, đăng ký MFA, đăng nhập OTP trên điện thoại');

@@ -1,0 +1,764 @@
+/* Vue shell. Keep the deployment's branding variables and status colours. */
+body {
+  --shadow: none;
+  --control-radius: 8px;
+  --panel-radius: 12px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+}
+#sidebar .identity {
+  padding: 0 4px 23px;
+  gap: 11px;
+}
+#sidebar .identity strong {
+  font-size: 16px;
+  line-height: 1.35;
+}
+#sidebar .nav-caption {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  margin: 25px 12px 12px;
+}
+#sidebar .side-nav {
+  gap: 5px;
+}
+#sidebar .side-nav :is(a, summary) {
+  gap: 12px;
+  font-weight: 500;
+  font-size: 14px;
+  border-radius: 7px;
+  box-shadow: none;
+  padding: 11px 12px;
+  line-height: 1.45;
+  min-height: 44px;
+}
+#sidebar .side-nav :is(a.active, a[aria-current], .active summary) {
+  color: white;
+  font-weight: 650;
+  box-shadow: none;
+}
+:is(.side-nav, .mobile-nav, .topbar, .public-home) svg.lucide {
+  stroke-width: 1.8;
+  flex: none;
+  fill: none;
+}
+#sidebar .side-nav svg {
+  width: 19px;
+  height: 19px;
+}
+body .topbar {
+  background: white;
+  box-shadow: none;
+  border-bottom: 1px solid var(--line);
+}
+body .header-login,
+.public-home .public-login {
+  gap: 8px;
+  box-shadow: none;
+  border-radius: 7px;
+  font-weight: 600;
+}
+body .header-login {
+  align-items: center;
+  justify-content: center;
+}
+body .header-login svg {
+  vertical-align: middle;
+  margin-right: 4px;
+}
+body :is(.account-options, dialog, .pending-panel) {
+  border: 1px solid var(--line);
+  border-radius: var(--panel-radius);
+  box-shadow: 0 12px 36px #103c481a;
+}
+body dialog::backdrop {
+  background: #103c4866;
+}
+body :is(.page-heading, .panel-heading) h1,
+body main h1 {
+  font-weight: 700;
+  letter-spacing: -0.033em;
+  line-height: 1.22;
+}
+body main h1 {
+  font-size: clamp(1.5rem, 2.15vw, 2rem);
+}
+body main h2,
+body dialog h2 {
+  font-weight: 650;
+  letter-spacing: -0.018em;
+}
+body main .eyebrow {
+  color: var(--teal);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+body .page-heading {
+  margin-bottom: 20px;
+  padding-left: 15px;
+  border-left: 3px solid var(--gold);
+}
+body .page-heading p:last-child:not(.eyebrow) {
+  margin: 5px 0 0;
+}
+body
+  main
+  :is(
+    section,
+    .csv-panel,
+    .map-panel,
+    .staff-controls,
+    .incident-panel,
+    .hour-panel,
+    .notice-card,
+    .pending-panel
+  ):not(.hero) {
+  border-radius: var(--panel-radius);
+  box-shadow: none;
+}
+body
+  :is(main, dialog)
+  :is(.stack-form, .inline-form, .catalog-selects, .panel-heading, .org-toolbar)
+  :is(input:not([type='radio'], [type='checkbox'], [type='range'], [type='file']), select, textarea) {
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  box-shadow: none;
+  background-color: white;
+  color: var(--ink);
+}
+body :is(main, dialog) :is(.stack-form, .inline-form, .catalog-selects) label {
+  font-weight: 600;
+  line-height: 1.5;
+}
+body :is(main, dialog) :is(.stack-form, .inline-form, .catalog-selects) :is(input, textarea, select) {
+  font-weight: 400;
+}
+body :is(main, dialog) :is(input, select, textarea):focus-visible {
+  border-color: var(--teal);
+  outline: 3px solid color-mix(in srgb, var(--teal) 18%, transparent);
+}
+body
+  :is(main, dialog)
+  :is(.stack-form, .inline-form, .panel-heading, .map-tool-actions, .data-exchange, .file-actions)
+  button:not(.info-tip, .text-button) {
+  box-shadow: none;
+  border-radius: 8px;
+  font-weight: 600;
+}
+body :is(button, a, summary):focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+body :is(main, dialog) table.tabular-nums :is(td, th) {
+  border-color: var(--line);
+  font-size: 14px;
+  padding: 11px 13px;
+}
+body main table.tabular-nums th {
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 13px;
+  white-space: normal;
+}
+body table.tabular-nums tbody tr:hover {
+  background: color-mix(in srgb, var(--teal) 4%, white);
+}
+body main .leaflet-container {
+  border-radius: 9px;
+}
+body main [data-view='overview'] .hero {
+  border-radius: 12px;
+  box-shadow: none;
+  isolation: isolate;
+}
+.hero .hero-art {
+  display: none;
+}
+.hero .hero-copy {
+  position: relative;
+  z-index: 1;
+}
+.harbor {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44%;
+  height: auto;
+  pointer-events: none;
+  color: var(--teal);
+}
+.hero #refresh {
+  flex: none;
+  margin-left: auto;
+  align-self: center;
+  position: static;
+  z-index: 1;
+}
+.hero svg.harbor {
+  color: #c6d9de;
+  opacity: 0.48;
+  width: 42%;
+  right: 14%;
+  max-height: 100%;
+  z-index: -1;
+}
+body main .login-panel {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 8px 28px #103c4809;
+  padding: clamp(20px, 3vw, 32px);
+  --inset: clamp(20px, 3vw, 32px);
+}
+.login-panel .login-brand {
+  position: relative;
+  isolation: isolate;
+  background: var(--deep);
+  color: white;
+  margin: calc(-1 * var(--inset)) calc(-1 * var(--inset)) 26px;
+  padding: 24px var(--inset);
+  min-height: 104px;
+  border-radius: 13px 13px 0 0;
+  overflow: hidden;
+}
+.login-panel .login-brand svg.harbor {
+  width: 55%;
+  height: auto;
+  background: none;
+  stroke: none;
+  color: #c6d9de;
+  opacity: 0.55;
+  padding: 0;
+  z-index: -1;
+  border-radius: 0;
+}
+.login-panel .login-brand .login-shield {
+  color: var(--gold);
+  background: none;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.login-panel #login-unit {
+  max-width: 58%;
+  text-shadow: 0 1px var(--deep);
+}
+.login-panel #pin-help {
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 13px;
+  border-radius: 7px;
+}
+body main .login-panel .info-tip {
+  top: 12px;
+  right: 12px;
+}
+#public-home {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+#public-home > * {
+  grid-column: 1/-1;
+  min-width: 0;
+  margin: 0;
+}
+#public-home .portal-heading {
+  position: relative;
+  isolation: isolate;
+  border-bottom: 1px solid var(--control-border);
+  padding: 14px 0 24px;
+  overflow: visible;
+}
+.portal-heading .harbor {
+  width: 38%;
+  max-height: 100%;
+  opacity: 0.86;
+  z-index: -1;
+}
+#public-home .public-brand {
+  display: block;
+  position: relative;
+  padding: 0;
+}
+#public-home .portal-label,
+.portal-section-title h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#public-home .portal-label {
+  font-size: 11px;
+  letter-spacing: 0.135em;
+  text-transform: uppercase;
+  font-weight: 750;
+  color: var(--teal);
+}
+.portal-label::before {
+  content: '';
+  width: 23px;
+  height: 3px;
+  background: var(--gold);
+}
+#public-home .public-brand h1 {
+  font-size: clamp(25px, 2.55vw, 38px);
+  margin: 8px 0;
+  max-width: 69%;
+  text-wrap: balance;
+  line-height: 1.23;
+}
+#public-home .public-brand + p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 60%;
+  font-size: 15px;
+}
+#public-home .public-brand .info-tip {
+  top: -10px;
+  right: 0;
+}
+#public-home #exercise-note {
+  border-radius: 6px;
+  border-left: 3px solid var(--gold);
+  font-size: 14px;
+  padding: 9px 12px;
+}
+#public-home .call-hint {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 16px;
+  color: var(--deep);
+  font-weight: 650;
+  margin-top: 4px;
+}
+#public-home .call-hint small {
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: auto;
+  font-size: 13px;
+}
+#public-home .urgent-calls {
+  gap: 10px;
+}
+#public-home .urgent-calls a[href^='tel:']:not(#duty-call) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 13px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  min-height: 76px;
+  font-weight: 550;
+  font-size: 14px;
+}
+#public-home .urgent-calls a:not(#duty-call) b {
+  gap: 9px;
+  letter-spacing: -0.03em;
+  font-size: 25px;
+}
+#public-home .urgent-calls a:not(#duty-call) svg {
+  width: 18px;
+  height: 18px;
+}
+#public-home .urgent-calls a[href]:hover {
+  border-color: currentColor;
+}
+#public-home #duty-example {
+  border: 1px dashed var(--control-border);
+  background: transparent;
+  padding: 6px;
+}
+#public-home #citizen-status-open {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  column-gap: 16px;
+  border-radius: 11px;
+  padding: 20px 24px;
+  box-shadow: none;
+}
+#citizen-status-open > svg {
+  grid-row: 1/3;
+}
+#citizen-status-open > svg:last-child {
+  grid-column: 3;
+}
+#citizen-status-open :is(strong, span) {
+  grid-column: 2;
+}
+#public-home #citizen-status-open strong {
+  font-size: 19px;
+  letter-spacing: -0.015em;
+}
+#public-home .receipt-panel,
+#public-home .public-directory {
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 9px;
+}
+#public-home .public-quick-actions {
+  gap: 14px;
+}
+#public-home .public-quick-actions a {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+  padding: 16px;
+  column-gap: 14px;
+  position: relative;
+}
+#public-home .public-quick-actions a:hover {
+  border-color: var(--teal);
+}
+#public-home .public-quick-actions a span {
+  background: var(--paper);
+  color: var(--teal);
+  border-radius: 9px;
+}
+#public-home .public-quick-actions strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+#public-home .public-quick-actions small {
+  color: var(--muted);
+}
+#public-home .portal-section-title h2 {
+  margin: 12px 0 0;
+  font-size: 19px;
+}
+.portal-section-title h2::after {
+  content: '';
+  height: 1px;
+  background: var(--line);
+  flex: 1;
+}
+#public-home .public-cards {
+  gap: 12px;
+}
+#public-home .public-cards article {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  box-shadow: none;
+}
+#public-home .public-cards article > svg {
+  color: var(--teal);
+  margin-bottom: 12px;
+}
+#public-home .public-cards h2 {
+  font-size: 16px;
+}
+#public-home .public-cards p {
+  color: var(--muted);
+  font-size: 14px;
+  margin: 0 0 10px;
+}
+#public-home .public-cards :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  text-align: left;
+  min-height: 36px;
+  padding: 0;
+  margin-top: auto;
+  border: none;
+  background: none;
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 650;
+}
+#public-home .public-cards :is(button, a):hover {
+  text-decoration: underline;
+}
+#public-home .public-login {
+  justify-self: start;
+}
+@media (max-width: 1150px) {
+  #public-home .urgent-calls a[href^='tel:']:not(#duty-call) {
+    flex-direction: column;
+    gap: 2px;
+  }
+  #public-home .public-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  #public-home {
+    gap: 11px;
+  }
+  #public-home .portal-heading {
+    padding: 4px 0 15px;
+  }
+  .portal-heading .harbor,
+  #public-home .portal-label {
+    display: none;
+  }
+  #public-home .public-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2px;
+  }
+  #public-home .public-brand img {
+    display: block;
+    width: 52px;
+    height: 52px;
+  }
+  #public-home .public-brand h1 {
+    font-size: clamp(21px, 5vw, 26px);
+    max-width: none;
+    margin: 6px auto;
+  }
+  #public-home .public-brand + p {
+    font-size: 14px;
+    text-align: center;
+    max-width: 100%;
+    text-wrap: balance;
+  }
+  #public-home .public-brand .info-tip {
+    top: 0;
+  }
+  #public-home .urgent-calls {
+    gap: 5px;
+  }
+  #public-home .urgent-calls a[href^='tel:']:not(#duty-call) {
+    font-size: 12px;
+    min-height: 66px;
+  }
+  #public-home .urgent-calls a:not(#duty-call) b {
+    gap: 4px;
+    font-size: 20px;
+  }
+  #public-home .urgent-calls a:not(#duty-call) svg {
+    width: 14px;
+    height: 14px;
+  }
+  #public-home .call-hint {
+    font-size: 15px;
+    gap: 6px;
+  }
+  #public-home .call-hint small {
+    font-size: 12px;
+  }
+  #public-home #citizen-status-open {
+    column-gap: 10px;
+    padding: 16px 13px;
+  }
+  #public-home #citizen-status-open strong {
+    font-size: 17px;
+  }
+  #public-home #citizen-status-open span {
+    font-size: 13px;
+  }
+  #public-home .public-quick-actions {
+    gap: 8px;
+  }
+  #public-home .public-quick-actions a {
+    padding: 12px;
+    column-gap: 8px;
+  }
+  #public-home .public-cards {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  #public-home .public-cards article {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+    padding: 14px;
+  }
+  #public-home .public-cards article > svg,
+  #public-home .public-cards h2 {
+    margin: 0;
+  }
+  #public-home .public-cards article > :is(p, a, button) {
+    grid-column: 2;
+  }
+  #public-home .public-cards article > :is(button, a) {
+    min-height: 44px;
+  }
+  body .header-login svg {
+    display: none;
+  }
+  body .page-heading {
+    padding-left: 10px;
+  }
+  body #dash-cards strong {
+    font-size: 27px;
+  }
+}
+@media (max-width: 380px) {
+  #public-home .call-hint small {
+    display: none;
+  }
+  #public-home .public-quick-actions {
+    grid-template-columns: 1fr;
+  }
+}
+.page-path {
+  display: none;
+}
+@media (min-width: 1150px) {
+  body .topbar .header-title {
+    display: grid;
+    grid-template-columns: minmax(0, auto) auto;
+    column-gap: 16px;
+    align-items: center;
+  }
+  .topbar .header-title #local-clock {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .topbar .page-path {
+    grid-column: 2;
+    grid-row: 1/3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+  }
+  body .topbar .page-path #current-page {
+    display: block;
+    font-size: 14px;
+    font-weight: 550;
+    max-width: 185px;
+  }
+}
+body main .filter-heading,
+body main .filter-heading :is(span, button) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+body main .filter-heading {
+  justify-content: space-between;
+  margin: 18px 0 0;
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 14px;
+  font-weight: 650;
+}
+body main .filter-heading button.text-button {
+  min-height: 40px;
+  padding: 4px;
+  background: transparent;
+  color: var(--teal);
+  font-size: 14px;
+  border: 0;
+  box-shadow: none;
+}
+body main .filter-bar {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 7px 0;
+  background: color-mix(in srgb, var(--paper) 65%, white);
+}
+body main .filter-bar :is(input, select) {
+  background-color: white;
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  font-weight: 450;
+}
+body main .empty-state {
+  padding: 24px 12px;
+  text-align: center;
+  border: 1px dashed var(--control-border);
+  border-radius: 9px;
+  color: var(--muted);
+}
+body main .rescue-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: none;
+  background: white;
+}
+body main .rescue-card .ticket-priority {
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+body main .rescue-card:has(.ticket-priority[data-level='khan_cap']) {
+  border-left: 4px solid #be3225;
+}
+body main .rescue-card .recipient {
+  padding-block: 12px;
+}
+body main .visit-summary {
+  font-variant-numeric: tabular-nums;
+}
+body main .profile-card {
+  border-top-color: var(--gold) !important;
+}
+body
+  main
+  :is(#stock-directory, .directory-list, #admin-directory, #activity-log, .map-tools, .public-directory)
+  summary {
+  line-height: 1.45;
+  cursor: pointer;
+}
+body main :is(#staff-list, .directory-list, #admin-directory, .map-tools) {
+  border-radius: 10px;
+  box-shadow: none;
+}
+body main .directory-list .file-actions {
+  margin-block: 14px;
+}
+body main #person-table :is(td, th) {
+  padding: 10px 12px;
+}
+body main #person-table [data-op] {
+  border-radius: 7px;
+  font-size: 14px;
+  box-shadow: none;
+}
+body main #person-table [data-op='delete'] {
+  background: white;
+  color: #aa263b;
+  border: 1px solid #aa263b55;
+}
+body main #person-table [data-op='delete']:hover {
+  background: #aa263b;
+  color: white;
+}
+body main .public-directory summary {
+  font-weight: 600;
+}
+body main .public-home .receipt-panel summary {
+  font-weight: 600;
+}
+body .mobile-nav {
+  box-shadow: none;
+  border-top: 1px solid var(--line);
+}
+body .mobile-nav a {
+  border-radius: 0;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  body main .filter-bar {
+    padding: 11px;
+    gap: 10px;
+  }
+  body main .rescue-card {
+    padding: 13px;
+  }
+  body main #person-table :is(td, th) {
+    padding: 8px;
+  }
+  body main .hero .harbor {
+    opacity: 0.2;
+    right: 0;
+    width: 65%;
+  }
+}

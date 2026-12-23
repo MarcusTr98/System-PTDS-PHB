@@ -1,4 +1,19 @@
 <script setup>
+import {
+  Layers3,
+  ChevronDown,
+  LogOut,
+  Bell,
+  LayoutDashboard,
+  Siren,
+  ClipboardList,
+  Map,
+  ChartNoAxesCombined,
+  UsersRound,
+  History,
+  LogIn,
+  Landmark,
+} from 'lucide-vue-next';
 import ConfirmDialog from '../components/ConfirmDialog.vue';
 import { ChevronRight } from 'lucide-vue-next';
 import PublicView from '../views/PublicView.vue';
@@ -77,24 +92,14 @@ import LocalClock from '../components/LocalClock.vue';
           ><small id="unit-name">Hồng Bàng, Hải Phòng,<br />Việt Nam</small></span
         >
       </a>
-      <div class="nav-caption">DANH MỤC CHỨC NĂNG</div>
+      <div class="nav-caption">ĐIỀU HƯỚNG</div>
       <nav class="side-nav">
-        <a href="#page/overview" data-nav="overview"
-          ><svg><use href="#i-grid" /></svg>Tổng quan</a
-        >
-        <a href="#page/rescue" data-nav="rescue"
-          ><svg><use href="#i-pulse" /></svg>Tiếp nhận cầu cứu</a
-        >
-        <a href="#page/orders" data-nav="orders"
-          ><svg><use href="#i-file" /></svg>Lệnh điều hành</a
-        >
-        <a href="#page/map" data-nav="map"
-          ><svg><use href="#i-map" /></svg>Bản đồ chung</a
-        >
+        <a href="#page/overview" data-nav="overview"><LayoutDashboard aria-hidden="true" />Tổng quan</a>
+        <a href="#page/rescue" data-nav="rescue"><Siren aria-hidden="true" />Tiếp nhận cầu cứu</a>
+        <a href="#page/orders" data-nav="orders"><ClipboardList aria-hidden="true" />Lệnh điều hành</a>
+        <a href="#page/map" data-nav="map"><Map aria-hidden="true" />Bản đồ chung</a>
         <UiDropdown class="area-menu" data-nav="areas" hidden>
-          <summary>
-            <svg><use href="#i-map" /></svg>Địa bàn và cứu hộ
-          </summary>
+          <summary><Layers3 aria-hidden="true" />Địa bàn và cứu hộ</summary>
           <UiTabs label="Địa bàn và cứu hộ">
             <a data-section="areas" href="#page/areas">Tổ dân phố</a>
             <a data-section="sites" href="#page/areas/sites">Điểm sơ tán</a>
@@ -102,20 +107,14 @@ import LocalClock from '../components/LocalClock.vue';
           </UiTabs>
         </UiDropdown>
         <a href="#page/reports" data-nav="reports"
-          ><svg><use href="#i-file" /></svg>Báo cáo sơ bộ</a
+          ><ChartNoAxesCombined aria-hidden="true" />Báo cáo sơ bộ</a
         >
-        <a href="#page/staff" data-nav="staff"
-          ><svg><use href="#i-users" /></svg>Cán bộ</a
-        >
+        <a href="#page/staff" data-nav="staff"><UsersRound aria-hidden="true" />Cán bộ</a>
         <a href="#page/system" data-nav="system" hidden
-          ><svg><use href="#i-file" /></svg>Nhật ký và sao lưu</a
+          ><History aria-hidden="true" />Nhật ký và sao lưu</a
         >
-        <a href="#page/login" data-nav="login"
-          ><svg><use href="#i-users" /></svg>Đăng nhập</a
-        >
-        <a href="#page/public" data-nav="public"
-          ><svg><use href="#i-building" /></svg>Cổng thông tin</a
-        >
+        <a href="#page/login" data-nav="login"><LogIn aria-hidden="true" />Đăng nhập</a>
+        <a href="#page/public" data-nav="public"><Landmark aria-hidden="true" />Cổng thông tin</a>
       </nav>
       <div class="side-footer">
         <span class="status-dot"></span>
@@ -126,14 +125,18 @@ import LocalClock from '../components/LocalClock.vue';
     <div class="workspace">
       <header class="topbar">
         <div class="header-title">
-          <b id="greeting"></b><LocalClock /><strong id="current-page">Tổng quan</strong>
+          <b id="greeting"></b><LocalClock /><span class="page-path"
+            ><ChevronRight :size="15" aria-hidden="true" /><strong id="current-page"
+              >Tổng quan</strong
+            ></span
+          >
         </div>
         <div id="weather"><b>Hải Phòng · Đang cập nhật…</b><small>Open-Meteo</small></div>
         <div class="top-actions">
           <UiDropdown id="account-menu" hidden>
             <summary aria-label="Menu tài khoản">
               <UiBadge id="account-avatar" /><span id="account-name"></span
-              ><span aria-hidden="true">⌄</span>
+              ><ChevronDown :size="15" aria-hidden="true" />
             </summary>
             <div class="account-options">
               <a id="profile-link" href="#page/workspaces" hidden><b></b><span></span></a>
@@ -142,12 +145,14 @@ import LocalClock from '../components/LocalClock.vue';
                 href="#page/notifications"
                 class="icon-button"
                 aria-label="Thông báo"
-                ><svg><use href="#i-bell" /></svg>Thông báo</a
+                ><Bell :size="17" aria-hidden="true" />Thông báo</a
               >
-              <UiButton id="staff-logout" type="button" class="secondary" hidden>Đăng xuất</UiButton>
+              <UiButton id="staff-logout" type="button" class="secondary" hidden
+                ><LogOut :size="16" aria-hidden="true" />Đăng xuất</UiButton
+              >
             </div>
           </UiDropdown>
-          <a class="header-login" href="#page/login">Đăng nhập</a>
+          <a class="header-login" href="#page/login"><LogIn :size="16" aria-hidden="true" />Đăng nhập</a>
         </div>
       </header>
       <main>
@@ -194,18 +199,10 @@ import LocalClock from '../components/LocalClock.vue';
     </div>
   </div>
   <nav class="mobile-nav" aria-label="Điều hướng nhanh">
-    <a href="#page/overview" data-nav="overview"
-      ><svg><use href="#i-grid" /></svg>Tổng quan</a
-    >
-    <a href="#page/rescue" data-nav="rescue"
-      ><svg><use href="#i-pulse" /></svg>Cầu cứu</a
-    >
-    <a href="#page/orders" data-nav="orders"
-      ><svg><use href="#i-file" /></svg>Lệnh</a
-    >
-    <a href="#page/map" data-nav="map"
-      ><svg><use href="#i-map" /></svg>Bản đồ</a
-    >
+    <a href="#page/overview" data-nav="overview"><LayoutDashboard aria-hidden="true" />Tổng quan</a>
+    <a href="#page/rescue" data-nav="rescue"><Siren aria-hidden="true" />Cầu cứu</a>
+    <a href="#page/orders" data-nav="orders"><ClipboardList aria-hidden="true" />Lệnh</a>
+    <a href="#page/map" data-nav="map"><Map aria-hidden="true" />Bản đồ</a>
     <UiButton id="mobile-more" type="button" aria-label="Mở thêm mục"
       ><svg><use href="#i-more" /></svg>Thêm</UiButton
     >

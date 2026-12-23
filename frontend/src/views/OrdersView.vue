@@ -1,10 +1,11 @@
 <script setup>
+import { ListFilter, RotateCcw } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import { defineAsyncComponent } from 'vue';
 import { orders } from '../composables/useDispatch.js';
 const OrderCard = defineAsyncComponent(() => import('../components/OrderCard.vue'));
-const { rows, visible, ready, sync } = orders;
+const { rows, visible, ready, sync, filtered, clearFilters } = orders;
 import { useOrderForm } from '../composables/useOrderForm.js';
 import UiDropdown from '../components/UiDropdown.vue';
 const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderForm();
@@ -66,6 +67,12 @@ const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderFo
     </section>
     <section>
       <h2>Theo dõi lệnh</h2>
+      <div class="filter-heading">
+        <span><ListFilter :size="16" aria-hidden="true" /> Bộ lọc</span>
+        <UiButton v-if="filtered" type="button" class="text-button" @click="clearFilters"
+          ><RotateCcw :size="14" aria-hidden="true" />Đặt lại bộ lọc</UiButton
+        >
+      </div>
       <div class="filter-bar">
         <label
           >Trạng thái
@@ -85,12 +92,12 @@ const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderFo
         >
         <label>Ngày tạo <UiInput id="order-filter-date" @change="sync" type="date" /></label>
       </div>
-      <p id="order-filter-count" class="muted" role="status">
+      <p id="order-filter-count" class="muted tabular-nums" role="status">
         <template v-if="ready">{{ visible.length }} / {{ rows.length }} lệnh</template>
       </p>
       <div id="order-list">
-        <template v-if="ready && !visible.length">Chưa có lệnh phù hợp.</template
-        ><OrderCard v-for="item in visible" :key="item.id" :order="item" />
+        <p class="empty-state" v-if="ready && !visible.length">Chưa có lệnh phù hợp.</p>
+        <OrderCard v-for="item in visible" :key="item.id" :order="item" />
       </div>
     </section>
   </div>

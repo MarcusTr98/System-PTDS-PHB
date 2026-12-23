@@ -9,12 +9,27 @@ function collection(key, filter) {
     const read = (field) => document.getElementById(key + '-filter-' + field).value;
     filters.value = { area: read('area'), status: read('status'), date: read('date') };
   }
+  const filtered = computed(() => Object.values(filters.value).some(Boolean));
+  function clearFilters() {
+    for (const field of ['area', 'status', 'date']) {
+      document.getElementById(key + '-filter-' + field).value = '';
+    }
+    sync();
+  }
   function set(data) {
     rows.value = data;
     sync();
     ready.value = true;
   }
-  return { rows, visible: computed(() => filter(rows.value, filters.value)), sync, set, ready };
+  return {
+    rows,
+    filtered,
+    clearFilters,
+    visible: computed(() => filter(rows.value, filters.value)),
+    sync,
+    set,
+    ready,
+  };
 }
 export const rescue = collection('rescue', ViewData.filterReports);
 export const orders = collection('order', ViewData.filterOrders);

@@ -1,11 +1,12 @@
 <script setup>
+import { ListFilter, RotateCcw } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import { defineAsyncComponent } from 'vue';
 import { rescue } from '../composables/useDispatch.js';
 const RescueCard = defineAsyncComponent(() => import('../components/RescueCard.vue'));
-const { rows, visible, ready, sync } = rescue;
+const { rows, visible, ready, sync, filtered, clearFilters } = rescue;
 import { useRescueForm } from '../composables/useRescueForm.js';
 const { busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam } = useRescueForm();
 </script>
@@ -73,6 +74,12 @@ const { busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam }
     </section>
     <section>
       <h2>Danh sách xử lý</h2>
+      <div class="filter-heading">
+        <span><ListFilter :size="16" aria-hidden="true" /> Bộ lọc</span>
+        <UiButton v-if="filtered" type="button" class="text-button" @click="clearFilters"
+          ><RotateCcw :size="14" aria-hidden="true" />Đặt lại bộ lọc</UiButton
+        >
+      </div>
       <div class="filter-bar">
         <label
           >Trạng thái
@@ -92,12 +99,12 @@ const { busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam }
         >
         <label>Ngày tiếp nhận <UiInput id="rescue-filter-date" @change="sync" type="date" /></label>
       </div>
-      <p id="rescue-filter-count" class="muted" role="status">
+      <p id="rescue-filter-count" class="muted tabular-nums" role="status">
         <template v-if="ready">{{ visible.length }} / {{ rows.length }} tin</template>
       </p>
       <div id="rescue-list">
-        <template v-if="ready && !visible.length">Chưa có tin phù hợp.</template
-        ><RescueCard v-for="item in visible" :key="item.id" :report="item" />
+        <p class="empty-state" v-if="ready && !visible.length">Chưa có tin phù hợp.</p>
+        <RescueCard v-for="item in visible" :key="item.id" :report="item" />
       </div>
     </section>
   </div>

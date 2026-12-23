@@ -1,4 +1,5 @@
 <script setup>
+import HarborScene from '../components/HarborScene.vue';
 import { shallowRef } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 const counts = shallowRef({});
@@ -15,6 +16,7 @@ const { incident, busy, message, change } = useIncident();
 <template>
   <div data-view="overview" hidden>
     <section class="hero">
+      <HarborScene />
       <div class="hero-copy">
         <p class="hero-kicker">
           <span></span> Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam

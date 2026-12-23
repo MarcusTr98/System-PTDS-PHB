@@ -116,10 +116,31 @@ try{
     await page.setViewportSize({width,height:800});
     await check();
   }
+  if(process.env.FRONTEND_MODE==='vue'){
+    if(await page.textContent('#greeting')!=='Xin chào bạn')throw Error('Lời chào khách');
+    const toggle=async(id,value)=>{
+      const input=page.locator('#'+id);
+      const button=page.locator('[aria-controls="'+id+'"]');
+      await input.fill(value);
+      for(const type of ['text','password']){
+        await button.click();
+        if(await input.getAttribute('type')!==type||await input.inputValue()!==value)throw Error('Hiện ẩn '+id);
+        if(id==='login-pin'){
+          const cells=await page.locator('#phone-login .six-pin span').allTextContents();
+          if(cells.join('')!==(type==='text'?value:'●'.repeat(6)))throw Error('Hiển thị PIN');
+        }
+      }
+      await input.fill('');
+    };
+    await toggle('login-pin','123456');
+    await page.click('.login-panel details summary');
+    await toggle('login-password','kiem-tra-hien-an');
+    await page.click('.login-panel details summary');
+  }
   const login=async pin=>{
    await page.fill('#phone-login [name=phone]',account.login);
    await page.fill('#phone-login [name=pin]',pin);
-   await page.click('#phone-login button');
+   await page.click('#phone-login button:not([type=button])');
   };
   const dismissError=async text=>{
     const box=page.locator('dialog[role=alertdialog]');
@@ -129,11 +150,11 @@ try{
     await box.locator('button:visible').click();
     await box.waitFor({state:'detached'});
   };
-  await page.click('#phone-login button');
+  await page.click('#phone-login button:not([type=button])');
   await dismissError('bắt buộc');
   await page.fill('#phone-login [name=phone]','abc123');
   await page.fill('#phone-login [name=pin]','123456');
-  await page.click('#phone-login button');
+  await page.click('#phone-login button:not([type=button])');
   await dismissError('số điện thoại');
   await login('345678');
   await dismissError('không hợp lệ');
@@ -204,10 +225,10 @@ try{
   await page.click('.login-panel details summary');
   await page.fill('#login-ui [name=username]','admin');
   await page.fill('#login-ui [name=password]','wrong-password');
-  await page.click('#login-ui button');
+  await page.click('#login-ui button:not([type=button])');
   await dismissError('không hợp lệ');
   await page.fill('#login-ui [name=password]',password);
-  await Promise.all([page.waitForEvent('load'),page.click('#login-ui button')]);
+  await Promise.all([page.waitForEvent('load'),page.click('#login-ui button:not([type=button])')]);
   await page.goto(base+'/#page/staff');
   await page.click('.directory-list summary');
   await page.waitForSelector('#staff [data-op=pin]');

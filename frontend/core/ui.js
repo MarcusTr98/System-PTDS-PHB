@@ -36,11 +36,11 @@ function pinBoxes(input){
   const draw=()=>{
     input.value=input.value.replace(/\D/g,'').slice(0,6);
     cells.forEach((c,i)=>{
-      c.textContent=input.value[i]?'●':'';
+      c.textContent=input.value[i] ? (input.id==='login-pin'&&input.type==='text'?input.value[i]:'●') : '';
       c.classList.toggle('cursor',i===Math.min(5,input.selectionStart??input.value.length));
     });
   };
-  for(const event of ['input','focus','keyup','click','select','change'])input.addEventListener(event,draw);
+  for(const event of ['input','focus','keyup','click','select','change','pin-visibility'])input.addEventListener(event,draw);
   input.form?.addEventListener('reset',()=>queueMicrotask(draw));
   draw();
 }
@@ -63,7 +63,7 @@ export function initUI(session){
   setupHints();
   startWeather();
   document.getElementById('copyright').textContent='© '+new Date().getFullYear()+' · Hệ Thống Phòng Thủ Dân Sự – Hồng Bàng, Hải Phòng';
-  document.getElementById('greeting').textContent=session.staff?'Xin chào, Đồng chí '+session.staff.name:'Xin chào · Hồng Bàng, Hải Phòng';
+  document.getElementById('greeting').textContent=session.staff?'Xin chào, Đồng chí '+session.staff.name:'Xin chào bạn';
 
   document.addEventListener('input',e=>{
     const n=e.target;

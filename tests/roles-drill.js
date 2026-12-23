@@ -111,6 +111,19 @@ try{
           await p.locator('#readiness p').first().waitFor();
         }
         await p.waitForTimeout(130);
+        if(process.env.FRONTEND_MODE==='vue'&&role==='admin'){
+          if(v==='orders'||v==='rescue'){
+            const key=v==='orders'?'order':'rescue';
+            const status=p.locator('#'+key+'-filter-status');
+            await status.selectOption({index:1});
+            await p.locator('[data-view="'+v+'"] .filter-heading button').click();
+            if(await status.inputValue()!=='')throw Error('Không đặt lại được bộ lọc '+v);
+          }
+          if(process.env.FORM_PREVIEW&&width===1440&&['overview','orders','rescue','reports'].includes(v)){
+            await p.evaluate(()=>window.scrollTo(0,0));
+            await p.screenshot({path:process.env.FORM_PREVIEW+v+'.png'});
+          }
+        }
         const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         if(overflow>1)errors.push([role,width,v,overflow]);
       }

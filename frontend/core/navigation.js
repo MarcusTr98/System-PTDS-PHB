@@ -63,7 +63,7 @@ export function showPage() {
   if (status) status.hidden = true;
   if (state.ready) void loadPageData(key);
   window.dispatchEvent(new CustomEvent('pagechanged',{detail:key}));
-  if (typeof updateMapGroup === 'function') updateMapGroup(currentGroup);
+  updateMapGroup();
   document.getElementById('current-page').textContent = pageTitles[key];
   document.title = document.querySelector('meta[name=application-name]').content + ' · ' + pageTitles[key];
   closeDrawer();

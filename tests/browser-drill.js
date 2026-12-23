@@ -1,3 +1,4 @@
+import {checkCatalog} from './catalog-drill.js';
 import {checkWrites} from './write-drill.js';
 import {checkWeakNetwork} from './network-drill.js';
 import {installClean} from './clean-install.js';
@@ -220,6 +221,7 @@ try{
     if(await page.locator('#staff button[data-op]').evaluateAll(buttons=>buttons.some(b=>b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)))throw Error('Tràn nút cán bộ');
   }
   if(process.env.CLEAN_INSTALL==='1'){
+    if(process.env.FRONTEND_MODE==='vue')await checkCatalog(page);
     await page.click('#admin-directory > summary');
     await page.selectOption('#edit-table','areas');
     const [file]=await Promise.all([page.waitForEvent('download'),page.click('#export-records')]);
@@ -236,6 +238,18 @@ try{
   }
   await page.setViewportSize({width:1024,height:768});
   await page.goto(base+'/#page/areas/sites');
+  if(process.env.FRONTEND_MODE==='vue'&&process.env.CLEAN_INSTALL==='1'){
+    await page.setViewportSize({width:1440,height:850});
+    const menu=page.locator('.side-nav .area-menu');
+    await menu.locator('[data-section=sites]').focus();
+    for(const [key,expected] of [['End','cabinets'],['ArrowRight','areas'],['ArrowLeft','cabinets'],['Home','areas']]){
+      await page.keyboard.press(key);
+      if(!await menu.locator('[data-section='+expected+']').evaluate(a=>a===document.activeElement))throw Error('Điều hướng '+key);
+    }
+    await page.keyboard.press('Escape');
+    if(await menu.evaluate(m=>m.open||document.activeElement!==m.querySelector('summary')))throw Error('Đóng mục địa bàn');
+    await page.setViewportSize({width:1024,height:768});
+  }
   await page.locator('#site-form').evaluate(form=>{
     for(const parent of document.querySelectorAll('details'))if(parent.contains(form))parent.open=true;
   });

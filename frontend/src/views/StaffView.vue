@@ -1,4 +1,6 @@
 <script setup>
+import { Search } from 'lucide-vue-next';
+import CatalogFields from '../components/CatalogFields.vue';
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiTable from '../components/UiTable.vue';
@@ -24,14 +26,20 @@ async function show(person) {
     <section class="staff-controls">
       <div class="org-toolbar">
         <h2>Sơ đồ tổ chức</h2>
-        <UiInput
-          id="staff-search"
-          @input="query = $event.target.value"
-          type="search"
-          placeholder="Tìm tên, tổ, chức danh, số điện thoại"
-          aria-label="Tìm cán bộ"
-        />
+        <div class="directory-search">
+          <Search :size="17" aria-hidden="true" />
+          <UiInput
+            id="staff-search"
+            @input="query = $event.target.value"
+            type="search"
+            placeholder="Tìm tên, tổ, chức danh, số điện thoại"
+            aria-label="Tìm cán bộ"
+          />
+        </div>
       </div>
+      <p v-if="query.trim()" role="status" class="muted tabular-nums">
+        {{ people.length }} hồ sơ phù hợp
+      </p>
       <div id="org-tree">
         <UiButton
           v-for="p in organization.leaders"
@@ -103,7 +111,7 @@ async function show(person) {
       </UiDropdown>
       <p id="staff-empty" :hidden="people.length > 0">Không tìm thấy cán bộ phù hợp.</p>
     </section>
-    <UiDialog id="person-info"
+    <UiDialog id="person-info" aria-labelledby="person-info-name"
       ><UiButton
         id="info-close"
         @click="$event.currentTarget.closest('dialog').close()"
@@ -113,7 +121,7 @@ async function show(person) {
       >
       <p class="eyebrow">THÔNG TIN CÁN BỘ</p>
       <template v-if="contact"
-        ><h2>{{ contact.name }}</h2>
+        ><h2 id="person-info-name">{{ contact.name }}</h2>
         <p id="info-role">
           {{ contact.role_name }} · {{ contact.area ? 'TDP ' + contact.area : 'Ban chỉ huy phường' }}
         </p>
@@ -124,7 +132,7 @@ async function show(person) {
         </div></template
       ></UiDialog
     >
-    <UiDialog id="staff-dialog"
+    <UiDialog id="staff-dialog" aria-labelledby="person-title"
       ><div class="panel-heading">
         <h2 id="person-title"></h2>
         <UiButton class="secondary" id="cancel-person">Hủy</UiButton>
@@ -154,7 +162,7 @@ async function show(person) {
         <UiInput type="file" id="catalog-file" accept=".csv" hidden />
       </div>
       <small>Dùng tệp xuất làm mẫu. Giữ ID khi cập nhật và bỏ ID khi thêm mới.</small>
-      <form class="stack-form" id="edit-catalog"></form>
+      <form class="stack-form" id="edit-catalog"><CatalogFields /></form>
       <p id="edit-status" role="status"></p>
     </UiDropdown>
   </div>

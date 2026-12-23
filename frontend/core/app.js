@@ -18,7 +18,7 @@ export function locationConflict(s){
 }
 export let map;
 let layers;
-export function updateMapGroup(group) {
+export function updateMapGroup() {
   if (!map || !layers) return;
   for (const key of Object.keys(layers)) {
     const visible = el('layer-' + key).checked;
@@ -82,9 +82,7 @@ function initializeMap() {
   };
   full.addTo(map);
   for (const key of Object.keys(layers)) {
-    el('layer-' + key).addEventListener('change', event => {
-      updateMapGroup(document.body.dataset.group);
-    });
+    el('layer-' + key).addEventListener('change', updateMapGroup);
   }
 }
 function renderList(id, items, describe) {
@@ -168,7 +166,6 @@ function renderMap(data) {
       if (shape.getBounds().isValid()) bounds.extend(shape.getBounds());
     } catch { /* Bỏ qua GeoJSON chưa hợp lệ */ }
   }
-  let points = 0;
   for (const key of ['sites', 'cabinets']) {
     for (const item of data[key]) {
       if(key==='sites'&&locationConflict(item))continue;
@@ -206,7 +203,6 @@ function renderMap(data) {
         return popup;
       });
       bounds.extend([lat, lng]);
-      points++;
     }
   }
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });

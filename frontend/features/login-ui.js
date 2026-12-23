@@ -26,12 +26,17 @@ function render(adding=false){
   const name=table.selectedOptions[0]?.text||'danh mục';
   el('export-records').textContent='Xuất CSV · '+name;
   el('import-records').textContent='Nhập CSV · '+name;
-  form.replaceChildren();
+  if(!import.meta.env?.PROD)form.replaceChildren();
   status.textContent='';
   const item=adding?Object.fromEntries(columns[table.value].split(' ').map(k=>[k,k==='active'?true:k==='symbol'?'pin':''])):
     catalog[table.value].find(row=>row.id===records.value);
   el('delete-record').disabled=adding||!item;
-  if(!item){status.textContent='Danh mục trống.';return;}
+  if(!item)status.textContent='Danh mục trống.';
+  if(import.meta.env?.PROD){
+    window.dispatchEvent(new CustomEvent('catalog-edit',{detail:{item,adding,catalog,table:table.value}}));
+    return;
+  }
+  if(!item)return;
   const data={...item,...item.assumptions};
   function field(key,label,type='text'){
     const wrapper=document.createElement('label');
@@ -472,13 +477,14 @@ export async function personAction(person,op){
       message.textContent=op==='delete'?'Đã xóa '+person.name+'.':'Đã cập nhật tài khoản '+person.name+'.';
       return;
     }
-    form.replaceChildren();
+    if(!import.meta.env?.PROD)form.replaceChildren();
     catalog=await api('catalog');
     table.value='staff';
     selectRecord(person?.id);
     if(!person)el('new-record').click();
     el('person-title').textContent=person?'Sửa hồ sơ · '+person.name:'Thêm cán bộ';
     dialog.append(form,status);
+    if(import.meta.env?.PROD)await Promise.resolve();
     dialog.showModal();
     form.elements.namedItem('name')?.focus({preventScroll:true});
   }catch(error){message.textContent=error.message;}

@@ -40,7 +40,7 @@ Mở [localhost:3000](http://localhost:3000). Đăng nhập bằng `admin` và m
 
 ## Phát triển và bảo trì
 
-Xem [kiến trúc P2](docs/P2.md) và [hướng dẫn Render và Neon](docs/HUONG_DAN_DEPLOY_RENDER_NEON.md). Chạy `npm run lint`, `npm run format:check` và `npm run build` khi thay đổi frontend.
+Xem [quy ước giao diện và bàn phím](docs/P2.md#quy-ước-giao-diện), [kiến trúc P2](docs/P2.md) và [hướng dẫn Render và Neon](docs/HUONG_DAN_DEPLOY_RENDER_NEON.md). Chạy `npm run lint`, `npm run format:check` và `npm run build` khi thay đổi frontend.
 
 - [Backend](backend/src/) xử lý API, xác thực, nghiệp vụ và cập nhật trực tiếp. [Frontend](frontend/) chia theo giao diện chung, chức năng, bản đồ và dữ liệu.
 - Chạy `npm test` để kiểm tra nhanh. Xem [điều kiện kiểm thử bàn giao](database/release/README.md#kiểm-thử-nội-bộ-trước-khi-triển-khai) trước khi chạy `npm run test:handover`.

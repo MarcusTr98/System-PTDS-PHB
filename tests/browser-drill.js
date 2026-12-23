@@ -32,9 +32,26 @@ try{
   const check=async()=>{const result=await page.evaluate(()=>[location.hash,document.body.dataset.group,innerWidth,document.documentElement.scrollWidth]);console.log(result);if(result[2]<result[3])throw Error('overflow')};
   await page.setViewportSize({width:360,height:760});
   await page.goto(base+'/#page/public');
+  await page.waitForSelector('.public-brand .info-tip');
+  for(const width of [320,360,430,600]){
+    await page.setViewportSize({width,height:820});
+    await check();
+    for(const selector of ['.public-brand img','.public-brand h1']){
+      const box=await page.locator(selector).boundingBox();
+      if(Math.abs(box.x+box.width/2-width/2)>1)throw Error('Lệch tiêu đề '+selector+' ở '+width);
+    }
+  }
+  await page.setViewportSize({width:360,height:820});
+  await page.click('.receipt-panel summary');
+  await page.waitForSelector('.receipt-panel input[name=code]');
+  await page.click('.receipt-panel summary');
   await page.click('#citizen-status-open');
   await page.check('#citizen-status-form [value=can_ho_tro]');
   await page.check('#citizen-urgent');
+  if(process.env.FORM_PREVIEW){
+    await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+    await page.screenshot({path:process.env.FORM_PREVIEW+'home.png'});
+  }
   await page.click('#people-more');
   if(await page.inputValue('#citizen-people')!=='2')throw Error('Tăng số người');
   await page.click('#people-less');
@@ -54,7 +71,7 @@ try{
   }
   await page.setViewportSize({width:360,height:760});
   for(const number of [112,113,114,115]){
-    if(!await page.locator('a[href="tel:'+number+'"]').isVisible())throw Error('Thiếu nút gọi '+number);
+    if(!await page.locator('a[href="tel:'+number+'"] svg').isVisible())throw Error('Thiếu nút gọi '+number);
   }
   await check();
   await page.check('#citizen-status-form [value=an_toan]');

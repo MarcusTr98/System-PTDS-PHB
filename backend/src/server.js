@@ -226,17 +226,18 @@ if(process.env.NODE_ENV==='production'){
   if(preview&&!rows[0].demo)throw Error('Bản thử chỉ dùng dữ liệu diễn tập.');
   if(!preview&&rows[0].demo)throw Error('Không dùng cơ sở dữ liệu diễn tập cho vận hành.');
 }
-if(preview){
-  const {runMigrations}=await import('./db/migrations.js');
-  const history=await pool.query('SELECT filename FROM schema_migrations');
-  if(!history.rows.some(row=>row.filename==='032_handover.sql'))throw Error('Cần xác minh dữ liệu preview trước khi nâng cấp.');
-  await runMigrations(pool);
-}
-const schema=await pool.query(`SELECT to_regclass('public.login_limits') IS NOT NULL
-  AND to_regclass('public.login_sessions') IS NOT NULL AND to_regclass('public.help_jobs') IS NOT NULL AS ready`);
+// The runtime role must never need DDL privileges.
+const schema=await pool.query(`SELECT
+  bool_and(coalesce(has_table_privilege(to_regclass(name),'SELECT')
+    AND has_table_privilege(to_regclass(name),'INSERT')
+    AND has_table_privilege(to_regclass(name),'UPDATE')
+    AND has_table_privilege(to_regclass(name),'DELETE'),false))
+  AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='sites' AND column_name='qr_enabled')
+  AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='citizen_status_reports' AND column_name='urgent')
+  AS ready FROM unnest(ARRAY['public.login_limits','public.login_sessions','public.help_jobs']) AS tables(name)`);
 if(!schema.rows[0].ready){
   await pool.end();
-  throw Error('Thiếu bảng đăng nhập hoặc hàng đợi. Kiểm tra DATABASE_URL, chạy npm run db:migrate rồi khởi động lại.');
+  throw Error('Kiểm tra migration 033 và quyền đọc, ghi trên login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.');
 }
 async function work(){
   try{await dispatchHelp();}

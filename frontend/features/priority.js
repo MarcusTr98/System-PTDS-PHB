@@ -80,9 +80,12 @@ export async function sendCitizen(body){
 function receipts(){
   const panel=element('details'),list=element('div'),msg=element('p'),form=element('form');
   panel.className='csv-panel receipt-panel';
-  panel.append(element('summary','Tra cứu, cập nhật tình trạng và tin chờ gửi'),list,form,msg);
+  panel.append(element('summary','Tin báo của tôi · Tra cứu và cập nhật'),
+    element('p','Mỗi tin báo tình trạng có một mã riêng. Chọn “Tra cứu” bên cạnh tin đã lưu trên máy này hoặc nhập mã bạn nhận được khi gửi tin.'),
+    element('p','Bạn có thể xem cán bộ đã tiếp nhận chưa và sửa tình trạng, số người trước khi tin được tiếp nhận. Giữ kín mã này.'),
+    list,form,msg);
   form.className='stack-form';
-  form.innerHTML='<label>Mã tra cứu riêng<input name="code" maxlength="36" required autocomplete="off"></label><button>Tra cứu</button>';
+  form.innerHTML='<label>Mã tra cứu tin báo<input name="code" placeholder="Dán mã của tin đã gửi" maxlength="36" required autocomplete="off"></label><button>Tra cứu</button>';
   msg.setAttribute('role','status');
   el('citizen-status-panel').after(panel);
   const edits=element('form');edits.className='stack-form';edits.hidden=true;
@@ -111,7 +114,7 @@ function receipts(){
   refreshBox=async()=>{
     const rows=await citizenBox.list().catch(()=>[]);
     list.replaceChildren();
-    if(rows.length)list.append(element('small','Mã đã gửi lưu trên máy tối đa 24 giờ khi ứng dụng hoạt động. Xóa mã sau khi sao chép nếu dùng máy chung.'));
+    if(rows.length)list.append(element('h3','Tin đã gửi và tin chờ gửi trên máy này'),element('small','Mã đã gửi lưu trên máy tối đa 24 giờ khi ứng dụng hoạt động. Xóa mã sau khi sao chép nếu dùng máy chung.'));
     for(const item of rows.sort((a,b)=>b.time-a.time)){
       const line=element('article');line.className='rescue-card';
       line.append(element('strong',item.sent?'Đã gửi':item.error||'Chờ gửi · chưa xác nhận'),

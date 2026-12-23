@@ -230,6 +230,8 @@ section:not(.hero), article { border-radius:10px; box-shadow:none; }
 @media(max-width:600px) {
   :root { --control-font:16px; }
   .public-brand { flex-direction:column; text-align:center; gap:4px; }
+  .public-home .public-brand.hint-host{padding-inline:0}
+  .public-brand + p,.public-home .call-hint{text-align:center;text-wrap:balance}
   .public-brand img { width:52px; height:52px; }
   .public-home .public-brand h1 { font-size:23px; }
 }
@@ -986,8 +988,9 @@ html{scroll-padding-block:90px 100px}
 #citizen-status-form .status-choices label:last-child{color:#126450;background:#effbf5}
 #citizen-status-form .status-choices label:has(:checked){background:#962338;color:white;border-color:#962338}
 #citizen-status-form .status-choices label:last-child:has(:checked){background:#126450;border-color:#126450}
-#citizen-status-form .status-choices input{margin:0;flex:none;width:20px;height:20px;min-height:0;accent-color:#173e58}
-.status-choices label:focus-within,main :focus-visible,.mobile-nav a:focus-visible{outline:3px solid #2677c2;outline-offset:3px}
+#citizen-status-form .status-choices label{position:relative}
+#citizen-status-form .status-choices input{position:absolute;inset:0;opacity:0;width:100%;height:100%;min-height:0;margin:0;cursor:pointer}
+.status-choices label:has(:focus-visible),main :focus-visible,.mobile-nav a:focus-visible{outline:3px solid #2677c2;outline-offset:3px}
 #citizen-submit{grid-column:1/-1;width:100%;min-height:50px;font-size:17px}
 #citizen-location-status:empty{display:none}
 #citizen-status-result:not(:empty){background:#eef6fa;border-left:4px solid #26627d;padding:12px}
@@ -1111,8 +1114,11 @@ html{scroll-padding-block:90px 100px}
 .call-hint{margin:16px 0 8px;font-weight:650;color:#364f5b}
 .urgent-calls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .urgent-calls a:not([hidden]){display:grid;place-items:center;gap:2px;padding:9px 0;border:1px solid #c2e1f6;border-radius:13px;background:#f0f8ff;color:#17548c;text-decoration:none;font-size:clamp(12px,3vw,14px)}
-.urgent-calls a:first-child,.urgent-calls a:nth-child(3){color:#ad341d;background:#fff4ed;border-color:#ffd4bf}
-.urgent-calls b{font-size:23px;line-height:1.25;letter-spacing:.02em}
+.urgent-calls a[href="tel:112"],.urgent-calls a[href="tel:114"]{color:#ad341d;background:#fff4ed;border-color:#ffd4bf}
+.call-symbol{position:absolute;pointer-events:none}
+.urgent-calls a svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.urgent-calls b,#duty-call:not([hidden]){display:flex;justify-content:center;align-items:center;gap:5px}
+.urgent-calls b{font-size:clamp(18px,5.5vw,23px);line-height:1.25;letter-spacing:.02em}
 #duty-call{grid-column:1/-1;min-height:44px}
 #citizen-status-open{padding:14px 18px;border-radius:14px;background:#00796e;margin:14px 0}
 #citizen-status-panel{color-scheme:light;background:white;border:1px solid #cce4df;border-radius:20px;padding:clamp(14px,3vw,26px);color:#163542;text-align:left;box-shadow:0 6px 22px #104d4710;margin:12px 0}
@@ -1121,9 +1127,9 @@ html{scroll-padding-block:90px 100px}
 #citizen-status-form>label,.people-row label{font-size:15px;color:#234752}
 #citizen-status-form .status-choices label{justify-content:center;min-height:62px;border:2px solid #ffc6bc;background:#fff4f1;color:#ad3225;font-size:17px}
 #citizen-status-form .status-choices label:last-child{background:#edfcf5;color:#006a51;border-color:#a9e9ce}
-#citizen-status-form .status-choices label:has(:checked){background:#ffe2dc;border-color:#cf3726;color:#992619}
-#citizen-status-form .status-choices label:last-child:has(:checked){background:#cff7e6;border-color:#01815f;color:#005541}
-#citizen-status-form .status-choices input{accent-color:currentColor;color:inherit}
+#citizen-status-form .status-choices label:has(:checked){background:#c73626;border-color:#c73626;color:white}
+#citizen-status-form .status-choices label:last-child:has(:checked){background:#00796b;border-color:#00796b;color:white}
+#citizen-status-form .status-choices label:has(:checked)::before{content:"✓";font-weight:800;line-height:1}
 #citizen-status-form .urgent-toggle{display:none}
 #citizen-status-form:has([value=can_ho_tro]:checked) .urgent-toggle{grid-column:1/-1;display:flex;align-items:center;gap:10px;background:#fff7e5;color:#88400c;padding:12px;border-radius:12px;cursor:pointer;min-height:48px}
 #citizen-urgent{width:22px;height:22px;min-height:22px;flex:none;margin:0;accent-color:#b33421}
@@ -1142,7 +1148,7 @@ html{scroll-padding-block:90px 100px}
 #citizen-status-panel .public-data-note{background:transparent;padding:0;color:#526d78;margin:12px 0 0;font-size:13px;line-height:1.5}
 @media(max-width:760px){
   #citizen-status-form{grid-template-columns:minmax(0,1fr);gap:10px}
-  #citizen-status-form .status-choices label{padding:8px 3px;gap:5px;font-size:15px;min-height:56px}
+  #citizen-status-form .status-choices label{padding:8px 2px;gap:4px;font-size:clamp(13px,4.15vw,15px);min-height:56px}
   #citizen-status-form .status-choices{min-width:0;gap:6px}
   .people-controls button{flex:0 0 44px;width:44px;min-width:44px}
   #citizen-status-form #citizen-people{flex:0 0 62px;width:62px}

@@ -5,20 +5,27 @@ import {randomUUID} from 'node:crypto';
 import {join} from 'node:path';
 import {pool} from '../db/database.js';
 import pg from 'pg';
+import {neonUrl} from '../auth/preview.js';
 
 const url=new URL(process.env.DATABASE_URL);
 if(!['localhost','127.0.0.1','[::1]'].includes(url.hostname)) throw Error('Chỉ sao lưu PostgreSQL cục bộ.');
+const remote=process.argv[2]==='--neon';
+const target=remote?neonUrl(process.env.NEON_DATABASE_URL):url;
+const db=remote?new pg.Pool({connectionString:target.href}):pool;
 const mac='/Applications/Postgres.app/Contents/Versions/latest/bin';
 const bin=process.env.PG_BIN||(existsSync(mac)?mac:'');
 const env={...process.env,PGHOST:url.hostname.replace(/[\[\]]/g,''),PGPORT:url.port||'5432'};
 if(url.username) env.PGUSER=decodeURIComponent(url.username);
 if(url.password) env.PGPASSWORD=decodeURIComponent(url.password);
+const dumpEnv=remote?{...env,PGHOST:target.hostname,PGPORT:target.port||'5432',PGUSER:decodeURIComponent(target.username),
+  PGPASSWORD:decodeURIComponent(target.password),PGSSLMODE:'verify-full',PGSSLROOTCERT:'system'}:env;
 function run(name,args,stdout='inherit'){
-  execFileSync(join(bin,name),['--no-password',...args],{env,stdio:['ignore',stdout,'inherit']});
+  execFileSync(join(bin,name),['--no-password',...args],{env:name==='pg_dump'?dumpEnv:env,stdio:['ignore',stdout,'inherit']});
 }
 process.umask(0o077);
-mkdirSync('backups',{recursive:true,mode:0o700});
-const schema='backups/01-schema.sql',data='backups/02-data.sql';
+const dir=remote?'backups/neon':'backups';
+mkdirSync(dir,{recursive:true,mode:0o700});
+const schema=dir+'/01-schema.sql',data=dir+'/02-data.sql';
 async function inventory(db){
   const {rows}=await db.query("SELECT tablename FROM pg_tables WHERE schemaname='public' ORDER BY tablename");
   const data={};
@@ -30,23 +37,24 @@ async function inventory(db){
   }
   return data;
 }
-const source=await pool.connect();
+const source=await db.connect();
 try {
   await source.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
+  await source.query("SET LOCAL TIME ZONE 'UTC'");
   const lock=await source.query('SELECT pg_try_advisory_xact_lock(734281905) AS acquired');
   if(!lock.rows[0].acquired)throw Error('Đã có tác vụ sao lưu.');
   const snapshot=(await source.query('SELECT pg_export_snapshot() AS id')).rows[0].id;
   const dump=(mode,file)=>{
     const fd=openSync(file,'a',0o600);
     try{
-      run('pg_dump',['--no-owner','--no-acl','--snapshot='+snapshot,mode,decodeURIComponent(url.pathname.slice(1))],fd);
+      run('pg_dump',['--no-owner','--no-acl','--snapshot='+snapshot,mode,decodeURIComponent(target.pathname.slice(1))],fd);
     }finally{closeSync(fd);}
   };
   const id=randomUUID().replaceAll('-','');
   const name='hb_restore_'+id;
   const temp=new URL(url);
   temp.pathname='/'+name;
-  const restored=new pg.Pool({connectionString:temp.href});
+  const restored=new pg.Pool({connectionString:temp.href,options:'-c timezone=UTC'});
   const a=schema+'.'+id,b=data+'.'+id;
   try {
     for(const file of [a,b])appendFileSync(file,'-- Hong Bang backup '+id+'\n');
@@ -72,12 +80,12 @@ try {
       await restored.end();
       await pool.query('DROP DATABASE '+name);
     }
-    if(process.env.BACKUP_MIRROR_DIR){
+    if(!remote&&process.env.BACKUP_MIRROR_DIR){
       const mirror=process.env.BACKUP_MIRROR_DIR;
       if(!existsSync(mirror))throw Error('Chưa gắn thư mục sao lưu thứ hai.');
       publishPair(mirror,[a,b]);
     }
-    publishPair('backups',[a,b]);
+    publishPair(dir,[a,b]);
     console.log(schema,data);
   } finally {
     for(const file of [a,b])if(existsSync(file))unlinkSync(file);
@@ -85,5 +93,6 @@ try {
 } finally {
   await source.query('ROLLBACK');
   source.release();
+  if(remote)await db.end();
   await pool.end();
 }

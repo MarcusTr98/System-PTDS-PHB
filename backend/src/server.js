@@ -7,7 +7,7 @@ import { HttpError } from './shared/http-errors.js';
 import { IncidentConflict } from './db/incident-transaction.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { pool } from './db/database.js';
+import { pool,preview } from './db/database.js';
 import { handleRescue } from './operations/cau-cuu.js';
 import { handleOrders } from './operations/lenh.js';
 import { handleSites } from './operations/diem-so-tan.js';
@@ -79,6 +79,15 @@ const server = createServer(async (req, res) => {
   res.setHeader("Referrer-Policy","no-referrer");
   res.setHeader("X-Frame-Options","DENY");
   if(path.startsWith("/api/"))res.setHeader("Cache-Control","no-store");
+  if(preview){
+    res.setHeader('Cache-Control','private, no-store');
+    res.setHeader('X-Robots-Tag','noindex, nofollow');
+    if(req.url==='/healthz'&&req.method==='GET')return json(res,200,{ok:true});
+    if(!preview(req.headers.authorization)){
+      res.setHeader('WWW-Authenticate','Basic realm="Hong Bang preview"');
+      return json(res,401,{message:'Cần đăng nhập bản thử.'});
+    }
+  }
   audit(req,res,path);
   try {
     {
@@ -212,8 +221,9 @@ if(process.env.NODE_ENV==='production'){
     OR EXISTS(SELECT FROM staff WHERE demo_key IS NOT NULL)
     OR EXISTS(SELECT FROM sites WHERE code LIKE 'DEMO-%')
     OR EXISTS(SELECT FROM map_features WHERE marker_origin <> 'catalog') AS demo`);
-  if(rows[0].demo)throw Error('Không dùng cơ sở dữ liệu diễn tập cho vận hành.');
+  if(preview&&!rows[0].demo)throw Error('Bản thử chỉ dùng dữ liệu diễn tập.');
+  if(!preview&&rows[0].demo)throw Error('Không dùng cơ sở dữ liệu diễn tập cho vận hành.');
 }
-server.listen(Number(process.env.PORT || 3000), '127.0.0.1', () => {
+server.listen(Number(process.env.PORT || 3000), preview?'0.0.0.0':'127.0.0.1', () => {
   console.log('Ứng dụng đang chạy tại http://localhost:' + (process.env.PORT || 3000));
 });

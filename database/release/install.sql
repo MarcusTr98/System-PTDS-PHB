@@ -801,4 +801,13 @@ ALTER TABLE audit_events ADD COLUMN former_actor_id uuid;
 ALTER TABLE order_recipients ADD COLUMN ack_staff uuid, ADD COLUMN report_staff uuid;
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('031_field_readiness.sql','c0aaf2dd9b0580b1c974362c812bd75720e8a303366d1e8f97cad1db6ac89585');
+
+-- 032_handover.sql
+-- demo_area_id is the legacy FK used for ALL ward markers.
+ALTER TABLE map_features ADD COLUMN marker_origin text NOT NULL DEFAULT 'catalog'
+  CHECK (marker_origin IN ('catalog','seed','review'));
+UPDATE map_features SET marker_origin='review' WHERE demo_area_id IS NOT NULL;
+COMMENT ON COLUMN map_features.marker_origin IS 'Nguồn ghim. Ghim cũ cần đối chiếu trước khi vận hành';
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('032_handover.sql','880351a093942750f8087a8182fb7be66c1b3ee96457d6cc62240aa0799bfabf');
 COMMIT;

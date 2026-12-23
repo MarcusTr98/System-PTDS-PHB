@@ -65,9 +65,14 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
       const signIn=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
       assert.equal(signIn.status,200);
       const auth=signIn.headers.get('set-cookie').split(';')[0];
+      for(const [path,body] of [['/api/danh-muc/doi',{name:'Đội CSV',source:'csv'}],['/api/xuat-csv',{type:'staff',rows:1}]]){
+        const result=await fetch(base+path,{method:'POST',headers:{Cookie:auth,'Content-Type':'application/json'},body:JSON.stringify(body)});
+        assert.equal(result.status,403);
+      }
       const cabinet={code:'C-'+randomUUID(),name:'Tủ kiểm thử',route:'Sông',note:'',latitude:20,longitude:106,life_jackets:5,buoys:2};
       const add=(rows)=>mutate('POST',{table:'cabinets',rows},auth);
-      assert.equal((await add([cabinet,{...cabinet,code:'T-'+randomUUID(),buoys:-1}])).status,400);
+      assert.equal((await add([cabinet,{...cabinet,code:'T-'+randomUUID(),buoys:-1}])).status,403);
+      assert.equal((await mutate('POST',{table:'cabinets',rows:[cabinet,{...cabinet,code:'T-'+randomUUID(),buoys:-1}]})).status,400);
       const saved=await add([cabinet]);
       assert.equal(saved.status,200);
       const {id}=await saved.json();
@@ -87,7 +92,8 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
       await request(path,{...issue,expected:3,count:4,requestId:randomUUID()},409);
       await request(path,{...issue,expected:3,action:'Nhập',requestId:randomUUID()});
       await request(path,{...issue,action:'Kiểm kê',requestId:randomUUID()});
-      assert.equal((await mutate('DELETE',{table:'cabinets',id},auth)).status,200);
+      assert.equal((await mutate('DELETE',{table:'cabinets',id},auth)).status,403);
+      assert.equal((await mutate('DELETE',{table:'cabinets',id})).status,200);
     }
     const setup=await request('/api/admin/mfa',{action:'start',current:password});
     assert.match(setup.qr,/^data:image/);
@@ -267,6 +273,15 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const phoneLogin=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone,pin})});
     assert.equal(phoneLogin.status,200);
     let staffCookie=phoneLogin.headers.get('set-cookie').split(';')[0];
+    for(const auth of [await phone(pin),await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'thuky',password})})]){
+      const headers={Cookie:auth.headers.get('set-cookie').split(';')[0]};
+      const logout=opts=>fetch(base+'/api/admin/logout',{method:'POST',headers,...opts});
+      assert.equal((await logout({body:'bad'})).status,415);
+      assert.equal((await logout({headers:{...headers,Origin:'https://invalid.example'}})).status,403);
+      assert.equal((await logout()).status,200);
+      assert.equal((await fetch(base+'/api/tinh-hinh',{headers})).status,403);
+      assert.equal((await logout()).status,200);
+    }
     const readAsStaff=path=>fetch(base+path,{headers:{Cookie:staffCookie}});
     assert.equal((await readAsStaff('/api/admin/users')).status,403);
     assert.equal((await readAsStaff('/api/bao-cao/su-kien')).status,403);
@@ -404,13 +419,13 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const arrivals=await Promise.all(groups.map(body=>fetch(base+pathQr,{method:'POST',
       headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})));
     assert.deepEqual(arrivals.map(r=>r.status).sort(),[200,409]);
-    const timings=await Promise.all(Array.from({length:20},async()=>{
+    const timings=await Promise.all(Array.from({length:50},async()=>{
       const start=performance.now();
       const result=await request('/api/tinh-hinh');
       assert.equal(result.rows.length,3);
       return performance.now()-start;
     }));
-    console.log('20 lượt đọc đồng thời, p95 (ms)',Math.ceil(timings.sort((a,b)=>a-b)[18]));
+    console.log('50 lượt đọc đồng thời, p95 (ms)',Math.ceil(timings.sort((a,b)=>a-b)[47]));
     const winner=groups[arrivals.findIndex(r=>r.ok)];
     assert.equal((await request(pathQr,{...winner,direction:'di',requestId:randomUUID()})).data.occupied,6);
     await request('/api/kho',{incident:incidentId,content:'Dữ liệu cũ',revision:snapshot.revision},409);

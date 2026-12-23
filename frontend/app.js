@@ -326,6 +326,7 @@ export async function loadStaffDirectory(){
         };
         actions.append(btn);
       };
+      if(document.body.dataset.operator!=='admin'){actions.textContent='Chỉ xem';continue;}
       action('Sửa','edit');
       if(p.access_group!=='command'){
         if(p.active&&p.enabled&&p.user_id&&document.body.dataset.operator==='admin')action(p.has_pin?'Cấp lại mã':'Cấp mã kích hoạt','pin');

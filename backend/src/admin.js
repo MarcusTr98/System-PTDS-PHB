@@ -1,3 +1,4 @@
+import {checklistSql} from './checklist.js';
 import {manageOtp,verifyOtp} from './mfa.js';
 import {validGeometry} from './geometry.js';
 import {promisify} from 'node:util';
@@ -104,6 +105,8 @@ async function update(b,client) {
         throw new HttpError(400,'Chức danh chỉ huy thuộc toàn phường.');
       if(old.login_phone&&old.login_phone!==phone)
         throw new HttpError(400,'Không thể đổi số điện thoại đăng nhập. Hãy tạo hồ sơ riêng khi thay người.');
+      if(old.role!==b.role&&(await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND access_group='command'",[b.id])).rowCount)
+        throw new HttpError(409,'Không đổi chức danh của tài khoản chỉ huy đã liên kết.');
       if((!b.active||b.role!=='CHI_HUY_TRUONG')&&(await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND username='admin'",[b.id])).rowCount)
         throw new HttpError(409,'Không thể vô hiệu hóa Chỉ huy trưởng.');
       const result=await client.query('UPDATE staff SET name=$2,active=$3,role=$4,login_phone=$5 WHERE id=$1',[...args,b.active,b.role,phone]);
@@ -144,7 +147,7 @@ async function update(b,client) {
       if(occupied.rows[0].n>(b.capacity??0))throw new HttpError(409,'Sức chứa mới thấp hơn số người đang ở điểm.');
     }
     fields+=',address=$5,capacity=$6,assumptions=$7,manager=coalesce($8,manager),approach=coalesce($9,approach),photo=coalesce($10,photo)';
-    args.push(b.address,b.capacity,{low,high,upperLow,upperHigh,facility,note},b.manager,b.approach,b.photo);
+    args.push(b.address,b.capacity,range.every(n=>n===null)&&!facility&&!note?null:{low,high,upperLow,upperHigh,facility,note},b.manager,b.approach,b.photo);
   }
   return client.query('UPDATE '+table+' SET '+fields+' WHERE id=$1',args);
 }
@@ -162,6 +165,8 @@ export async function saveCatalog(req,provided){
   const {table}=body;
   if(typeof table!=='string'||!Object.hasOwn(catalogs,table)) invalid();
   const rows=req.method==='POST'?body.rows:[body];
+  if(req.user.username!=='admin'&&(req.method==='DELETE'||body.source==='csv'||rows?.length>1||table==='staff'))
+    throw new HttpError(403,'Chỉ quản trị viên được quản lý cán bộ, xóa hoặc nhập hàng loạt.');
   const category=({staff:'Cán bộ',areas:'Tổ dân phố',sites:'Điểm sơ tán',teams:'Đội hỗ trợ',cabinets:'Tủ cứu hộ',map_features:'Bản đồ',public_notices:'Thông báo'})[table];
   req.auditTarget=(body.source==='csv'?'Nhập CSV · ':'')+category;
   if(!Array.isArray(rows)||!rows.length||rows.length>1000) invalid();
@@ -317,7 +322,11 @@ export async function adminGate(req,path,json,res){
   }
   if(path==='/api/admin/logout'&&req.method==='POST'){
     req.user=session;
-    if(session&&req.headers['content-length']!=='0')await pool.query('DELETE FROM push_devices WHERE user_id=$1 AND endpoint=$2',[session.id,(await readJson(req)).endpoint||'']);
+    if(session&&(req.headers['transfer-encoding']||Number(req.headers['content-length'])>0)){
+      const body=await readJson(req);
+      if(typeof body?.endpoint==='string'&&body.endpoint)
+        await pool.query('DELETE FROM push_devices WHERE user_id=$1 AND endpoint=$2',[session.id,body.endpoint]);
+    }
     sessions.delete(token);cookie('',0);return json(res,200,{active:false});
   }
   const read=req.method==='GET';
@@ -338,6 +347,37 @@ export async function adminGate(req,path,json,res){
   if(!user||!staffOrder&&user.access_group!=='command'&&!(read&&staffReads.has(path))&&!['/api/push','/api/da-doc','/api/admin/my-pin','/api/admin/mfa'].includes(path))
     throw new HttpError(403,'Tài khoản không có quyền truy cập.');
   req.user=user;
+  if(path==='/api/admin/readiness'&&read){
+    if(user.username!=='admin')throw new HttpError(403,'Chỉ quản trị viên được rà soát.');
+    const {rows}=await pool.query(checklistSql);
+    return json(res,200,{rows,https:!!process.env.APP_PUBLIC_URL?.startsWith('https://'),mirror:!!process.env.BACKUP_MIRROR_DIR});
+  }
+  if(path==='/api/admin/command-profile'&&req.method==='POST'){
+    if(user.username!=='admin')throw new HttpError(403,'Chỉ quản trị viên được tạo hồ sơ chỉ huy.');
+    const {login,name}=await readJson(req,1024);
+    const roles=new Map([['admin','CHI_HUY_TRUONG'],['chihuypho','CHI_HUY_PHO'],['thuky','THU_KY']]);
+    if(!roles.has(login)||!validText(name,100)||!name.trim())invalid();
+    const client=await pool.connect();
+    try{
+      await client.query('BEGIN');
+      await client.query('SELECT pg_advisory_xact_lock(775128)');
+      const target=await client.query("SELECT id FROM users WHERE username=$1 AND access_group='command' AND staff_id IS NULL FOR UPDATE",[login]);
+      if(!target.rowCount)throw new HttpError(409,'Tài khoản đã liên kết hồ sơ.');
+      const role=roles.get(login);
+      if((await client.query('SELECT FROM staff WHERE role=$1 AND active AND NOT is_example',[role])).rowCount)
+        throw new HttpError(409,'Đã có hồ sơ cùng chức danh. Hãy đối chiếu trước khi tạo.');
+      const {rows:[person]}=await client.query('INSERT INTO staff(name,role) VALUES($1,$2) RETURNING id',[name.trim(),role]);
+      // The staff trigger creates an unprovisioned login in this same transaction.
+      await client.query("DELETE FROM users WHERE staff_id=$1 AND access_group='staff' AND password_hash IS NULL",[person.id]);
+      await client.query('INSERT INTO staff_work_roles VALUES($1,$2)',[person.id,role]);
+      await client.query('UPDATE users SET staff_id=$1,auth_version=auth_version+1 WHERE id=$2',[person.id,target.rows[0].id]);
+      await client.query("INSERT INTO activity_log(actor,method,route,status,target) VALUES('admin','POST',$1,200,$2)",[path,'Liên kết '+login+' · '+person.id]);
+      await client.query('COMMIT');
+      req.auditSaved=true;
+      return json(res,200,{id:person.id,relogin:login==='admin'});
+    }catch(error){await client.query('ROLLBACK');throw error;}
+    finally{client.release();}
+  }
   if(path==='/api/admin/backup'&&req.method==='POST')return json(res,200,await backup(req));
   if(path==='/api/admin/mfa'&&req.method==='POST'){
     const body=await readJson(req,1024);

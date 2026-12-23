@@ -1,5 +1,6 @@
+import {installClean} from './clean-install.js';
 import {restoreDrill} from './restore-drill.js';
-import {mkdtempSync,rmSync,readFileSync,renameSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,rmSync,readFileSync,renameSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
@@ -17,13 +18,14 @@ try {
   await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
   try {
     const env={...process.env,NODE_ENV:'test',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,TEST_DATABASE_URL:url.href,APP_PUBLIC_URL:''};
-    for(const task of ['db:setup:dev','db:seed:demo','test:business']){
-      execFileSync('npm',['run',task],{stdio:'inherit',env});
-    }
+    if(process.env.CLEAN_INSTALL==='1')await installClean(env);
+    else for(const task of ['db:setup:dev','db:seed:demo'])execFileSync('npm',['run',task],{stdio:'inherit',env});
+    execFileSync('npm',['run','test:business'],{stdio:'inherit',env});
     execFileSync(process.execPath,['backend/src/readiness.js'],{env});
     const cwd=mkdtempSync(resolve(tmpdir(),'hb-backup-'));
     try{
       const mirror=resolve(cwd,'mirror');
+      mkdirSync(mirror);
       execFileSync(process.execPath,[resolve('backend/src/backup.js')],{cwd,env:{...env,BACKUP_MIRROR_DIR:mirror},stdio:'inherit'});
       const files=['01-schema.sql','02-data.sql'].map(f=>resolve(cwd,'backups',f));
       await restoreDrill(pool,env,files);

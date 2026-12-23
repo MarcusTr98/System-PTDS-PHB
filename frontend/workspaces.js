@@ -87,7 +87,7 @@ async function loadLocalOrders(){
       input.maxLength=2000;input.required=true;input.placeholder='Kết quả thực hiện';
       input.setAttribute('aria-label','Kết quả thực hiện');form.append(input);
     }
-    submit.textContent=reporting?'Gửi báo cáo':'Xác nhận nhận lệnh';
+    submit.textContent=reporting?'Gửi báo cáo':'Xác nhận đã nhận lệnh';
     status.setAttribute('role','status');form.append(submit,status);card.append(form);
     form.onsubmit=async e=>{
       e.preventDefault();submit.disabled=true;

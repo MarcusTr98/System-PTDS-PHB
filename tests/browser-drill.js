@@ -1,3 +1,4 @@
+import {installClean} from './clean-install.js';
 // Optional Playwright installation. Restrict network access to the disposable local server.
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 import {spawn,execFileSync} from 'node:child_process';
@@ -12,7 +13,8 @@ const base='http://127.0.0.1:3291';
 let child,browser;
 await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
 try{
- for(const t of ['db:setup:dev','db:seed:demo'])execFileSync('npm',['run',t],{env,stdio:'ignore'});
+ if(process.env.CLEAN_INSTALL==='1')await installClean(env);
+ else for(const t of ['db:setup:dev','db:seed:demo'])execFileSync('npm',['run',t],{env,stdio:'ignore'});
  child=spawn('node',[process.cwd()+'/backend/src/server.js'],{env,stdio:['ignore','pipe','inherit']});
  await new Promise((r,j)=>{child.stdout.once('data',r);child.once('exit',j)});
  browser=await chromium.launch();
@@ -74,8 +76,21 @@ try{
   await page.evaluate(async()=>{await Promise.all([citizenBox.flush(),citizenBox.flush()]);});
   if((await get('tinh-hinh')).rows.length!==1)throw Error('sync failed');
   console.log('offline delivery once');
-  await page.context().clearCookies();
-  await post(page.request,'admin/login',{username:'admin',password});
+  const logout=async()=>{
+    const old=(await page.context().cookies()).find(c=>c.name==='hb_admin');
+    await page.click('#account-menu summary');
+    await Promise.all([page.waitForEvent('load'),page.click('#staff-logout')]);
+    if((await page.context().cookies()).some(c=>c.name==='hb_admin'))throw Error('Cookie còn tồn tại');
+    const replay=await fetch(base+'/api/tinh-hinh',{headers:{Cookie:'hb_admin='+old.value}});
+    if(replay.status!==403)throw Error('Phiên chưa bị thu hồi');
+    console.log('Logout and session revocation OK');
+  };
+  await logout();
+  await page.goto(base+'/#page/login');
+  await page.click('.login-panel details summary');
+  await page.fill('#login-ui [name=username]','admin');
+  await page.fill('#login-ui [name=password]',password);
+  await Promise.all([page.waitForEvent('load'),page.click('#login-ui button')]);
   await page.setViewportSize({width:1024,height:768});
   await page.goto(base+'/?admin#page/rescue');
   await page.waitForSelector('#rescue-list',{state:'attached'});
@@ -90,6 +105,7 @@ try{
   await page.locator('#rescue-list p',{hasText:'Kết quả: Đã hỗ trợ'}).waitFor();
   console.log('rescue workflow ok');
   await page.setViewportSize({width:1440,height:920});await check();
+  await logout();
   if(errors.length)throw errors[0];
 } finally{
  await browser?.close();

@@ -42,7 +42,7 @@ export function parseCsv(text) {
   row.push(field); if (row.some(x => x.trim())) rows.push(row);
   return rows;
 }
-for (const config of csvForms) {
+if(document.body.dataset.operator==='admin')for (const config of csvForms) {
   const form = document.getElementById(config.form);
   if (!form) continue;
   const keys = Object.keys(config.fields);

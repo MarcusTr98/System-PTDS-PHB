@@ -96,6 +96,7 @@ export async function priority(req,path,json,res){
   }
   if(path==='/api/xuat-csv'){
     limit(req,'export',60);
+    if(b.type==='staff'&&req.user?.username!=='admin')throw new HttpError(403,'Chỉ quản trị viên được xuất danh sách cán bộ.');
     if(req.user?.access_group!=='command'&&!['sites','areas','map_features','cabinets','public_notices','notifications'].includes(b.type))throw new HttpError(403,'Không có quyền xuất danh mục này.');
     const types={staff:'Cán bộ',sites:'Điểm sơ tán',areas:'Tổ dân phố',teams:'Đội',cabinets:'Tủ cứu hộ',
       public_notices:'Thông báo công khai',map_features:'Bản đồ',reports:'Báo cáo',rescue:'Cầu cứu',orders:'Lệnh',notifications:'Thông báo'};

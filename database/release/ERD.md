@@ -175,6 +175,7 @@ erDiagram
     timestamp_with_time_zone created_at
     text symbol
     uuid demo_area_id
+    text marker_origin
   }
   areas |o--o| map_features : demo_area_id
   notifications {

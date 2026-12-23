@@ -13,6 +13,7 @@ const derive=promisify(scrypt);
 let backingUp=false;
 async function backup(req){
   if(req.user.username!=='admin')throw new HttpError(403,'Chỉ Chỉ huy trưởng được sao lưu.');
+  if(process.env.RENDER==='true')throw new HttpError(409,'Chạy npm run neon:backup trên máy quản trị để sao lưu Neon.');
   if(backingUp)throw new HttpError(409,'Một bản sao đang được tạo.');
   backingUp=true;
   try{

@@ -17,7 +17,10 @@
     "test:business": "node --test tests/business.integration.js",
     "db:seed:demo": "node backend/src/maintenance/seed-demo.js",
     "db:readiness": "node backend/src/maintenance/readiness.js",
-    "db:backup": "node backend/src/maintenance/backup.js"
+    "db:backup": "node backend/src/maintenance/backup.js",
+    "neon:import": "node backend/src/maintenance/neon-import.js",
+    "neon:backup": "node backend/src/maintenance/backup.js --neon",
+    "render:env": "node backend/src/maintenance/render-env.js"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

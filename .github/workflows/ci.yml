@@ -28,6 +28,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: node tests/upgrade-033.js
       - run: npm run db:setup:dev
       - run: npm test
       - run: npm run db:seed:demo

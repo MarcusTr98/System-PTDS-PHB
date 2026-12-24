@@ -28,7 +28,9 @@ try {
   const cols=await query(`SELECT c.relname t,a.attname n,format_type(a.atttypid,a.atttypmod) typ,a.attnotnull required
     FROM pg_class c JOIN pg_attribute a ON c.oid=a.attrelid
     WHERE c.relnamespace='public'::regnamespace AND c.relkind='r' AND a.attnum>0 AND NOT a.attisdropped ORDER BY 1,a.attnum`);
-  const keys=await query(`SELECT conrelid::regclass::text t,contype k,pg_get_constraintdef(oid) def FROM pg_constraint
+  const keys=await query(`SELECT conrelid::regclass::text t,contype k,
+    ARRAY(SELECT attname::text FROM pg_attribute WHERE attrelid=conrelid AND attnum=ANY(conkey)) fields,
+    pg_get_constraintdef(oid) def FROM pg_constraint
     WHERE connamespace='public'::regnamespace AND contype IN ('p','u','f') ORDER BY 1,2,3`);
   let model='',refs='',erd='erDiagram\n',counts=[];
   for(const t of new Set(cols.map(c=>c.t))){
@@ -37,7 +39,14 @@ try {
     erd+='  '+t+' {\n';
     for(const {n,typ,required} of cols.filter(c=>c.t===t)){
       model+='  '+n+' "'+typ+'"'+(required?' [not null]':'')+'\n';
-      erd+='    '+typ.replace(/[^a-z0-9]/gi,'_')+' '+n+'\n';
+      const marks=[];
+      for(const {k,fields} of local){
+        if(!fields.includes(n))continue;
+        if(k==='p')marks.push('PK');
+        if(k==='f')marks.push('FK');
+        if(k==='u'&&fields.length===1)marks.push('UK');
+      }
+      erd+='    '+typ.replace(/[^a-z0-9]/gi,'_')+' '+n+(marks.length?' '+[...new Set(marks)].join(', '):'')+'\n';
     }
     erd+='  }\n';
     model+='  indexes {\n';
@@ -48,7 +57,7 @@ try {
         const one=local.some(x=>x.k!=='f'&&x.def.endsWith('('+a+')'));
         const action=def.includes('ON DELETE CASCADE')?' [delete: cascade]':def.includes('ON DELETE SET NULL')?' [delete: set null]':'';
         refs+='Ref: '+(one?b+'.'+c+' - '+t+'.'+a:t+'.'+a+' > '+b+'.'+c)+action+'\n';
-        erd+='  '+b+(req?' ||':' |o')+'--'+(one?'o|':'o{')+' '+t+' : '+a+'\n';
+        erd+='  '+b+(req?' ||':' |o')+(local.some(x=>x.k==='p'&&x.fields.includes(a))?'--':'..')+(one?'o|':'o{')+' '+t+' : '+a+'\n';
       }else model+='    '+def.match(/\((.*)\)/)[0].replace(/^\((\w+)\)$/,'$1')+' ['+(k==='p'?'pk':'unique')+']\n';
     }
     model+='  }\n}\n\n';

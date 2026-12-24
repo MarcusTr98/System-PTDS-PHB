@@ -28,7 +28,7 @@ test('Cột trong từ điển và ERD khớp DBML, lịch sử cài mới đủ
       diagram
         .trim()
         .split('\n')
-        .map((line) => line.trim().split(' ').at(-1)),
+        .map((line) => line.trim().split(' ')[1]),
       columns,
       table
     );

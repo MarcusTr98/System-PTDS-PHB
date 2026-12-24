@@ -178,8 +178,7 @@ function navigation(key, mobile = false) {
             { public: 'Cổng thông tin', command: 'Ban chỉ huy', staff: 'Cán bộ tác nghiệp' }[
               display.group
             ]
-          }}</strong
-          ><small>Phường Hồng Bàng · Hải Phòng</small>
+          }}</strong><small>Phường Hồng Bàng · Hải Phòng</small>
         </div>
       </div>
     </aside>

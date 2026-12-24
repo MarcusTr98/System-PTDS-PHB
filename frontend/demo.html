@@ -1,25 +1,127 @@
 <!doctype html>
-<html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Truy cập bản demo · Phòng thủ dân sự</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;display:grid;place-items:center;min-height:100svh;padding:18px;font:16px/1.55 system-ui;color:#123958;background:radial-gradient(ellipse at top left,#d7f7f3,transparent 65%),linear-gradient(90deg,#197ba509 1px,transparent 1px),linear-gradient(#197ba509 1px,transparent 1px),#edf6ff;background-size:auto,32px 32px,32px 32px,auto}
-main{width:min(100%,460px);padding:clamp(22px,5vw,42px);border-radius:26px;background:white;box-shadow:0 20px 65px #16588319;border:1px solid #d3e6ef}
-header{display:flex;align-items:center;gap:14px;font-weight:700}
-svg{background:#e1f8f6;border-radius:16px;flex:none}
-small{display:block;color:#006c69;letter-spacing:.09em;font-size:12px}
-h1{font-size:clamp(24px,5vw,32px);line-height:1.2;margin:32px 0 10px}
-p{color:#465f75;margin:0 0 24px}
-input,button{font:inherit;width:100%;padding:13px;border-radius:12px;border:1px solid #9eb8ca;margin-top:8px}
-button{background:linear-gradient(105deg,#007975,#0968ad);color:white;border:none;font-weight:700;cursor:pointer;margin-top:20px}
-dialog{width:min(92vw,420px);padding:26px;border:0;border-top:4px solid #00766e;border-radius:20px;color:#153b54}
-dialog::backdrop{background:#102f3a88;backdrop-filter:blur(3px)}
-dialog h2{font-size:22px;margin-top:0}
-dialog p{margin:0}
-</style>
-<main><header><svg viewBox="0 0 48 48" width="54" height="54" fill="none" stroke="#007771" stroke-width="2"><path d="M24 6 39 12V23Q37 36 24 42Q11 36 9 23V12Z"/><path d="M14 24H20L23 17 26 30 29 24H34"/></svg><div><small>PHÒNG THỦ DÂN SỰ</small>Hồng Bàng · Hải Phòng</div></header>
-<h1>Truy cập bản demo</h1><p>Môi trường diễn tập. Vui lòng dùng dữ liệu giả định khi trải nghiệm các chức năng.</p>
-<form method="post" action="/demo"><label>Mật khẩu bản demo<input type="password" name="password" autocomplete="current-password" required maxlength="128" placeholder="Nhập mật khẩu được chia sẻ"></label>
-<button>Vào bản demo →</button></form></main>
-<dialog role="alertdialog" aria-labelledby="error-title" aria-describedby="reason"><h2 id="error-title">Không thể truy cập bản demo</h2><p id="reason"><!--error--></p><form method="dialog"><button>Đóng</button></form></dialog>
-<script src="/demo-login.js"></script></html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Truy cập bản demo · Phòng thủ dân sự</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      min-height: 100svh;
+      padding: 18px;
+      font: 16px/1.55 system-ui;
+      color: #123958;
+      background:
+        radial-gradient(ellipse at top left, #d7f7f3, transparent 65%),
+        linear-gradient(90deg, #197ba509 1px, transparent 1px),
+        linear-gradient(#197ba509 1px, transparent 1px), #edf6ff;
+      background-size:
+        auto,
+        32px 32px,
+        32px 32px,
+        auto;
+    }
+    main {
+      width: min(100%, 460px);
+      padding: clamp(22px, 5vw, 42px);
+      border-radius: 26px;
+      background: white;
+      box-shadow: 0 20px 65px #16588319;
+      border: 1px solid #d3e6ef;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-weight: 700;
+    }
+    svg {
+      background: #e1f8f6;
+      border-radius: 16px;
+      flex: none;
+    }
+    small {
+      display: block;
+      color: #006c69;
+      letter-spacing: 0.09em;
+      font-size: 12px;
+    }
+    h1 {
+      font-size: clamp(24px, 5vw, 32px);
+      line-height: 1.2;
+      margin: 32px 0 10px;
+    }
+    p {
+      color: #465f75;
+      margin: 0 0 24px;
+    }
+    input,
+    button {
+      font: inherit;
+      width: 100%;
+      padding: 13px;
+      border-radius: 12px;
+      border: 1px solid #9eb8ca;
+      margin-top: 8px;
+    }
+    button {
+      background: linear-gradient(105deg, #007975, #0968ad);
+      color: white;
+      border: none;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    dialog {
+      width: min(92vw, 420px);
+      padding: 26px;
+      border: 0;
+      border-top: 4px solid #00766e;
+      border-radius: 20px;
+      color: #153b54;
+    }
+    dialog::backdrop {
+      background: #102f3a88;
+      backdrop-filter: blur(3px);
+    }
+    dialog h2 {
+      font-size: 22px;
+      margin-top: 0;
+    }
+    dialog p {
+      margin: 0;
+    }
+  </style>
+  <main>
+    <header>
+      <svg viewBox="0 0 48 48" width="54" height="54" fill="none" stroke="#007771" stroke-width="2">
+        <path d="M24 6 39 12V23Q37 36 24 42Q11 36 9 23V12Z" />
+        <path d="M14 24H20L23 17 26 30 29 24H34" />
+      </svg>
+      <div><small>PHÒNG THỦ DÂN SỰ</small>Hồng Bàng · Hải Phòng</div>
+    </header>
+    <h1>Truy cập bản demo</h1>
+    <p>Môi trường diễn tập. Vui lòng dùng dữ liệu giả định khi trải nghiệm các chức năng.</p>
+    <form method="post" action="/demo">
+      <label
+        >Mật khẩu bản demo<input
+          type="password"
+          name="password"
+          autocomplete="current-password"
+          required
+          maxlength="128"
+          placeholder="Nhập mật khẩu được chia sẻ"
+      /></label>
+      <button>Vào bản demo →</button>
+    </form>
+  </main>
+  <dialog role="alertdialog" aria-labelledby="error-title" aria-describedby="reason">
+    <h2 id="error-title">Không thể truy cập bản demo</h2>
+    <p id="reason"><!--error--></p>
+    <form method="dialog"><button>Đóng</button></form>
+  </dialog>
+  <script src="/demo-login.js"></script>
+</html>

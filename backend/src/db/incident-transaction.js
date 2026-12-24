@@ -10,7 +10,9 @@ export class IncidentConflict extends Error {
 export async function lockActiveIncident(client, id) {
   if (!id) throw new IncidentConflict();
   const result = await client.query(
-    "SELECT id FROM incidents WHERE id=$1 AND mode='thuc' AND status='dang_dien_ra' FOR SHARE", [id]);
+    "SELECT id FROM incidents WHERE id=$1 AND mode='thuc' AND status='dang_dien_ra' FOR SHARE",
+    [id]
+  );
   if (!result.rowCount) throw new IncidentConflict();
 }
 export async function withIncidentTransaction(pool, id, work) {
@@ -24,5 +26,7 @@ export async function withIncidentTransaction(pool, id, work) {
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
-  } finally { client.release(); }
+  } finally {
+    client.release();
+  }
 }

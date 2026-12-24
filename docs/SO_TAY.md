@@ -202,7 +202,7 @@ Dùng PostgreSQL cục bộ thử nghiệm riêng với quyền tạo database, 
 
 | Lệnh | Phạm vi |
 | --- | --- |
-| npm run lint và npm run format:check | ESLint cho frontend, backend, test và cấu hình. Prettier cho Vue và các lớp mới |
+| npm run lint và npm run format:check | ESLint cho frontend, backend, test và cấu hình. Prettier cho toàn bộ backend, frontend và vite.config.js, trừ đầu ra build |
 | npm run build và npm test | Build, kiểm tra tài nguyên offline, API, migration, báo cáo và chống lặp GET |
 | node tests/upgrade-033.js | Nâng cấp 032 đến 036 và chạy lại |
 | npm run test:browser và npm run test:roles | Dữ liệu diễn tập, 6 vai trò, 102 kiểm tra đọc, 138 lượt mở màn hình, kiểm kê, CSV, bản đồ |
@@ -439,7 +439,7 @@ Mở [schema.dbml](../database/schema.dbml) trong dbdiagram.io hoặc xem [sơ �
 
 ## Thử tải và bản đồ ngoại tuyến
 
-- Cần initdb và pg_ctl trên PATH. Chạy npm run test:load để dựng cụm PostgreSQL tạm, thử khóa bảng, 300 kết nối SSE, 300 lần gửi, gửi lại và khởi động lại PostgreSQL. Đo riêng P95 của POST. Đo lại trên hạ tầng triển khai trước khi nghiệm thu.
+- Cần initdb và pg_ctl trên PATH. Dùng SOAK_SECONDS=900 npm run test:load để đo thêm 15 phút đọc và bộ nhớ. Chạy npm run test:load để dựng cụm PostgreSQL tạm, thử khóa bảng, 300 kết nối SSE, 300 lần gửi, gửi lại và khởi động lại PostgreSQL. Đo riêng P95 của POST. Đo lại trên hạ tầng triển khai trước khi nghiệm thu.
 - /livez kiểm tra tiến trình. /healthz cần truy vấn được PostgreSQL. PG_LOG_STATS=1 ghi số kết nối mỗi 30 giây. Điều chỉnh PG_STATEMENT_MS cho tác vụ bảo trì dài.
 - Khi chạy nhiều tiến trình, bật PG_REALTIME=1 trên tất cả và đặt PG_LISTEN_URL tới cùng database qua kết nối trực tiếp hỗ trợ LISTEN. Dành thêm một kết nối mỗi tiến trình.
 - Mở bản đồ trực tuyến trước để cài service worker và lưu điểm công khai. Dữ liệu đường tham khảo trong frontend/maps/roads.json thuộc © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), phân phối theo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Trích Overpass ngày 28/07/2026 trong khung 20.835–20.91 Bắc, 106.56–106.71 Đông, làm tròn 5 chữ số, nhóm đường nhỏ và đường chính. Cần kiểm tra phạm vi và tình trạng đường thực tế trước khi dùng. Không tải hàng loạt tile.

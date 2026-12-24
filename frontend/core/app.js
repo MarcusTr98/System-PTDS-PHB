@@ -61,10 +61,10 @@ function initializeMap() {
     failed = false,
     roads;
   async function offlineRoads() {
-    if(roads)return;
+    if (roads) return;
     display.tileWarning = missing;
     const { default: lines } = await import('../maps/roads.json');
-    if (roads || (!failed&&navigator.onLine)) return;
+    if (roads || (!failed && navigator.onLine)) return;
     const renderer = L.canvas();
     roads = L.layerGroup(
       lines.map((paths, i) =>

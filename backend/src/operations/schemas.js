@@ -1,3 +1,4 @@
+import { id, cursor, latitude, longitude } from '../shared/schemas.js';
 import { z } from 'zod';
 const text = (limit) =>
   z
@@ -7,10 +8,7 @@ const text = (limit) =>
 export const orderDraft = z.object({
   title: text(200),
   summary: text(2000),
-  areaIds: z
-    .array(z.string().regex(/^[0-9a-f-]{36}$/i))
-    .min(1)
-    .max(100),
+  areaIds: z.array(id).min(1).max(100),
 });
 export const rescueDraft = z
   .object({
@@ -19,11 +17,77 @@ export const rescueDraft = z
       .string()
       .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
       .nullish(),
-    latitude: z.number().min(-90).max(90).nullish(),
-    longitude: z.number().min(-180).max(180).nullish(),
+    latitude: latitude.nullish(),
+    longitude: longitude.nullish(),
     landmark: z.string().max(200).nullish(),
     priority: z.enum(['thap', 'thuong', 'cao', 'khan_cap']).nullish(),
     notes: text(1000),
     peopleCount: z.number().int().min(1).max(1000),
   })
   .refine((row) => (row.latitude == null) === (row.longitude == null));
+export const citizenDraft = z
+  .object({
+    requestId: text(100),
+    incidentId: id.nullish(),
+    duty: z.boolean().optional(),
+    code: z.uuid().nullish(),
+    status: z.enum(['an_toan', 'can_ho_tro']),
+    peopleCount: z.number().int().min(1).max(1000),
+    urgent: z.boolean().optional(),
+    areaId: z.uuid().nullish(),
+    latitude: latitude.nullish(),
+    longitude: longitude.nullish(),
+    landmark: z.string().max(200).nullish(),
+    details: z.string().max(1000).nullish(),
+  })
+  .refine(
+    (r) =>
+      (r.latitude == null) === (r.longitude == null) &&
+      (!r.urgent || r.status === 'can_ho_tro') &&
+      !(r.duty && r.incidentId)
+  );
+export const stockChange = z
+  .object({
+    id,
+    requestId: id,
+    item: z.enum(['Áo phao', 'Phao']),
+    action: z.enum(['Kiểm kê', 'Nhập', 'Xuất']),
+    count: z.number().int().min(0).max(1000000),
+    note: z.string().max(300),
+    expected: z.number().int().nonnegative().nullish(),
+  })
+  .refine((row) => row.action === 'Kiểm kê' || row.count > 0);
+export const scanKey = z.object({ key: id, device: id });
+export const scanEntry = z.object({
+  requestId: id,
+  direction: z.enum(['den', 'di']),
+  count: z.number().int().min(1).max(100),
+});
+export const stockQuery = z.object({ id, before: cursor });
+export const logQuery = z.object({
+  before: cursor,
+  term: z.string().max(80),
+  kind: z.enum([
+    '',
+    'business',
+    'visit',
+    'login',
+    'create',
+    'update',
+    'delete',
+    'import',
+    'export',
+    'csv',
+    'error',
+    'other',
+  ]),
+});
+export const hazardDraft = z.object({
+  kind: z.enum(['Ngập lụt', 'Sạt lở', 'Cần di dời', 'Nguy cơ khác']),
+  note: text(300),
+  lat: latitude,
+  lng: longitude,
+  incident: id,
+});
+export const hazardDecision = z.object({ id, approved: z.boolean() });
+export const reportClaim = z.object({ id, incidentId: id });

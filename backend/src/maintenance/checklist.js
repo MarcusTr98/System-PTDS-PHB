@@ -1,4 +1,4 @@
-export const checklistSql=`
+export const checklistSql = `
     SELECT 'Chỉ huy chưa liên kết hồ sơ' AS issue,username AS code
       FROM users WHERE access_group='command' AND enabled AND staff_id IS NULL
     UNION ALL SELECT 'Cán bộ cần kích hoạt',s.id::text FROM users u JOIN staff s ON s.id=u.staff_id

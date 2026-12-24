@@ -1,4 +1,7 @@
-import {readJson} from '../shared/http-errors.js';
+import { z } from 'zod';
+import { validate, latitude, longitude, nameOf } from '../shared/schemas.js';
+const presence = z.object({ name: nameOf(80), lat: latitude, lng: longitude });
+import { readJson } from '../shared/http-errors.js';
 import { randomUUID } from 'node:crypto';
 const shared = new Map();
 const lifetime = 15 * 60 * 1000;
@@ -13,11 +16,7 @@ export async function handlePresence(req, path, json, res) {
     return json(res, 200, { message: 'Đã dừng chia sẻ.' });
   }
   if (req.method !== 'POST' || path !== '/api/vi-tri-chia-se') return false;
-  const body=await readJson(req,1000);
-  if (typeof body?.name !== 'string' || !body.name.trim() || body.name.length > 80 ||
-      !Number.isFinite(body.lat) || !Number.isFinite(body.lng) ||
-      Math.abs(body.lat) > 90 || Math.abs(body.lng) > 180)
-    return json(res, 400, { message: 'Kiểm tra tên và vị trí.' });
+  const body = validate(presence, await readJson(req, 1000), 'Kiểm tra tên và vị trí.');
   const id = randomUUID();
   shared.set(id, { name: body.name.trim(), lat: body.lat, lng: body.lng, expiresAt: now + lifetime });
   return json(res, 200, { id });

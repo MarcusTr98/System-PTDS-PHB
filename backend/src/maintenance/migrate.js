@@ -6,5 +6,9 @@ try {
     throw new Error('Tham số hợp lệ: --baseline=NNN');
   await runMigrations(pool, { baseline: argument[0]?.split('=')[1] });
   console.log('Migration hoàn tất.');
-} catch (error) { console.error('Migration thất bại:', error.message); process.exitCode = 1; }
-finally { await pool.end(); }
+} catch (error) {
+  console.error('Migration thất bại:', error.message);
+  process.exitCode = 1;
+} finally {
+  await pool.end();
+}

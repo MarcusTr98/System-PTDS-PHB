@@ -40,7 +40,11 @@ try{
     await db.query("UPDATE login_limits SET until_at=now()-interval '1 second'");
     assert.equal((await attempt('192.0.2.1')).status,401);
     assert.equal((await db.query("SELECT until_at>now()+interval '100 seconds' AS longer FROM login_limits WHERE attempts=7")).rows[0].longer,true);
-    assert.equal((await attempt('192.0.2.2')).status,401);
+    const otherNetwork=await attempt('192.0.2.2');
+    assert.equal(otherNetwork.status,429);
+    assert.ok(Number(otherNetwork.headers.get('retry-after'))>100);
+    // Simulate the cooldown ending in this disposable database.
+    await db.query("UPDATE login_limits SET until_at=now()-interval '1 second' WHERE attempts=7");
     const intake=await fetch('http://127.0.0.1:3297/api/cong-dan/trang-thai').then(r=>r.json());
     assert.equal(intake.data.exercise,false);
     assert.equal(intake.data.duty,null);

@@ -21,7 +21,7 @@ export async function commandSetup(password){
     const next=randomUUID()+'X1';
     await page.fill('dialog [name=next]',next);
     await page.fill('dialog [name=repeat]',next);
-    await Promise.all([page.waitForEvent('load'),page.click('dialog[open] form button')]);
+    await Promise.all([page.waitForEvent('load'),page.getByRole('button',{name:'Lưu và đăng nhập lại'}).click()]);
     await login(next);
     await page.fill('dialog #mfa-form [name=current]',next);
     await page.click('dialog #mfa-save');

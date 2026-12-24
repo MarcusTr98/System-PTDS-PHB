@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref, computed } from 'vue';
-import { postRescue } from '../../core/core.js';
+import { postRescue } from '../services/api.js';
 const key = new URLSearchParams(location.search).get('diem');
 const dialog = ref(null),
   site = ref(null),

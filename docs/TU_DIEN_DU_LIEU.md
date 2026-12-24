@@ -210,6 +210,11 @@ Khóa chính id.
 | `updated_at` | timestamptz | Có | — | Lần cập nhật gần nhất |
 | `urgent` | boolean | Không | false | Người gửi đánh dấu cần hỗ trợ khẩn |
 | `transferred_at` | timestamp with time zone | Có | — | Thời điểm chuyển từ trực ban vào đợt |
+| `duty_result` | text | Có | — | Kết quả xử lý trực ban |
+| `duty_completed_by` | text | Có | — | Tài khoản hoàn thành |
+| `duty_transferred_by` | text | Có | — | Tài khoản chuyển |
+| `duty_accepted_by` | text | Có | — | Tài khoản nhận |
+| `submission_hash` | text | Có | — | Dấu kiểm tra nội dung gửi ban đầu |
 
 <a id="field_hazards"></a>
 ## Nguy cơ tại hiện trường — `field_hazards`
@@ -689,7 +694,11 @@ Khóa chính report_id.
 | `report_id` | uuid | Không | — | Tin cần nhắc → `citizen_status_reports.id` |
 | `due` | timestamptz | Không | now() | Thời điểm xử lý tiếp |
 | `attempts` | integer | Không | 0 | Số lần thử |
-| `delivered` | text[] | Không | {} | Danh sách đích đã nhận |
+| `delivered` | text[] | Không | {} | Danh sách đích đã gửi thành công |
+| `push_failed` | boolean | Không | false | Không gửi được thông báo |
+| `ack_token` | uuid | Không | gen_random_uuid() | Mã xác nhận hiển thị |
+| `confirmed_at` | timestamp with time zone | Có | — | Thiết bị xác nhận hiển thị |
+| `sent_at` | timestamp with time zone | Có | — | Lần đầu gửi thành công trong lượt nhắc |
 
 <a id="login_limits"></a>
 ## Giới hạn đăng nhập — `login_limits`

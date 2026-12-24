@@ -1,9 +1,11 @@
 <script setup>
+import ReadinessPanel from '../components/ReadinessPanel.vue';
+
 import { display } from '../composables/useDisplay.js';
 import UiButton from '../components/UiButton.vue';
 import { ref, defineAsyncComponent } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
-import { ask } from '../../core/ui.js';
+import { ask } from '../services/ui.js';
 const ActivityLog = defineAsyncComponent(() => import('../components/ActivityLog.vue'));
 const admin = ref(false),
   opened = ref(false),
@@ -46,6 +48,7 @@ async function backup() {
       <p class="eyebrow">QUẢN TRỊ</p>
       <h1>Nhật ký và sao lưu</h1>
     </div>
+    <ReadinessPanel v-if="admin" />
     <section id="backup-panel" :hidden="!admin">
       <h2>Sao lưu hệ thống</h2>
       <p>Bản sao được mã hóa sau khi phục hồi thử. Với Neon, thực hiện sao lưu từ máy quản trị.</p>

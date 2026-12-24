@@ -1,38 +1,32 @@
 import { computed, shallowRef, ref } from 'vue';
-import { ViewData } from '../../core/view-data.js';
-import { getData } from '../../core/core.js';
-function collection(key, filter) {
+import { ViewData } from '../services/view-data.js';
+import { getData } from '../services/api.js';
+function collection(filter) {
   const rows = shallowRef([]),
-    filters = shallowRef({}),
+    filters = ref({ area: '', status: '', date: '' }),
     ready = ref(false);
-  function sync() {
-    const read = (field) => document.getElementById(key + '-filter-' + field).value;
-    filters.value = { area: read('area'), status: read('status'), date: read('date') };
-  }
   const filtered = computed(() => Object.values(filters.value).some(Boolean));
   function clearFilters() {
-    for (const field of ['area', 'status', 'date']) {
-      document.getElementById(key + '-filter-' + field).value = '';
-    }
-    sync();
+    filters.value = { area: '', status: '', date: '' };
   }
   function set(data) {
     rows.value = data;
-    sync();
+
     ready.value = true;
   }
   return {
     rows,
+    filters,
     filtered,
     clearFilters,
     visible: computed(() => filter(rows.value, filters.value)),
-    sync,
+
     set,
     ready,
   };
 }
-export const rescue = collection('rescue', ViewData.filterReports);
-export const orders = collection('order', ViewData.filterOrders);
+export const rescue = collection(ViewData.filterReports);
+export const orders = collection(ViewData.filterOrders);
 export const teams = shallowRef([]);
 export const updated = ref('');
 export const rescueLabels = {

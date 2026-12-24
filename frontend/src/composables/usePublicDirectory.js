@@ -1,5 +1,5 @@
-import { ref, shallowRef, onUnmounted } from 'vue';
-import { getData, el } from '../../core/core.js';
+import { useTemplateRef, ref, shallowRef, onUnmounted } from 'vue';
+import { getData } from '../services/api.js';
 import { useWindowEvent } from './useWindowEvent.js';
 import { useNotices } from './useNotices.js';
 function directory(path) {
@@ -27,8 +27,14 @@ export function usePublicDirectory(check) {
   const areas = directory('/api/to-dan-pho'),
     sites = directory('/api/diem-so-tan');
   const { reload } = useNotices();
+  const panels = {
+    'public-sites': useTemplateRef('public-sites'),
+    'public-areas': useTemplateRef('public-areas'),
+    'public-notices': useTemplateRef('public-notices'),
+  };
+  const citizenForm = useTemplateRef('citizenForm');
   function show(id) {
-    const target = el(id);
+    const target = panels[id].value.$el;
     if (target.tagName === 'DETAILS') target.open = true;
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
@@ -41,12 +47,12 @@ export function usePublicDirectory(check) {
     if (topics.includes('notices') || topics.includes('directory')) void reload();
     if (topics.includes('incident')) void check();
     if (topics.includes('directory')) {
-      if (el('public-sites').open) void sites.load();
-      if (el('public-areas').open) void areas.load();
-      if (!el('citizen-status-form').querySelector(':focus'))
-        void import('../../core/app.js').then((m) => m.refresh());
+      if (panels['public-sites'].value.$el.open) void sites.load();
+      if (panels['public-areas'].value.$el.open) void areas.load();
+      if (!citizenForm.value.querySelector(':focus'))
+        void import('../services/directory.js').then((m) => m.refresh());
     }
-    if (topics.includes('map')) void import('../../maps/map-editor.js').then((m) => m.loadMapFeatures());
+    if (topics.includes('map')) void import('../maps/map-editor.js').then((m) => m.loadMapFeatures());
   }
   const initial = ['notices', 'incident', 'map'];
   function disconnect() {

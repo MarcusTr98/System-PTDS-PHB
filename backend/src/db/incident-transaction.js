@@ -16,10 +16,16 @@ export async function lockActiveIncident(client, id) {
   if (!result.rowCount) throw new IncidentConflict();
 }
 export async function withIncidentTransaction(pool, id, work) {
+  return withTransaction(pool, async (client) => {
+    await lockActiveIncident(client, id);
+    return work(client);
+  });
+}
+export async function withTransaction(pool, work) {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await lockActiveIncident(client, id);
+
     const result = await work(client);
     await client.query('COMMIT');
     return result;

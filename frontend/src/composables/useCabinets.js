@@ -1,8 +1,9 @@
-import { ref, shallowRef, computed, nextTick, onUnmounted } from 'vue';
-import { getData, postRescue } from '../../core/core.js';
-import { ask } from '../../core/ui.js';
+import { useTemplateRef, ref, shallowRef, computed, nextTick, onUnmounted } from 'vue';
+import { getData, postRescue } from '../services/api.js';
+import { ask } from '../services/ui.js';
 import { useWindowEvent } from './useWindowEvent.js';
 export function useCabinets() {
+  const stockPanel = useTemplateRef('stock-panel');
   const command = ref(false),
     staff = ref(false),
     rows = shallowRef([]),
@@ -50,8 +51,7 @@ export function useCabinets() {
     message.value = '';
     reset();
     void logs();
-    if (scroll)
-      nextTick(() => document.getElementById('stock-panel').scrollIntoView({ block: 'start' }));
+    if (scroll) nextTick(() => stockPanel.value.scrollIntoView({ block: 'start' }));
   }
   useWindowEvent('directoryready', ({ detail }) => {
     command.value = document.body.dataset.group === 'command';
@@ -83,7 +83,7 @@ export function useCabinets() {
   });
   onUnmounted(() => version++);
   async function refresh() {
-    return (await import('../../core/app.js')).refresh();
+    return (await import('../services/directory.js')).refresh();
   }
   async function save() {
     if (busy.value || !current.value) return;

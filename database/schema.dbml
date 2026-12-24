@@ -135,6 +135,11 @@ Table citizen_status_reports {
   updated_at "timestamp with time zone"
   urgent "boolean" [not null]
   transferred_at "timestamp with time zone"
+  duty_result "text"
+  duty_completed_by "text"
+  duty_transferred_by "text"
+  duty_accepted_by "text"
+  submission_hash "text"
   indexes {
     id [pk]
     receipt_hash [unique]
@@ -163,6 +168,10 @@ Table help_jobs {
   due "timestamp with time zone" [not null]
   attempts "integer" [not null]
   delivered "text[]" [not null]
+  push_failed "boolean" [not null]
+  ack_token "uuid" [not null]
+  confirmed_at "timestamp with time zone"
+  sent_at "timestamp with time zone"
   indexes {
     report_id [pk]
   }

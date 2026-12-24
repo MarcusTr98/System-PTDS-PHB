@@ -1,9 +1,13 @@
+import { signal } from '../services/audio.js';
+import { focusPoint } from '../services/fieldTools.js';
 import { shallowRef, computed, ref, nextTick } from 'vue';
-import { postRescue } from '../../core/core.js';
-import { ask } from '../../core/ui.js';
+import { postRescue } from '../services/api.js';
+import { ask } from '../services/ui.js';
 import { useWindowEvent } from './useWindowEvent.js';
 import { rescue, loadRescues } from './useDispatch.js';
 import { display } from './useDisplay.js';
+export const situationList = shallowRef(null),
+  tickets = new Map();
 const intake = shallowRef({ rows: [] });
 export const pending = computed(() =>
   intake.value.rows.filter((r) => r.status === 'can_ho_tro' && !r.completed_at)
@@ -23,8 +27,7 @@ export function useTriage() {
       deepLink = null;
       void viewReport(linked);
     }
-    if (fresh.value.some((r) => !previous.has(r.id)))
-      void import('../../features/priority.js').then((m) => m.signal());
+    if (fresh.value.some((r) => !previous.has(r.id))) signal();
     previous = new Set(fresh.value.map((r) => r.id));
   });
 }
@@ -45,11 +48,11 @@ export async function viewReport(row) {
   display.filter = '';
   display.listOpen = true;
   display.renderSituation?.();
-  const { focusPoint } = await import('../../features/field.js');
+
   requestAnimationFrame(() => {
     if (row.latitude != null)
       focusPoint([row.latitude, row.longitude], row.landmark || row.area || 'Cần hỗ trợ');
-    else document.getElementById('situation-list')?.scrollIntoView({ block: 'center' });
+    else situationList.value?.scrollIntoView({ block: 'center' });
   });
 }
 export const busy = ref(false);
@@ -66,7 +69,7 @@ export async function processReport(row, ticket = false) {
       rescue.clearFilters();
       await loadRescues();
       await nextTick();
-      document.getElementById('ticket-' + id)?.scrollIntoView({ block: 'center' });
+      tickets.get(id)?.$el?.scrollIntoView({ block: 'center' });
     } else {
       if (row.accepted_at && !(await ask('Đã hỗ trợ xong tại chỗ, không cần điều đội cứu hộ?'))) return;
       await postRescue(row.accepted_at ? '/api/dieu-hanh/trang-thai/' + row.id : '/api/nhan-tin', body);

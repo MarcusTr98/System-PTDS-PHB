@@ -1,4 +1,6 @@
 <script setup>
+import { focusPoint } from '../services/fieldTools.js';
+
 import { display } from '../composables/useDisplay.js';
 import { computed, ref, shallowRef } from 'vue';
 import UiInput from '../components/UiInput.vue';
@@ -27,7 +29,6 @@ const matches = computed(() => {
   return areas.value.filter((a) => tokens.every((token) => a.search.includes(token)));
 });
 async function locate(area) {
-  const { focusPoint } = await import('../../features/field.js');
   focusPoint([...area.marker.coordinates].reverse(), area.name);
 }
 </script>

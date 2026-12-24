@@ -1,14 +1,14 @@
 import { saveCatalog } from './catalog-service.js';
-import { HttpError } from '../shared/http-errors.js';
-export function staffRow(b) {
-  if (
-    typeof b.name !== 'string' ||
-    !b.name.trim() ||
-    b.name.length > 150 ||
-    typeof b.role !== 'string' ||
-    (b.areaId && typeof b.areaId !== 'string')
-  )
-    throw new HttpError(400, 'Nhập tên và vai trò.');
+import { z } from 'zod';
+import { validate, nameOf } from '../shared/schemas.js';
+const staff = z.object({
+  name: nameOf(150),
+  role: z.string(),
+  areaId: z.string().nullish(),
+  login_phone: z.string().nullish(),
+});
+export function staffRow(body) {
+  const b = validate(staff, body, 'Nhập tên và vai trò.');
   return {
     name: b.name,
     role: b.role,

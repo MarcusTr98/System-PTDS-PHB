@@ -1,5 +1,5 @@
-import { computed, shallowRef, ref } from 'vue';
-import { getData } from '../../core/core.js';
+import { useTemplateRef, computed, shallowRef, ref } from 'vue';
+import { getData } from '../services/api.js';
 import { useWindowEvent } from './useWindowEvent.js';
 const profile = shallowRef(null),
   summary = ref(''),
@@ -48,6 +48,8 @@ export async function loadWorkspace() {
     : 'Chưa mở sự kiện.';
 }
 export function useWorkspace() {
+  const passwordSettings = useTemplateRef('password-settings');
+  const passwordForm = useTemplateRef('password-form');
   const links = computed(() => {
     const pages = [
       ['map', 'Tình hình trên bản đồ'],
@@ -60,9 +62,9 @@ export function useWorkspace() {
   const passwordStatus = ref(''),
     saving = ref(false);
   useWindowEvent('hashchange', () => {
-    document.getElementById('password-form').reset();
+    passwordForm.value.reset();
     passwordStatus.value = '';
-    document.getElementById('password-settings').open = false;
+    passwordSettings.value.$el.open = false;
   });
   async function changePassword(event) {
     const form = event.currentTarget;

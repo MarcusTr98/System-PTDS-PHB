@@ -13,4 +13,4 @@ export const areaOptions = shallowRef([]);
 try {
   areaOptions.value = JSON.parse(localStorage.getItem('hong-bang-areas') || '[]');
 } catch {}
-export const refreshDirectory = () => import('../../core/app.js').then((m) => m.refresh());
+export const refreshDirectory = () => import('../services/directory.js').then((m) => m.refresh());

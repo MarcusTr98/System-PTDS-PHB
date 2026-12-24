@@ -1,10 +1,13 @@
 <script setup>
+import ReportArchive from './ReportArchive.vue';
+const drafts = new Map();
+
 import UiSkeleton from './UiSkeleton.vue';
 const loading = ref(false);
-import { computed, ref, shallowRef, nextTick, onMounted, onUnmounted } from 'vue';
-import { map } from '../../core/app.js';
-import { ask } from '../../core/ui.js';
-import { summary, sections, caution } from '../../core/report-data.js';
+import { computed, ref, shallowRef, onMounted, onUnmounted } from 'vue';
+import { display } from '../composables/useDisplay.js';
+import { ask } from '../services/ui.js';
+import { summary, sections, caution } from '../services/report-data.js';
 import { incidents, report, complete, download } from '../services/reports.js';
 import UiButton from './UiButton.vue';
 import UiDropdown from './UiDropdown.vue';
@@ -68,20 +71,11 @@ async function load() {
     search.value = '';
     filter.value = 'Tất cả';
     data.value = response.data;
-    const { incident, sites, updatedAt, revision } = data.value;
+    const { incident, updatedAt } = data.value;
     if (document.body.dataset.page === 'reports') {
-      const shared = document.getElementById('shared-map');
-      shared.hidden = incident.status !== 'dang_dien_ra';
-      if (!shared.hidden) requestAnimationFrame(() => map?.invalidateSize());
+      display.mapVisible = incident.status === 'dang_dien_ra';
     }
     status.value = incident.name + ' · Cập nhật ' + new Date(updatedAt).toLocaleString('vi-VN');
-    await nextTick();
-    if (current === generation)
-      window.dispatchEvent(
-        new CustomEvent('reportloaded', {
-          detail: { incident, sites, revision, totals: summary(data.value) },
-        })
-      );
   } catch (error) {
     if (current === generation) status.value = error.message || 'Chưa tải được báo cáo.';
   } finally {
@@ -164,7 +158,7 @@ onUnmounted(() => {
           <summary>{{ title }} · {{ rows.length }}</summary>
           <div class="report-scroll"><ReportTable :headers="headers" :rows="rows" /></div
         ></UiDropdown>
-        <div id="report-archive"></div>
+        <ReportArchive :key="data.incident.id" :report="data" :drafts="drafts" />
         <h3>Tình hình theo tin người dân gửi</h3>
         <UiButton @click="publish">Soạn thông báo cho người dân</UiButton>
         <ReportTable :headers="['Theo tin khai báo', 'Số người']" :rows="summary(data)" />

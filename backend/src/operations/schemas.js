@@ -91,3 +91,21 @@ export const hazardDraft = z.object({
 });
 export const hazardDecision = z.object({ id, approved: z.boolean() });
 export const reportClaim = z.object({ id, incidentId: id });
+
+export const siteVisit = z.object({
+  direction: z.enum(['den', 'di']),
+  count: z.int().min(1).max(1000),
+  requestId: text(100).refine((key) => !key.startsWith('qr-')),
+});
+export const siteNeed = z.object({
+  category: z.enum(['nuoc', 'thuc_an', 'y_te', 'dien', 'khac']),
+  quantity: z.int().min(1).max(2147483647),
+  unit: text(30),
+});
+export const qrChange = z.object({
+  action: z.enum(['rotate', 'revoke']),
+  revision: z.string().regex(/^[0-9a-f]{32}$/),
+});
+export const reportContent = z.object({ content: text(10000) });
+export const orderReply = z.object({ action: z.enum(['xac_nhan', 'bao_cao']), areaId: z.string() });
+export const orderReport = z.object({ report: text(2000) });

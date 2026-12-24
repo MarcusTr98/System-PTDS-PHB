@@ -2,15 +2,16 @@
 import { ref, onUnmounted } from 'vue';
 import { display } from '../composables/useDisplay.js';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
-import UiInput from './UiInput.vue';
+import { map as leaflet, onMapReady } from '../maps/leaflet.js';
 import UiButton from './UiButton.vue';
-import { el, postRescue } from '../../core/core.js';
+import { el, postRescue } from '../services/api.js';
 const saving = ref(false),
   picking = ref(false),
   siteMessage = ref(''),
   latitude = ref(''),
   longitude = ref('');
-let marker, leaflet;
+let marker;
+const stop = onMapReady((instance) => instance.on('click', place));
 function resetPin() {
   marker?.remove();
   marker = null;
@@ -24,11 +25,8 @@ function place({ latlng }) {
   longitude.value = latlng.lng.toFixed(6);
   siteMessage.value = 'Đã chọn tọa độ · Chưa lưu';
 }
-async function pick() {
-  if (!leaflet) {
-    leaflet = (await import('../../core/app.js')).map;
-    leaflet.on('click', place);
-  }
+function pick() {
+  if (!leaflet) return;
   picking.value = !picking.value;
   siteMessage.value = picking.value ? 'Chạm bản đồ để chọn tọa độ.' : '';
   if (picking.value) {
@@ -45,19 +43,21 @@ useWindowEvent('pagechanged', ({ detail }) => {
 });
 onUnmounted(() => {
   resetPin();
+  stop();
   leaflet?.off('click', place);
 });
 
 async function saveSite(event) {
   if (saving.value) return;
   const form = event.currentTarget;
-  const number = (id) => (el(id).value === '' ? null : Number(el(id).value));
+  const values = new FormData(form);
+  const number = (key) => (values.get(key) === '' ? null : Number(values.get(key)));
   saving.value = true;
   try {
     const response = await postRescue('/api/danh-muc/diem', {
-      code: el('site-code').value,
-      name: el('site-name').value,
-      address: el('site-address').value,
+      code: values.get('site-code'),
+      name: values.get('site-name'),
+      address: values.get('site-address'),
       capacity: number('site-capacity'),
       latitude: number('site-lat'),
       longitude: number('site-lng'),
@@ -66,7 +66,7 @@ async function saveSite(event) {
     form.reset();
     resetPin();
     latitude.value = longitude.value = '';
-    const { refresh } = await import('../../core/app.js');
+    const { refresh } = await import('../services/directory.js');
     await refresh();
   } catch (error) {
     siteMessage.value = error.message;
@@ -79,16 +79,32 @@ async function saveSite(event) {
   <section>
     <h2>Thêm điểm sơ tán</h2>
     <form id="site-form" @submit.prevent="saveSite" class="stack-form">
-      <label>Mã điểm <UiInput id="site-code" maxlength="40" pattern="[A-Za-z0-9_\-]+" required /></label>
-      <label>Tên điểm <UiInput id="site-name" maxlength="200" required /></label>
-      <label>Địa chỉ <UiInput id="site-address" maxlength="300" /></label>
-      <label>Sức chứa <UiInput id="site-capacity" type="number" min="1" /></label>
+      <label
+        >Mã điểm
+        <input
+          class="min-w-[0]"
+          id="site-code"
+          name="site-code"
+          maxlength="40"
+          pattern="[A-Za-z0-9_\-]+"
+          required
+      /></label>
+      <label
+        >Tên điểm <input class="min-w-[0]" id="site-name" name="site-name" maxlength="200" required
+      /></label>
+      <label
+        >Địa chỉ <input class="min-w-[0]" id="site-address" name="site-address" maxlength="300"
+      /></label>
+      <label
+        >Sức chứa <input class="min-w-[0]" id="site-capacity" name="site-capacity" type="number" min="1"
+      /></label>
       <label
         >Vĩ độ
-        <UiInput
+        <input
+          class="min-w-[0]"
           id="site-lat"
-          :value="latitude"
-          @input="latitude = $event.target.value"
+          name="site-lat"
+          v-model="latitude"
           type="number"
           step="any"
           min="-90"
@@ -96,10 +112,11 @@ async function saveSite(event) {
       /></label>
       <label
         >Kinh độ
-        <UiInput
+        <input
+          class="min-w-[0]"
           id="site-lng"
-          :value="longitude"
-          @input="longitude = $event.target.value"
+          name="site-lng"
+          v-model="longitude"
           type="number"
           step="any"
           min="-180"

@@ -1,21 +1,37 @@
 <script setup>
 import { ref, onUnmounted } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
-import { getData, postRescue } from '../../core/core.js';
-import { ask } from '../../core/ui.js';
+import { getData, postRescue } from '../services/api.js';
+import { ask } from '../services/ui.js';
 const props = defineProps({ incident: Object });
 const rows = ref([]),
   error = ref(''),
   busy = ref(false),
   now = ref(Date.now()),
   phone = ref('');
+const page = ref(1),
+  pages = ref(1),
+  total = ref(0),
+  filter = ref('active'),
+  failed = ref(0),
+  notes = ref({});
+function move(n) {
+  page.value = n;
+  rows.value = [];
+  void load();
+}
+const date = (value) => new Date(value).toLocaleString('vi-VN');
 let version = 0;
 async function load() {
   if (document.body.dataset.group !== 'command' || document.hidden) return;
   const id = ++version;
   try {
-    const result = await getData('/api/truc-ban');
+    const result = await getData(`/api/truc-ban?filter=${filter.value}&page=${page.value}`);
     if (id !== version) return;
+    total.value = result.total;
+    failed.value = result.failed;
+    pages.value = Math.max(1, Math.ceil(result.total / result.size));
+    if (page.value > pages.value) return move(pages.value);
     rows.value = result.rows;
     now.value = Date.now();
     error.value = '';
@@ -23,12 +39,13 @@ async function load() {
     if (id === version) error.value = e.message;
   }
 }
-async function save(row, target) {
+async function save(row, target, result) {
   if (busy.value) return;
   if (target && !(await ask('Chuyển tin vào đợt ' + target.name + '?'))) return;
   busy.value = true;
   try {
-    await postRescue('/api/truc-ban', { id: row.id, incidentId: target?.id });
+    await postRescue('/api/truc-ban', { id: row.id, incidentId: target?.id, result });
+    delete notes.value[row.id];
     await load();
   } catch (e) {
     error.value = e.message;
@@ -53,10 +70,28 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
   <section class="panel duty-queue">
     <div class="duty-summary">
       <h2>Trực ban</h2>
-      <span class="duty-count">{{ rows.length }} tin ngoài đợt</span>
+      <span class="duty-count">{{ total }} tin</span>
       <p v-if="!phone">Chưa cấu hình số điện thoại trực ban.</p>
       <p v-else>Điện thoại trực ban · {{ phone }}</p>
     </div>
+    <div class="tools">
+      <label
+        >Hiển thị
+        <select v-model="filter" @change="move(1)">
+          <option value="active">Hàng chờ</option>
+          <option value="waiting">Chưa nhận</option>
+          <option value="accepted">Đã nhận</option>
+          <option value="history">Lịch sử chuyển và hoàn thành</option>
+        </select></label
+      >
+      <button type="button" :disabled="page === 1" @click="move(page - 1)">Trước</button>
+      <span>{{ page }} / {{ pages }}</span>
+      <button type="button" :disabled="page >= pages" @click="move(page + 1)">Sau</button>
+    </div>
+    <p v-if="failed" class="late" role="alert">
+      {{ failed }} tin chưa có thiết bị xác nhận hiển thị thông báo. Kiểm tra trực tiếp và kiểm tra đăng
+      ký nhận tin.
+    </p>
     <p v-if="error" role="alert">{{ error }}</p>
     <article v-for="row in rows" :key="row.id">
       <strong
@@ -75,22 +110,56 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
             .join(' · ')
         }}
       </p>
-      <p v-if="row.accepted_at">
+      <p v-if="row.push_failed" class="late">Chưa có xác nhận hiển thị thông báo</p>
+      <p v-if="row.accepted_at && (!row.transferred_at || row.duty_accepted_by)">
         {{ row.operator }} đã nhận lúc {{ new Date(row.accepted_at).toLocaleString('vi-VN') }}
       </p>
-      <p v-else :class="{ late: minutes(row) >= (row.urgent ? 1 : 3) }">
+      <p v-else-if="!row.transferred_at" :class="{ late: minutes(row) >= (row.urgent ? 1 : 3) }">
         Đã chờ {{ minutes(row) }} phút
       </p>
-      <button v-if="!row.accepted_at" type="button" :disabled="busy" @click="save(row)">
-        Tiếp nhận
-      </button>
-      <button v-if="props.incident" type="button" :disabled="busy" @click="save(row, props.incident)">
-        Chuyển vào {{ props.incident.name }}
-      </button>
+      <p v-if="row.transferred_at">
+        {{ row.duty_transferred_by || 'Trực ban' }} chuyển vào {{ row.incident }} ·
+        {{ date(row.transferred_at) }}
+      </p>
+      <p v-else-if="row.completed_at">
+        {{ row.duty_completed_by }} hoàn thành · {{ date(row.completed_at) }} · {{ row.duty_result }}
+      </p>
+      <template v-else>
+        <form v-if="row.accepted_at" @submit.prevent="save(row, null, notes[row.id])">
+          <label
+            >Kết quả xử lý<textarea v-model="notes[row.id]" maxlength="500" required rows="2"></textarea>
+          </label>
+          <button type="submit" :disabled="busy || !notes[row.id]?.trim()">Hoàn thành</button>
+        </form>
+        <button v-if="!row.accepted_at" type="button" :disabled="busy" @click="save(row)">
+          Tiếp nhận
+        </button>
+        <button v-if="props.incident" type="button" :disabled="busy" @click="save(row, props.incident)">
+          Chuyển vào {{ props.incident.name }}
+        </button>
+      </template>
     </article>
   </section>
 </template>
 <style scoped>
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+select,
+textarea {
+  width: 100%;
+  max-width: 100%;
+  font: inherit;
+  padding: 8px;
+}
+.tools label {
+  max-width: 100%;
+  margin-right: auto;
+}
 .duty-summary {
   display: flex;
   flex-wrap: wrap;

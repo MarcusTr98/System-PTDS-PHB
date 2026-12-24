@@ -1,8 +1,13 @@
 import { dutyPhone, validate } from '../shared/schemas.js';
 import { citizenDraft } from './schemas.js';
-import { withIncidentTransaction } from '../db/incident-transaction.js';
+import {
+  withIncidentTransaction,
+  withTransaction,
+  IncidentConflict,
+} from '../db/incident-transaction.js';
 import { networkLimit } from '../auth/rate-limit.js';
-import { hashCode, wakeHelp } from '../realtime/priority.js';
+import { hashCode } from '../realtime/request.js';
+import { wakeHelp } from '../realtime/notifications.js';
 import { readJson } from '../shared/http-errors.js';
 import { pool, preview } from '../db/database.js';
 import { currentIncident } from './su-kien.js';
@@ -36,15 +41,36 @@ export async function handleCitizenStatus(req, path, json, res) {
   )
     return json(res, 400, { message: 'Kiểm tra lại tổ dân phố.' });
   const requestId = body.requestId;
-  const duty = body.incidentId == null && (!incident || body.duty === true);
+  let duty = body.incidentId == null && (!incident || body.duty === true);
+  if (body.incidentId && body.incidentId !== incident?.id) {
+    duty = !!(
+      await pool.query("SELECT 1 FROM incidents WHERE id=$1 AND mode='thuc' AND status='da_ket_thuc'", [
+        body.incidentId,
+      ])
+    ).rowCount;
+  }
   if (!duty && (!incident || body.incidentId !== incident.id))
     return json(res, 409, { message: 'Sự kiện đã thay đổi. Hãy tải lại trang.' });
   const receipt = body.code ? hashCode(body.code) : null;
+  const fingerprint = hashCode(
+    JSON.stringify([
+      body.incidentId ?? null,
+      receipt,
+      body.status,
+      body.peopleCount,
+      urgent,
+      body.areaId ?? null,
+      body.latitude ?? null,
+      body.longitude ?? null,
+      body.landmark?.trim() || null,
+      body.details?.trim() || null,
+    ])
+  );
   const save = async (client) => {
     const saved = await client.query(
       `INSERT INTO citizen_status_reports
-    (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details,receipt_hash,urgent)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+    (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details,receipt_hash,urgent,submission_hash)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
     ON CONFLICT DO NOTHING RETURNING id,created_at`,
       [
         duty ? null : incident.id,
@@ -58,24 +84,42 @@ export async function handleCitizenStatus(req, path, json, res) {
         body.details?.trim() || null,
         receipt,
         urgent,
+        fingerprint,
       ]
     );
-    if (!duty && saved.rowCount && body.status === 'can_ho_tro')
+    if (saved.rowCount && body.status === 'can_ho_tro')
       await client.query('INSERT INTO help_jobs(report_id) VALUES($1)', [saved.rows[0].id]);
     return saved;
   };
-  const result = duty ? await save(pool) : await withIncidentTransaction(pool, incident.id, save);
+  let result;
+  try {
+    result = duty
+      ? await withTransaction(pool, save)
+      : await withIncidentTransaction(pool, incident.id, save);
+  } catch (e) {
+    if (!(e instanceof IncidentConflict)) throw e;
+    duty = true;
+    result = await withTransaction(pool, save);
+  }
   if (result.rowCount) {
     req.auditTarget = result.rows[0].id;
-    if (!duty && body.status === 'can_ho_tro') wakeHelp();
+    if (body.status === 'can_ho_tro') wakeHelp();
   }
   if (result.rowCount)
     return json(res, 201, {
       data: { id: result.rows[0].id, createdAt: result.rows[0].created_at, status: 'da_gui' },
     });
+  const replay = await pool.query(
+    'SELECT id,created_at FROM citizen_status_reports WHERE request_id=$1 AND submission_hash=$2',
+    [requestId, fingerprint]
+  );
+  if (replay.rowCount)
+    return json(res, 200, {
+      data: { id: replay.rows[0].id, createdAt: replay.rows[0].created_at, status: 'da_gui_truoc_do' },
+    });
   const old = await pool.query(
     `SELECT id,created_at,incident_id,transferred_at,status,people_count FROM citizen_status_reports
-    WHERE request_id=$1 AND urgent=$8 AND receipt_hash IS NOT DISTINCT FROM $2 AND area_id IS NOT DISTINCT FROM $3
+    WHERE request_id=$1 AND (submission_hash IS NULL OR incident_id IS NOT NULL) AND urgent=$8 AND receipt_hash IS NOT DISTINCT FROM $2 AND area_id IS NOT DISTINCT FROM $3
     AND latitude IS NOT DISTINCT FROM $4 AND longitude IS NOT DISTINCT FROM $5
     AND landmark IS NOT DISTINCT FROM $6 AND details IS NOT DISTINCT FROM $7`,
     [
@@ -92,7 +136,9 @@ export async function handleCitizenStatus(req, path, json, res) {
   if (
     !old.rowCount ||
     (duty
-      ? old.rows[0].incident_id && !old.rows[0].transferred_at
+      ? old.rows[0].incident_id &&
+        old.rows[0].incident_id !== body.incidentId &&
+        !old.rows[0].transferred_at
       : old.rows[0].incident_id !== incident.id) ||
     old.rows[0].status !== body.status ||
     old.rows[0].people_count !== body.peopleCount

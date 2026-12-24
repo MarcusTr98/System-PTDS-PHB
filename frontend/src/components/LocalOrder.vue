@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import UiButton from './UiButton.vue';
-import { postRescue } from '../../core/core.js';
+import { postRescue } from '../services/api.js';
 import { refreshOrders } from '../composables/useWorkspace.js';
 const props = defineProps({
   order: { type: Object, required: true },

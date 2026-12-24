@@ -74,3 +74,17 @@ test('Kiểm kê bằng 0, giới hạn bộ lọc và quy tắc đổi mật kh
   assert.ok(passwordChange.safeParse({ current: 'old', next, repeat: next }).success);
   assert.ok(!passwordChange.safeParse({ current: next, next, repeat: next }).success);
 });
+
+import {siteVisit,siteNeed,qrChange,orderReport,reportContent} from '../backend/src/operations/schemas.js';
+test('Lượt thủ công, nhu cầu, QR và nội dung báo cáo',()=>{
+ const visit={direction:'den',count:1000,requestId:randomUUID()};
+ assert.ok(siteVisit.safeParse(visit).success);
+ for(const patch of [{requestId:'qr-reserved'},{count:1001},{count:0},{count:1.5},{direction:'other'}])assert.equal(siteVisit.safeParse({...visit,...patch}).success,false);
+ const need={category:'nuoc',quantity:1,unit:'chai'};
+ assert.ok(siteNeed.safeParse(need).success);
+ for(const patch of [{quantity:0},{unit:' '},{quantity:2147483648},{category:'other'}])assert.equal(siteNeed.safeParse({...need,...patch}).success,false);
+ assert.ok(qrChange.safeParse({action:'rotate',revision:'a'.repeat(32)}).success);
+ assert.equal(qrChange.safeParse({action:'delete',revision:'a'.repeat(32)}).success,false);
+ assert.equal(orderReport.safeParse({report:' '.repeat(10)}).success,false);
+ assert.equal(reportContent.safeParse({content:'a'.repeat(10001)}).success,false);
+});

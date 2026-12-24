@@ -1,4 +1,4 @@
-import { orderDraft } from './schemas.js';
+import { orderDraft, orderReply, orderReport } from './schemas.js';
 import { listOrders } from './read-repository.js';
 import { readJson } from '../shared/http-errors.js';
 import { lockActiveIncident } from '../db/incident-transaction.js';
@@ -117,11 +117,7 @@ export async function handleOrders(req, path, json, res) {
         [next[1], b.action, match[1], req.user.staff_id]
       );
       if (b.action === 'phat') await notify(client, 'lenh_da_phat', incident);
-    } else if (
-      status === 'da_phat' &&
-      ['xac_nhan', 'bao_cao'].includes(b.action) &&
-      typeof b.areaId === 'string'
-    ) {
+    } else if (status === 'da_phat' && orderReply.safeParse(b).success) {
       let result;
       if (b.action === 'xac_nhan') {
         result = await client.query(
@@ -130,7 +126,7 @@ export async function handleOrders(req, path, json, res) {
           [match[1], b.areaId, req.user.id]
         );
       } else {
-        if (typeof b.report !== 'string' || !b.report.trim() || b.report.length > 2000) {
+        if (!orderReport.safeParse(b).success) {
           await client.query('ROLLBACK');
           return json(res, 400, { message: 'Nhập báo cáo tối đa 2.000 ký tự.' });
         }

@@ -1,7 +1,7 @@
 <script setup>
 import { ref, reactive } from 'vue';
-import { postRescue, el } from '../../core/core.js';
-import { ask } from '../../core/ui.js';
+import { postRescue, el } from '../services/api.js';
+import { ask } from '../services/ui.js';
 import { loadOrders } from '../composables/useDispatch.js';
 import UiButton from './UiButton.vue';
 const props = defineProps({ order: { type: Object, required: true } });

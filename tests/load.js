@@ -52,7 +52,7 @@ try {
       PORT: '3379',
       TRUST_PROXY_HOPS: '1',
       SUPER_ADMIN_PASSWORD: password,
-      DEPUTY_PASSWORD: randomUUID(),
+      DEPUTY_PASSWORD: password,
       ALERT_WEBHOOK: '',
       PG_STATEMENT_MS: '1500',
       PG_REALTIME: '1',
@@ -91,7 +91,23 @@ try {
   assert.ok(pending.id);
   assert.equal((await call('/api/admin/login', { username: 'admin', password })).status, 200);
   assert.equal((await call(queue)).rows[0].id, pending.id);
-  const claims = await Promise.all([call(queue, { id: pending.id }), call(queue, { id: pending.id })]);
+  const deputy = await globalThis.fetch(base + '/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: 'chihuypho', password }),
+  });
+  assert.equal(deputy.status, 200);
+  const claims = await Promise.all([
+    call(queue, { id: pending.id }),
+    globalThis.fetch(base + queue, {
+      method: 'POST',
+      headers: {
+        cookie: deputy.headers.get('set-cookie').split(';')[0],
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ id: pending.id }),
+    }),
+  ]);
   assert.deepEqual(claims.map((x) => x.status).sort(), [200, 409]);
   const { id: incidentId } = (
     await db.query(
@@ -102,6 +118,65 @@ try {
   assert.equal((await call(queue, { id: pending.id, incidentId })).status, 409);
   assert.equal((await call(status, report)).data.createdAt, pending.createdAt);
   assert.equal((await call(queue)).rows.length, 0);
+  const history = queue + '?filter=history';
+  assert.equal((await call(history)).rows[0].duty_transferred_by, 'admin');
+  const fresh = () => ({
+    ...report,
+    duty: false,
+    incidentId,
+    requestId: randomUUID(),
+    code: randomUUID(),
+  });
+  const saved = fresh(),
+    late = fresh();
+  const original = await call(status, saved);
+  assert.equal(original.status, 201);
+  await db.query("UPDATE incidents SET status='da_ket_thuc',ends_at=now() WHERE id=$1", [incidentId]);
+  assert.equal((await call(status, saved)).data.id, original.data.id);
+  const replays = await Promise.all([call(status, late), call(status, late)]);
+  assert.deepEqual(replays.map((x) => x.status).sort(), [200, 201]);
+  const id = replays[0].data.id;
+  assert.equal((await call(status, { ...late, peopleCount: 9 })).status, 409);
+  const edit = { code: late.code, status: 'can_ho_tro', count: 4 };
+  assert.equal((await call('/api/tra-cuu', edit)).data.people_count, 4);
+  assert.equal((await call(status, late)).data.id, id);
+  assert.equal((await call(queue, { id, result: 'Xong' })).status, 409);
+  for (let i = 0; i < 50 && !(await call(queue)).rows[0].push_failed; i++)
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.equal((await call(queue + '?filter=waiting')).failed, 1);
+  const token = (
+    await db.query(
+      "UPDATE help_jobs SET push_failed=false,sent_at=now()-interval '1 minute' WHERE report_id=$1 RETURNING ack_token",
+      [id]
+    )
+  ).rows[0].ack_token;
+  const adminCookie = cookie;
+  cookie = '';
+  await call('/api/push-confirm', { id, token: randomUUID() });
+  cookie = adminCookie;
+  assert.equal((await call(queue)).failed, 1);
+  cookie = '';
+  assert.equal((await call('/api/push-confirm', { id, token })).status, 200);
+  cookie = adminCookie;
+  assert.equal((await call(queue)).failed, 0);
+  assert.equal((await call(queue, { id })).status, 200);
+  assert.equal((await db.query('SELECT FROM help_jobs WHERE report_id=$1', [id])).rowCount, 0);
+  assert.equal((await call('/api/tra-cuu', { ...edit, count: 5 })).status, 409);
+  assert.equal((await call(queue + '?filter=accepted')).total, 1);
+  assert.equal((await call(queue, { id, result: ' ' })).status, 400);
+  assert.equal((await call(queue, { id, result: 'Đã hỗ trợ' })).status, 200);
+  assert.equal((await call(queue, { id, result: 'Lặp' })).status, 409);
+  assert.equal((await call(queue)).total, 0);
+  const done = (await call(history)).rows[0];
+  assert.equal(done.duty_result, 'Đã hỗ trợ');
+  assert.equal(done.duty_completed_by, 'admin');
+  assert.equal(done.operator, 'admin');
+  await db.query(
+    "INSERT INTO citizen_status_reports(request_id,status,people_count) SELECT gen_random_uuid(),'an_toan',1 FROM generate_series(1,21)"
+  );
+  assert.equal((await call(queue + '?page=2')).rows.length, 1);
+  assert.equal((await call(queue + '?filter=invalid')).status, 400);
+  await db.query("UPDATE incidents SET status='dang_dien_ra',ends_at=NULL WHERE id=$1", [incidentId]);
   console.log('Duty intake, claim and transfer OK');
   await db.query('BEGIN; LOCK incidents IN ACCESS EXCLUSIVE MODE');
   assert.equal(await get(status), 503);
@@ -153,9 +228,11 @@ try {
   assert.equal((await send(items[0], 0)).status, 200);
   assert.deepEqual(
     new Set(
-      (await db.query('SELECT request_id FROM citizen_status_reports')).rows.map((x) => x.request_id)
+      (
+        await db.query('SELECT request_id FROM citizen_status_reports WHERE incident_id IS NOT NULL')
+      ).rows.map((x) => x.request_id)
     ),
-    new Set([report.requestId, ...items.map((x) => x.requestId)])
+    new Set([report.requestId, saved.requestId, ...items.map((x) => x.requestId)])
   );
   for (let i = 0; i < 50 && received.size < 300; i++)
     await new Promise((resolve) => setTimeout(resolve, 100));

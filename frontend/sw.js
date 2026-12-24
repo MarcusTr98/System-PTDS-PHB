@@ -58,24 +58,38 @@ self.addEventListener('sync', (event) => {
     );
 });
 self.addEventListener('push', (event) => {
-  const { id, urgent, exercise } = event.data?.json() || {};
+  const { id, urgent, exercise, duty, token } = event.data?.json() || {};
   if (!/^[a-f0-9-]{36}$/i.test(id)) return;
   event.waitUntil(
-    self.registration.showNotification(
-      (exercise ? 'DIỄN TẬP · ' : '') + (urgent ? 'Tin khẩn cấp' : 'Có tin cần hỗ trợ'),
-      {
-        body: 'Mở bản đồ để kiểm tra tình hình.',
-        icon: '/icon-192.png',
-        vibrate: [200, 100, 200],
-        tag: id,
-        data: id,
-      }
-    )
+    self.registration
+      .showNotification(
+        (exercise ? 'DIỄN TẬP · ' : '') + (urgent ? 'Tin khẩn cấp' : 'Có tin cần hỗ trợ'),
+        {
+          body: duty ? 'Mở Trực ban để tiếp nhận tin.' : 'Mở bản đồ để kiểm tra tình hình.',
+          icon: '/icon-192.png',
+          vibrate: [200, 100, 200],
+          tag: id,
+          data: duty ? { duty, id } : id,
+          renotify: true,
+        }
+      )
+      .then(() => {
+        if (duty && token)
+          return fetch('/api/push-confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id, token }),
+          }).catch(() => {});
+      })
   );
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   event.waitUntil(
-    self.clients.openWindow('/?tin=' + encodeURIComponent(event.notification.data) + '#page/map')
+    self.clients.openWindow(
+      event.notification.data?.duty
+        ? '/#page/overview'
+        : '/?tin=' + encodeURIComponent(event.notification.data) + '#page/map'
+    )
   );
 });

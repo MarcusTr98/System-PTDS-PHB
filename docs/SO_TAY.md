@@ -166,11 +166,13 @@ Chọn APP_ENV từ trình khởi chạy. Tệp môi trường của từng cấ
 ### Giao diện
 
 - `frontend/src/main.js` gắn AppLayout vào body trước khi khởi tạo bản đồ và phiên. 13 view giữ các ID, URL hash, nhãn tiếng Việt, thứ tự điều hướng và điểm gắn của biểu mẫu P0/P1. Nhóm người dùng do máy chủ xác định. Backend kiểm tra quyền độc lập cho từng yêu cầu.
-- `components` dùng phần tử HTML gốc, trạng thái bận, nhãn hỗ trợ truy cập, bảng số và hộp thoại. Tailwind chỉ tạo các utility đã chọn, không thêm Preflight. Bảng màu, biến CSS, ảnh và cơ chế nhận diện đơn vị tiếp tục lấy từ style.css và API branding.
+- `components` dùng phần tử HTML gốc, trạng thái bận, nhãn hỗ trợ truy cập, bảng số và hộp thoại. Tailwind chỉ tạo các utility đã chọn, không thêm Preflight. Vite ghép các tệp trong `frontend/src/styles/` theo thứ tự khai báo ở `vite.config.js` thành `/style.css` để giữ thứ tự áp dụng CSS và cập nhật bộ nhớ đệm ngoại tuyến.
 - `composables` quản lý dữ liệu và vòng đời. Danh sách dùng khóa nghiệp vụ, bộ lọc tính theo dữ liệu đầu vào. Khi đổi sự kiện, không tái dùng trạng thái nhập lượt của sự kiện trước. Phiếu, lệnh, báo cáo, lịch sử thao tác và thẻ điểm sơ tán được chia chunk.
 - Vue quản lý tiếp nhận tin người dân, định vị khi gửi tin, hộp thông báo, mở và kết thúc sự kiện, soạn lệnh, chọn tổ nhận, phiếu cứu hộ, thêm điểm và tổ. Khi kết nối SSE mở lần đầu, trang công khai tải thông báo, trạng thái tiếp nhận và bản đồ. Nếu kết nối chậm, trang tự bắt đầu tải sau một giây. Khi kết nối lại, trang lấy dữ liệu mới.
-- `services` gọi API thông báo và báo cáo. Core dùng chung tiếp tục gửi X-Incident-Id cho các thao tác yêu cầu. Các GET cùng URL trong cùng lượt đồng bộ dùng chung Promise. Không lưu kết quả GET qua các lượt cập nhật SSE.
-- Hash hiện tại là nguồn điều hướng duy nhất. Vue Router và Pinia chưa cần thiết. Leaflet, quản trị danh mục, CSV, xác thực nhiều bước, hàng đợi, SSE và một số biểu mẫu vẫn dùng module JavaScript chuyên trách. Vue quản lý bố cục và các vùng dữ liệu đã chuyển đổi. Tránh ghi DOM bên trong danh sách Vue.
+- `services` gọi API thông báo và báo cáo. Module `services/api.js` tiếp tục gửi X-Incident-Id cho các thao tác yêu cầu. Các GET cùng URL trong cùng lượt đồng bộ dùng chung Promise. Không lưu kết quả GET qua các lượt cập nhật SSE.
+- `useApplication` khởi tạo phiên sau khi Vue gắn giao diện. Các màn hình dùng hash để điều hướng và chia sẻ trạng thái qua composable. Đọc dữ liệu biểu mẫu bằng `v-model` và dùng template ref khi cần điều khiển phần tử.
+- `LeafletCanvas.vue` quản lý bản đồ dùng chung. Khi chuyển sang trang không có bản đồ, component gỡ bản đồ, bộ theo dõi kích thước, bộ hẹn giờ và các sự kiện của bản đồ. Đăng ký lớp bản đồ bằng `mapLayer` hoặc `onMapReady` trong `src/maps/leaflet.js`.
+- `services` chứa các hàm gọi API, SSE, nhập xuất CSV và hàng đợi ngoại tuyến. Vite vẫn xuất `/data/outbox.js` để service worker và trang dùng chung cơ chế gửi lại tin.
 
 #### Quy ước giao diện
 
@@ -333,7 +335,7 @@ Sau khi sửa, chỉ chọn đúng tệp cần đưa lên. Ví dụ dưới đâ
 ```bash
 npm test
 git status --short
-git add -- frontend/assets/style.css
+git add -- frontend/src/styles/
 git diff --cached --stat
 git diff --cached
 git commit -m "Tối ưu giao diện trên điện thoại"
@@ -442,7 +444,7 @@ Mở [schema.dbml](../database/schema.dbml) trong dbdiagram.io hoặc xem [sơ �
 - Cần initdb và pg_ctl trên PATH. Dùng SOAK_SECONDS=900 npm run test:load để đo thêm 15 phút đọc và bộ nhớ. Chạy npm run test:load để dựng cụm PostgreSQL tạm, thử khóa bảng, 300 kết nối SSE, 300 lần gửi, gửi lại và khởi động lại PostgreSQL. Đo riêng P95 của POST. Đo lại trên hạ tầng triển khai trước khi nghiệm thu.
 - /livez kiểm tra tiến trình. /healthz cần truy vấn được PostgreSQL. PG_LOG_STATS=1 ghi số kết nối mỗi 30 giây. Điều chỉnh PG_STATEMENT_MS cho tác vụ bảo trì dài.
 - Khi chạy nhiều tiến trình, bật PG_REALTIME=1 trên tất cả và đặt PG_LISTEN_URL tới cùng database qua kết nối trực tiếp hỗ trợ LISTEN. Dành thêm một kết nối mỗi tiến trình.
-- Mở bản đồ trực tuyến trước để cài service worker và lưu điểm công khai. Dữ liệu đường tham khảo trong frontend/maps/roads.json thuộc © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), phân phối theo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Trích Overpass ngày 28/07/2026 trong khung 20.835–20.91 Bắc, 106.56–106.71 Đông, làm tròn 5 chữ số, nhóm đường nhỏ và đường chính. Cần kiểm tra phạm vi và tình trạng đường thực tế trước khi dùng. Không tải hàng loạt tile.
+- Mở bản đồ trực tuyến trước để cài service worker và lưu điểm công khai. Dữ liệu đường tham khảo trong frontend/src/maps/roads.json thuộc © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), phân phối theo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Trích Overpass ngày 28/07/2026 trong khung 20.835–20.91 Bắc, 106.56–106.71 Đông, làm tròn 5 chữ số, nhóm đường nhỏ và đường chính. Cần kiểm tra phạm vi và tình trạng đường thực tế trước khi dùng. Không tải hàng loạt tile.
 
 ## Mạng dùng chung và máy dùng chung
 

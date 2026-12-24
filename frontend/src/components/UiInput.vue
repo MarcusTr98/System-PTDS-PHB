@@ -1,5 +1,5 @@
 <script setup>
-import { addReveal } from '../../core/form-controls.js';
+import { addReveal } from '../services/form-controls.js';
 defineOptions({ inheritAttrs: false });
 import { ref, onMounted, useAttrs } from 'vue';
 const attrs = useAttrs();

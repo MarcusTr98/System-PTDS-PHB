@@ -1,0 +1,516 @@
+/* Tách dòng chọn cả cụm khỏi các tổ */
+#clusters details > label {
+  margin: 4px 0 10px;
+}
+#clusters label {
+  border: 1px solid #dae6e5;
+  background: #fff;
+  color: #203a42;
+  font-weight: 500;
+  min-height: 44px;
+}
+#clusters input {
+  margin: 0;
+  flex: none;
+}
+#clusters label:has(input:checked) {
+  background: #e5f5f0;
+  border-color: #9ad1c3;
+  color: #07594d;
+}
+#clusters details > label:has(input:checked),
+#select-all-areas[aria-pressed='true'] {
+  background: #11665c;
+  color: #fff;
+  border-color: #11665c;
+}
+#clusters details > label input:checked {
+  accent-color: white;
+}
+#clusters label:has(input:indeterminate) {
+  background: #edf4f9;
+  color: #234f70;
+  border-color: #aecadb;
+}
+#staff-order-list .rescue-card > strong,
+#triage .rescue-card > strong,
+#rescue-list .rescue-card > strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+#staff-order-list textarea,
+#rescue-list textarea {
+  width: 100%;
+  min-height: 88px;
+  resize: vertical;
+}
+#readiness {
+  overflow-wrap: anywhere;
+  margin: 12px 0;
+}
+#readiness details {
+  padding: 8px 0;
+  border-top: 1px solid #dce8e6;
+}
+#readiness summary {
+  cursor: pointer;
+  font-weight: 600;
+  line-height: 1.5;
+  padding: 8px 0;
+}
+#readiness form {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 10px 0;
+}
+#readiness label {
+  display: grid;
+  gap: 5px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+#readiness input {
+  min-width: 0;
+  width: 100%;
+}
+#readiness p {
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.call-hint {
+  margin: 16px 0 8px;
+  font-weight: 650;
+  color: #364f5b;
+}
+.urgent-calls {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.urgent-calls a:not([hidden]) {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  padding: 9px 0;
+  border: 1px solid #c2e1f6;
+  border-radius: 13px;
+  background: #f0f8ff;
+  color: #17548c;
+  text-decoration: none;
+  font-size: clamp(12px, 3vw, 14px);
+}
+.urgent-calls a[href='tel:112'],
+.urgent-calls a[href='tel:114'] {
+  color: #ad341d;
+  background: #fff4ed;
+  border-color: #ffd4bf;
+}
+.call-symbol {
+  position: absolute;
+  pointer-events: none;
+}
+.urgent-calls a svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  flex: none;
+}
+.urgent-calls b,
+#duty-call:not([hidden]) {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+.urgent-calls b {
+  font-size: clamp(18px, 5.5vw, 23px);
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+}
+#duty-call {
+  grid-column: 1/-1;
+  min-height: 44px;
+}
+#citizen-status-open {
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #00796e;
+  margin: 14px 0;
+}
+#citizen-status-panel {
+  color-scheme: light;
+  background: white;
+  border: 1px solid #cce4df;
+  border-radius: 20px;
+  padding: clamp(14px, 3vw, 26px);
+  color: #163542;
+  text-align: left;
+  box-shadow: 0 6px 22px #104d4710;
+  margin: 12px 0;
+}
+#citizen-status-title {
+  color: #133b46;
+  font-size: clamp(20px, 3vw, 26px);
+  letter-spacing: -0.025em;
+  margin: 0 0 16px;
+  line-height: 1.24;
+}
+#citizen-status-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  align-items: center;
+}
+#citizen-status-form > label,
+.people-row label {
+  font-size: 15px;
+  color: #234752;
+}
+#citizen-status-form .status-choices label {
+  justify-content: center;
+  min-height: 62px;
+  border: 2px solid #ffc6bc;
+  background: #fff4f1;
+  color: #ad3225;
+  font-size: 17px;
+}
+#citizen-status-form .status-choices label:last-child {
+  background: #edfcf5;
+  color: #006a51;
+  border-color: #a9e9ce;
+}
+#citizen-status-form .status-choices label:has(:checked) {
+  background: #c73626;
+  border-color: #c73626;
+  color: white;
+}
+#citizen-status-form .status-choices label:last-child:has(:checked) {
+  background: #00796b;
+  border-color: #00796b;
+  color: white;
+}
+#citizen-status-form .status-choices label:has(:checked)::before {
+  content: '✓';
+  font-weight: 800;
+  line-height: 1;
+}
+#citizen-status-form .urgent-toggle {
+  display: none;
+}
+#citizen-status-form:has([value='can_ho_tro']:checked) .urgent-toggle {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff7e5;
+  color: #88400c;
+  padding: 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  min-height: 48px;
+}
+#citizen-urgent {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  flex: none;
+  margin: 0;
+  accent-color: #b33421;
+}
+.people-row,
+.people-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.people-controls button {
+  width: 46px;
+  min-height: 46px;
+  padding: 0;
+  border: 1px solid #b5ded9;
+  color: #00675f;
+  background: #e9faf7;
+  border-radius: 12px;
+  font-size: 24px;
+  touch-action: manipulation;
+}
+#citizen-status-form :is(input:not([type='radio'], [type='checkbox']), select, textarea) {
+  background: #fff;
+  color: #153846;
+  border: 1px solid #aac7ce;
+  border-radius: 11px;
+  min-height: 46px;
+  font-size: 16px;
+  padding: 10px;
+  min-width: 0;
+}
+#citizen-status-form #citizen-people {
+  width: 66px;
+  text-align: center;
+  appearance: textfield;
+  padding: 6px;
+  font-size: 19px;
+  font-weight: 700;
+}
+#citizen-people::-webkit-inner-spin-button,
+#citizen-people::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+#citizen-status-form #citizen-locate {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  background: #ecf6ff;
+  color: #125997;
+  border: 1px solid #b4d8f7;
+  border-radius: 12px;
+  min-height: 48px;
+  font-size: 16px;
+}
+#citizen-location-status {
+  font-size: 14px;
+  margin: 6px 0 0;
+  overflow-wrap: anywhere;
+}
+#citizen-extra {
+  grid-column: 1/-1;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+}
+#citizen-extra summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: #12685f;
+  font-weight: 650;
+  min-height: 44px;
+}
+#citizen-extra textarea {
+  width: 100%;
+}
+#citizen-status-form #citizen-submit {
+  background: #00796b;
+  color: white;
+  border: none;
+  border-radius: 13px;
+  min-height: 54px;
+  font-size: 18px;
+  font-weight: 700;
+}
+#citizen-status-form:has([value='can_ho_tro']:checked) #citizen-submit {
+  background: #c73626;
+}
+#citizen-status-panel .public-data-note {
+  background: transparent;
+  padding: 0;
+  color: #526d78;
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  #citizen-status-form {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  #citizen-status-form .status-choices label {
+    padding: 8px 2px;
+    gap: 4px;
+    font-size: clamp(13px, 4.15vw, 15px);
+    min-height: 56px;
+  }
+  #citizen-status-form .status-choices {
+    min-width: 0;
+    gap: 6px;
+  }
+  .people-controls button {
+    flex: 0 0 44px;
+    width: 44px;
+    min-width: 44px;
+  }
+  #citizen-status-form #citizen-people {
+    flex: 0 0 62px;
+    width: 62px;
+  }
+}
+.ticket-priority {
+  display: inline-block;
+  width: fit-content;
+  border-radius: 8px;
+  padding: 4px 9px;
+  background: #edf3f7;
+  color: #375565;
+  font-weight: 700;
+  font-size: 14px;
+  margin-right: 8px;
+}
+.ticket-priority[data-level='khan_cap'] {
+  background: #be3225;
+  color: white;
+}
+.ticket-priority[data-level='cao'] {
+  background: #fff1d7;
+  color: #81400c;
+}
+#exercise-note {
+  color: #805007;
+  background: #fff7df;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+#duty-example {
+  grid-column: 1/-1;
+  background: #f1f6f7;
+  color: #425e68;
+  border-radius: 10px;
+  padding: 9px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.login-panel {
+  background: #fff;
+  border: 1px solid #d4e5ee;
+  box-shadow: 0 16px 48px #155b7915;
+  border-radius: 24px;
+  padding: clamp(18px, 4vw, 36px);
+  width: 100%;
+  max-width: 490px;
+  color: #153b54;
+}
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #006861;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+.login-brand svg {
+  width: 46px;
+  height: 46px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #e0f7f4;
+  stroke: currentColor;
+  fill: none;
+}
+.login-panel h1 {
+  font-size: clamp(23px, 4vw, 31px);
+  letter-spacing: -0.03em;
+}
+.login-panel .muted {
+  color: #415e72;
+  margin: 6px 0 22px;
+}
+main .login-panel .stack-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.login-panel input,
+.login-panel button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 11px;
+  font-size: 16px;
+}
+.login-panel form button {
+  background: var(--primary);
+  color: white;
+}
+.login-panel small {
+  font-size: 14px;
+  color: #35526a;
+  background: #f0f7fc;
+  padding: 12px;
+  border-radius: 10px;
+}
+.login-panel details {
+  border-top: 1px solid #dce6ef;
+  padding-top: 6px;
+}
+.login-panel summary,
+#devices summary {
+  font-weight: 650;
+  color: #08645f;
+  cursor: pointer;
+}
+#devices {
+  grid-column: 1/-1;
+  min-width: 0;
+}
+#device-list article {
+  display: grid;
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#device-list button {
+  justify-self: start;
+}
+#unclaimed {
+  margin: 16px 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #fff5eb;
+  border: 1px solid #f4cbaa;
+  color: #693512;
+}
+#unclaimed a {
+  display: block;
+  font-weight: 750;
+  color: #9a3219;
+  padding: 4px 0;
+}
+#person-table #staff td:last-child {
+  white-space: normal;
+  width: auto;
+}
+#person-table #staff td:last-child button[data-op] {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  min-height: 40px;
+  margin: 3px;
+  padding: 8px 10px;
+  white-space: normal;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+}
+#person-table #staff td:last-child button[data-op='delete'] {
+  background: #fff0ef;
+  color: #a2292c;
+  border-color: #f2cfcc;
+}
+@media (max-width: 900px) {
+  #person-table #staff td:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  #person-table #staff td:last-child button[data-op] {
+    flex: 1 1 auto;
+    margin: 0;
+    min-height: 44px;
+  }
+  .login-panel {
+    margin: 14px auto;
+  }
+}

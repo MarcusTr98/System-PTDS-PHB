@@ -1,4 +1,5 @@
-import { audit, wakeHelp } from './realtime/priority.js';
+import { audit } from './realtime/activity.js';
+import { wakeHelp } from './realtime/notifications.js';
 import { operations } from './routes/operations.js';
 import { acceptRequest, setHeaders } from './middleware/http.js';
 import { serveAsset, hasAsset } from './middleware/static.js';
@@ -80,12 +81,12 @@ const schema = await pool.query(`SELECT
     AND has_table_privilege(to_regclass(name),'UPDATE')
     AND has_table_privilege(to_regclass(name),'DELETE'),false))
   AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='sites' AND column_name='qr_enabled')
-  AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='citizen_status_reports' AND column_name='urgent')
+  AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='citizen_status_reports' AND column_name='submission_hash')
   AS ready FROM unnest(ARRAY['public.login_limits','public.login_sessions','public.help_jobs']) AS tables(name)`);
 if (!schema.rows[0].ready) {
   await pool.end();
   throw Error(
-    'Kiểm tra migration 033 và quyền đọc, ghi trên login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.'
+    'Kiểm tra migration 038 và quyền đọc, ghi trên login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.'
   );
 }
 if (process.env.PG_LOG_STATS === '1') setInterval(() => console.info('pg', poolStats()), 30000).unref();

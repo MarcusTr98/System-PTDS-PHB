@@ -1,4 +1,12 @@
 <script setup>
+import MfaSettings from '../components/MfaSettings.vue';
+
+import DeviceSessions from '../components/DeviceSessions.vue';
+
+import PushSettings from '../components/PushSettings.vue';
+
+import CitizenReceipts from '../components/CitizenReceipts.vue';
+
 import TriageList from '../components/TriageList.vue';
 import { display } from '../composables/useDisplay.js';
 import NotificationInbox from '../components/NotificationInbox.vue';
@@ -40,7 +48,7 @@ async function publish(event) {
       <h1>Hồ sơ và công việc</h1>
     </div>
     <section class="profile-card">
-      <div class="profile-avatar" id="profile-avatar"></div>
+      <div class="profile-avatar" id="profile-avatar">{{ display.initials }}</div>
       <div>
         <h2 id="profile-name">{{ profile?.user.name }}</h2>
         <span id="profile-role">{{ profile?.role }}</span>
@@ -51,38 +59,13 @@ async function publish(event) {
           <dd>{{ value }}</dd>
         </div>
       </dl>
-      <UiDropdown id="devices"
-        ><summary>Thiết bị đăng nhập</summary>
-        <div id="device-list"></div
-      ></UiDropdown>
-      <UiDropdown id="mfa-panel"
-        ><summary>Xác thực hai bước</summary>
-        <form id="mfa-form" class="stack-form">
-          <p id="mfa-description"></p>
-          <label
-            ><span id="mfa-credential"></span
-            ><UiInput type="password" name="current" autocomplete="current-password" required
-          /></label>
-          <div id="mfa-setup" hidden>
-            <p>Quét mã bằng ứng dụng Authenticator hoặc nhập khóa bên dưới. Giữ kín mã này.</p>
-            <img id="mfa-qr" alt="Mã QR để thêm tài khoản vào Authenticator" />
-            <code id="mfa-secret"></code>
-          </div>
-          <label id="mfa-code" hidden
-            >Mã xác thực<UiInput
-              name="code"
-              inputmode="numeric"
-              pattern="[0-9]{6}"
-              maxlength="6"
-              autocomplete="one-time-code"
-          /></label>
-          <UiButton id="mfa-save"></UiButton>
-          <p id="mfa-feedback" role="status"></p>
-        </form>
-      </UiDropdown>
-      <UiDropdown id="password-settings" :hidden="!profile?.active"
+      <DeviceSessions />
+      <MfaSettings v-if="display.group === 'staff'" :enabled="display.mfa" staff /><UiDropdown
+        ref="password-settings"
+        id="password-settings"
+        :hidden="!profile?.active"
         ><summary>Đổi mật khẩu</summary>
-        <form id="password-form" @submit.prevent="changePassword" class="stack-form">
+        <form ref="password-form" id="password-form" @submit.prevent="changePassword" class="stack-form">
           <UiInput
             type="text"
             autocomplete="username"
@@ -121,6 +104,7 @@ async function publish(event) {
     <section>
       <h2 id="role-workspace-title">Công việc của tôi</h2>
       <div id="workspace-summary" class="workspace-summary" aria-live="polite">{{ summary }}</div>
+      <div id="staff-intake"></div>
       <div id="role-workspace-links" class="role-links">
         <a v-for="[path, label] in links" :key="path" :href="'#page/' + path">{{ label }}</a>
       </div>
@@ -141,7 +125,9 @@ async function publish(event) {
     <section>
       <h2>Hộp thông báo</h2>
       <h3>Tin cần hỗ trợ tại địa bàn</h3>
-      <TriageList /><NotificationInbox />
+      <CitizenReceipts v-if="display.group === 'staff'" /><TriageList /><PushSettings
+        v-if="display.group && display.group !== 'public'"
+      /><NotificationInbox />
     </section>
     <section>
       <h2>Công bố thông báo</h2>

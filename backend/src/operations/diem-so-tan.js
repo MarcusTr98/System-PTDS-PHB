@@ -2,7 +2,9 @@ import { shelterOverview } from './read-repository.js';
 import { readJson } from '../shared/http-errors.js';
 import { lockActiveIncident, withIncidentTransaction } from '../db/incident-transaction.js';
 import { pool } from '../db/database.js';
-import QRCode from 'qrcode';
+import { manageQr } from './qr.js';
+import { siteVisit, siteNeed } from './schemas.js';
+import { validate } from '../shared/schemas.js';
 import { visitTotalAfter } from '../shared/workflow.js';
 
 export async function notify(client, type, incident, channel = 'trong_ung_dung') {
@@ -21,48 +23,10 @@ export async function handleSites(req, path, json, res) {
     return json(res, 200, { data: r.rows, qrReady, incidentId: incident });
   }
   const qr = path.match(/^\/api\/dieu-hanh\/diem\/([A-Za-z0-9_-]+)\/qr$/);
-  if (qr && req.method === 'POST') {
-    const { action, revision } = await readJson(req, 256);
-    if (!['rotate', 'revoke'].includes(action))
-      return json(res, 400, { message: 'Thao tác không hợp lệ.' });
-    const updated = await pool.query(
-      'UPDATE sites SET qr_enabled=$2,qr_key=gen_random_uuid() WHERE code=$1 AND NOT is_example AND md5(qr_key::text)=$3',
-      [qr[1], action === 'rotate', revision]
-    );
-    if (!updated.rowCount)
-      return json(res, 409, {
-        message: 'Mã QR đã thay đổi hoặc điểm không còn tồn tại. Hãy tải lại danh sách.',
-      });
-    req.auditTarget = action + ' QR · ' + qr[1];
-    return json(res, 200, { ok: true });
-  }
-  if (qr && req.method === 'GET') {
-    const baseUrl = process.env.APP_PUBLIC_URL || 'http://localhost:' + (process.env.PORT || 3000);
-    const site = (
-      await pool.query('SELECT qr_key FROM sites WHERE qr_enabled AND code=$1 AND NOT is_example', [
-        qr[1],
-      ])
-    ).rows[0];
-    if (!site) return json(res, 404, { message: 'Không có điểm sơ tán này.' });
-    const link = new URL('/?diem=' + site.qr_key + '#page/public', baseUrl);
-    const svg = await QRCode.toString(link.href, { type: 'svg', margin: 4, width: 400 });
-    res.writeHead(200, { 'Content-Type': 'image/svg+xml; charset=utf-8' });
-    return res.end(svg);
-  }
+  if (qr && ['GET', 'POST'].includes(req.method)) return manageQr(req, qr[1], json, res);
   const visit = path.match(/^\/api\/dieu-hanh\/diem\/([A-Za-z0-9_-]+)\/luot$/);
   if (visit && req.method === 'POST') {
-    const b = await readJson(req, 12000);
-    if (
-      !['den', 'di'].includes(b.direction) ||
-      !Number.isInteger(b.count) ||
-      b.count < 1 ||
-      b.count > 1000 ||
-      typeof b.requestId !== 'string' ||
-      b.requestId.startsWith('qr-') ||
-      !b.requestId ||
-      b.requestId.length > 100
-    )
-      return json(res, 400, { message: 'Kiểm tra loại lượt và số người.' });
+    const b = validate(siteVisit, await readJson(req, 12000), 'Kiểm tra loại lượt và số người.');
     const c = await pool.connect();
     try {
       await c.query('BEGIN');
@@ -84,7 +48,6 @@ export async function handleSites(req, path, json, res) {
         const prior = old.rows[0];
         await c.query('ROLLBACK');
         if (
-          b.requestId.startsWith('qr-') ||
           prior.incident_id !== incident ||
           prior.site_id !== id ||
           prior.direction !== b.direction ||
@@ -135,17 +98,7 @@ export async function handleSites(req, path, json, res) {
   }
   const need = path.match(/^\/api\/dieu-hanh\/diem\/([A-Za-z0-9_-]+)\/nhu-cau$/);
   if (need && req.method === 'POST') {
-    const b = await readJson(req, 12000);
-    if (
-      !['nuoc', 'thuc_an', 'y_te', 'dien', 'khac'].includes(b.category) ||
-      !Number.isInteger(b.quantity) ||
-      b.quantity < 1 ||
-      b.quantity > 2147483647 ||
-      typeof b.unit !== 'string' ||
-      !b.unit.trim() ||
-      b.unit.length > 30
-    )
-      return json(res, 400, { message: 'Kiểm tra nhóm, số lượng và đơn vị.' });
+    const b = validate(siteNeed, await readJson(req, 12000), 'Kiểm tra nhóm, số lượng và đơn vị.');
     const r = await withIncidentTransaction(pool, incident, (c) =>
       c.query(
         `INSERT INTO site_needs (incident_id,site_id,category,quantity,unit,status)

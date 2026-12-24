@@ -1,4 +1,7 @@
 <script setup>
+import SituationSummary from '../components/SituationSummary.vue';
+import SituationBars from '../components/SituationBars.vue';
+
 import { display, refreshDirectory } from '../composables/useDisplay.js';
 import DutyQueue from '../components/DutyQueue.vue';
 import HarborScene from '../components/HarborScene.vue';
@@ -9,11 +12,11 @@ useWindowEvent('directoryready', ({ detail }) => {
   counts.value = detail.counts;
 });
 import UiButton from '../components/UiButton.vue';
-import UiInput from '../components/UiInput.vue';
+
 import UiDropdown from '../components/UiDropdown.vue';
 import { updated, breakdown } from '../composables/useDispatch.js';
 import { useIncident, metrics } from '../composables/useIncident.js';
-const { incident, busy, message, change } = useIncident();
+const { draft, incident, busy, message, change } = useIncident();
 </script>
 <template>
   <div data-view="overview" :hidden="display.page !== 'overview'">
@@ -21,7 +24,12 @@ const { incident, busy, message, change } = useIncident();
       <HarborScene />
       <div class="hero-copy">
         <p class="hero-kicker">
-          <span></span> Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam
+          <span></span>
+          {{
+            display.unit
+              ? 'Hệ thống Phòng thủ dân sự · ' + display.unit
+              : 'Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam'
+          }}
         </p>
         <h1>Tổng quan địa bàn</h1>
       </div>
@@ -55,34 +63,7 @@ const { incident, busy, message, change } = useIncident();
       >
     </section>
     <DutyQueue :incident="incident" />
-    <div class="dash-heading">
-      <h2>Tình hình sự kiện</h2>
-      <span id="dash-time"></span>
-    </div>
-    <div id="dash-cards"></div>
-    <small class="muted"
-      >Ba chỉ số hỗ trợ và an toàn tính theo tin khai báo. Số đang trú ẩn tính riêng theo lượt đến và
-      đi.</small
-    >
-    <div id="capacity-alerts" role="status"></div>
-    <section id="unclaimed" hidden></section>
-    <section class="hour-panel">
-      <div class="panel-heading">
-        <h2>Diễn biến theo giờ</h2>
-        <select id="hour-range" aria-label="Khoảng thời gian">
-          <option value="6">6 giờ qua</option>
-          <option value="12">12 giờ qua</option>
-          <option value="24">24 giờ qua</option>
-        </select>
-      </div>
-      <div class="hour-key"><span>Cần hỗ trợ</span><span>Báo an toàn</span><span>Đã hỗ trợ</span></div>
-      <div id="hour-chart"></div>
-      <p id="hour-detail"></p>
-      <small
-        >Đơn vị người · Giờ Việt Nam. Hai cột đầu theo giờ gửi và trạng thái cập nhật gần nhất, gồm cả
-        tin đã xử lý. Cột cuối theo giờ hoàn thành.</small
-      >
-    </section>
+    <SituationSummary />
     <section class="incident-panel">
       <div>
         <p class="eyebrow">SỰ KIỆN HIỆN TẠI</p>
@@ -96,18 +77,27 @@ const { incident, busy, message, change } = useIncident();
       >
         <label
           >Tên sự kiện
-          <UiInput
+          <input
+            class="min-w-[0]"
             id="incident-title"
+            v-model="draft['incident-title']"
             maxlength="200"
             required
             placeholder="Ví dụ: Mưa lớn trên địa bàn"
         /></label>
         <label
-          >Loại sự kiện <UiInput id="incident-type" maxlength="80" required placeholder="Ví dụ: Mưa lớn"
+          >Loại sự kiện
+          <input
+            class="min-w-[0]"
+            id="incident-type"
+            v-model="draft['incident-type']"
+            maxlength="80"
+            required
+            placeholder="Ví dụ: Mưa lớn"
         /></label>
         <UiButton type="submit" :disabled="busy">Mở sự kiện</UiButton>
       </form>
-      <UiDropdown id="compound" :hidden="!incident"
+      <UiDropdown ref="compound" id="compound" :hidden="!incident"
         ><summary>+ Thêm thiên tai đồng thời</summary>
         <form
           id="compound-form"
@@ -115,8 +105,10 @@ const { incident, busy, message, change } = useIncident();
           class="inline-form"
         >
           <label
-            >Loại thiên tai bổ sung<UiInput
+            >Loại thiên tai bổ sung<input
+              class="min-w-[0]"
               id="extra-type"
+              v-model="draft['extra-type']"
               required
               maxlength="60"
               placeholder="Ví dụ: Sạt lở"
@@ -142,14 +134,14 @@ const { incident, busy, message, change } = useIncident();
           <h2>Địa bàn cần hỗ trợ</h2>
           <a href="#page/reports">Chi tiết →</a>
         </div>
-        <div id="dash-areas"></div>
+        <SituationBars id="dash-areas" />
       </section>
       <section>
         <div class="panel-heading">
           <h2>Người tại điểm sơ tán</h2>
           <a href="#page/areas/sites">Ghi lượt →</a>
         </div>
-        <div id="dash-sites"></div>
+        <SituationBars id="dash-sites" sites />
       </section>
     </div>
     <UiDropdown class="csv-panel"

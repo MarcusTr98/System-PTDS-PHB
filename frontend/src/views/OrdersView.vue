@@ -2,14 +2,14 @@
 import { display, areaOptions } from '../composables/useDisplay.js';
 import { ListFilter, RotateCcw } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
-import UiInput from '../components/UiInput.vue';
+
 import { defineAsyncComponent } from 'vue';
 import { orders } from '../composables/useDispatch.js';
 const OrderCard = defineAsyncComponent(() => import('../components/OrderCard.vue'));
-const { rows, visible, ready, sync, filtered, clearFilters } = orders;
+const { rows, visible, ready, filters, filtered, clearFilters } = orders;
 import { useOrderForm } from '../composables/useOrderForm.js';
 import UiDropdown from '../components/UiDropdown.vue';
-const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderForm();
+const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, busy } = useOrderForm();
 </script>
 <template>
   <div data-view="orders" :hidden="display.page !== 'orders'">
@@ -20,8 +20,24 @@ const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderFo
     <section>
       <h2>Soạn lệnh</h2>
       <form id="order-form" @submit.prevent="submit" @reset="reset" class="stack-form">
-        <label>Tiêu đề <UiInput id="order-title" maxlength="200" required /></label>
-        <label>Nội dung <textarea id="order-summary" maxlength="2000" required></textarea></label>
+        <label
+          >Tiêu đề
+          <input
+            class="min-w-[0]"
+            id="order-title"
+            v-model="draft['order-title']"
+            maxlength="200"
+            required
+        /></label>
+        <label
+          >Nội dung
+          <textarea
+            id="order-summary"
+            v-model="draft['order-summary']"
+            maxlength="2000"
+            required
+          ></textarea>
+        </label>
         <select hidden id="order-areas" multiple>
           <option
             v-for="area in areas"
@@ -64,7 +80,7 @@ const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderFo
         >
         <UiButton type="submit" :busy="busy">Lưu lệnh nháp</UiButton>
       </form>
-      <p id="order-status" role="status"></p>
+      <p id="order-status" role="status">{{ feedback }}</p>
     </section>
     <section>
       <h2>Theo dõi lệnh</h2>
@@ -77,7 +93,7 @@ const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderFo
       <div class="filter-bar">
         <label
           >Trạng thái
-          <select id="order-filter-status" @change="sync">
+          <select id="order-filter-status" v-model="filters.status">
             <option value="">Tất cả</option>
             <option value="nhap">Bản nháp</option>
             <option value="da_duyet">Đã duyệt</option>
@@ -87,12 +103,14 @@ const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderFo
         >
         <label
           >Địa bàn
-          <select id="order-filter-area" @change="sync">
+          <select id="order-filter-area" v-model="filters.area">
             <option value="">Tất cả</option>
             <option v-for="item in areaOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
           </select></label
         >
-        <label>Ngày tạo <UiInput id="order-filter-date" @change="sync" type="date" /></label>
+        <label
+          >Ngày tạo <input class="min-w-[0]" id="order-filter-date" v-model="filters.date" type="date"
+        /></label>
       </div>
       <p id="order-filter-count" class="muted tabular-nums" role="status">
         <template v-if="ready">{{ visible.length }} / {{ rows.length }} lệnh</template>

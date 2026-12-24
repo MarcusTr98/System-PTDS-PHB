@@ -1,4 +1,9 @@
 <script setup>
+import { logout } from '../services/admin.js';
+
+import { useApplication } from '../composables/useApplication.js';
+useApplication();
+
 import { useTriage, overdue, fresh, viewReport } from '../composables/useTriage.js';
 useTriage();
 import ShelterCheckIn from '../components/ShelterCheckIn.vue';
@@ -102,12 +107,25 @@ function navigation(key, mobile = false) {
         class="identity"
         :href="'#page/' + display.home"
         @click="display.closeDrawer?.()"
-        aria-label="Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam"
+        :aria-label="
+          display.unit
+            ? 'Phòng thủ dân sự · ' + display.unit
+            : 'Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam'
+        "
       >
-        <img class="brand-mark" src="/icon-192.png" width="48" height="48" alt="Quốc huy Việt Nam" />
+        <img
+          class="brand-mark"
+          :src="display.logo || '/icon-192.png'"
+          width="48"
+          height="48"
+          :alt="display.logo ? display.unit || 'Logo đơn vị' : 'Quốc huy Việt Nam'"
+        />
         <span
           ><strong>Hệ Thống<br />Phòng Thủ Dân Sự</strong
-          ><small id="unit-name">Hồng Bàng, Hải Phòng,<br />Việt Nam</small></span
+          ><small id="unit-name"
+            ><template v-if="display.unit">{{ display.unit }}</template
+            ><template v-else>Hồng Bàng, Hải Phòng,<br />Việt Nam</template></small
+          ></span
         >
       </a>
       <div class="nav-caption">ĐIỀU HƯỚNG</div>
@@ -178,7 +196,7 @@ function navigation(key, mobile = false) {
             { public: 'Cổng thông tin', command: 'Ban chỉ huy', staff: 'Cán bộ tác nghiệp' }[
               display.group
             ]
-          }}</strong><small>Phường Hồng Bàng · Hải Phòng</small>
+          }}</strong><small>{{ display.unit || 'Phường Hồng Bàng · Hải Phòng' }}</small>
         </div>
       </div>
     </aside>
@@ -200,13 +218,22 @@ function navigation(key, mobile = false) {
         </div>
         <div id="weather"><b>Hải Phòng · Đang cập nhật…</b><small>Open-Meteo</small></div>
         <div class="top-actions">
-          <UiDropdown id="account-menu" :class="{ 'new-alerts': fresh.length }" hidden>
+          <UiDropdown id="account-menu" :class="{ 'new-alerts': fresh.length }" :hidden="!display.staff">
             <summary :aria-label="'Menu tài khoản · ' + fresh.length + ' tin chưa đọc'">
-              <UiBadge id="account-avatar" /><span id="account-name"></span
+              <UiBadge id="account-avatar">{{ display.initials }}</UiBadge><span id="account-name">{{
+                display.staff?.name
+              }}</span
               ><ChevronDown :size="15" aria-hidden="true" />
             </summary>
             <div class="account-options">
-              <a id="profile-link" href="#page/workspaces" hidden><b></b><span></span></a>
+              <a
+                id="profile-link"
+                href="#page/workspaces"
+                :hidden="!display.staff"
+                :aria-label="'Không gian cá nhân · ' + display.staff?.name"
+                ><b>{{ display.initials }}</b
+                ><span>Hồ sơ và công việc</span></a
+              >
               <a
                 id="top-notifications"
                 :hidden="display.group === 'public'"
@@ -219,7 +246,12 @@ function navigation(key, mobile = false) {
                   >{{ fresh.length }}</span
                 ></a
               >
-              <UiButton id="staff-logout" type="button" class="secondary" hidden
+              <UiButton
+                id="staff-logout"
+                type="button"
+                class="secondary"
+                :hidden="!display.staff"
+                @click="logout"
                 ><LogOut :size="16" aria-hidden="true" />Đăng xuất</UiButton
               >
             </div>
@@ -250,8 +282,13 @@ function navigation(key, mobile = false) {
           <div id="pending-list"></div>
         </UiDropdown>
         <p id="status" class="load-status" role="status" aria-live="polite">{{ display.status }}</p>
-        <div id="live-state" role="status"></div>
-        <UiButton type="button" class="secondary" id="refresh-pending" hidden
+        <div id="live-state" :data-live="display.live" role="status">{{ display.liveMessage }}</div>
+        <UiButton
+          type="button"
+          class="secondary"
+          id="refresh-pending"
+          :hidden="display.pendingHidden !== false"
+          @click="display.retryUpdates?.()"
           >Có thay đổi · Cập nhật sau khi lưu</UiButton
         >
         <UiToast id="page-load-status" class="load-status" :hidden="!display.pageStatus">{{

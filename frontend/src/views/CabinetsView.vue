@@ -55,7 +55,7 @@ const {
         ></template>
       </div>
     </section>
-    <section id="stock-panel" :hidden="!command">
+    <section ref="stock-panel" id="stock-panel" :hidden="!command">
       <div id="stock-map"><CabinetMap v-if="command && current" :cabinet="current" /></div>
       <h2 id="stock-name">
         {{ current ? current.name + ' · ' + current.route : 'Chọn tủ để kiểm kê' }}

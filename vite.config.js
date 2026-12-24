@@ -5,11 +5,35 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const read = (name) => readFileSync('frontend/' + name, 'utf8');
+// Keep the original cascade and stable offline URL.
+const stylesheets = [
+  'base',
+  'public-portal',
+  'panels',
+  'public-directory',
+  'controls',
+  'profile',
+  'operations',
+  'staff',
+  'field',
+  'navigation',
+  'sidebar',
+  'forms',
+  'branding',
+  'account',
+  'responsive-header',
+  'overview-map',
+  'citizen',
+  'activity',
+  'areas-contact',
+  'theme',
+  'staff-cards',
+].map((name) => 'frontend/src/styles/' + name + '.css');
 function shell() {
   return {
     name: 'offline-shell',
     generateBundle(_, bundle) {
-      for (const name of ['index.html', 'sw.js', 'assets/style.css', 'data/outbox.js'])
+      for (const name of ['index.html', 'sw.js', 'src/services/outbox.js'])
         this.addWatchFile('frontend/' + name);
       const entry = Object.values(bundle).find((item) => item.isEntry);
       const urls = Object.keys(bundle).map((file) => '/' + file);
@@ -25,12 +49,12 @@ function shell() {
         entry.fileName +
         '"></script></body></html>';
       const stable = {
-        'style.css': 'frontend/assets/style.css',
+        'style.css': stylesheets,
         'background.jpg': 'frontend/assets/background.jpg',
         'manifest.webmanifest': 'frontend/manifest.webmanifest',
         'icon-192.png': 'frontend/assets/icon-192.png',
         'icon-512.png': 'frontend/assets/icon-512.png',
-        'data/outbox.js': 'frontend/data/outbox.js',
+        'data/outbox.js': 'frontend/src/services/outbox.js',
         'leaflet.js': 'node_modules/leaflet/dist/leaflet.js',
         'leaflet.css': 'node_modules/leaflet/dist/leaflet.css',
         'clusters.js': 'node_modules/leaflet.markercluster/dist/leaflet.markercluster-global.js',
@@ -40,8 +64,13 @@ function shell() {
       const worker = read('sw.js');
       const versionHash = createHash('sha256');
       for (const [fileName, path] of Object.entries(stable)) {
-        this.addWatchFile(path);
-        const source = readFileSync(path);
+        const paths = Array.isArray(path) ? path : [path];
+        const source = Buffer.concat(
+          paths.map((file) => {
+            this.addWatchFile(file);
+            return readFileSync(file);
+          })
+        );
         versionHash.update(source);
         this.emitFile({ type: 'asset', fileName, source });
       }
@@ -49,8 +78,8 @@ function shell() {
         .update(JSON.stringify(shell))
         .update(html)
         .update(worker)
-        .update(read('assets/style.css'))
-        .update(read('data/outbox.js'))
+
+        .update(read('src/services/outbox.js'))
         .digest('hex')
         .slice(0, 16);
       this.emitFile({ type: 'asset', fileName: 'index.html', source: html });

@@ -1,7 +1,16 @@
-import { ref, onUnmounted } from 'vue';
-import { el, state, postRescue } from '../../core/core.js';
+import { reactive, ref, onUnmounted } from 'vue';
+import { state, postRescue } from '../services/api.js';
 import { loadRescues } from './useDispatch.js';
 export function useRescueForm() {
+  const draft = reactive({
+    'rescue-count': 1,
+    'rescue-area': '',
+    'rescue-priority': 'thuong',
+    'rescue-notes': '',
+    'rescue-landmark': '',
+    'team-name': '',
+  });
+  const feedback = ref('');
   const busy = ref(false),
     locationStatus = ref(''),
     teamBusy = ref(false),
@@ -33,48 +42,47 @@ export function useRescueForm() {
     version++;
     coordinates = null;
     locationStatus.value = '';
-    el('rescue-notes').value = '';
-    el('rescue-landmark').value = '';
+    draft['rescue-notes'] = '';
+    draft['rescue-landmark'] = '';
   }
   async function submit() {
-    const status = el('rescue-status');
     if (busy.value) return;
     if (!state.activeIncident) {
-      status.textContent = 'Chưa mở sự kiện điều hành.';
+      feedback.value = 'Chưa mở sự kiện điều hành.';
       return;
     }
     const body = {
       operator: document.body.dataset.operator,
       incidentId: state.activeIncident.id,
       requestId: crypto.randomUUID(),
-      areaId: el('rescue-area').value || null,
-      peopleCount: Number(el('rescue-count').value),
-      notes: el('rescue-notes').value,
-      priority: el('rescue-priority').value,
+      areaId: draft['rescue-area'] || null,
+      peopleCount: Number(draft['rescue-count']),
+      notes: draft['rescue-notes'],
+      priority: draft['rescue-priority'],
       latitude: coordinates?.latitude ?? null,
       longitude: coordinates?.longitude ?? null,
-      landmark: el('rescue-landmark').value,
+      landmark: draft['rescue-landmark'],
     };
     busy.value = true;
     try {
       const result = await postRescue('/api/dieu-hanh/cau-cuu', body);
-      status.textContent = result.message;
+      feedback.value = result.message;
       clear();
       await loadRescues().catch(() => {
-        status.textContent = 'Đã ghi nhận. Chưa tải lại được danh sách.';
+        feedback.value = 'Đã ghi nhận. Chưa tải lại được danh sách.';
       });
     } catch (error) {
       if (!(error instanceof TypeError)) {
-        status.textContent = error.message;
+        feedback.value = error.message;
         return;
       }
       try {
-        const { savePendingRescue } = await import('../../data/offline.js');
+        const { savePendingRescue } = await import('../services/offline.js');
         await savePendingRescue(body);
-        status.textContent = 'Tin đang chờ gửi. Chưa được tiếp nhận.';
+        feedback.value = 'Tin đang chờ gửi. Chưa được tiếp nhận.';
         clear();
       } catch {
-        status.textContent = 'Không lưu được trên máy. Giữ lại nội dung và thử lại.';
+        feedback.value = 'Không lưu được trên máy. Giữ lại nội dung và thử lại.';
       }
     } finally {
       busy.value = false;
@@ -85,14 +93,15 @@ export function useRescueForm() {
     const form = event.currentTarget;
     teamBusy.value = true;
     try {
-      const response = await postRescue('/api/danh-muc/doi', { name: el('team-name').value });
+      const response = await postRescue('/api/danh-muc/doi', { name: draft['team-name'] });
       teamStatus.value = response.message;
       form.reset();
+      draft['team-name'] = '';
     } catch (error) {
       teamStatus.value = error.message;
     } finally {
       teamBusy.value = false;
     }
   }
-  return { busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam };
+  return { draft, feedback, busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam };
 }

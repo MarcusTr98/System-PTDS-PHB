@@ -110,6 +110,11 @@ erDiagram
     timestamp_with_time_zone updated_at
     boolean urgent
     timestamp_with_time_zone transferred_at
+    text duty_result
+    text duty_completed_by
+    text duty_transferred_by
+    text duty_accepted_by
+    text submission_hash
   }
   users |o..o{ citizen_status_reports : accepted_by
   areas |o..o{ citizen_status_reports : area_id
@@ -132,6 +137,10 @@ erDiagram
     timestamp_with_time_zone due
     integer attempts
     text__ delivered
+    boolean push_failed
+    uuid ack_token
+    timestamp_with_time_zone confirmed_at
+    timestamp_with_time_zone sent_at
   }
   citizen_status_reports ||--o| help_jobs : report_id
   households {

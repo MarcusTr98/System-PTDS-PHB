@@ -1,7 +1,7 @@
 import { validate } from '../shared/schemas.js';
-import { hazardDraft, hazardDecision, reportClaim } from './schemas.js';
+import { reportContent, hazardDraft, hazardDecision, reportClaim } from './schemas.js';
 import { fieldHazards, reportHistory } from './read-repository.js';
-import { limit } from '../realtime/priority.js';
+import { limit } from '../realtime/request.js';
 import { pool } from '../db/database.js';
 import { readJson, HttpError } from '../shared/http-errors.js';
 import { withIncidentTransaction } from '../db/incident-transaction.js';
@@ -83,8 +83,7 @@ export async function field(req, path, json, res) {
     if (!(await pool.query("SELECT FROM incidents WHERE id::text=$1 AND mode='thuc'", [id])).rowCount)
       throw new HttpError(400, 'Chọn sự kiện.');
     if (post) {
-      if (typeof b.content !== 'string' || !b.content.trim() || b.content.length > 10000)
-        throw new HttpError(400, 'Nhập nội dung báo cáo tối đa 10.000 ký tự.');
+      validate(reportContent, b, 'Nhập nội dung báo cáo tối đa 10.000 ký tự.');
       const { sites, reports, incident, updatedAt, citizens, areas, revision } =
         await reportSnapshot(id);
       if (b.revision !== undefined && b.revision !== revision)

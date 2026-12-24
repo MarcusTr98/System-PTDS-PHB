@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import UiButton from './UiButton.vue';
 import { notifications, loadNotifications } from '../composables/useWorkspace.js';
-import { postRescue } from '../../core/core.js';
+import { postRescue } from '../services/api.js';
 const labels = {
   cau_cuu_moi: 'Có tin cầu cứu mới',
   lenh_da_phat: 'Đã phát lệnh',

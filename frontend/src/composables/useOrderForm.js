@@ -1,5 +1,5 @@
-import { computed, ref, shallowRef } from 'vue';
-import { postRescue, el } from '../../core/core.js';
+import { reactive, computed, ref, shallowRef } from 'vue';
+import { postRescue } from '../services/api.js';
 import { useWindowEvent } from './useWindowEvent.js';
 import { loadOrders } from './useDispatch.js';
 
@@ -15,6 +15,8 @@ function cluster(code) {
   return number <= 14 ? 0 : number <= 25 ? 1 : 2;
 }
 export function useOrderForm() {
+  const draft = reactive({ 'order-title': '', 'order-summary': '' });
+  const feedback = ref('');
   const areas = shallowRef([]),
     selected = ref(new Set()),
     busy = ref(false);
@@ -31,6 +33,8 @@ export function useOrderForm() {
     }
   }
   function reset() {
+    draft['order-title'] = '';
+    draft['order-summary'] = '';
     selected.value.clear();
   }
   useWindowEvent('directoryready', ({ detail }) => {
@@ -47,18 +51,18 @@ export function useOrderForm() {
     try {
       if (!areaIds.length) throw Error('Chọn ít nhất một tổ nhận lệnh.');
       await postRescue('/api/dieu-hanh/lenh', {
-        title: el('order-title').value,
-        summary: el('order-summary').value,
+        title: draft['order-title'],
+        summary: draft['order-summary'],
         areaIds,
       });
-      el('order-status').textContent = 'Đã lưu lệnh nháp.';
+      feedback.value = 'Đã lưu lệnh nháp.';
       form.reset();
       await loadOrders();
     } catch (error) {
-      el('order-status').textContent = error.message;
+      feedback.value = error.message;
     } finally {
       busy.value = false;
     }
   }
-  return { areas, selected, groups, all, toggle, reset, submit, busy };
+  return { draft, feedback, areas, selected, groups, all, toggle, reset, submit, busy };
 }

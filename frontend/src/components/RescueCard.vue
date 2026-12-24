@@ -1,8 +1,8 @@
 <script setup>
 import { computed, ref } from 'vue';
 import { teams, loadRescues, rescueLabels } from '../composables/useDispatch.js';
-import { postRescue, el } from '../../core/core.js';
-import { ask } from '../../core/ui.js';
+import { postRescue, el } from '../services/api.js';
+import { ask } from '../services/ui.js';
 import UiBadge from './UiBadge.vue';
 import UiButton from './UiButton.vue';
 const props = defineProps({ report: { type: Object, required: true } });

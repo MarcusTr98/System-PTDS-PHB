@@ -1,7 +1,15 @@
 import { pool } from '../db/database.js';
 import { HttpError } from '../shared/http-errors.js';
-import { validGeometry } from '../shared/geometry.js';
-import { invalid, validText, normalizePhone } from './catalog-validation.js';
+import { id as recordId } from '../shared/schemas.js';
+import {
+  catalogRecord,
+  featureFields,
+  staffFields,
+  catalogCode,
+  invalid,
+  validText,
+  normalizePhone,
+} from './catalog-validation.js';
 export const catalogs = {
   sites:
     'SELECT id,code,name,address,capacity,latitude,longitude,assumptions,manager_id,manager,approach,photo FROM sites WHERE NOT is_example ORDER BY code',
@@ -25,14 +33,7 @@ export async function readCatalog() {
 }
 async function update(b, client) {
   const table = b.table;
-  if (
-    !Object.hasOwn(catalogs, table) ||
-    !validText(b.name, 150) ||
-    !b.name.trim() ||
-    typeof b.id !== 'string' ||
-    !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(b.id)
-  )
-    invalid();
+  if (!Object.hasOwn(catalogs, table) || !catalogRecord.safeParse(b).success) invalid();
   const args = [b.id, b.name.trim()];
   let fields = 'name=$2';
   if (['sites', 'cabinets', 'areas'].includes(table)) {
@@ -62,12 +63,7 @@ async function update(b, client) {
   }
   if (table === 'map_features') {
     const g = b.geometry;
-    if (
-      !['pin', 'person', 'flag'].includes(b.symbol) ||
-      typeof b.published !== 'boolean' ||
-      !validGeometry(g)
-    )
-      invalid();
+    if (!featureFields.safeParse(b).success) invalid();
     fields += ',geometry=$3,symbol=$4,published=$5';
     args.push(g, b.symbol, b.published);
   }
@@ -102,18 +98,14 @@ async function update(b, client) {
     }
   }
   if (table === 'staff') {
-    if (typeof b.active !== 'boolean') invalid();
+    if (!staffFields.safeParse(b).success) invalid();
     const phone = normalizePhone(b.login_phone);
     if (b.login_phone && !phone)
       throw new HttpError(400, 'Số điện thoại cần 10 chữ số, bắt đầu bằng 0.');
     const old = (
       await client.query('SELECT active,role,login_phone FROM staff WHERE id=$1 FOR UPDATE', [b.id])
     ).rows[0];
-    if (
-      !old ||
-      typeof b.role !== 'string' ||
-      !(await client.query('SELECT 1 FROM work_roles WHERE code=$1', [b.role])).rowCount
-    )
+    if (!old || !(await client.query('SELECT 1 FROM work_roles WHERE code=$1', [b.role])).rowCount)
       invalid();
     if (!b.active) b.area = null;
     if (
@@ -294,7 +286,7 @@ export async function writeCatalog(req, table, rows, body) {
       if (!b.id && req.method === 'POST') {
         const args = [b.name];
         if (['sites', 'areas', 'cabinets'].includes(table)) {
-          if (typeof b.code !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(b.code)) invalid();
+          if (!catalogCode.safeParse(b.code).success) invalid();
           args.push(b.code);
         }
         if (table === 'staff') {
@@ -305,7 +297,7 @@ export async function writeCatalog(req, table, rows, body) {
         if (table === 'staff')
           await client.query('INSERT INTO staff_work_roles VALUES($1,$2)', [b.id, b.role]);
       }
-      if (typeof b.id !== 'string' || ids.has(b.id)) invalid();
+      if (!recordId.safeParse(b.id).success || ids.has(b.id)) invalid();
       ids.add(b.id);
       const where =
         table === 'map_features'

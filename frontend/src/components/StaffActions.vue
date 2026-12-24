@@ -17,7 +17,7 @@ const actions = computed(() => {
 async function act(op) {
   pending.value = op;
   try {
-    const { personAction } = await import('../../features/login-ui.js');
+    const { personAction } = await import('../services/catalog.js');
     await personAction(props.person, op);
   } finally {
     pending.value = '';

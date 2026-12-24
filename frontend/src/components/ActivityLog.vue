@@ -2,7 +2,7 @@
 import UiSkeleton from './UiSkeleton.vue';
 const loading = ref(false);
 import { ref, shallowRef, onMounted, onUnmounted } from 'vue';
-import { getData } from '../../core/core.js';
+import { getData } from '../services/api.js';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import UiButton from './UiButton.vue';
 const actions = {

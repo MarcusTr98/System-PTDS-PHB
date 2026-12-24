@@ -1,6 +1,6 @@
-import { ref, shallowRef } from 'vue';
-import { el, getData, postRescue, state } from '../../core/core.js';
-import { ask } from '../../core/ui.js';
+import { reactive, useTemplateRef, ref, shallowRef } from 'vue';
+import { getData, postRescue, state } from '../services/api.js';
+import { ask } from '../services/ui.js';
 const incident = shallowRef(null);
 export const metrics = shallowRef({});
 let generation = 0;
@@ -18,6 +18,8 @@ export async function loadMetrics() {
   metrics.value = data;
 }
 export function useIncident() {
+  const draft = reactive({ 'incident-title': '', 'incident-type': '', 'extra-type': '' });
+  const compound = useTemplateRef('compound');
   const busy = ref(false),
     message = ref('');
   async function change(action, form) {
@@ -26,19 +28,20 @@ export function useIncident() {
     if (action === 'ket-thuc' && !(await ask('Kết thúc sự kiện đang mở?'))) return;
     const body =
       action === 'hien-tai'
-        ? { name: el('incident-title').value, type: el('incident-type').value }
+        ? { name: draft['incident-title'], type: draft['incident-type'] }
         : action === 'bo-sung'
-          ? { incidentId, type: el('extra-type').value }
+          ? { incidentId, type: draft['extra-type'] }
           : { incidentId };
     busy.value = true;
     try {
       const response = await postRescue('/api/su-kien/' + action, body);
       form?.reset();
+      if (form) for (const key in draft) draft[key] = '';
       if (action === 'bo-sung') {
         message.value = response.message;
-        el('compound').open = false;
+        compound.value.$el.open = false;
       }
-      const { refresh } = await import('../../core/app.js');
+      const { refresh } = await import('../services/directory.js');
       await refresh();
     } catch (error) {
       message.value = error.message;
@@ -46,5 +49,5 @@ export function useIncident() {
       busy.value = false;
     }
   }
-  return { incident, busy, message, change };
+  return { draft, incident, busy, message, change };
 }

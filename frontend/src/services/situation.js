@@ -1,0 +1,309 @@
+import { kind } from './reportStatus.js';
+import { dashboard, timestamp } from '../composables/useDashboard.js';
+import { mapLayer } from '../maps/leaflet.js';
+import { display } from '../composables/useDisplay.js';
+import { map, markerGroup, loadPageData, refresh } from './directory.js';
+import { getData } from './api.js';
+
+const states = {
+  help: ['Cần hỗ trợ', '#c32b32', '!'],
+  safe: ['An toàn', '#14744d', '✓'],
+  done: ['Đã hỗ trợ', '#435370', '✓'],
+};
+function normalized(text) {
+  return text
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replaceAll('đ', 'd');
+}
+export function startSituation() {
+  const controller = new AbortController();
+  const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: controller.signal });
+  const timers = new Set();
+  const poll = (fn, ms) => timers.add(setInterval(fn, ms));
+  const delay = (fn, ms) => {
+    if (controller.signal.aborted) return;
+    const id = setTimeout(() => {
+      timers.delete(id);
+      fn();
+    }, ms);
+    timers.add(id);
+  };
+
+  const groups = Object.fromEntries(
+    Object.keys(states).map((key) => [key, mapLayer(markerGroup(key), undefined, controller.signal)])
+  );
+  const layer = { clearLayers: () => Object.values(groups).forEach((g) => g.clearLayers()) };
+  Object.assign(display, { filter: '', query: '', reloadSituation: load, renderSituation: render });
+  let rows = [],
+    pending = false,
+    previous = '';
+  function render() {
+    layer.clearLayers();
+    const items = [];
+    let missing = 0;
+    const people = { help: 0, safe: 0, done: 0 };
+    const search = normalized(display.query.trim());
+    const matches = rows.filter(
+      (r) =>
+        (!display.filter || display.filter === kind(r)) &&
+        normalized([r.id, r.area, r.landmark].join(' ')).includes(search)
+    );
+    matches.sort((a, b) => Number(kind(b) === 'help') - Number(kind(a) === 'help'));
+    for (const r of matches) {
+      const key = kind(r);
+      const [label, color, sign] = states[key];
+      people[key] += r.people_count;
+      const item = { id: r.id, color };
+      items.push(item);
+      item.textContent = [
+        r.urgent && key === 'help' ? 'KHẨN' : null,
+        r.overdue ? 'Quá hạn' : null,
+        label,
+        r.people_count + ' người',
+        r.area,
+        r.landmark,
+        r.id.slice(0, 8),
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      if (r.latitude == null || r.longitude == null) {
+        missing++;
+        item.textContent += ' · Cần định vị';
+        item.disabled = true;
+        continue;
+      }
+      const text = document.createElement('span');
+      text.textContent = item.textContent;
+      const marker = L.marker([r.latitude, r.longitude], {
+        zIndexOffset: key === 'help' ? 2000 : 1000,
+        icon: L.divIcon({
+          className: 'situation-icon',
+          iconSize: [28, 28],
+          html: '<b style="background:' + color + '">' + sign + '</b>',
+        }),
+      })
+        .bindTooltip(text, { direction: 'top' })
+        .addTo(groups[key]);
+      item.onclick = () => {
+        map.getContainer().scrollIntoView({ block: 'center' });
+        map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16), { animate: false });
+        groups[key].zoomToShowLayer(marker, () => marker.openTooltip());
+      };
+    }
+    display.situationItems = items;
+    display.situationCount =
+      'Theo tin đã lọc · Cần hỗ trợ ' +
+      people.help +
+      ' · An toàn ' +
+      people.safe +
+      ' · Đã hỗ trợ ' +
+      people.done +
+      ' người';
+    display.situationTitle = matches.length + ' tin' + (missing ? ' · ' + missing + ' cần định vị' : '');
+  }
+  let queued = false;
+  async function load() {
+    if (controller.signal.aborted || document.hidden) return;
+    if (pending) {
+      queued = true;
+      return;
+    }
+    pending = true;
+    try {
+      const data = await getData('/api/tinh-hinh');
+      if (controller.signal.aborted) return;
+      if (document.body.dataset.page === 'overview')
+        await dashboard(data).catch(() => {
+          timestamp.value = 'Chưa cập nhật được số liệu';
+        });
+      const snapshot = JSON.stringify(data);
+      if (previous !== snapshot) {
+        previous = snapshot;
+        rows = data.rows;
+        window.dispatchEvent(new CustomEvent('intake', { detail: data }));
+        render();
+      }
+      lastSync = new Date().toLocaleTimeString('vi-VN');
+      stale = false;
+      updateBadge();
+      display.situationTime = data.incident
+        ? data.incident.name + ' · ' + new Date().toLocaleTimeString('vi-VN')
+        : 'Chưa mở sự kiện';
+    } catch (error) {
+      stale = true;
+      updateBadge();
+      if (error.status === 403) {
+        layer.clearLayers();
+        history.replaceState(null, '', '/#page/login');
+        location.reload();
+      }
+      timestamp.value = 'Mất kết nối · số liệu có thể đã cũ';
+      display.situationTime = 'Chưa cập nhật được · dữ liệu có thể đã cũ';
+    } finally {
+      pending = false;
+      if (queued) {
+        queued = false;
+        delay(load, 250);
+      }
+    }
+  }
+  listen(document, 'visibilitychange', load);
+  listen(window, 'pagechanged', load);
+  listen(window, 'incidentchange', load);
+
+  let stream,
+    lastSync = '',
+    stale = false;
+  function updateBadge() {
+    const live = stream?.readyState === 1;
+    display.live = String(live && navigator.onLine && !stale);
+    const state = stale
+      ? 'Dữ liệu có thể cũ'
+      : !navigator.onLine
+        ? 'Mất mạng · dữ liệu có thể cũ'
+        : live
+          ? 'Cập nhật trực tiếp'
+          : 'Cập nhật định kỳ';
+    display.liveMessage = state + (lastSync ? ' · Đồng bộ lúc ' + lastSync : ' · Chưa đồng bộ');
+  }
+  const changes = new Set();
+  let running = false;
+  display.pendingHidden = true;
+  async function sync(topics = []) {
+    if (topics.includes('intake')) window.dispatchEvent(new Event('dutychange'));
+    for (const t of topics) changes.add(t);
+    if (!changes.size || running || document.hidden) return;
+    const page = document.body.dataset.page;
+    const busy = document.querySelector(
+      'dialog[open],main form[data-editing],#report-content textarea:focus,#order-list :focus,#rescue-list :focus'
+    );
+    if (busy) {
+      display.pendingHidden = false;
+      return;
+    }
+    running = true;
+    const batch = new Set(changes);
+    if (batch.has('orders')) batch.add('operations');
+    changes.clear();
+    display.pendingHidden = true;
+    try {
+      window.dispatchEvent(new Event('activitychanged'));
+      if (batch.has('positions') || batch.has('map'))
+        window.dispatchEvent(new Event('positionschanged'));
+      const directory = batch.has('directory');
+      if (directory || batch.has('incident')) await refresh();
+      if (batch.has('map') || directory)
+        await import('../maps/map-editor.js').then((m) => m.loadMapFeatures());
+      if (batch.has('notices') || directory)
+        await import('../composables/useNotices.js').then((m) => m.useNotices().reload());
+      if (
+        batch.has('sites') ||
+        batch.has('intake') ||
+        batch.has('operations') ||
+        batch.has('incident')
+      ) {
+        await load();
+        window.dispatchEvent(new Event('siteschanged'));
+      }
+      if (
+        !directory &&
+        !batch.has('incident') &&
+        ['overview', 'orders', 'rescue', 'workspaces', 'staff'].includes(page) &&
+        batch.has('operations')
+      )
+        await loadPageData(page);
+      if (page === 'workspaces' && batch.has('intake')) await loadPageData(page);
+      if (page === 'rescue') window.dispatchEvent(new Event('hazardschanged'));
+      if (page === 'reports' && (!batch.has('log') || batch.size > 1))
+        window.dispatchEvent(new Event('reportschanged'));
+    } catch {
+      for (const t of batch) changes.add(t);
+      display.pendingHidden = false;
+    } finally {
+      running = false;
+      if (changes.size && display.pendingHidden) void sync();
+    }
+  }
+  listen(document, 'input', (e) => {
+    if (
+      e.target.form &&
+      e.target.type !== 'search' &&
+      e.target.closest('main') &&
+      !e.target.closest('#mfa-form,#password-form,#activity-log')
+    )
+      e.target.form.dataset.editing = 'true';
+  });
+  for (const event of ['reset', 'submit'])
+    listen(document, event, (e) => {
+      if (e.target.tagName === 'FORM') {
+        delete e.target.dataset.editing;
+        if (changes.size) delay(() => sync(), 500);
+      }
+    });
+  display.retryUpdates = () => {
+    for (const form of document.querySelectorAll('form[data-editing]')) delete form.dataset.editing;
+    void sync();
+  };
+  let opened = false;
+  function connect() {
+    stream?.close();
+    if (window.EventSource && !document.hidden && navigator.onLine) {
+      stream = new EventSource('/api/updates');
+      stream.addEventListener('revoked', () => location.reload());
+      stream.onopen = () => {
+        updateBadge();
+        load();
+        if (opened)
+          void sync([
+            'operations',
+            'sites',
+            'map',
+            'notices',
+            'intake',
+            'orders',
+            'directory',
+            'incident',
+          ]);
+        opened = true;
+      };
+      stream.onerror = updateBadge;
+      stream.onmessage = (event) => {
+        const topics = event.data.split(' ').slice(1);
+        if (topics.includes('intake') && document.querySelector('dialog[open],main form[data-editing]'))
+          void load();
+        void sync(topics);
+      };
+    }
+    updateBadge();
+  }
+  listen(document, 'visibilitychange', connect);
+  listen(window, 'offline', connect);
+  listen(window, 'online', () => {
+    connect();
+    load();
+  });
+  listen(window, 'pagehide', () => stream?.close());
+  connect();
+  // SSE delivers changes immediately. Poll less often on a healthy stream.
+  poll(() => {
+    if (stream?.readyState !== 1) void load();
+  }, 5000);
+  poll(() => {
+    if (stream?.readyState === 1) void load();
+  }, 15000);
+  poll(() => {
+    if (stream?.readyState !== 1) void sync(['operations', 'sites', 'map', 'notices']);
+  }, 20000);
+  load();
+  return () => {
+    controller.abort();
+    stream?.close();
+    timers.forEach((id) => clearTimeout(id));
+    display.retryUpdates = null;
+    layer.clearLayers();
+    for (const group of Object.values(groups)) group.remove();
+  };
+}

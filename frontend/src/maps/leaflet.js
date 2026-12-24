@@ -1,0 +1,190 @@
+import { display } from '../composables/useDisplay.js';
+import { el } from '../services/api.js';
+export function mapSymbol(symbol, color = '#176b62') {
+  const shapes = {
+    sites:
+      '<path d="M1 11 12 1l11 10-2 2-1-1v10H4V12l-1 1z" stroke-linejoin="round"/><path d="M9 22v-8h6v8" fill="white"/>',
+    cabinets:
+      '<path d="M4 2h5l3 6 3-6h5l-1 6 3 4-2 10H4L2 12l3-4z" stroke-linejoin="round"/><path d="M12 8v14M4 13h16M4 17h16" fill="none" stroke-width="1.8"/>',
+    pin: '<path d="M12 22s8-8 8-14a8 8 0 1 0-16 0c0 6 8 14 8 14z"/><circle cx="12" cy="8" r="2.5" fill="white" stroke="none"/>',
+    person: '<circle cx="12" cy="5" r="4"/><path d="M4 21v-4a8 8 0 0 1 16 0v4z"/>',
+    flag: '<path d="M5 22V3h2v1c5-4 8 4 14 0v12c-6 4-9-4-14 0v6z"/>',
+  };
+  return L.divIcon({
+    className: 'map-symbol',
+    iconSize: [32, 32],
+    iconAnchor: [16, 28],
+    html:
+      '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' +
+      color +
+      '" stroke="white" stroke-width="1.5">' +
+      (shapes[symbol] || shapes.pin) +
+      '</svg>',
+  });
+}
+
+export let map;
+export const layers = Object.fromEntries(['areas', 'sites', 'cabinets'].map((k) => [k, markerGroup(k)]));
+const installers = new Set();
+export function onMapReady(install) {
+  installers.add(install);
+  if (map) install(map);
+  return () => installers.delete(install);
+}
+export function mapLayer(layer, enabled = () => true, signal) {
+  const remove = onMapReady((instance) => {
+    if (enabled()) layer.addTo(instance);
+  });
+  signal?.addEventListener('abort', remove, { once: true });
+  return layer;
+}
+export function updateMapGroup() {
+  if (!map) return;
+  for (const key of Object.keys(layers)) {
+    const visible = el('layer-' + key).checked;
+    if (visible) layers[key].addTo(map);
+    else map.removeLayer(layers[key]);
+  }
+}
+export function markerGroup(type) {
+  return new L.MarkerClusterGroup({
+    maxClusterRadius: 40,
+    showCoverageOnHover: false,
+    animate: false,
+    iconCreateFunction: (cluster) =>
+      L.divIcon({
+        className: 'pin-cluster cluster-' + type,
+        iconSize: [36, 36],
+        html: '<b>' + cluster.getChildCount() + '</b>',
+      }),
+  });
+}
+export function mountMap(host) {
+  const controller = new AbortController();
+  const { signal } = controller;
+  const listen = (target, event, handler) => target.addEventListener(event, handler, { signal });
+  display.tileWarning = '';
+  display.light = false;
+
+  map = L.map(host, { zoomControl: false, zoomAnimation: false }).setView([20.86, 106.68], 11);
+  L.control
+    .zoom({ zoomInTitle: 'Phóng to', zoomOutTitle: 'Thu nhỏ', zoomInText: '+', zoomOutText: '−' })
+    .addTo(map);
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; Những người đóng góp OpenStreetMap',
+    maxZoom: 19,
+  });
+  const missing = 'Nền bản đồ tải chậm hoặc thiếu một số vùng.';
+  let tileTimer,
+    failed = false,
+    roads;
+  async function offlineRoads() {
+    if (roads) return;
+    display.tileWarning = missing;
+    const { default: lines } = await import('./roads.json');
+    if (signal.aborted || roads || (!failed && navigator.onLine)) return;
+    const renderer = L.canvas();
+    roads = L.layerGroup(
+      lines.map((paths, i) =>
+        L.polyline(paths, {
+          renderer,
+          interactive: false,
+          color: i ? '#af7536' : '#819198',
+          weight: i ? 3 : 1,
+        })
+      )
+    ).addTo(map);
+    map.attributionControl.addAttribution(
+      '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a>'
+    );
+    display.tileWarning = 'Bản đồ đường ngoại tuyến · 28/07/2026 · Chỉ để tham khảo';
+  }
+  function clearRoads() {
+    failed = false;
+    roads?.remove();
+    roads = null;
+  }
+  listen(window, 'offline', () => {
+    failed = true;
+    void offlineRoads();
+  });
+  if (!navigator.onLine) {
+    failed = true;
+    void offlineRoads();
+  }
+
+  tiles
+    .on('loading', () => {
+      failed = false;
+      clearTimeout(tileTimer);
+      tileTimer = setTimeout(() => {
+        display.tileWarning = missing;
+      }, 8000);
+    })
+    .on('tileerror', () => {
+      failed = true;
+      void offlineRoads();
+    })
+    .on('load', () => {
+      clearTimeout(tileTimer);
+      if (!failed && !roads) display.tileWarning = '';
+    })
+    .addTo(map);
+  display.hideTiles = () => {
+    clearTimeout(tileTimer);
+    clearRoads();
+    tiles.remove();
+    display.tileWarning = 'Đang dùng sơ đồ các điểm, không có nền đường phố.';
+    display.light = true;
+    display.addresses = true;
+  };
+  display.retryTiles = () => {
+    clearRoads();
+    display.tileWarning = '';
+    display.light = false;
+    if (map.hasLayer(tiles)) tiles.redraw();
+    else tiles.addTo(map);
+  };
+  updateMapGroup();
+  const full = L.control({ position: 'topright' });
+  full.onAdd = () => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'full-map-toggle';
+    b.textContent = '⛶ Toàn màn hình';
+    L.DomEvent.disableClickPropagation(b);
+    function toggle(on) {
+      document.body.classList.toggle('expanded-map', on);
+      b.textContent = on ? '× Thu nhỏ' : '⛶ Toàn màn hình';
+      b.setAttribute('aria-pressed', String(on));
+      requestAnimationFrame(() => {
+        if (signal.aborted) return;
+        map.invalidateSize();
+        if (!on) host.scrollIntoView({ block: 'center' });
+      });
+    }
+    b.onclick = () => toggle(!document.body.classList.contains('expanded-map'));
+    listen(window, 'keydown', (e) => {
+      if (e.key === 'Escape' && document.body.classList.contains('expanded-map')) toggle(false);
+    });
+    listen(window, 'pagechanged', () => {
+      if (document.body.classList.contains('expanded-map')) toggle(false);
+    });
+    return b;
+  };
+  full.addTo(map);
+  for (const key of Object.keys(layers)) {
+    listen(el('layer-' + key), 'change', updateMapGroup);
+  }
+
+  for (const install of installers) install(map);
+  return () => {
+    controller.abort();
+    clearTimeout(tileTimer);
+    document.body.classList.remove('expanded-map');
+    tiles.off('loading').off('load').off('tileerror');
+    map.remove();
+    map = undefined;
+    display.retryTiles = display.hideTiles = undefined;
+  };
+}

@@ -4,4 +4,3 @@ import './utilities.css';
 import './interface.css';
 
 createApp(AppLayout).mount(document.body);
-await import('../bootstrap.js');

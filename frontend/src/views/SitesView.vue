@@ -1,4 +1,14 @@
 <script setup>
+import { watch, nextTick } from 'vue';
+import { focusSite } from '../composables/useSites.js';
+const cards = new Map();
+watch(focusSite, async (code) => {
+  if (!code) return;
+  query.value = room.value = '';
+  await nextTick();
+  requestAnimationFrame(() => cards.get(code)?.$el.scrollIntoView({ block: 'center' }));
+});
+
 import { display, refreshDirectory } from '../composables/useDisplay.js';
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
@@ -90,6 +100,7 @@ onUnmounted(() => {
           Cấu hình HTTPS trước khi phát mã QR cho người dân.
         </p>
         <SiteCard
+          :ref="(card) => (card ? cards.set(site.code, card) : cards.delete(site.code))"
           v-for="site in sites?.data"
           :key="(sites.incidentId ?? '') + '-' + site.code"
           :site="site"

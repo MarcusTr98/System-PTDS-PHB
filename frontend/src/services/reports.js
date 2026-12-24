@@ -1,6 +1,6 @@
-import { getData } from '../../core/core.js';
-import { csvDownload } from '../../data/data-exchange.js';
-import { caution, sections, summary } from '../../core/report-data.js';
+import { getData } from './api.js';
+import { csvDownload } from './data-exchange.js';
+import { caution, sections, summary } from './report-data.js';
 export const incidents = () => getData('/api/bao-cao/su-kien');
 export const report = (id) => getData('/api/bao-cao/so-bo?incident=' + encodeURIComponent(id));
 export async function complete(id, incident) {

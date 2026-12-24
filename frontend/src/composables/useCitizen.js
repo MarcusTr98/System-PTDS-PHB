@@ -1,7 +1,15 @@
-import { ref, onUnmounted } from 'vue';
+import { display } from './useDisplay.js';
+import { watch, reactive, useTemplateRef, nextTick, ref, onUnmounted } from 'vue';
 import { useWindowEvent } from './useWindowEvent.js';
-import { el, getData } from '../../core/core.js';
+import { getData } from '../services/api.js';
 export function useCitizen() {
+  const draft = reactive({
+    'citizen-urgent': false,
+    'citizen-area': '',
+    'citizen-landmark': '',
+    'citizen-details': '',
+  });
+  const feedback = ref('');
   const intake = ref('Đang kiểm tra khả năng tiếp nhận…'),
     incident = ref(''),
     result = ref(''),
@@ -10,9 +18,13 @@ export function useCitizen() {
     exercise = ref(false),
     condition = ref(''),
     people = ref(1);
+  const attached = ref(false);
   let point = null,
     locationRequest = 0,
     version = 0;
+  watch(incident, (value) => {
+    display.intakeId = value;
+  });
   async function check() {
     const token = ++version;
     try {
@@ -48,46 +60,55 @@ export function useCitizen() {
       if (!cached) result.value = 'Tin sẽ được lưu trên máy để gửi trực ban khi có mạng.';
     }
   }
-  function open() {
+  const container = useTemplateRef('panel'),
+    extra = useTemplateRef('extra'),
+    visible = ref(false);
+  async function open() {
+    visible.value = true;
+    await nextTick();
     void check();
-    const panel = el('citizen-status-panel');
-    panel.hidden = false;
+    const panel = container.value;
+
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     panel.querySelector('input[name=condition]').focus({ preventScroll: true });
   }
   function step(direction) {
-    const input = el('citizen-people');
-    if (direction > 0) input.stepUp();
-    else input.stepDown();
-    people.value = input.valueAsNumber;
+    people.value = Math.max(1, Math.min(1000, Number(people.value || 0) + direction));
   }
   function choose(event) {
     if (event.target.name !== 'condition') return;
     condition.value = event.target.value;
-    if (condition.value !== 'can_ho_tro') el('citizen-urgent').checked = false;
+    if (condition.value !== 'can_ho_tro') draft['citizen-urgent'] = false;
   }
+  function detach() {
+    window.dispatchEvent(new CustomEvent('clearpoint', { detail: 'Đã bỏ tọa độ khỏi tin.' }));
+  }
+  useWindowEvent('openintake', open);
   function clear() {
     locationRequest++;
     point = null;
+    attached.value = false;
   }
-  useWindowEvent('clearpoint', clear);
+  useWindowEvent('clearpoint', (e) => {
+    clear();
+    feedback.value = e.detail || '';
+  });
   useWindowEvent('attachpoint', ({ detail: [latitude, longitude] }) => {
     locationRequest++;
     point = { latitude, longitude };
-    el('citizen-location-status').textContent =
-      'Đã đính kèm ' + latitude.toFixed(6) + ', ' + longitude.toFixed(6);
+    attached.value = true;
+    feedback.value = 'Đã đính kèm ' + latitude.toFixed(6) + ', ' + longitude.toFixed(6);
   });
   onUnmounted(() => {
     clear();
     version++;
   });
   function locate() {
-    const status = el('citizen-location-status');
     if (!navigator.geolocation) {
-      status.textContent = 'Thiết bị chưa hỗ trợ định vị.';
+      feedback.value = 'Thiết bị chưa hỗ trợ định vị.';
       return;
     }
-    status.textContent = 'Đang xin quyền định vị của thiết bị…';
+    feedback.value = 'Đang xin quyền định vị của thiết bị…';
     const token = ++locationRequest;
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
@@ -95,7 +116,7 @@ export function useCitizen() {
         window.dispatchEvent(
           new CustomEvent('located', { detail: [coords.latitude, coords.longitude] })
         );
-        status.textContent =
+        feedback.value =
           'Đã chọn ' +
           coords.latitude.toFixed(6) +
           ', ' +
@@ -104,7 +125,7 @@ export function useCitizen() {
       },
       () => {
         if (token === locationRequest)
-          status.textContent = 'Chưa lấy được vị trí. Bạn vẫn có thể gửi tổ dân phố hoặc mốc gần đó.';
+          feedback.value = 'Chưa lấy được vị trí. Bạn vẫn có thể gửi tổ dân phố hoặc mốc gần đó.';
       },
       { timeout: 12000, maximumAge: 30000 }
     );
@@ -112,32 +133,33 @@ export function useCitizen() {
   async function send(event) {
     if (sending.value) return;
     const form = event.currentTarget;
-    const status = form.elements.condition.value;
+    const status = condition.value;
     const payload = {
       incidentId: incident.value || null,
       duty: !incident.value,
       requestId: crypto.randomUUID(),
       status,
-      urgent: status === 'can_ho_tro' && el('citizen-urgent').checked,
-      peopleCount: Number(el('citizen-people').value),
-      areaId: el('citizen-area').value || null,
-      landmark: el('citizen-landmark').value,
+      urgent: status === 'can_ho_tro' && draft['citizen-urgent'],
+      peopleCount: Number(people.value),
+      areaId: draft['citizen-area'] || null,
+      landmark: draft['citizen-landmark'],
       latitude: point?.latitude ?? null,
       longitude: point?.longitude ?? null,
-      details: el('citizen-details').value,
+      details: draft['citizen-details'],
     };
     sending.value = true;
     result.value = 'Đang gửi…';
     try {
-      const { sendCitizen } = await import('../../features/priority.js');
+      const { sendCitizen } = await import('../services/citizenDelivery.js');
       result.value = await sendCitizen(payload);
       clear();
       form.reset();
-      people.value = el('citizen-people').valueAsNumber;
-      condition.value = form.elements.condition.value;
-      el('citizen-extra').open = false;
+      people.value = 1;
+      condition.value = '';
+      for (const key in draft) draft[key] = key === 'citizen-urgent' ? false : '';
+      extra.value.$el.open = false;
       window.dispatchEvent(new Event('statussent'));
-      el('citizen-location-status').textContent = '';
+      feedback.value = '';
     } catch (error) {
       result.value = error.message || 'Mất kết nối. Trạng thái chưa được gửi.';
     } finally {
@@ -145,6 +167,11 @@ export function useCitizen() {
     }
   }
   return {
+    draft,
+    feedback,
+    visible,
+    attached,
+    detach,
     intake,
     incident,
     result,

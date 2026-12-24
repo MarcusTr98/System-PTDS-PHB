@@ -1,5 +1,5 @@
 import { ref, shallowRef, nextTick } from 'vue';
-import { getData, state } from '../../core/core.js';
+import { getData, state } from '../services/api.js';
 export const sites = shallowRef(null),
   sameIncident = ref(true),
   timestamp = ref('');
@@ -22,16 +22,8 @@ export async function loadSites(background = false) {
     sessionStorage.getItem('focus-site') || new URLSearchParams(location.search).get('diem');
   sessionStorage.removeItem('focus-site');
   if (!selected) return;
-  for (const [id, event] of [
-    ['find-site', 'input'],
-    ['room-filter', 'change'],
-  ]) {
-    const field = document.getElementById(id);
-    field.value = '';
-    field.dispatchEvent(new Event(event));
-  }
+  focusSite.value = selected;
   await nextTick();
-  requestAnimationFrame(() =>
-    document.getElementById('site-' + selected)?.scrollIntoView({ block: 'center' })
-  );
+  focusSite.value = '';
 }
+export const focusSite = ref('');

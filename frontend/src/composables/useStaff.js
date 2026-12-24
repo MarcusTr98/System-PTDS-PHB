@@ -1,5 +1,5 @@
 import { computed, shallowRef, ref } from 'vue';
-import { getData } from '../../core/core.js';
+import { getData } from '../services/api.js';
 const staff = shallowRef([]),
   areas = shallowRef([]),
   admin = ref(false);

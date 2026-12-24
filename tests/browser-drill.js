@@ -115,6 +115,13 @@ try{
   if(await page.isChecked('#citizen-urgent')||await page.locator('#citizen-urgent').isVisible())throw Error('Mức khẩn cấp khi an toàn');
   await page.goto(base+'/#page/login');
   await page.waitForSelector('#phone-login');
+  for(let pass=0;pass<2;pass++){
+    await page.waitForSelector('#map .leaflet-map-pane',{state:'detached'});
+    await page.goto(base+'/#page/map');
+    await page.waitForFunction(()=>document.querySelectorAll('#map .leaflet-map-pane').length===1 && document.querySelectorAll('#map .legend-overlay').length===1);
+    await page.goto(base+'/#page/login');
+    await page.waitForSelector('#phone-login');
+  }
   for(const width of [320,768,1440,360]){
     await page.setViewportSize({width,height:800});
     await check();
@@ -237,6 +244,18 @@ try{
   await page.fill('#login-ui [name=password]',password);
   await Promise.all([page.waitForEvent('load'),page.click('#login-ui button:not([type=button])')]);
   await page.goto(base+'/#page/workspaces');
+  await post(api,'cong-dan/trang-thai',{duty:true,requestId:randomUUID(),code:randomUUID(),status:'can_ho_tro',peopleCount:2,details:'QA trực ban'});
+  await page.goto(base+'/#page/overview');
+  await page.reload();
+  const duty=page.locator('.duty-queue');
+  const ticket=duty.locator('article').filter({hasText:'QA trực ban'});
+  await ticket.getByText('Tiếp nhận',{exact:true}).click();
+  await ticket.locator('textarea').fill('Đã kiểm tra tại chỗ');
+  await ticket.getByText('Hoàn thành',{exact:true}).click();
+  await ticket.waitFor({state:'detached'});
+  await duty.locator('select').selectOption('history');
+  await ticket.getByText(/Đã kiểm tra tại chỗ/).waitFor();
+  await page.goto(base+'/#page/workspaces');
   await page.click('#password-settings summary');
   for(const key of ['current','next','repeat'])await checkEye(page,'#password-form [name='+key+']');
   await page.goto(base+'/#page/staff');
@@ -311,6 +330,31 @@ try{
   await page.setViewportSize({width:1440,height:920});await check();
   await logout();
   if(errors.length)throw errors[0];
+  const context=await browser.newContext();
+  const tab=await context.newPage();
+  await tab.goto(base);
+  await tab.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;});
+  const [worker]=context.serviceWorkers();
+  await tab.close();
+  const visible=await worker.evaluate(async id=>{
+    // Headless Chromium cannot display system notifications. Capture the worker's request.
+    let pending,shown,confirmation;
+    self.registration.showNotification=async(title,options)=>{shown=options;};
+    const send=self.fetch.bind(self);
+    self.fetch=async(url,init)=>{
+      const response=await send(url,init);
+      if(url==='/api/push-confirm')confirmation=response.status;
+      return response;
+    };
+    const event=new PushEvent('push',{data:JSON.stringify({id,duty:true,urgent:true,exercise:true,token:crypto.randomUUID()})});
+    event.waitUntil=task=>{pending=task;};
+    self.dispatchEvent(event);
+    await pending;
+    return shown?.tag===id && shown?.body.includes('Trực ban') && confirmation===200;
+  },randomUUID());
+  if(!visible)throw Error('Không hiển thị thông báo khi đóng tab');
+  await context.close();
+  console.log('Duty notification after tab close OK (synthetic push)');
 } finally{
  await browser?.close();
  child?.kill();

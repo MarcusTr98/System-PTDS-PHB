@@ -1,7 +1,30 @@
 <script setup>
+import MapReporting from '../components/MapReporting.vue';
+import { watch } from 'vue';
+watch(
+  () => display.mapVisible,
+  (visible, _, cleanup) => {
+    if (!visible) return;
+    const positions = () => import('../maps/map-location.js').then((m) => m.refreshSharedLocations());
+    void positions();
+    window.addEventListener('positionschanged', positions);
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      void positions();
+      void import('../maps/map-editor.js').then((m) => m.loadMapFeatures());
+    }, 30000);
+    cleanup(() => {
+      clearInterval(timer);
+      window.removeEventListener('positionschanged', positions);
+    });
+  }
+);
+
+import { situationList } from '../composables/useTriage.js';
+
 import SiteForm from '../components/SiteForm.vue';
 import { display } from '../composables/useDisplay.js';
-import { locationConflict } from '../../core/core.js';
+import { locationConflict } from '../services/api.js';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { shallowRef } from 'vue';
 const addresses = shallowRef(null);
@@ -16,27 +39,8 @@ useWindowEvent('directoryready', ({ detail }) => {
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
-// Leaflet keeps one shared canvas across hash routes. Resize after layout changes.
-import { onMounted, onUnmounted, ref } from 'vue';
-const canvas = ref(null);
-let observer, frame;
-onMounted(() => {
-  if (!window.ResizeObserver) return;
-  observer = new ResizeObserver(() => {
-    if (!canvas.value?.clientWidth) return;
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(async () => {
-      if (!canvas.value?.classList.contains('leaflet-container')) return;
-      const { map } = await import('../../core/app.js');
-      map?.invalidateSize({ pan: false });
-    });
-  });
-  observer.observe(canvas.value);
-});
-onUnmounted(() => {
-  observer?.disconnect();
-  cancelAnimationFrame(frame);
-});
+import LeafletCanvas from '../components/LeafletCanvas.vue';
+import MapLegend from '../components/MapLegend.vue';
 function jumpToSites() {
   const field = document.getElementById('find-site');
   field.focus({ preventScroll: true });
@@ -153,7 +157,7 @@ function jumpToSites() {
       <p id="situation-count" role="status">{{ display.situationCount }}</p>
       <UiDropdown :open="display.listOpen" @toggle="display.listOpen = $event.target.open"
         ><summary id="situation-title">{{ display.situationTitle || 'Danh sách tin' }}</summary>
-        <div id="situation-list">
+        <div ref="situationList" id="situation-list">
           <button
             v-for="item in display.situationItems"
             :key="item.id"
@@ -193,7 +197,9 @@ function jumpToSites() {
       <li v-for="entry in addresses" :key="entry.code">{{ entry.label }}</li>
     </ul>
     <div :class="{ 'field-map': display.command }">
-      <div id="map" ref="canvas" aria-label="Bản đồ địa bàn"></div>
+      <LeafletCanvas :active="!!display.mapVisible" /><MapReporting
+        v-if="display.group && !display.command"
+      />
       <div class="map-tools" id="map-editor" hidden>
         <h3>Ghim, đường và vùng nguy hiểm</h3>
         <p class="muted">Chọn công cụ rồi bấm trên bản đồ để đặt điểm hoặc các đỉnh của đường.</p>
@@ -222,6 +228,7 @@ function jumpToSites() {
       </div>
     </div>
 
+    <MapLegend />
     <p id="map-note" class="muted">{{ display.mapNote }}</p>
     <div class="map-tools">
       <h3>Vị trí của tôi</h3>

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue';
-import { postRescue } from '../../core/core.js';
+import { postRescue } from '../services/api.js';
 import { loadSites } from '../composables/useSites.js';
 import UiButton from './UiButton.vue';
 import UiDropdown from './UiDropdown.vue';

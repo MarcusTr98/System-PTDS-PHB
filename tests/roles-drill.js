@@ -66,6 +66,9 @@ try{
     await p.route('https://www.google.com/maps?*',r=>r.fulfill({contentType:'text/html',body:'<main>Map loaded</main>'}));
     p.setDefaultTimeout(5000);
     p.on('pageerror',e=>errors.push([role,e.message]));
+    p.on('console',msg=>{
+      if(msg.type()==='error' && /^(TypeError|ReferenceError|SyntaxError):/.test(msg.text()))errors.push([role,msg.text()]);
+    });
     p.on('response',r=>{if(r.url().startsWith(base+'/api/')&&r.status()>=400)errors.push([role,r.status(),new URL(r.url()).pathname])});
     await p.goto(base+'/#page/'+views[0]);
     for(const width of [360,820,1440]){

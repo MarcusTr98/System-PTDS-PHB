@@ -1,0 +1,258 @@
+/* Header một hàng và các thao tác trên màn hình hẹp */
+.site-footer {
+  background: #fff;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+.site-footer strong,
+.site-footer small b {
+  color: var(--ink);
+}
+.site-footer a {
+  color: #09675c;
+}
+.site-footer small {
+  border-top: 1px solid var(--line);
+}
+.hint-host {
+  position: relative;
+}
+main .hint-host > button.info-tip:not(.text-button) {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 3;
+  float: none;
+  margin: 0;
+  width: 28px;
+  height: 28px;
+}
+main .page-heading.hint-host > button.info-tip:not(.text-button) {
+  top: 0;
+  right: 0;
+}
+.page-heading.hint-host,
+.public-brand.hint-host,
+.incident-panel.hint-host {
+  padding-right: 44px;
+}
+.hint-host:is(#map-editor, section) > :is(h2, h3) {
+  padding-right: 36px;
+}
+.weather-compact {
+  display: none;
+}
+@media (max-width: 1150px) {
+  .topbar {
+    flex-wrap: nowrap;
+    gap: 8px;
+    min-height: 60px;
+    height: 64px;
+  }
+  #weather {
+    order: 0;
+    display: grid;
+    flex: 0 0 auto;
+    margin: 0 0 0 auto;
+    padding: 5px 10px;
+    gap: 0;
+    line-height: 1.35;
+  }
+  #weather + .top-actions {
+    margin-left: 0;
+  }
+}
+@media (max-width: 700px) {
+  .topbar {
+    padding: 6px 9px 6px 42px;
+    gap: 6px;
+    height: 60px;
+  }
+  .topbar .header-title {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .header-title :is(b, time) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #weather {
+    padding: 5px 8px;
+    justify-items: center;
+    border-radius: 10px;
+  }
+  #weather b,
+  #weather small {
+    display: none;
+  }
+  #weather .weather-compact {
+    display: block;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .weather-compact:after {
+    content: attr(data-detail);
+    display: block;
+    font-size: 10px;
+    font-weight: 500;
+  }
+  #account-menu summary {
+    gap: 4px;
+    padding: 3px 7px 3px 3px;
+  }
+  .header-login {
+    font-size: 12px;
+    padding: 10px 7px;
+  }
+  .workspace main {
+    padding: 12px 12px 24px;
+  }
+  .workspace main section:not(.hero) {
+    padding: 14px;
+    min-width: 0;
+  }
+  .workspace main .page-heading {
+    margin: 14px 0 10px;
+  }
+  .page-heading h1,
+  .hero h1 {
+    font-size: 24px;
+    line-height: 1.24;
+  }
+  .workspace main h2 {
+    font-size: 18px;
+    line-height: 1.35;
+  }
+  .hero-copy {
+    max-width: 100%;
+    padding-right: 24px;
+  }
+  .hero {
+    padding: 16px 16px 70px;
+    min-height: 0;
+  }
+  .hero-button {
+    bottom: 12px;
+    right: 14px;
+  }
+  #dash-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+  #dash-cards a {
+    padding: 14px 11px;
+    font-size: 13px;
+  }
+  #dash-cards strong {
+    font-size: 28px;
+  }
+  .dash-grid,
+  .field-map,
+  .data-exchange,
+  .filter-bar {
+    min-width: 0;
+  }
+  .dash-grid {
+    grid-template-columns: 1fr;
+  }
+  .workspace main :is(input:not([type='checkbox']), select, textarea) {
+    font-size: 16px;
+    max-width: 100%;
+    min-width: 0;
+  }
+  .workspace main .layers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .layers label {
+    min-height: 36px;
+    font-size: 12px;
+  }
+  .workspace main .map-tool-actions,
+  .workspace main .data-exchange {
+    gap: 8px;
+  }
+  .map-tool-actions button,
+  .data-exchange button {
+    font-size: 13px;
+    min-height: 44px;
+  }
+  .school-map {
+    height: 180px;
+  }
+  .rescue-card {
+    padding: 12px;
+  }
+  .site-footer {
+    padding: 18px 16px calc(86px + env(safe-area-inset-bottom));
+    font-size: 13px;
+    gap: 10px;
+  }
+  body[data-group='public'] .site-footer {
+    padding-bottom: 18px;
+  }
+  .mobile-nav {
+    border-top: 1px solid var(--line);
+  }
+  .mobile-nav a,
+  .mobile-nav button {
+    font-size: 12px;
+  }
+  .workspace main .hint-host > button.info-tip:not(.text-button) {
+    width: 30px;
+    height: 30px;
+  }
+  #report-content {
+    overflow-x: auto;
+  }
+}
+@media (max-width: 380px) {
+  #account-menu summary {
+    padding: 3px;
+  }
+  #account-menu summary > span:last-child {
+    display: none;
+  }
+  #weather .weather-compact {
+    font-size: 11px;
+  }
+  .header-title b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  [data-view='overview'] .hero.hint-host {
+    padding: 14px 50px 14px 14px;
+    flex-wrap: wrap;
+  }
+  [data-view='overview'] .hero-copy {
+    max-width: 100%;
+    padding: 0;
+  }
+  [data-view='overview'] .hero-button {
+    position: static;
+    align-self: center;
+  }
+}
+@media (max-width: 410px) {
+  [data-view='overview'] .hero.hint-host {
+    flex-wrap: nowrap;
+    padding-left: 12px;
+  }
+  [data-view='overview'] .hero-button {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+    justify-content: center;
+    min-width: 42px;
+  }
+  [data-view='overview'] .hero-button svg {
+    width: 19px;
+    height: 19px;
+  }
+}

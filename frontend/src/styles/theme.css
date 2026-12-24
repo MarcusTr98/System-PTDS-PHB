@@ -1,0 +1,146 @@
+/* Bảng màu dùng chung với cổng đăng nhập */
+:root {
+  --ink: #153b54;
+  --muted: #415e72;
+  --deep: #153b54;
+  --teal: #00766e;
+  --line: #d4e5ee;
+  --canvas: radial-gradient(ellipse at 15% 0, #daf6f1, transparent 64%), #eef6ff;
+  --primary: linear-gradient(110deg, var(--teal), #0968ad);
+  --shadow: 0 6px 22px #155b790b;
+}
+body,
+.workspace {
+  background: var(--canvas);
+  background-attachment: fixed;
+}
+.sidebar {
+  background: linear-gradient(170deg, #fff, #eefbf9 66%, #eaf4ff);
+  border-right: 1px solid var(--line);
+  color: var(--ink);
+}
+.sidebar .identity,
+.side-footer {
+  color: var(--deep);
+  border-color: var(--line);
+}
+.identity small,
+.side-footer small,
+.nav-caption {
+  color: var(--muted);
+}
+.side-nav a,
+.side-nav .area-menu summary {
+  color: #245169;
+}
+.side-nav .area-menu div {
+  border-color: #b7d9dd;
+}
+.side-nav a:hover,
+.side-nav .area-menu summary:hover {
+  background: #def4f1;
+  color: #005e58;
+}
+.side-nav a.active,
+.side-nav .area-menu.active summary,
+.mobile-nav a.active,
+.area-menu a[aria-current],
+.header-login,
+.public-login,
+.hero,
+.login-panel form button,
+#citizen-status-open,
+body
+  :is(main, dialog)
+  button:not(
+    :where(
+      .secondary,
+      .info-tip,
+      .text-button,
+      .person-link,
+      .icon-button,
+      .leaflet-container *,
+      #hour-chart *,
+      #stock-list *,
+      #situation-list *,
+      .staff-tabs *,
+      [data-op='delete'],
+      [data-action='delete'],
+      #delete-record,
+      #close-incident,
+      .hero-button
+    )
+  ) {
+  background: var(--primary);
+  color: #fff;
+  border-color: transparent;
+}
+.side-nav a.active {
+  box-shadow: 0 4px 12px #0968ad1c;
+}
+.hero-kicker,
+#citizen-status-open span {
+  color: #e8fffc;
+}
+.hero-kicker span {
+  background: #9cf2e7;
+}
+.public-login {
+  padding: 11px 18px;
+  border-radius: 11px;
+}
+main button.secondary,
+dialog button.secondary,
+.hero-button {
+  background: #eff9fa;
+  color: #006861;
+  border-color: #b6dadc;
+}
+:is(main, dialog) button.secondary:hover,
+.hero-button:hover {
+  background: #daf3f0;
+}
+:is(main, dialog) :is(input, select, textarea):focus-visible {
+  outline: 3px solid #0c859b35;
+  outline-offset: 2px;
+  border-color: #00766e;
+}
+:is(main, dialog) .invalid-field {
+  border-color: #ba3434;
+  box-shadow: 0 0 0 2px #ba343419;
+}
+.question-box {
+  border-top-color: var(--teal);
+  border-radius: 20px;
+}
+.question-box h2 {
+  color: #123958;
+  font-size: 22px;
+}
+.question-box p {
+  color: #36556c;
+  font-size: 16px;
+  margin-top: 12px;
+}
+.question-box[role='alertdialog'] h2:before {
+  content: '!';
+  display: inline-grid;
+  place-items: center;
+  color: #9a371e;
+  background: #ffebe0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  margin-right: 10px;
+}
+#menu-toggle,
+#select-all-areas[aria-pressed='true'] {
+  background: var(--primary);
+  color: white;
+  border-color: transparent;
+}
+#weather {
+  background: #e9f6fa;
+  color: #16536b;
+  border-color: #c1e1eb;
+}

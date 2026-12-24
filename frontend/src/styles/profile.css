@@ -1,0 +1,175 @@
+/* Nhận diện, hồ sơ và danh bạ */
+.workspace {
+  display: flex;
+  flex-direction: column;
+}
+.workspace main {
+  width: 100%;
+  flex: 1;
+}
+.header-title {
+  display: grid;
+  min-width: 0;
+}
+.header-title small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.header-title strong {
+  font-size: 17px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.topbar {
+  box-shadow: 0 3px 16px #173c4708;
+}
+.top-actions {
+  flex: none;
+}
+#profile-link,
+.header-login {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--deep);
+  font-weight: 600;
+}
+#profile-link span {
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#profile-link b,
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  background: #d9f0e8;
+  color: #12594f;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-size: 14px;
+}
+.header-login {
+  border-radius: 8px;
+  border: 1px solid #bedbd3;
+  padding: 9px 15px;
+}
+body:not([data-group='public']) .header-login,
+body[data-page='login'] .header-login {
+  display: none;
+}
+.site-footer {
+  border-top: 1px solid var(--line);
+  padding: 17px clamp(16px, 3vw, 42px);
+  background: white;
+  text-align: right;
+  font-size: 13px;
+  color: var(--muted);
+}
+.profile-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 18px;
+  align-items: center;
+  border-top: 3px solid var(--teal) !important;
+}
+.profile-card h2 {
+  margin: 0 0 4px;
+}
+.profile-avatar {
+  width: 60px;
+  height: 60px;
+  font-size: 22px;
+}
+#profile-fields {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+#profile-fields dt,
+#profile-role {
+  color: var(--muted);
+  font-size: 13px;
+}
+#profile-fields dd {
+  margin: 3px 0 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#admin-directory {
+  scroll-margin-top: 80px;
+}
+#staff [data-op='delete'] {
+  background: white;
+  color: #a53026;
+  border-color: #e7c2bc;
+}
+#staff-feedback:empty {
+  display: none;
+}
+@media (max-width: 1050px) {
+  #profile-link span {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .site-footer {
+    padding-bottom: 86px;
+  }
+  .header-title small {
+    display: none;
+  }
+  .header-title strong {
+    font-size: 14px;
+  }
+  .topbar {
+    gap: 8px;
+    padding: 0 10px;
+  }
+  .top-actions {
+    gap: 5px;
+  }
+}
+@media (max-width: 520px) {
+  .site-footer {
+    text-align: center;
+  }
+  .site-footer span {
+    display: block;
+  }
+  .panel-heading:has(#add-person) {
+    flex-wrap: wrap;
+  }
+  body:not([data-group='public']) .header-title {
+    display: none;
+  }
+  #profile-link span {
+    display: block;
+    max-width: calc(100vw - 260px);
+    font-size: 12px;
+  }
+}
+@media (max-width: 800px) {
+  body[data-group='command'] .mobile-nav {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .mobile-nav [data-nav] {
+    min-width: 0;
+  }
+  .mobile-nav button {
+    min-height: 44px;
+  }
+}
+@media (max-width: 360px) {
+  .mobile-nav a,
+  .mobile-nav button {
+    font-size: 10px;
+  }
+}

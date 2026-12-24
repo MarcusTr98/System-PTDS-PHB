@@ -1,0 +1,225 @@
+/* Các khung nhập liệu */
+main .stack-form:not(#phone-login, #login-ui),
+#edit-catalog {
+  max-width: none;
+  width: 100%;
+  min-width: 0;
+}
+.catalog-selects {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.catalog-selects label {
+  display: grid;
+}
+.catalog-selects > *,
+.stack-form > *,
+.field-map form > *,
+.field-map .data-exchange {
+  min-width: 0;
+}
+#admin-directory .data-exchange {
+  margin: 16px 0;
+}
+#admin-directory #edit-catalog {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+#admin-directory #edit-catalog label:has(textarea) {
+  grid-column: auto;
+}
+#admin-directory #edit-catalog textarea {
+  min-height: 90px;
+}
+#map-feature-list p,
+.site-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+#map-feature-list p span {
+  flex: 1 1 100%;
+  overflow-wrap: anywhere;
+}
+#map-feature-list button,
+.site-entry > * {
+  margin: 0;
+  flex: 1 1 auto;
+}
+.site-entry :is(input, select) {
+  min-width: 0;
+  flex: 1 1 105px;
+  margin: 0;
+}
+.field-map .data-exchange button,
+.field-map .csv-panel input {
+  max-width: 100%;
+}
+.field-map .csv-panel button {
+  margin: 4px 0;
+  max-width: 100%;
+}
+#map-feature-form,
+#site-form {
+  align-items: end;
+  gap: 12px;
+}
+#map-feature-form button,
+#site-form button {
+  width: 100%;
+  padding-inline: 8px;
+}
+#map-feature-form label:has(input[type='checkbox']) {
+  align-self: center;
+}
+#map-feature-list button {
+  padding-inline: 8px;
+}
+#map-editor-status:empty,
+#site-status:empty,
+.data-exchange [role='status']:empty {
+  display: none;
+}
+@media (min-width: 701px) {
+  .catalog-selects,
+  #citizen-status-form,
+  #order-form,
+  #public-notice-form,
+  #staff-dialog #edit-catalog,
+  #site-form,
+  #map-feature-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end;
+  }
+  #password-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+  }
+  #password-status {
+    grid-column: span 2;
+  }
+  #team-form {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+  #order-form #clusters,
+  #citizen-status-form :is(label:has(textarea), .public-data-note),
+  #public-notice-form button {
+    grid-column: 1/-1;
+  }
+  #order-form button[type='submit'],
+  #public-notice-form button {
+    justify-self: end;
+  }
+  #order-form > label,
+  #public-notice-form > label {
+    align-self: start;
+  }
+  #order-form textarea,
+  #public-notice-form textarea {
+    min-height: 86px;
+  }
+  #staff-dialog #edit-catalog button {
+    grid-column: 1/-1;
+  }
+  #map-editor,
+  #site-form {
+    font-size: 14px;
+  }
+}
+@media (min-width: 1250px) {
+  #admin-directory #edit-catalog {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .catalog-selects,
+  main .stack-form,
+  #staff-dialog #edit-catalog {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inline-form,
+  .filter-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  .inline-form label,
+  .filter-bar label {
+    width: 100%;
+    max-width: none;
+  }
+  .rescue-card button {
+    width: auto;
+  }
+  .site-entry :is(input, select) {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .data-exchange button,
+  .map-tool-actions button {
+    flex: 1 1 120px;
+    padding-inline: 10px;
+  }
+}
+dialog button[data-action='delete'],
+main button:is([data-action='delete'], [data-op='delete'], #delete-record),
+#staff [data-op='delete'] {
+  --action: #b32632;
+}
+body
+  :is(main, dialog)
+  button:is(
+    [data-action],
+    [data-op='delete'],
+    [data-op='edit'],
+    #delete-record,
+    #move-place,
+    #manage-data,
+    #new-record,
+    #add-person,
+    #draw-point,
+    #draw-line
+  ),
+:is(#site-form, #map-feature-form, #order-form, #rescue-form) button[type='submit'],
+:is(#password-form, #team-form, #compound-form, #incident-form) button {
+  background: var(--action, var(--primary)) !important;
+  border-color: transparent !important;
+  color: white !important;
+}
+button:enabled:hover {
+  filter: brightness(0.94);
+}
+.pin-dialog {
+  width: min(420px, 94vw);
+  border: none;
+  border-radius: 14px;
+  padding: 24px;
+  color: var(--ink);
+}
+.pin-dialog::backdrop {
+  background: #102f3a99;
+}
+.receipt-panel,
+.receipt-panel article,
+#citizen-status-result,
+.csv-panel p {
+  overflow-wrap: anywhere;
+}
+#top-notifications {
+  position: relative;
+}
+.unread-count {
+  position: absolute;
+  right: -5px;
+  top: -6px;
+  min-width: 21px;
+  border-radius: 14px;
+  background: #b32632;
+  color: white;
+  padding: 3px;
+  font-size: 12px;
+}

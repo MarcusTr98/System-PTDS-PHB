@@ -1,0 +1,227 @@
+/* Thanh tài khoản và thông tin địa bàn */
+.topbar {
+  z-index: 22;
+  border-bottom: 1px solid #d7e4e6;
+  box-shadow: 0 4px 20px #123b460a;
+}
+#weather {
+  background: linear-gradient(110deg, #fff0ac, #ffdc62);
+  border: 1px solid #efca51;
+  color: #533900;
+  cursor: default;
+}
+#weather small {
+  color: #684b09;
+}
+#account-menu {
+  position: relative;
+}
+#account-menu summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 4px 5px;
+  border: 1px solid #d4e4e4;
+  border-radius: 26px;
+  cursor: pointer;
+  color: #163d45;
+  font-weight: 650;
+  font-size: 14px;
+  background: #f5faf9;
+}
+#account-menu summary::-webkit-details-marker {
+  display: none;
+}
+#account-menu[open] summary {
+  box-shadow: 0 0 0 3px #176b621c;
+}
+#account-avatar {
+  position: relative;
+  background: #155955;
+  color: white;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  font-size: 13px;
+}
+.new-alerts #account-avatar:before {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: 0;
+  border: 2px solid white;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #c52734;
+}
+.account-options {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(275px, 90vw);
+  padding: 8px;
+  border-radius: 15px;
+  border: 1px solid #dce6e8;
+  box-shadow: 0 14px 42px #122f4430;
+  background: white;
+}
+.account-options #profile-link,
+.account-options #top-notifications,
+.account-options #staff-logout {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 12px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  background: white;
+  color: var(--ink);
+}
+.account-options #profile-link span {
+  display: block;
+  max-width: none;
+}
+.account-options #profile-link b {
+  display: none;
+}
+.account-options #profile-link:before {
+  content: '◎';
+  font-size: 21px;
+}
+.account-options #staff-logout {
+  color: #a12c32;
+  border-top: 1px solid var(--line);
+}
+.account-options :is(a, button):hover {
+  background: #ecf6f4 !important;
+}
+.account-options .unread-count {
+  right: 12px;
+  top: 11px;
+  text-align: center;
+}
+#account-name {
+  max-width: 175px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 1030px) {
+  #account-name {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  body[data-group='command'] .mobile-nav {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  body[data-group='staff'] .mobile-nav {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.school-map {
+  width: 100%;
+  height: 210px;
+  display: block;
+  border: 0;
+  border-radius: 12px;
+  margin: 0 0 14px;
+  background: #dfebeb;
+}
+:is(#sites li, #site-operations article, #public-site-list li, .route-list article):has(.school-map) {
+  display: flow-root;
+}
+@media (min-width: 1100px) {
+  .school-map {
+    width: 35%;
+    height: 240px;
+    float: right;
+    margin: 0 0 10px 20px;
+  }
+  #site-operations details {
+    clear: both;
+  }
+}
+#dash-cards .dash-help {
+  --tone: #aa263b;
+  --end: #cd4350;
+}
+#dash-cards .dash-safe {
+  --tone: #066151;
+  --end: #128271;
+}
+#dash-cards .dash-done {
+  --tone: #194987;
+  --end: #316eb4;
+}
+#dash-cards .dash-sites {
+  --tone: #503c89;
+  --end: #7356ab;
+}
+#dash-cards a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: white;
+  background: linear-gradient(120deg, var(--tone), var(--end));
+  border: 0;
+  box-shadow: 0 5px 12px #123b4614;
+  border-radius: 15px;
+}
+#dash-cards a:after {
+  content: '';
+  position: absolute;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  border: 19px solid #ffffff12;
+  right: -50px;
+  bottom: -58px;
+  z-index: -1;
+}
+#dash-cards strong {
+  font-size: clamp(28px, 3vw, 38px);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -1px;
+}
+#dash-cards a:hover {
+  filter: brightness(1.07);
+}
+main button.info-tip:not(.text-button) {
+  float: right;
+  display: inline-grid;
+  place-items: center;
+  min-height: 24px;
+  height: 24px;
+  width: 24px;
+  padding: 0;
+  margin: 3px 0 4px 10px;
+  border-radius: 50%;
+  border: 1px solid #8eb3b1;
+  background: #f2faf9;
+  color: #145c56;
+  font: italic 700 16px Georgia;
+  cursor: help;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#help-tip {
+  position: fixed;
+  width: min(310px, calc(100vw - 20px));
+  padding: 12px 15px;
+  border-radius: 10px;
+  color: white;
+  background: #123b46;
+  box-shadow: 0 6px 24px #102f3a30;
+  z-index: 3000;
+  font-size: 14px;
+  pointer-events: none;
+}

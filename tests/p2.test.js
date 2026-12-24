@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { migrationFiles } from '../backend/src/db/migrations.js';
-import { getData } from '../frontend/core/core.js';
-import { summary, sections } from '../frontend/core/report-data.js';
+import { getData } from '../frontend/src/services/api.js';
+import { summary, sections } from '../frontend/src/services/report-data.js';
 const read = (file) => readFileSync(file, 'utf8');
 test('Cột trong từ điển và ERD khớp DBML, lịch sử cài mới đủ migration', () => {
   const dictionary = read('docs/TU_DIEN_DU_LIEU.md');
@@ -63,4 +63,10 @@ test('Các ID tĩnh của giao diện P0/P1 vẫn có trong template Vue', () =>
   const templates = globSync('frontend/src/**/*.vue').map(read);
   const available = new Set(templates.flatMap(ids));
   assert.deepEqual(JSON.parse(read('tests/ui-ids.json')).filter((id) => !available.has(id)), []);
+});
+
+test('Composable Vue không truy cập biểu mẫu theo ID', () => {
+  const files = globSync('frontend/src/composables/*.js');
+  assert.ok(files.length > 0);
+  for (const file of files) assert.doesNotMatch(read(file), /\b(?:el|getElementById)\s*\(/, file);
 });

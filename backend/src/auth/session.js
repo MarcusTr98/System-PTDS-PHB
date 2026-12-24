@@ -89,6 +89,7 @@ export async function authorize(req, path, json, res, dispatch) {
       '/api/diem-danh',
       '/api/cong-dan/trang-thai',
       '/api/nguy-co',
+      '/api/push-confirm',
       '/api/tra-cuu',
     ].includes(path);
   let user = account || null;

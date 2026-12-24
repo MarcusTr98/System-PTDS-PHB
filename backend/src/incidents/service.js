@@ -2,6 +2,12 @@ import { z } from 'zod';
 import { IncidentConflict } from '../db/incident-transaction.js';
 import { HttpError } from '../shared/http-errors.js';
 
+const extraType = z
+  .string()
+  .trim()
+  .min(1)
+  .max(60)
+  .regex(/^[^+]+$/);
 const opening = z.object({
   name: z.string().max(200).trim().min(1),
   type: z.string().max(80).trim().min(1),
@@ -25,13 +31,11 @@ export async function extendIncident(repository, body) {
   return repository.edit(async (tx) => {
     const active = tx.active[0];
     if (!active || body.incidentId !== active.id) throw new IncidentConflict();
-    const extra = typeof body.type === 'string' ? body.type.trim() : '';
+    const extra = extraType.safeParse(body.type).data;
     const name = active.name + ' + ' + extra,
       type = active.type + ' + ' + extra;
     if (
       !extra ||
-      extra.includes('+') ||
-      extra.length > 60 ||
       type.length > 80 ||
       name.length > 200 ||
       active.type.split('+').some((t) => t.trim().toLowerCase() === extra.toLowerCase())

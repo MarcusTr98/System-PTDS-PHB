@@ -263,7 +263,7 @@ function setupHints() {
     host.append(icon);
   }
   for (const [key, text] of Object.entries(hints)) {
-    const view = document.querySelector('[data-view="' + key + '"]');
+    const view = document.querySelector('[data-view="' + key + '"]:not(button)');
     attach(view?.querySelector('.page-heading,.hero,.public-brand,#stock-heading') || view, text);
   }
   attach(

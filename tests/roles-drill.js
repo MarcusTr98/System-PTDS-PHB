@@ -1,3 +1,4 @@
+import {measureLayout} from './layout-drill.js';
 import {installClean} from './clean-install.js';
 // Optional Playwright installation. Restrict network access to the disposable local server.
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
@@ -138,11 +139,23 @@ try{
             await p.screenshot({path:process.env.FORM_PREVIEW+v+'.png'});
           }
         }
+        if(process.env.LAYOUT_AUDIT){
+          await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+          // Resize the current screen without recording additional visits.
+          const sizes=width===360?[360,320,390]:width===1440?[1440,1024]:[820];
+          for(const size of sizes){
+            if(size!==width)await p.setViewportSize({width:size,height:850});
+            await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+            const issues=await p.evaluate(measureLayout);
+            if(issues.length)errors.push([role,size,v,...issues]);
+          }
+          if(sizes.length>1)await p.setViewportSize({width,height:850});
+        }
         const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         if(overflow>1)errors.push([role,width,v,overflow]);
       }
     }
-    await ctx.close();console.log('checked',role,views.length*3);
+    await ctx.close();console.log('checked',role,views.length*(process.env.LAYOUT_AUDIT?6:3));
   }
   if(process.env.QA_LOAD==='1'){
     const sessions=[],times=[];

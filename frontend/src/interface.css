@@ -571,6 +571,8 @@ body main .login-panel .info-tip {
   }
   #public-home .public-cards article {
     display: grid;
+    min-height: 0;
+    align-content: start;
     grid-template-columns: auto 1fr;
     gap: 4px 10px;
     padding: 14px;

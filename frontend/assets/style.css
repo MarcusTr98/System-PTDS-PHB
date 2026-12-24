@@ -1119,6 +1119,12 @@ article {
   gap: 14px;
   margin-top: 14px;
 }
+.summary-item,
+#dash-cards a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
 .summary-item {
   font-size: 13px;
   color: var(--muted);
@@ -4036,6 +4042,14 @@ body.expanded-map #map .leaflet-bottom {
   gap: 10px;
   margin-top: 14px;
 }
+@supports (grid-template-rows: subgrid) {
+  #stock-list > button[data-id] {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
 #stock-list button {
   display: grid;
   gap: 4px;
@@ -5369,4 +5383,14 @@ dialog button.secondary,
 }
 #stock-panel form {
   min-width: 0;
+}
+
+.map-tool-actions > button,
+.data-exchange > button,
+.file-actions > button {
+  align-self: stretch;
+  margin-block: 0;
+}
+#site-operations .map-tool-actions > button {
+  margin: 0;
 }

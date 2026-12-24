@@ -164,7 +164,7 @@ export function startSituation(){
       stream.addEventListener('revoked',()=>location.reload());
       stream.onopen=()=>{
         updateBadge();load();
-        if(opened)void sync(['operations','sites','map','notices']);
+        if(opened)void sync(['operations','sites','map','notices','intake','orders','directory','incident']);
         opened=true;
       };
       stream.onerror=updateBadge;

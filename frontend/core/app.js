@@ -34,22 +34,37 @@ function initializeMap() {
     maxZoom: 19
   });
   const warning=el('tile-warning');
-  let tileTimer,failed=false;
+  let tileTimer,failed=false,roads;
+  async function offlineRoads(){
+    warning.hidden=false;
+    if(!import.meta.env?.PROD)return;
+    const {default:lines}=await import('../maps/roads.json');
+    if(roads||!failed)return;
+    const renderer=L.canvas();
+    roads=L.layerGroup(lines.map((paths,i)=>L.polyline(paths,{renderer,interactive:false,color:i?'#af7536':'#819198',weight:i?3:1}))).addTo(map);
+    map.attributionControl.addAttribution('<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a>');
+    warning.querySelector('span').textContent='Bản đồ đường ngoại tuyến · 28/07/2026 · Chỉ để tham khảo';
+  }
+  function clearRoads(){failed=false;roads?.remove();roads=null;}
+  window.addEventListener('offline',()=>{failed=true;void offlineRoads()});
+  if(!navigator.onLine){failed=true;void offlineRoads()}
+
   tiles.on('loading',()=>{
     failed=false;
     clearTimeout(tileTimer);
     tileTimer=setTimeout(()=>{warning.hidden=false;},8000);
-  }).on('tileerror',()=>{failed=true;warning.hidden=false;})
+  }).on('tileerror',()=>{failed=true;void offlineRoads();})
     .on('load',()=>{clearTimeout(tileTimer);warning.hidden=map.hasLayer(tiles)&&!failed;}).addTo(map);
   el('tile-light').onclick=()=>{
     clearTimeout(tileTimer);
-    tiles.remove();
+    clearRoads();tiles.remove();
     warning.hidden=false;
     warning.querySelector('span').textContent='Đang dùng sơ đồ các điểm, không có nền đường phố.';
     el('tile-light').hidden=true;
     if(el('tile-addresses').hidden)el('tile-directory').click();
   };
   el('tile-retry').onclick=()=>{
+    clearRoads();
     warning.hidden=true;
     warning.querySelector('span').textContent='Nền bản đồ tải chậm hoặc thiếu một số vùng.';
     el('tile-light').hidden=false;
@@ -211,8 +226,18 @@ export async function refresh() {
   el('status').textContent = 'Đang tải dữ liệu…';
   el('refresh').disabled = true;
   try {
-    const data = await getData('/api/tong-quan');
-    if(document.body.dataset.group!=='public'){
+    const key='hb-public-map-v1';
+    let data,offline=false;
+    try{
+      data=await getData('/api/tong-quan');
+      const {counts,updatedAt,sites,areas}=data;
+      try{localStorage.setItem(key,JSON.stringify({counts,updatedAt,sites:sites.map(({photo,...s})=>s),areas,cabinets:[]}))}catch{}
+    }catch(error){
+      data=JSON.parse(localStorage.getItem(key)||'null');
+      if(!data)throw error;
+      offline=true;
+    }
+    if(!offline&&document.body.dataset.group!=='public'){
       const {loadIncident}=import.meta.env?.PROD?await import('../src/composables/useIncident.js'):await import('../features/workflows.js');
       await loadIncident();
     }
@@ -246,8 +271,8 @@ export async function refresh() {
     for (const area of data.areas) orderFilter.add(new Option(area.name, area.id));
     window.dispatchEvent(new CustomEvent('directoryready',{detail:data}));
     state.ready = true;
-    await loadPageData(document.body.dataset.page);
-    el('status').textContent = 'Cập nhật lúc ' + new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+    if(!offline)await loadPageData(document.body.dataset.page);
+    el('status').textContent = (offline?'Ngoại tuyến · Dữ liệu công khai lúc ':'Cập nhật lúc ') + new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
   } catch (error) {
     el('status').textContent = error.message || 'Chưa kết nối được hệ thống.';
   } finally { el('refresh').disabled = false; }

@@ -28,7 +28,8 @@
     "build": "vite build",
     "dev:ui": "vite build --watch",
     "lint": "eslint frontend backend tests vite.config.js eslint.config.js",
-    "format:check": "prettier --check frontend/src backend/src/config backend/src/directory backend/src/middleware backend/src/notices backend/src/routes backend/src/incidents backend/src/reports backend/src/operations/reports.js backend/src/operations/can-bo.js backend/src/operations/su-kien.js backend/src/operations/danh-muc.js backend/src/server.js vite.config.js"
+    "format:check": "prettier --check frontend/src backend/src/config backend/src/directory backend/src/middleware backend/src/notices backend/src/routes backend/src/incidents backend/src/reports backend/src/operations/reports.js backend/src/operations/can-bo.js backend/src/operations/su-kien.js backend/src/operations/danh-muc.js backend/src/server.js vite.config.js",
+    "test:load": "node tests/load.js"
   },
   "dependencies": {
     "leaflet": "^1.9.4",

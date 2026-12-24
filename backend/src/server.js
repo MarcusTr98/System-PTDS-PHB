@@ -9,7 +9,7 @@ import { adminGate } from './auth/admin.js';
 import { HttpError } from './shared/http-errors.js';
 import { IncidentConflict } from './db/incident-transaction.js';
 import { createServer } from 'node:http';
-import { pool, preview, demoPin } from './db/database.js';
+import { pool, preview, demoPin, dbUnavailable, poolStats } from './db/database.js';
 function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(value));
@@ -18,6 +18,7 @@ const directory = directoryRouter(pool);
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   setHeaders(res, path);
+  if (path === '/livez' && req.method === 'GET') return json(res,200,{ok:true});
   if (path === '/healthz' && req.method === 'GET') {
     res.setHeader('Cache-Control', 'no-store');
     try {
@@ -59,7 +60,7 @@ const server = createServer(async (req, res) => {
   } catch (error) {
     if (error instanceof HttpError || error instanceof IncidentConflict)
       return json(res, error.status, { message: error.message });
-    if (['ECONNREFUSED', 'ETIMEDOUT', '57P01', '08006', '08001'].includes(error.code))
+    if (dbUnavailable(error))
       return json(res, 503, { message: 'Dịch vụ dữ liệu tạm thời chưa sẵn sàng.' });
     console.error(error.message);
     return json(res, 500, { message: 'Chưa xử lý được yêu cầu. Vui lòng thử lại.' });
@@ -88,6 +89,7 @@ if (!schema.rows[0].ready) {
     'Kiểm tra migration 033 và quyền đọc, ghi trên login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.'
   );
 }
+if(process.env.PG_LOG_STATS==='1')setInterval(()=>console.info('pg',poolStats()),30000).unref();
 wakeHelp();
 server.listen(Number(process.env.PORT || 3000), preview ? '0.0.0.0' : '127.0.0.1', () => {
   console.log('Ứng dụng đang chạy tại http://localhost:' + (process.env.PORT || 3000));

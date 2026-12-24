@@ -1,3 +1,27 @@
+import pg from 'pg';
+import {pool} from '../db/database.js';
+import {randomUUID} from 'node:crypto';
+const instance=randomUUID();
+const distributed=process.env.PG_REALTIME==='1';
+async function listen(){
+ const db=new pg.Client({connectionString:process.env.PG_LISTEN_URL||process.env.DATABASE_URL,connectionTimeoutMillis:3000});
+ let stopped=false;
+ function retry(){
+  if(stopped)return;
+  stopped=true;
+  void db.end().catch(()=>{});
+  setTimeout(listen,3000+Math.random()*5000).unref();
+ }
+ db.on('error',retry);
+ db.on('end',retry);
+ db.on('notification',({payload})=>{
+  const [sender,change]=payload.split(':');
+  if(sender!==instance&&/^[a-z]+$/.test(change))enqueue(change);
+ });
+ try{await db.connect();await db.query('LISTEN hb_changes');enqueue('incident');enqueue('intake');enqueue('directory');}
+ catch{retry()}
+}
+if(distributed)void listen();
 // Invalidate topics only. Data reads are independently authorized by adminGate.
 const streams=new Map(),pending=new Set();
 let timer;
@@ -22,10 +46,10 @@ const shared=new Set(['incident','directory','map','notices']);
 export function watchChanges(req,res,path){
   if(['/api/updates','/api/public-updates'].includes(path)&&req.method==='GET'){
     res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-store, no-transform','X-Accel-Buffering':'no'});
-    res.write('retry: 4000\n\n');
+    res.write('retry: '+(2500+Math.floor(Math.random()*7500))+'\n\n');
     streams.set(res,{group:req.user?.access_group||'public',device:req.device});
     const heartbeat=setInterval(()=>res.write(': ping\n\n'),15000);
-    const expiry=setTimeout(()=>res.end(),60000);
+    const expiry=setTimeout(()=>res.end(),240000+Math.random()*120000);
     res.once('close',()=>{
       clearInterval(heartbeat);
       clearTimeout(expiry);
@@ -37,8 +61,15 @@ export function watchChanges(req,res,path){
   const change=topic(path);
   if(!path.startsWith('/api/')||['/api/visit','/api/push','/api/da-doc'].includes(path))return false;
   res.once('finish',()=>{
+    const event=change&&res.statusCode<300?change:'log';
+    enqueue(event);
+    if(distributed)pool.query("SELECT pg_notify('hb_changes',$1)",[instance+':'+event]).catch(()=>console.warn('Chưa đồng bộ SSE'));
+  });
+  return false;
+}
+function enqueue(event){
     if(!streams.size)return;
-    pending.add(change&&res.statusCode<300?change:'log');
+    pending.add(event);
     if(timer)return;
     timer=setTimeout(()=>{
       timer=null;
@@ -48,6 +79,4 @@ export function watchChanges(req,res,path){
       }
       pending.clear();
     },250);
-  });
-  return false;
 }

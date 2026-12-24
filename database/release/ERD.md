@@ -456,6 +456,12 @@ erDiagram
     boolean is_example
     timestamp_with_time_zone created_at
   }
+  trusted_devices {
+    bytea token_hash PK
+    uuid account_id FK
+    timestamp_with_time_zone expires_at
+  }
+  users ||..o{ trusted_devices : account_id
   users {
     uuid id PK
     text username UK

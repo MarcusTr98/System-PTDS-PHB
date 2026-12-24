@@ -884,4 +884,14 @@ INSERT INTO help_jobs(report_id)
  AND completed_at IS NULL AND status='can_ho_tro' ON CONFLICT DO NOTHING;
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('038_duty_history.sql','c4a56681e5824733b3afb460d5773863a9a25fd386d419b8e4348c0891a28d07');
+
+-- 039_trusted_devices.sql
+CREATE TABLE trusted_devices (
+ token_hash bytea PRIMARY KEY,
+ account_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ expires_at timestamptz NOT NULL
+);
+CREATE INDEX trusted_expiry ON trusted_devices(expires_at);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('039_trusted_devices.sql','f4cb300915d5f0161cbc54fbc4e07f714034b5c90eb99e9e398e279331d5d988');
 COMMIT;

@@ -58,10 +58,17 @@ try{
   const read=()=>row('SELECT details,latitude,people_count FROM citizen_status_reports WHERE id=$1',[id]);
   purge('--apply');
   assert.equal((await read()).details,'QA');
+
+  await pool.query("UPDATE citizen_status_reports SET details='0900000000',latitude=21,longitude=106 WHERE id=$1",[duty.id]);
+  purge('--apply');
+  assert.equal((await row('SELECT details FROM citizen_status_reports WHERE id=$1',[duty.id])).details,'0900000000');
+  await pool.query("UPDATE citizen_status_reports SET completed_at=now()-interval '91 days',duty_result='0900000000' WHERE id=$1",[duty.id]);
   await pool.query("UPDATE incidents SET starts_at=now()-interval '101 days',ends_at=now()-interval '100 days',status='da_ket_thuc' WHERE id=$1",[event]);
   purge();
+  assert.equal((await row('SELECT details FROM citizen_status_reports WHERE id=$1',[duty.id])).details,'0900000000');
   assert.equal((await read()).details,'QA');
   purge('--apply');
+  assert.deepEqual(await row('SELECT details,duty_result,latitude,longitude FROM citizen_status_reports WHERE id=$1',[duty.id]),{details:null,duty_result:null,latitude:null,longitude:null});
   assert.deepEqual(await read(),{details:null,latitude:null,people_count:1});
   console.log('OK · Hai worker, gửi lại, nhắc khẩn, dừng khi nhận, bảo toàn số liệu khi hết hạn');
 }finally{await pool.end();}

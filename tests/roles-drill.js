@@ -1,3 +1,5 @@
+import pg from 'pg';
+import assert from 'node:assert/strict';
 import {measureLayout} from './layout-drill.js';
 import {installClean} from './clean-install.js';
 // Optional Playwright installation. Restrict network access to the disposable local server.
@@ -12,6 +14,7 @@ url.pathname='/'+name;
 const password=randomUUID(),env={...process.env,NODE_ENV:'test',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,SECRETARY_PASSWORD:password,DEPUTY_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3291'};
 const base='http://127.0.0.1:3291';
 let child,browser;
+const db=new pg.Pool({connectionString:url.href});
 await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
 try{
  if(process.env.CLEAN_INSTALL==='1')await installClean(env);
@@ -53,6 +56,19 @@ try{
       if((await result.json()).data.people_count!==2||(await get('tinh-hinh')).rows.length!==1)throw Error('Sai đối soát tin khách');
       await post(req,'tra-cuu',{code,status:'an_toan',count:2});
     }
+    const duty=base+'/api/truc-ban';
+    const expected=command?200:403;
+    const [id,move]=[randomUUID(),randomUUID()];
+    await db.query("INSERT INTO citizen_status_reports(id,request_id,status,people_count) VALUES($1,$2,'an_toan',1),($3,$4,'an_toan',1)",[id,randomUUID(),move,randomUUID()]);
+    checks.push([role,'duty GET',(await req.get(duty)).status(),expected]);
+    for(const data of [{id},{id,result:'Đã xác minh'},{id:move,incidentId}]){
+      const response=await req.post(duty,{data,headers:data.incidentId?{'X-Incident-Id':incidentId}:{}});
+      checks.push([role,'duty POST',response.status(),expected]);
+    }
+    const changed=await db.query('DELETE FROM citizen_status_reports WHERE id IN ($1,$2) RETURNING id,completed_at,incident_id,accepted_at',[id,move]);
+    assert.equal(!!changed.rows.find(r=>r.id===id).completed_at,command);
+    assert.equal(!!changed.rows.find(r=>r.id===id).accepted_at,command);
+    assert.equal(changed.rows.find(r=>r.id===move).incident_id,command?incidentId:null);
     const paths=['tong-quan','diem-so-tan','to-dan-pho','thong-bao-cong-khai','ban-do/cong-khai','cong-dan/trang-thai','tinh-hinh','dieu-hanh/lenh','dieu-hanh/diem','danh-muc/vai-tro','su-kien/hien-tai','danh-sach-can-bo','admin/catalog','bao-cao/su-kien','nhat-ky','dieu-hanh/cau-cuu','admin/users'];
     for(const [k,path] of paths.entries()){
       const expected=k<6||(k<11&&i)||(k<16&&command)||role==='admin'?200:403;
@@ -180,10 +196,22 @@ try{
     console.log('12 sessions',times.length,'reads, p95 ms',Math.ceil(times.sort((a,b)=>a-b)[Math.ceil(times.length*.95)-1]));
     for(const ctx of sessions)await ctx.close();
   }
+  const stranger=await browser.newContext();
+  const login=(client,pw)=>client.post(base+'/api/admin/login',{data:{username:'admin',password:pw}});
+  for(let n=0;n<6;n++)assert.equal((await login(stranger.request,'wrong')).status(),401);
+  assert.equal((await login(stranger.request,password)).status(),429);
+  await post(api,'admin/logout',{});
+  assert.equal((await login(api,'wrong')).status(),401);
+  assert.equal((await login(api,password)).status(),200);
+  assert.equal((await login(stranger.request,password)).status(),429);
+  await db.query("UPDATE trusted_devices SET expires_at=now()-interval '1 day'");
+  assert.equal((await login(api,password)).status(),429);
+  await stranger.close();
   errors.push(...checks.filter(x=>x[2]!==x[3]));
   if(errors.length)throw Error(JSON.stringify(errors));
-  console.log(checks.length,'lượt kiểm tra quyền đọc đạt');
+  console.log(checks.length,'lượt kiểm tra quyền đọc và ghi đạt');
 } finally{
+ await db.end();
  await browser?.close();
  child?.kill();
  if(child&&child.exitCode===null)await new Promise(r=>child.once('exit',r));

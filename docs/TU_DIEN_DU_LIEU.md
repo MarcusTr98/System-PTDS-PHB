@@ -1,6 +1,6 @@
-# Từ điển dữ liệu PostgreSQL 036
+# Từ điển dữ liệu PostgreSQL 039
 
-42 bảng, 325 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
+43 bảng, 338 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
 
 ## Cách đọc
 
@@ -50,9 +50,11 @@
 37. [Đội hỗ trợ](#teams) (`teams`, 6 cột)
 38. [Tài khoản đăng nhập](#users) (`users`, 12 cột)
 39. [Danh mục vai trò](#work_roles) (`work_roles`, 3 cột)
-40. [Hàng đợi nhắc hỗ trợ](#help_jobs) (`help_jobs`, 4 cột)
+40. [Hàng đợi nhắc hỗ trợ](#help_jobs) (`help_jobs`, 8 cột)
 41. [Giới hạn đăng nhập](#login_limits) (`login_limits`, 3 cột)
 42. [Phiên đăng nhập](#login_sessions) (`login_sessions`, 6 cột)
+
+43. [Thiết bị tin cậy](#trusted_devices) (`trusted_devices`, 3 cột)
 
 <a id="activity_log"></a>
 ## Nhật ký sử dụng website — `activity_log`
@@ -699,6 +701,15 @@ Khóa chính report_id.
 | `ack_token` | uuid | Không | gen_random_uuid() | Mã xác nhận hiển thị |
 | `confirmed_at` | timestamp with time zone | Có | — | Thiết bị xác nhận hiển thị |
 | `sent_at` | timestamp with time zone | Có | — | Lần đầu gửi thành công trong lượt nhắc |
+
+<a id="trusted_devices"></a>
+## Thiết bị tin cậy — `trusted_devices`
+
+| Trường | Kiểu PostgreSQL | Cho NULL | Mặc định | Diễn giải và tham chiếu |
+|---|---|---|---|---|
+| `token_hash` | bytea | Không | — | Băm mã thiết bị gắn với thông tin xác thực |
+| `account_id` | uuid | Không | — | Tài khoản users.id |
+| `expires_at` | timestamptz | Không | — | Hạn dùng 30 ngày |
 
 <a id="login_limits"></a>
 ## Giới hạn đăng nhập — `login_limits`

@@ -1,3 +1,4 @@
+import { trustedDevice, rememberDevice } from './trusted.js';
 import { validate } from '../shared/schemas.js';
 import { loginInput } from './schemas.js';
 import { pool } from '../db/database.js';
@@ -40,13 +41,11 @@ async function reserve(bucket) {
   }
 }
 export async function login({ req, path, res, json, now, cookie, forget }) {
-  await networkLimit(req, 'login', 120);
   const b = validate(loginInput, await readJson(req, 1024), 'Thông tin đăng nhập không hợp lệ.', 401);
   const admin = path === '/api/admin/login';
   const phone = normalizePhone(b.phone);
   const account = admin ? 'command:' + b.username : 'staff:' + phone;
-  const bucket = digest(account);
-  await reserve(bucket);
+
   const valid = admin ? typeof b.username === 'string' : phone;
   const user =
     valid &&
@@ -59,6 +58,10 @@ export async function login({ req, path, res, json, now, cookie, forget }) {
         [admin ? b.username : phone]
       )
     ).rows[0];
+  const trusted = await trustedDevice(req, user);
+  await networkLimit(req, trusted ? 'trusted-login' : 'login', 120);
+  const bucket = digest(trusted ? 'trusted:' + account : account);
+  await reserve(bucket);
   const firstDemo =
     user &&
     !admin &&
@@ -141,5 +144,6 @@ export async function login({ req, path, res, json, now, cookie, forget }) {
   cookie(key, age);
   if (restricted) return json(res, 200, { setup: user.password_hash ? 'mfa' : 'password' });
   if (initialPin) return json(res, 200, { mustChange: true });
+  if (!trusted) await rememberDevice(req, res, user);
   return json(res, 200, profile(user));
 }

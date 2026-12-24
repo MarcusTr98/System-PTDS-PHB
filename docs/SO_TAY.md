@@ -276,7 +276,9 @@ Nhập sai sáu lần liên tiếp giới hạn theo tài khoản và địa ch�
 
 Chỉ thu số người, vị trí và mô tả cần thiết cho điều phối. Không yêu cầu giấy tờ cá nhân. Ban chỉ huy xem toàn phường, cán bộ tổ chỉ xem tin trong địa bàn được giao. Người dân giữ riêng mã tra cứu và liên hệ trực ban để đề nghị sửa hoặc xóa thông tin. Hạn chế xuất bản sao, ghi nhận người nhận và thu hồi quyền ngay khi đổi nhiệm vụ.
 
-Đề xuất rà soát sau 90 ngày từ khi đóng sự kiện. Chạy `node backend/src/maintenance/retention.js` để đếm dòng trong giao dịch chỉ đọc. Chỉ thêm `--apply` khi đơn vị đã phê duyệt thời hạn, kiểm tra nghĩa vụ lưu hồ sơ và không còn yêu cầu bảo toàn chứng cứ. RETENTION_DAYS thay đổi mốc này. Công cụ xóa tọa độ, mốc, mô tả, mã tra cứu ở tin dân, nội dung sao chép sang phiếu liên kết và danh sách tin dân trong phiên bản báo cáo. Tổng hợp vẫn được giữ. Rà riêng ghi chú tự do, hồ sơ lập tay, nhật ký, tệp xuất, dữ liệu trên thiết bị và bản sao. Không coi đây là tự động ẩn danh toàn hệ thống.
+Sau lần đăng nhập đầy đủ, trình duyệt giữ cookie HttpOnly hb_device trong 30 ngày kể cả khi đăng xuất. Cookie chỉ cấp hạn mức thử riêng cho tài khoản đó. Đổi thông tin xác thực làm mất hiệu lực. Trên máy dùng chung, xóa dữ liệu trang sau ca trực. Quản trị viên có thể thu hồi bằng cách xóa các dòng trusted_devices của tài khoản.
+
+Thời hạn mặc định là 90 ngày từ lúc đóng đợt hoặc hoàn thành tin ngoài đợt. Giữ tin ngoài đợt chưa hoàn thành. Xóa cả kết quả trực ban và số điện thoại trong nội dung tự do. Render thử chạy khi khởi động và mỗi 24 giờ khi máy chủ hoạt động. RETENTION_AUTO=0 tắt lịch. Với máy chủ thật, chỉ bật RETENTION_AUTO=1 sau khi duyệt chính sách. Chạy `node backend/src/maintenance/retention.js` để đếm dòng trong giao dịch chỉ đọc. Chỉ thêm `--apply` khi đơn vị đã phê duyệt thời hạn, kiểm tra nghĩa vụ lưu hồ sơ và không còn yêu cầu bảo toàn chứng cứ. RETENTION_DAYS thay đổi mốc này. Công cụ xóa tọa độ, mốc, mô tả, mã tra cứu ở tin dân, nội dung sao chép sang phiếu liên kết và danh sách tin dân trong phiên bản báo cáo. Tổng hợp vẫn được giữ. Rà riêng ghi chú tự do, hồ sơ lập tay, nhật ký, tệp xuất, dữ liệu trên thiết bị và bản sao. Không coi đây là tự động ẩn danh toàn hệ thống.
 
 ### Sao lưu
 
@@ -303,7 +305,7 @@ Bản thử dùng một tiến trình. Hạn mức gửi công khai tính theo I
 
 **Cập nhật giao diện hoặc backend** — xem mục 2. **Thay đổi database** — đọc mục 5 trước khi đẩy code. **Chuẩn bị trình diễn** — xem mục 7.
 
-Trạng thái bên dưới mô tả nhánh demo. Nhánh `codex/vue-modernization` chỉ kiểm thử cục bộ. Khi phát hành P2 được phê duyệt, build bằng `npm ci --include=dev && npm run build`, khởi động bằng `npm start`. Chạy migration 037 trước khi mở tiếp nhận ngoài đợt. Xem [quy trình kiểm thử và quay lui](#dev).
+Trạng thái bên dưới mô tả nhánh demo. Nhánh `codex/vue-modernization` chỉ kiểm thử cục bộ. Khi phát hành P2 được phê duyệt, build bằng `npm ci --include=dev && npm run build`, khởi động bằng `npm start`. Chạy migration đến 039 trước khi khởi động bản mới. Xem [quy trình kiểm thử và quay lui](#dev).
 
 ### 1. Hệ thống đang chạy ở đâu?
 

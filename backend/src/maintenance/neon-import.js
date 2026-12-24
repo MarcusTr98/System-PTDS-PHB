@@ -67,7 +67,7 @@ try {
     '-c',
     'DO $$ BEGIN ' + check + ' END $$',
     '-c',
-    'DELETE FROM login_sessions; DELETE FROM login_limits; DELETE FROM push_devices; DELETE FROM push_keys; DELETE FROM help_jobs;',
+    'DELETE FROM trusted_devices; DELETE FROM login_sessions; DELETE FROM login_limits; DELETE FROM push_devices; DELETE FROM push_keys; DELETE FROM help_jobs;',
   ]);
   console.log('Đã nạp và đối chiếu số dòng 42 bảng trên Neon.');
 } catch (error) {

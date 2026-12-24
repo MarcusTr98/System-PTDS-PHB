@@ -1,3 +1,4 @@
+import { retainCitizenData } from './maintenance/citizen-data.js';
 import { audit } from './realtime/activity.js';
 import { wakeHelp } from './realtime/notifications.js';
 import { operations } from './routes/operations.js';
@@ -20,6 +21,8 @@ const server = createServer(async (req, res) => {
   setHeaders(res, path);
   if (path === '/livez' && req.method === 'GET') return json(res, 200, { ok: true });
   if (path === '/healthz' && req.method === 'GET') {
+    if (preview && /^[a-f0-9]{40}$/.test(process.env.RENDER_GIT_COMMIT || ''))
+      res.setHeader('X-Revision', process.env.RENDER_GIT_COMMIT);
     res.setHeader('Cache-Control', 'no-store');
     try {
       await pool.query({ text: 'SELECT 1', query_timeout: 3000 });
@@ -82,14 +85,20 @@ const schema = await pool.query(`SELECT
     AND has_table_privilege(to_regclass(name),'DELETE'),false))
   AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='sites' AND column_name='qr_enabled')
   AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='citizen_status_reports' AND column_name='submission_hash')
-  AS ready FROM unnest(ARRAY['public.login_limits','public.login_sessions','public.help_jobs']) AS tables(name)`);
+  AS ready FROM unnest(ARRAY['public.trusted_devices','public.login_limits','public.login_sessions','public.help_jobs']) AS tables(name)`);
 if (!schema.rows[0].ready) {
   await pool.end();
   throw Error(
-    'Kiểm tra migration 038 và quyền đọc, ghi trên login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.'
+    'Kiểm tra migration 039 và quyền đọc, ghi trên trusted_devices, login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.'
   );
 }
 if (process.env.PG_LOG_STATS === '1') setInterval(() => console.info('pg', poolStats()), 30000).unref();
+if (process.env.RETENTION_AUTO === '1' || (preview && process.env.RETENTION_AUTO !== '0')) {
+  const cleanup = () =>
+    retainCitizenData(true).catch((error) => console.error('Lỗi xóa dữ liệu hết hạn', error.code));
+  cleanup();
+  setInterval(cleanup, 86400000).unref();
+}
 wakeHelp();
 server.listen(Number(process.env.PORT || 3000), preview ? '0.0.0.0' : '127.0.0.1', () => {
   console.log('Ứng dụng đang chạy tại http://localhost:' + (process.env.PORT || 3000));

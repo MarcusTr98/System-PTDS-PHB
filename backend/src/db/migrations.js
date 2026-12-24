@@ -30,6 +30,7 @@ export const migrationFiles = Object.freeze([
   '036_device_ids.sql',
   '037_duty.sql',
   '038_duty_history.sql',
+  '039_trusted_devices.sql',
 ]);
 export function migrationSql(source) {
   // Các tệp cũ có BEGIN/COMMIT riêng. Runner quản lý giao dịch và lịch sử.

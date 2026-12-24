@@ -574,6 +574,15 @@ Table teams {
   }
 }
 
+Table trusted_devices {
+  token_hash "bytea" [not null]
+  account_id "uuid" [not null]
+  expires_at "timestamp with time zone" [not null]
+  indexes {
+    token_hash [pk]
+  }
+}
+
 Table users {
   id "uuid" [not null]
   username "text" [not null]
@@ -657,4 +666,5 @@ Ref: staff_assignments.role > work_roles.code
 Ref: staff_assignments.staff_id > staff.id
 Ref: staff_work_roles.role_code > work_roles.code
 Ref: staff_work_roles.staff_id > staff.id
+Ref: trusted_devices.account_id > users.id [delete: cascade]
 Ref: staff.id - users.staff_id [delete: cascade]

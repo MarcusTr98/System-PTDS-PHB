@@ -39,7 +39,7 @@ try{
  const items=Array.from({length:300},(_,i)=>({requestId:randomUUID(),incidentId,status:i%2?'an_toan':'can_ho_tro',peopleCount:1}));
  async function send(body,i){
  const t=performance.now();
- const r=await fetch(base+status,{method:'POST',headers:{'content-type':'application/json','x-forwarded-for':'192.0.2.'+(1+i%20)},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+ const r=await fetch(base+status,{method:'POST',headers:{'content-type':'application/json','x-forwarded-for':'192.0.2.'+(1+i%3)},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
  await r.text();
  return {status:r.status,ms:performance.now()-t};
  }

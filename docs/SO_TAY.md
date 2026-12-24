@@ -445,3 +445,7 @@ Mở [schema.dbml](../database/schema.dbml) trong dbdiagram.io hoặc xem [sơ �
 - /livez kiểm tra tiến trình. /healthz cần truy vấn được PostgreSQL. PG_LOG_STATS=1 ghi số kết nối mỗi 30 giây. Điều chỉnh PG_STATEMENT_MS cho tác vụ bảo trì dài.
 - Khi chạy nhiều tiến trình, bật PG_REALTIME=1 trên tất cả và đặt PG_LISTEN_URL tới cùng database qua kết nối trực tiếp hỗ trợ LISTEN. Dành thêm một kết nối mỗi tiến trình.
 - Mở bản đồ trực tuyến trước để cài service worker và lưu điểm công khai. Dữ liệu đường tham khảo trong frontend/maps/roads.json thuộc © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), phân phối theo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Trích Overpass ngày 28/07/2026 trong khung 20.835–20.91 Bắc, 106.56–106.71 Đông, làm tròn 5 chữ số, nhóm đường nhỏ và đường chính. Cần kiểm tra phạm vi và tình trạng đường thực tế trước khi dùng. Không tải hàng loạt tile.
+
+## Mạng dùng chung và máy dùng chung
+
+Đăng nhập có hạn mức 120 yêu cầu mỗi phút mỗi IP và thời gian chờ tăng dần riêng cho từng tài khoản sau 6 lần thử thất bại. Tin công dân có hạn mức 150 lần gửi mỗi phút mỗi IP. Khi nhận 429, giữ nguyên mã gửi và chờ theo Retry-After. Cấu hình TRUST_PROXY_HOPS đúng số proxy tin cậy. Tin chờ lưu tại trình duyệt. Dùng hồ sơ trình duyệt riêng cho từng cán bộ, đồng bộ trước bàn giao máy. Kiểm tra tin chưa rõ người ghi bằng tài khoản quản trị. Không đưa hồ sơ thương mại vào Git.

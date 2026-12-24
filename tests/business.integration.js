@@ -277,9 +277,9 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     cookie=savedAdmin;
     await request('/api/admin/pin',{id:account.id,pin},400);
     await request('/api/admin/phone',{phone:loginPhone,pin:'wrong'},401);
-    const badPin=()=>fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json','X-Forwarded-For':'192.0.2.12'},body:JSON.stringify({phone:loginPhone,pin:'000000'})});
-    for(let i=0;i<6;i++)assert.equal((await badPin()).status,401);
-    assert.equal((await badPin()).status,429);
+    const badPin=(i=7)=>fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json','X-Forwarded-For':'192.0.2.'+(100+i)},body:JSON.stringify({phone:'0000098765',pin:'000000'})});
+    for(let i=0;i<6;i++)assert.equal((await badPin(i)).status,401);
+    const blockedLogin=await badPin();assert.equal(blockedLogin.status,429);assert.ok(Number(blockedLogin.headers.get('retry-after'))>0);
     const phoneLogin=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone,pin})});
     assert.equal(phoneLogin.status,200);
     let staffCookie=phoneLogin.headers.get('set-cookie').split(';')[0];

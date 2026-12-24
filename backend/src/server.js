@@ -58,6 +58,7 @@ const server = createServer(async (req, res) => {
     if (await directory(path, res, json)) return;
     return json(res, 404, { message: 'Không tìm thấy trang.' });
   } catch (error) {
+    if (error.status===429)res.setHeader('Retry-After',Math.max(1,error.retryAfter||60));
     if (error instanceof HttpError || error instanceof IncidentConflict)
       return json(res, error.status, { message: error.message });
     if (dbUnavailable(error))

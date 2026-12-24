@@ -1,5 +1,5 @@
 import {disconnectDevice} from '../realtime/updates.js';
-import {source} from './source.js';
+import {networkLimit} from './rate-limit.js';
 import {preview,demoPin} from '../db/database.js';
 import {checklistSql} from '../maintenance/checklist.js';
 import {manageOtp,verifyOtp} from './mfa.js';
@@ -56,7 +56,12 @@ async function reserve(bucket){
       ELSE login_limits.until_at END
     WHERE login_limits.attempts<6 OR login_limits.until_at<=now()
     RETURNING attempts`,[bucket]);
-  if(!result.rowCount)throw new HttpError(429,'Quá nhiều lần thử từ mạng này. Vui lòng chờ rồi thử lại.');
+  if(!result.rowCount){
+ const {rows}=await pool.query('SELECT ceil(extract(epoch FROM until_at-now())) AS seconds FROM login_limits WHERE bucket=$1',[bucket]);
+ const error=new HttpError(429,'Quá nhiều lần thử cho tài khoản này. Vui lòng chờ rồi thử lại.');
+ error.retryAfter=Number(rows[0]?.seconds||60);
+ throw error;
+}
 }
 const accountSql=`SELECT u.id,u.password_hash,u.activation_until,u.auth_version,u.totp_secret,u.last_login_at,u.username,u.staff_id,u.access_group,s.login_phone,s.name,s.role,
   (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.role=s.role AND a.starts_at<=now() AND (a.ends_at IS NULL OR a.ends_at>now())
@@ -99,7 +104,8 @@ export async function adminGate(req,path,json,res){
     const admin=path==='/api/admin/login';
     const phone=normalizePhone(b.phone);
     const account=admin?'command:'+b.username:'staff:'+phone;
-    const bucket=digest(JSON.stringify([source(req),account]));
+    await networkLimit(req,'login',120);
+    const bucket=digest(account);
     await reserve(bucket);
     const valid=admin?typeof b.username==='string':phone;
     const user=valid&&(await pool.query(accountSql+(admin?

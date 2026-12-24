@@ -1,5 +1,6 @@
 import { withIncidentTransaction } from '../db/incident-transaction.js';
-import {hashCode,limit,wakeHelp} from '../realtime/priority.js';
+import {networkLimit} from '../auth/rate-limit.js';
+import {hashCode,wakeHelp} from '../realtime/priority.js';
 import { readJson } from '../shared/http-errors.js';
 import { pool,preview } from '../db/database.js';
 import { currentIncident } from './su-kien.js';
@@ -13,7 +14,7 @@ export async function handleCitizenStatus(req, path, json, res) {
   if (req.method !== 'POST') return false;
   const incident = await currentIncident();
   if (!incident) return json(res, 409, {message:'Đợt tiếp nhận chưa mở.'});
-  limit(req,'status',40);
+  await networkLimit(req,'status',150);
   const body = await readJson(req, 6000);
   const uuid = value => typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
   const urgent=body.urgent??false;

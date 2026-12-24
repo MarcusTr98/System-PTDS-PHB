@@ -51,10 +51,13 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
 </script>
 <template>
   <section class="panel duty-queue">
-    <h2>Trực ban · {{ rows.length }} tin ngoài đợt</h2>
-    <p v-if="!phone">Chưa cấu hình số trực ban. Quản trị viên cần xác minh DUTY_PHONE.</p>
-    <p v-else>Điện thoại trực ban · {{ phone }}</p>
-    <p role="alert">{{ error }}</p>
+    <div class="duty-summary">
+      <h2>Trực ban</h2>
+      <span class="duty-count">{{ rows.length }} tin ngoài đợt</span>
+      <p v-if="!phone">Chưa cấu hình số điện thoại trực ban.</p>
+      <p v-else>Điện thoại trực ban · {{ phone }}</p>
+    </div>
+    <p v-if="error" role="alert">{{ error }}</p>
     <article v-for="row in rows" :key="row.id">
       <strong
         >{{ row.urgent ? 'KHẨN · ' : '' }}{{ row.status === 'an_toan' ? 'An toàn' : 'Cần hỗ trợ' }} ·
@@ -88,6 +91,42 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
   </section>
 </template>
 <style scoped>
+.duty-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  align-items: center;
+}
+.duty-summary h2,
+.duty-summary p {
+  margin: 0;
+}
+.duty-summary p {
+  color: var(--muted);
+  font-size: 14px;
+}
+.duty-count {
+  padding: 5px 12px;
+  border-radius: 20px;
+  background: #e5f6f2;
+  color: #075e59;
+  font-size: 14px;
+  font-weight: 600;
+}
+.duty-summary + article {
+  margin-top: 16px;
+}
+@media (min-width: 1000px) {
+  .duty-summary p {
+    margin-left: auto;
+  }
+}
+@media (max-width: 600px) {
+  .duty-summary p {
+    flex-basis: 100%;
+  }
+}
+
 article {
   border-top: 1px solid #c9dcda;
   padding: 12px 0;

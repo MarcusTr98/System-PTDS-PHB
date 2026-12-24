@@ -171,6 +171,17 @@ body main [data-view='overview'] .hero {
   box-shadow: none;
   isolation: isolate;
 }
+body main [data-view='overview'] .hero + .duty-queue {
+  margin-top: clamp(16px, 1.5vw, 24px);
+}
+@media (min-width: 801px) {
+  body main [data-view='overview'] .hero.hint-host > button.info-tip:not(.text-button) {
+    position: static;
+    flex: none;
+    align-self: center;
+    margin-left: 12px;
+  }
+}
 .hero .hero-art {
   display: none;
 }

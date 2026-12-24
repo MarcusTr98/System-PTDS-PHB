@@ -6,6 +6,15 @@ export function measureLayout() {
     if (!cache.has(e)) cache.set(e, e.getBoundingClientRect());
     return cache.get(e);
   };
+  const hero = document.querySelector('[data-view="overview"]:not([hidden]) .hero');
+  if (hero && rect(hero).width) {
+    const queue = document.querySelector('.duty-queue');
+    if (rect(queue).top - rect(hero).bottom < 15) issues.add('overview duty spacing');
+    const refresh = rect(hero.querySelector('#refresh'));
+    const info = rect(hero.querySelector('.info-tip'));
+    if (info.left - refresh.right < 8 && refresh.top - info.bottom < 8)
+      issues.add('overview action spacing');
+  }
   const key = (e) => e.id || e.classList[0] || e.localName;
   const visible = (e) =>
     rect(e).width > 0 &&

@@ -264,7 +264,7 @@ function setupHints() {
   }
   for (const [key, text] of Object.entries(hints)) {
     const view = document.querySelector('[data-view="' + key + '"]');
-    attach(view?.querySelector('.page-heading,.hero,.public-brand') || view, text);
+    attach(view?.querySelector('.page-heading,.hero,.public-brand,#stock-heading') || view, text);
   }
   attach(
     document.getElementById('position-tools'),
@@ -274,7 +274,6 @@ function setupHints() {
     document.querySelector('.situation-heading'),
     'Xem tin người dân đã gửi trong sự kiện hiện tại. Lọc theo tình trạng, tìm tổ, mốc hoặc mã tin. Mở danh sách để xem vị trí. Tin thiếu tọa độ chỉ hiện trong danh sách. Cập nhật tin tải lại dữ liệu.'
   );
-  attach(document.getElementById('stock-heading'), hints.cabinets);
   attach(
     document.querySelector('#map-editor'),
     'Khoanh vùng bằng ít nhất 3 đỉnh hoặc đặt tâm và bán kính theo mét. Nhập tên rồi lưu. Vùng công khai cần được gỡ thủ công.'

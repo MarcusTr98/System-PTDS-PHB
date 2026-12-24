@@ -5319,6 +5319,24 @@ dialog button.secondary,
   color: #16536b;
   border-color: #c1e1eb;
 }
+/* Share title, river, inventory and map rows across adjacent staff cards. */
+#stock-list > article.rescue-card {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+  min-width: 0;
+  margin: 0;
+}
+#stock-list > article.rescue-card > strong {
+  font-size: 1.15rem;
+  line-height: 1.35;
+  padding-bottom: 6px;
+}
+#stock-list > article.rescue-card > div {
+  min-width: 0;
+  margin-top: 10px;
+}
 #stock-list article .school-map {
   width: 100%;
   float: none;
@@ -5330,6 +5348,7 @@ dialog button.secondary,
   gap: 8px;
 }
 #stock-list article .map-tool-actions button {
+  margin: 0;
   display: block;
   text-align: center;
   width: 100%;

@@ -80,6 +80,20 @@ try{
             if(!file.suggestedFilename().endsWith('.csv')||await file.failure())throw Error('Lỗi xuất CSV');
           }
         }
+        if(v==='areas/cabinets'&&!command&&process.env.CLEAN_INSTALL!=='1'){
+          await p.waitForSelector('#stock-list article iframe.school-map');
+          const aligned=await p.evaluate(()=>{
+            const rows=new Map();
+            for(const card of document.querySelectorAll('#stock-list article')){
+              const top=card.getBoundingClientRect().top;
+              const offsets=Array.from(card.querySelectorAll('p,iframe,button'),el=>el.getBoundingClientRect().top);
+              if(rows.has(top)&&offsets.some((y,i)=>Math.abs(y-rows.get(top)[i])>1))return false;
+              rows.set(top,offsets);
+            }
+            return rows.size>0&&document.querySelectorAll('[data-view="cabinets"] .info-tip').length===1;
+          });
+          if(!aligned)throw Error('Thẻ tủ cứu hộ lệch hàng ở chiều rộng '+width);
+        }
         if(width===360&&process.env.CLEAN_INSTALL!=='1'){
           if(v==='public')await p.locator('#public-sites').evaluate(el=>el.open=true);
           const root=({'public':'#public-site-list','areas/sites':'#site-operations','areas/cabinets':command?'#stock-map':'#stock-list'})[v];

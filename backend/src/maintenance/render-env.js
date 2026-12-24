@@ -1,5 +1,4 @@
 import { loadEnvFile } from 'node:process';
-import { randomBytes } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { neonUrl } from '../auth/preview.js';
 loadEnvFile('.env');
@@ -13,7 +12,6 @@ const settings = {
   NODE_VERSION: '24',
   NODE_ENV: 'production',
   HB_MODE: 'preview',
-  HB_PREVIEW_PASSWORD: randomBytes(24).toString('hex'),
   DATABASE_URL: runtime.href,
   MFA_KEY: process.env.MFA_KEY,
 };

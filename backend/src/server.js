@@ -3,7 +3,6 @@ import { operations } from './routes/operations.js';
 import { acceptRequest, setHeaders } from './middleware/http.js';
 import { serveAsset, hasAsset } from './middleware/static.js';
 import { directoryRouter } from './directory/router.js';
-import { demoGate } from './auth/demo-gate.js';
 import { watchChanges } from './realtime/updates.js';
 import { adminGate } from './auth/admin.js';
 import { HttpError } from './shared/http-errors.js';
@@ -31,10 +30,9 @@ const server = createServer(async (req, res) => {
   if (preview) {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    try {
-      if (await demoGate(req, res, path, preview)) return;
-    } catch {
-      return json(res, 500, { message: 'Không thể mở bản thử.' });
+    if (path === '/demo') {
+      res.writeHead(303, { Location: '/' });
+      return res.end();
     }
   }
   if (path === '/api/branding' && req.method === 'GET') {

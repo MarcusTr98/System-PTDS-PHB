@@ -1,12 +1,7 @@
 // Read-only smoke test for the project's existing Render preview.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
-import {parseEnv} from 'node:util';
 const origin='https://ptds-hongbang.onrender.com';
-const password=parseEnv(readFileSync('.env.render','utf8')).HB_PREVIEW_PASSWORD;
-assert.ok(password);
-const headers={Authorization:'Basic '+Buffer.from('demo:'+password).toString('base64')};
-const read=(path,signal=AbortSignal.timeout(60000))=>fetch(origin+path,{headers,signal,redirect:'error'});
+const read=(path,signal=AbortSignal.timeout(60000))=>fetch(origin+path,{signal,redirect:'error'});
 assert.equal((await read('/healthz')).status,200);
 const controller=new AbortController();
 const timer=setTimeout(()=>controller.abort(),45000);

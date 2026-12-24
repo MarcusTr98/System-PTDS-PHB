@@ -1,4 +1,3 @@
-// Shared with the standalone demo gate, which loads before the Vue bundle.
 export function addReveal(input, row) {
   if (!row) {
     row = document.createElement('span');
@@ -34,25 +33,6 @@ function maskAll(root = document) {
 for (const event of ['blur', 'pagehide', 'hashchange']) window.addEventListener(event, () => maskAll());
 for (const event of ['submit', 'reset', 'close', 'toggle'])
   document.addEventListener(event, (e) => maskAll(e.target), true);
-
-if (document.querySelector('form[action="/demo"]')) {
-  const dialog = document.querySelector('dialog');
-  addDialogClose(dialog);
-  const reason = document.getElementById('reason');
-  const password = document.querySelector('input[name=password]');
-  dialog.onclose = () => {
-    password.focus();
-    password.select();
-  };
-  if (reason.textContent) dialog.showModal();
-  password.addEventListener('invalid', (event) => {
-    event.preventDefault();
-    reason.textContent = 'Vui lòng nhập mật khẩu bản demo.';
-    dialog.showModal();
-  });
-  password.pattern = '\\S+';
-  addReveal(password);
-}
 
 export function addDialogClose(dialog) {
   const close = document.createElement('button');

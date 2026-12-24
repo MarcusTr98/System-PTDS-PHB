@@ -1,4 +1,4 @@
-import { addReveal, addDialogClose } from '../demo-login.js';
+import { addReveal, addDialogClose } from '../core/form-controls.js';
 import { ask } from '../core/ui.js';
 import { el, getData, postRescue } from '../core/core.js';
 import '../data/outbox.js';

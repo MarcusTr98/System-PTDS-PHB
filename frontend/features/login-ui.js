@@ -1,4 +1,4 @@
-import { addReveal, addDialogClose } from '../demo-login.js';
+import { addReveal, addDialogClose } from '../core/form-controls.js';
 import { ask } from '../core/ui.js';
 const el = (id) => document.getElementById(id);
 const form = el('edit-catalog'),

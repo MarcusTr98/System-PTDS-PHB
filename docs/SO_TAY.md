@@ -226,8 +226,8 @@ CI dùng PostgreSQL và Chromium. Bài mạng giới hạn dùng Chromium với 
 
 ### Truy cập bản thử và quản lý tài khoản
 
-- Trên Render, vào trang chủ và nhập mật khẩu bản demo. Phiên truy cập demo có thời hạn 8 giờ và hết hiệu lực khi tiến trình khởi động lại. Công cụ kiểm thử vẫn có thể dùng Basic Auth. Không dùng dữ liệu cá nhân thật trong bản thử.
-- Trên Render preview và cơ sở dữ liệu `_demo` cục bộ ngoài production, cán bộ chưa từng đăng nhập, chưa có PIN hoặc mã riêng dùng số điện thoại và `000000`. Mã chỉ được nhận một lần. Đặt PIN mới trong 5 phút, rồi đăng nhập lại. Nếu hủy hoặc quá hạn, quản trị viên cấp lại mã riêng. Trong vận hành thật, dùng mã riêng có thời hạn 15 phút.
+- Trên Render, khách mở trực tiếp [trang công khai](https://ptds-hongbang.onrender.com/#page/public). Chỉ dùng dữ liệu giả định. Cán bộ đăng nhập lần đầu bằng mã kích hoạt riêng do quản trị viên cấp.
+- Chỉ trên cơ sở dữ liệu `_demo` cục bộ ngoài production, cán bộ chưa từng đăng nhập, chưa có PIN hoặc mã riêng dùng số điện thoại và `000000`. Mã chỉ được nhận một lần. Đặt PIN mới trong 5 phút, rồi đăng nhập lại. Nếu hủy hoặc quá hạn, quản trị viên cấp lại mã riêng. Trong vận hành thật, dùng mã riêng có thời hạn 15 phút.
 - Trong **Hồ sơ và công việc → Thiết bị đăng nhập**, kiểm tra trình duyệt và thời gian đăng nhập trước khi thu hồi phiên khác. Mỗi lần đăng nhập là một phiên. Hai phiên có thể cùng thuộc một máy.
 - Trong danh mục điểm sơ tán, chọn cán bộ đang công tác để liên kết người quản lý. Chuyển trách nhiệm trước khi cho cán bộ ngừng công tác. Trường liên hệ dự phòng giữ thông tin văn bản cũ.
 
@@ -258,7 +258,7 @@ ALTER TABLE staff_assignments VALIDATE CONSTRAINT local_assignment;
 
 ### Môi trường
 
-Dùng cơ sở dữ liệu, tên miền, khóa MFA, tài khoản và kho sao lưu riêng cho diễn tập. Render chỉ chấp nhận cấu hình preview có Basic Auth và dấu hiệu dữ liệu mẫu. Không đưa dữ liệu thật vào bản preview. Máy chủ production từ chối các dấu hiệu diễn tập đã biết khi khởi động. Không dùng chung một database rồi đổi biến môi trường để chuyển chế độ.
+Dùng cơ sở dữ liệu, tên miền, khóa MFA, tài khoản và kho sao lưu riêng cho diễn tập. Render chỉ chấp nhận cấu hình preview có HTTPS và dấu hiệu dữ liệu mẫu. Không đưa dữ liệu thật vào bản preview. Máy chủ production từ chối các dấu hiệu diễn tập đã biết khi khởi động. Không dùng chung một database rồi đổi biến môi trường để chuyển chế độ.
 
 Bản này thêm migration 033, giữ các cột cũ. Với cả preview và production, sao lưu, thử khôi phục rồi chạy `npm run db:migrate` bằng tài khoản quản trị trên đúng database trước khi triển khai. Cấp SELECT, INSERT, UPDATE, DELETE trên login_limits, login_sessions và help_jobs cho tài khoản ứng dụng. Máy chủ chỉ kiểm tra cấu trúc và quyền khi khởi động. Không cấp CREATE cho tài khoản chạy web. Sau nâng cấp, cán bộ phải kiểm đếm lại người đang trú vì lượt QR trước đây chỉ là tự khai. Mỗi người được cán bộ xác nhận đến và đi đúng một lần, kể cả đã quét mã. Mã thu hồi không thể dùng lại. Khi cấp lại, in và thay toàn bộ bản cũ.
 
@@ -311,7 +311,7 @@ Trạng thái bên dưới mô tả nhánh demo. Nhánh `codex/vue-modernization
 | Frontend, Node.js, API, real-time SSE | Render → Web Service → Events và Logs |
 | Dữ liệu online | Neon PostgreSQL tại Singapore. Mở project, chọn đúng branch và database trong Tables hoặc SQL Editor |
 | Dữ liệu phát triển | PostgreSQL trên Mac, được chọn bằng `DATABASE_URL` trong `.env` |
-| Phiên đăng nhập và kết nối SSE | Phiên ứng dụng nằm trong `login_sessions` trên PostgreSQL. Vé cổng demo và kết nối SSE nằm trong tiến trình Node.js |
+| Phiên đăng nhập và kết nối SSE | Phiên ứng dụng nằm trong `login_sessions` trên PostgreSQL. Kết nối SSE nằm trong tiến trình Node.js |
 | Bản sao thủ công | `backups/` cho local và `backups/neon/` cho online trên máy thực hiện sao lưu |
 
 Trình duyệt kết nối qua HTTPS tới Render. Backend kết nối PostgreSQL trên Neon qua TLS. Có thể tắt máy Mac. Hai database độc lập, thay đổi trên máy không tự đồng bộ lên cloud. Nhánh GitHub quản lý code, nhánh Neon quản lý dữ liệu. Đổi nhánh Git không đổi database.
@@ -378,7 +378,7 @@ Chỉ khi cần sao chép từ máy lên **Neon trống**, kiểm tra đúng đ�
 | Instance | Free cho bản demo |
 | Health Check Path | `/healthz` |
 
-Trong Environment, dùng Add from .env nếu có. Bản cấu hình riêng hiện tại có 9 biến gồm `NODE_VERSION`, `NODE_ENV`, `HB_MODE`, `HB_PREVIEW_PASSWORD`, `DATABASE_URL`, `MFA_KEY`, `SUPER_ADMIN_PASSWORD`, `DEPUTY_PASSWORD` và `SECRETARY_PASSWORD`. Kiểm tra Node 24, `NODE_ENV=production`, `HB_MODE=preview`. Render cấp cổng và URL dịch vụ. Mã hiện tại kiểm tra tên miền HTTPS kết thúc bằng `.onrender.com` và dữ liệu diễn tập.
+Trong Environment, dùng Add from .env nếu có. Bản cấu hình riêng hiện tại có 8 biến gồm `NODE_VERSION`, `NODE_ENV`, `HB_MODE`, `DATABASE_URL`, `MFA_KEY`, `SUPER_ADMIN_PASSWORD`, `DEPUTY_PASSWORD` và `SECRETARY_PASSWORD`. Kiểm tra Node 24, `NODE_ENV=production`, `HB_MODE=preview`. Render cấp cổng và URL dịch vụ. Mã hiện tại kiểm tra tên miền HTTPS kết thúc bằng `.onrender.com` và dữ liệu diễn tập.
 
 **Giữ file cấu hình đã tạo riêng.** Lệnh `npm run render:env` trong repo lấy URL từ `NEON_DATABASE_URL` cùng các bí mật local. Chạy lại để tạo file mới có thể đưa quyền quản trị lên web. Khi dựng lại, cấp tài khoản ứng dụng riêng, giữ khóa MFA tương ứng dữ liệu và kiểm tra từng biến trước khi triển khai. Không gửi file này cho khách.
 
@@ -421,7 +421,7 @@ Chờ thông báo đối chiếu thành công. Giữ cùng cặp `backups/neon/0
 Render và Neon có thể tạm ngưng khi không có lưu lượng. Dự trù thời gian khởi động trước buổi trình diễn và kiểm tra hạn mức trong dashboard của từng dịch vụ. Dữ liệu PostgreSQL vẫn nằm trên Neon. File ghi lên ổ tạm Render có thể mất khi deploy hoặc khởi động lại. Xem [Render Free](https://render.com/docs/free) và [Neon PostgreSQL](https://neon.com/docs/reference/compatibility).
 
 - Mở website trước 3–5 phút, không deploy sát giờ trình diễn.
-- Hộp thoại trình duyệt dùng tên `demo` và mật khẩu `HB_PREVIEW_PASSWORD`. Sau đó đăng nhập tài khoản nghiệp vụ riêng. Thoát tài khoản trong web có thể vẫn giữ lớp truy cập demo trong trình duyệt. Dùng cửa sổ riêng tư trên máy dùng chung và đóng toàn bộ cửa sổ riêng tư khi xong.
+- Khách mở trực tiếp trang công khai. Tài khoản nghiệp vụ vẫn cần đăng nhập. Cán bộ mới cần mã kích hoạt riêng do quản trị viên cấp.
 - Kiểm tra trên điện thoại qua 4G và laptop. Mở bản đồ, danh sách điểm sơ tán, thử cập nhật trên sự kiện diễn tập và kiểm tra màn hình còn lại.
 - Chuẩn bị slide dự phòng. Gói miễn phí chỉ phù hợp trình diễn có kiểm soát. Trước vận hành thật cần chốt hạ tầng, bảo mật, quyền lưu dữ liệu và phương án khôi phục với đơn vị sử dụng.
 

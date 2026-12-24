@@ -22,14 +22,6 @@ try{
  await new Promise((r,j)=>{child.stdout.once('data',r);child.once('exit',j)});
  browser=await chromium.launch();
  if(process.env.CLEAN_INSTALL==='1')await checkWeakNetwork(browser,base);
- const demo=await browser.newPage({viewport:{width:360,height:800}});
- demo.setDefaultTimeout(4000);
- await demo.route('**/*',route=>{
-   const path=new URL(route.request().url()).pathname;
-   if(path==='/demo-login.js')return route.fulfill({path:'frontend/demo-login.js',contentType:'text/javascript'});
-   return route.fulfill({path:'frontend/demo.html',contentType:'text/html'});
- });
- await demo.goto(base+'/demo');
  const checkEye=async (page,selector)=>{
    const field=page.locator(selector);
    const value=await field.inputValue();
@@ -42,14 +34,6 @@ try{
      if(await field.getAttribute('type')!==type||await field.inputValue()!==value)throw Error('Lỗi hiện ẩn '+selector);
    }
  };
- await demo.fill('main input','test-demo');
- await checkEye(demo,'main input');
- await demo.fill('main input','');
- await demo.click('main button:not(.reveal-secret)');
- await demo.waitForSelector('dialog[open]');
- await demo.click('dialog .dialog-close');
- await demo.waitForSelector('dialog',{state:'hidden'});
- await demo.close();
  const page=await browser.newPage({serviceWorkers:'block'});
  page.setDefaultTimeout(4000);
  const errors=[];page.on('pageerror',e=>errors.push(e));

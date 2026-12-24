@@ -7,11 +7,10 @@ if (!process.env.DATABASE_URL) {
 export const preview = configurePreview(process.env);
 const database = new URL(process.env.DATABASE_URL);
 export const demoPin =
-  !!preview ||
-  (process.env.NODE_ENV !== 'production' &&
-    ['localhost', '127.0.0.1', '[::1]'].includes(database.hostname) &&
-    (database.pathname.endsWith('_demo') ||
-      (database.pathname.endsWith('_test') && process.env.DEMO_PIN === '1')));
+  process.env.NODE_ENV !== 'production' &&
+  ['localhost', '127.0.0.1', '[::1]'].includes(database.hostname) &&
+  (database.pathname.endsWith('_demo') ||
+    (database.pathname.endsWith('_test') && process.env.DEMO_PIN === '1'));
 function setting(name, fallback) {
   const value = Number(process.env[name] ?? fallback);
   if (!Number.isSafeInteger(value) || value < 1 || value > 2147483647)

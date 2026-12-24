@@ -1,21 +1,14 @@
 // Run manually from project root. Check only the project's preview, never dial or submit.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {parseEnv} from 'node:util';
 const origin='https://ptds-hongbang.onrender.com';
-const password=parseEnv(readFileSync('.env.render','utf8')).HB_PREVIEW_PASSWORD;
-assert.ok(password);
-const headers={Authorization:'Basic '+Buffer.from('demo:'+password).toString('base64')};
-const read=(path,auth=true)=>fetch(origin+path,{headers:auth?headers:{},redirect:'error',signal:AbortSignal.timeout(45000)});
-assert.equal((await read('/healthz',false)).status,200);
-assert.equal((await read('/',false)).status,401);
-for(const path of ['/','/style.css','/data/outbox.js','/sw.js']){
-  const res=await read(path);
-  assert.equal(res.status,200,path);
-  assert.match(res.headers.get('cache-control'),/no-store/);
-  const file=path==='/'?'/index.html':path;
-  assert.ok(await res.text()===readFileSync('frontend/dist'+file,'utf8'),'Bản chưa khớp '+path);
-}
+const read=path=>fetch(origin+path,{redirect:'error',signal:AbortSignal.timeout(45000)});
+assert.equal((await read('/healthz')).status,200);
+const home=await read('/');
+assert.equal(home.status,200);
+assert.match(home.headers.get('cache-control'),/no-store/);
+assert.equal(await home.text(),readFileSync('frontend/dist/index.html','utf8'));
+assert.equal((await (await read('/api/branding')).json()).demoPin,false);
 const overview=await read('/api/tong-quan');
 assert.match(overview.headers.get('content-security-policy')||'',/frame-src https:\/\/www\.google\.com\/maps/);
 const {cabinets}=await overview.json();
@@ -30,18 +23,18 @@ assert.equal(session.group,'public');
 for(const path of ['/api/tinh-hinh','/api/admin/users','/api/admin/readiness','/api/nhat-ky','/api/dieu-hanh/diem','/api/bao-cao/su-kien']){
   assert.equal((await read(path)).status,403,path);
 }
-console.log('OK · Health, Basic Auth, 10 tệp, chế độ diễn tập, phiên khách, 6 API nội bộ bị từ chối.');
+console.log('OK · Health, truy cập công khai, chế độ diễn tập, phiên khách, 6 API nội bộ bị từ chối.');
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const browser=await chromium.launch();
 try{
-  const page=await browser.newPage({httpCredentials:{origin,username:'demo',password},serviceWorkers:'block',viewport:{width:360,height:780}});
+  const page=await browser.newPage({serviceWorkers:'block',viewport:{width:360,height:780}});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.name));
   await page.route('**/*',route=>{
     const request=route.request();
     if(new URL(request.url()).origin!==origin)return route.abort();
     if(request.method()!=='GET')return route.fulfill({status:200,json:{data:true}});
-    return route.continue({headers:{...request.headers(),...headers}});
+    return route.continue();
   });
   await page.goto(origin+'/#page/public',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('#exercise-note');

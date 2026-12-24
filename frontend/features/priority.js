@@ -1,3 +1,4 @@
+import { addReveal, addDialogClose } from '../demo-login.js';
 import { ask } from '../core/ui.js';
 import { el, getData, postRescue } from '../core/core.js';
 import '../data/outbox.js';
@@ -69,6 +70,7 @@ export async function changePin(person, initial = false) {
       autocomplete: name === 'current' ? 'current-password' : 'new-password',
     });
     label.append(input);
+    addReveal(input);
     form.append(label);
   }
 
@@ -104,6 +106,7 @@ export async function changePin(person, initial = false) {
   dialog.append(form);
   document.body.append(dialog);
   dialog.onclose = () => dialog.remove();
+  addDialogClose(dialog);
   dialog.showModal();
 }
 let refreshBox = async () => {};

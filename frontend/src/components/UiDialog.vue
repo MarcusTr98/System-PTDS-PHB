@@ -8,5 +8,17 @@ function showModal() {
 defineExpose({ showModal, close: () => element.value.close() });
 </script>
 <template>
-  <dialog ref="element"><slot /></dialog>
+  <dialog ref="element">
+    <slot name="close" />
+    <slot />
+    <button
+      v-if="!$slots.close"
+      type="button"
+      class="dialog-close"
+      aria-label="Đóng hộp thoại"
+      @click="element.close('no')"
+    >
+      ×
+    </button>
+  </dialog>
 </template>

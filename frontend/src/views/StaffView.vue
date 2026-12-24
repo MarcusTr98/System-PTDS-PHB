@@ -113,12 +113,14 @@ async function show(person) {
       <p id="staff-empty" :hidden="people.length > 0">Không tìm thấy cán bộ phù hợp.</p>
     </section>
     <UiDialog id="person-info" aria-labelledby="person-info-name"
-      ><UiButton
-        id="info-close"
-        @click="$event.currentTarget.closest('dialog').close()"
-        class="secondary"
-        aria-label="Đóng"
-        >×</UiButton
+      ><template #close
+        ><UiButton
+          id="info-close"
+          @click="$event.currentTarget.closest('dialog').close()"
+          class="secondary"
+          aria-label="Đóng"
+          >×</UiButton
+        ></template
       >
       <p class="eyebrow">THÔNG TIN CÁN BỘ</p>
       <template v-if="contact"

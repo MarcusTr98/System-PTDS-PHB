@@ -85,5 +85,8 @@ function close() {
     </form>
     <p role="status">{{ message }}</p>
     <button class="secondary" type="button" @click="dialog.close()">Đóng</button>
+    <button type="button" class="dialog-close" aria-label="Đóng hộp thoại" @click="dialog.close()">
+      ×
+    </button>
   </dialog>
 </template>

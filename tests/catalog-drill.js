@@ -89,7 +89,7 @@ export async function checkCatalog(page) {
     const id = await save('POST', 'Kiểm tra ' + table);
     assert.equal(await save('PATCH', 'Cập nhật ' + table), id);
     await page.click('#delete-record');
-    await page.click('dialog.question-box button[value=no]');
+    await page.click('dialog.question-box .dialog-close');
     assert.equal(await page.inputValue('#edit-record'), id);
     await page.click('#delete-record');
     await page.click('dialog.question-box button[value=yes]');

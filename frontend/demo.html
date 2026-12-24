@@ -94,6 +94,69 @@
     dialog p {
       margin: 0;
     }
+
+    .credential-row {
+      position: relative;
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    .credential-row > input {
+      width: 100%;
+      padding-right: 48px !important;
+      margin: 0;
+      min-height: 44px;
+    }
+    .credential-row > button.reveal-secret {
+      position: absolute;
+      inset: 0 0 0 auto;
+      width: 44px;
+      min-width: 0;
+      height: 100%;
+      min-height: 0;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background: transparent;
+      color: #006c69;
+      border: 0;
+      box-shadow: none;
+    }
+    .credential-row button[aria-pressed='false'] .slash {
+      display: none;
+    }
+    .credential-row {
+      margin-top: 8px;
+    }
+    .credential-row svg {
+      background: none;
+    }
+
+    dialog > button.dialog-close {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      border-radius: 50%;
+      background: #edf8f7;
+      color: #075e59;
+      font: 26px/1 system-ui;
+      cursor: pointer;
+    }
+    dialog > button.dialog-close:is(:hover, :focus-visible) {
+      background: #d4eeeb;
+    }
+    dialog h2 {
+      padding-right: 36px;
+    }
   </style>
   <main>
     <header>
@@ -123,5 +186,5 @@
     <p id="reason"><!--error--></p>
     <form method="dialog"><button>Đóng</button></form>
   </dialog>
-  <script src="/demo-login.js"></script>
+  <script type="module" src="/demo-login.js"></script>
 </html>

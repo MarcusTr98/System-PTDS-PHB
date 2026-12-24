@@ -17,11 +17,7 @@ function pinBoxes(input) {
   const draw = () => {
     input.value = input.value.replace(/\D/g, '').slice(0, 6);
     cells.forEach((c, i) => {
-      c.textContent = input.value[i]
-        ? input.id === 'login-pin' && input.type === 'text'
-          ? input.value[i]
-          : '●'
-        : '';
+      c.textContent = input.value[i] ? (input.type === 'text' ? input.value[i] : '●') : '';
       c.classList.toggle('cursor', i === Math.min(5, input.selectionStart ?? input.value.length));
     });
   };

@@ -1,3 +1,4 @@
+import { addReveal, addDialogClose } from '../demo-login.js';
 import { ask } from '../core/ui.js';
 const el = (id) => document.getElementById(id);
 const form = el('edit-catalog'),
@@ -309,6 +310,7 @@ export async function authenticate(path, form, requestOtp) {
       change.className = 'stack-form';
       change.innerHTML =
         '<p>Dùng 12–128 ký tự, gồm chữ và số.</p><label>Mật khẩu mới<input type="password" name="next" autocomplete="new-password" required minlength="12" maxlength="128"></label><label>Nhập lại<input type="password" name="repeat" autocomplete="new-password" required></label><button>Lưu và đăng nhập lại</button><p role="status"></p>';
+      for (const input of change.querySelectorAll('input[type=password]')) addReveal(input);
       change.onsubmit = async (event) => {
         event.preventDefault();
         try {
@@ -332,6 +334,7 @@ export async function authenticate(path, form, requestOtp) {
       panel.open = true;
       setupFactor({ staff: true, group: 'command' });
     }
+    addDialogClose(dialog);
     dialog.showModal();
     return;
   }

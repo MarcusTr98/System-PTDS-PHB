@@ -30,9 +30,25 @@ try{
    return route.fulfill({path:'frontend/demo.html',contentType:'text/html'});
  });
  await demo.goto(base+'/demo');
- await demo.click('main button');
+ const checkEye=async (page,selector)=>{
+   const field=page.locator(selector);
+   const value=await field.inputValue();
+   for(const type of ['text','password']){
+     await field.locator('xpath=ancestor::label[1]').locator('button.reveal-secret').click();
+     if(selector.includes('.pin-dialog')){
+       const cells=await field.locator('..').locator('span').allTextContents();
+       if(cells.join('')!==(type==='text'?value:'●'.repeat(value.length)))throw Error('PIN hiển thị sai');
+     }
+     if(await field.getAttribute('type')!==type||await field.inputValue()!==value)throw Error('Lỗi hiện ẩn '+selector);
+   }
+ };
+ await demo.fill('main input','test-demo');
+ await checkEye(demo,'main input');
+ await demo.fill('main input','');
+ await demo.click('main button:not(.reveal-secret)');
  await demo.waitForSelector('dialog[open]');
- await demo.click('dialog button');
+ await demo.click('dialog .dialog-close');
+ await demo.waitForSelector('dialog',{state:'hidden'});
  await demo.close();
  const page=await browser.newPage({serviceWorkers:'block'});
  page.setDefaultTimeout(4000);
@@ -150,7 +166,7 @@ try{
     await box.waitFor();
     if(process.env.FORM_PREVIEW&&text==='không hợp lệ')await page.screenshot({path:process.env.FORM_PREVIEW+'error.png'});
     if(!(await box.textContent()).includes(text))throw Error(await box.textContent());
-    await box.locator('button:visible').click();
+    await box.locator('.dialog-close').click();
     await box.waitFor({state:'detached'});
   };
   await page.click('#phone-login button:not([type=button])');
@@ -166,12 +182,16 @@ try{
   await page.fill('dialog [name=current]',activationCode);
   await page.fill('.pin-dialog [name=pin]','000000');
   await page.fill('.pin-dialog [name=repeat]','000000');
+  for(const key of ['current','pin','repeat'])await checkEye(page,'.pin-dialog [name='+key+']');
   await page.click('.pin-dialog [data-action=save]');
   await dismissError('không được');
   for(const key of ['pin','repeat'])await page.fill('dialog [name='+key+']',personal);
   await Promise.all([page.waitForEvent('load'),page.click('.pin-dialog [data-action=save]')]);
   await login(personal);
   await page.waitForSelector('#staff-orders');
+  await page.click('#mfa-panel summary');
+  await checkEye(page,'#mfa-form [name=current]');
+  await page.click('#mfa-panel summary');
   const other=(await browser.newContext()).request;
   const replay=await other.post(base+'/api/admin/phone',{data:{phone:account.login,pin:activationCode}});
   if(replay.status()!==401)throw Error('Mã ban đầu vẫn còn hiệu lực');
@@ -232,6 +252,9 @@ try{
   await dismissError('không hợp lệ');
   await page.fill('#login-ui [name=password]',password);
   await Promise.all([page.waitForEvent('load'),page.click('#login-ui button:not([type=button])')]);
+  await page.goto(base+'/#page/workspaces');
+  await page.click('#password-settings summary');
+  for(const key of ['current','next','repeat'])await checkEye(page,'#password-form [name='+key+']');
   await page.goto(base+'/#page/staff');
   await page.click('.directory-list summary');
   await page.waitForSelector('#staff [data-op=pin]');

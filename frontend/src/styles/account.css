@@ -136,7 +136,7 @@
   margin: 0 0 14px;
   background: #dfebeb;
 }
-:is(#sites li, #site-operations article, #public-site-list li, .route-list article):has(.school-map) {
+:is(#sites li, #site-operations article, #public-site-list li, .route-list li):has(.school-map) {
   display: flow-root;
 }
 @media (min-width: 1100px) {

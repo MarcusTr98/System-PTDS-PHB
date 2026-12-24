@@ -1,4 +1,5 @@
 <script setup>
+import DutyQueue from '../components/DutyQueue.vue';
 import HarborScene from '../components/HarborScene.vue';
 import { shallowRef } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
@@ -43,6 +44,7 @@ const { incident, busy, message, change } = useIncident();
         ><svg><use href="#i-refresh" /></svg>Cập nhật</UiButton
       >
     </section>
+    <DutyQueue :incident="incident" />
     <div class="dash-heading">
       <h2>Tình hình sự kiện</h2>
       <span id="dash-time"></span>
@@ -146,6 +148,12 @@ const { incident, busy, message, change } = useIncident();
         Tin cầu cứu mở <b id="metric-sos">{{ metrics.sos }}</b> · Lệnh đang phát
         <b id="metric-orders">{{ metrics.orders }}</b> · Đang trú ẩn
         <b id="metric-people">{{ metrics.people }}</b>
+        <span v-if="metrics.response_seconds != null">
+          · Trung bình tiếp nhận {{ metrics.response_seconds }} giây</span
+        >
+        <span v-if="metrics.handling_seconds != null">
+          · Trung bình xử lý {{ metrics.handling_seconds }} giây</span
+        >
       </p>
       <span id="summary-updated">{{ updated }}</span>
       <div id="rescue-summary" class="summary-bars">

@@ -19,7 +19,7 @@
 6. [Lịch sử nhập, xuất và kiểm kê](#cabinet_log) (`cabinet_log`, 11 cột)
 7. [Phản ánh về tủ cứu hộ](#cabinet_reports) (`cabinet_reports`, 8 cột)
 8. [Tủ cứu hộ tại cầu](#cabinets) (`cabinets`, 10 cột)
-9. [Tin tình trạng người dân](#citizen_status_reports) (`citizen_status_reports`, 17 cột)
+9. [Tin tình trạng người dân](#citizen_status_reports) (`citizen_status_reports`, 18 cột)
 10. [Nguy cơ tại hiện trường](#field_hazards) (`field_hazards`, 10 cột)
 11. [Hộ dân cần theo dõi](#households) (`households`, 8 cột)
 12. [Sự kiện điều hành và diễn tập](#incidents) (`incidents`, 8 cột)
@@ -193,7 +193,7 @@ Khóa chính id.
 | Trường | Kiểu PostgreSQL | Cho NULL | Mặc định | Diễn giải và tham chiếu |
 |---|---|---|---|---|
 | `id` | uuid | Không | gen_random_uuid() | Mã định danh bản ghi |
-| `incident_id` | uuid | Không | — | Sự kiện liên quan → `incidents.id` |
+| `incident_id` | uuid | Có | — | Sự kiện liên quan → `incidents.id` |
 | `request_id` | text | Không | — | Mã yêu cầu để xử lý gửi lại |
 | `status` | text | Không | — | Trạng thái |
 | `people_count` | integer | Không | — | Số người được khai báo |
@@ -209,6 +209,7 @@ Khóa chính id.
 | `receipt_hash` | text | Có | — | Giá trị băm mã tra cứu riêng của người dân |
 | `updated_at` | timestamptz | Có | — | Lần cập nhật gần nhất |
 | `urgent` | boolean | Không | false | Người gửi đánh dấu cần hỗ trợ khẩn |
+| `transferred_at` | timestamp with time zone | Có | — | Thời điểm chuyển từ trực ban vào đợt |
 
 <a id="field_hazards"></a>
 ## Nguy cơ tại hiện trường — `field_hazards`

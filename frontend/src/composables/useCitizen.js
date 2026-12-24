@@ -20,7 +20,7 @@ export function useCitizen() {
       if (token !== version) return;
       duty.value = data.duty || '';
       exercise.value = data.exercise;
-      if (data.accepting) {
+      if (data.incident) {
         if (!incident.value && !sending.value) result.value = '';
         incident.value = data.incident.id;
         intake.value = 'Đang tiếp nhận · ' + data.incident.name;
@@ -29,8 +29,8 @@ export function useCitizen() {
         } catch {}
       } else {
         incident.value = '';
-        intake.value = 'Hiện chưa mở đợt nhận báo trạng thái';
-        result.value = 'Bạn có thể gửi tin khi đợt tiếp nhận bắt đầu.';
+        intake.value = 'Chưa mở đợt · Trực ban vẫn nhận tin 24/7';
+
         try {
           localStorage.removeItem('hb-intake');
         } catch {}
@@ -45,7 +45,7 @@ export function useCitizen() {
       intake.value = cached
         ? 'Mất kết nối · lưu tin chờ gửi theo sự kiện gần nhất'
         : 'Chưa kiểm tra được kết nối';
-      if (!cached) result.value = 'Kiểm tra kết nối và tải lại trang để xem trạng thái tiếp nhận.';
+      if (!cached) result.value = 'Tin sẽ được lưu trên máy để gửi trực ban khi có mạng.';
     }
   }
   function open() {
@@ -110,11 +110,12 @@ export function useCitizen() {
     );
   }
   async function send(event) {
-    if (sending.value || !incident.value) return;
+    if (sending.value) return;
     const form = event.currentTarget;
     const status = form.elements.condition.value;
     const payload = {
-      incidentId: incident.value,
+      incidentId: incident.value || null,
+      duty: !incident.value,
       requestId: crypto.randomUUID(),
       status,
       urgent: status === 'can_ho_tro' && el('citizen-urgent').checked,

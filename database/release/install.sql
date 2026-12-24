@@ -858,4 +858,11 @@ SET state=jsonb_set(state,'{device}',to_jsonb(replace(gen_random_uuid()::text,'-
 WHERE NOT (state ? 'device');
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('036_device_ids.sql','d69ae9fa131cca85f46379526f6bff64089268d2d7b994efcfd0e2b3f977a41b');
+
+-- 037_duty.sql
+ALTER TABLE citizen_status_reports ALTER COLUMN incident_id DROP NOT NULL,
+ ADD COLUMN transferred_at timestamptz;
+CREATE INDEX pending_duty ON citizen_status_reports(urgent DESC,created_at) WHERE incident_id IS NULL;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('037_duty.sql','af7d77f714e088cac47d5bc21d3ada8056594442f11cfd7d217f7ffa75e86194');
 COMMIT;

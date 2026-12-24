@@ -118,7 +118,7 @@ Table cabinets {
 
 Table citizen_status_reports {
   id "uuid" [not null]
-  incident_id "uuid" [not null]
+  incident_id "uuid"
   request_id "text" [not null]
   status "text" [not null]
   people_count "integer" [not null]
@@ -134,6 +134,7 @@ Table citizen_status_reports {
   receipt_hash "text"
   updated_at "timestamp with time zone"
   urgent "boolean" [not null]
+  transferred_at "timestamp with time zone"
   indexes {
     id [pk]
     receipt_hash [unique]

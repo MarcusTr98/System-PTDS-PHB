@@ -33,9 +33,9 @@ export async function checkWeakNetwork(browser, base) {
     );
     await page
       .locator('#citizen-intake-state')
-      .filter({ hasText: 'Hiện chưa mở đợt nhận báo trạng thái' })
+      .filter({ hasText: 'Trực ban vẫn nhận tin' })
       .waitFor();
-    assert.ok(await page.isDisabled('#citizen-submit'));
+    assert.ok(await page.isEnabled('#citizen-submit'));
     await page.waitForFunction(
       () => document.getElementById('public-notices').textContent !== 'Đang tải…'
     );

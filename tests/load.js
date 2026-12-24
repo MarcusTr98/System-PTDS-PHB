@@ -26,11 +26,32 @@ try{
  start();
  db=new pg.Client({connectionString:url});await db.connect();
  await db.query(readFileSync('database/release/install.sql','utf8'));
- const {id:incidentId}=(await db.query("INSERT INTO incidents(name,mode,status,starts_at) VALUES('QA','thuc','dang_dien_ra',now()) RETURNING id")).rows[0];
- server=spawn(process.execPath,['backend/src/server.js'],{env:{...process.env,APP_ENV:'test',NODE_ENV:'test',DATABASE_URL:url,PORT:'3379',TRUST_PROXY_HOPS:'1',SUPER_ADMIN_PASSWORD:randomUUID(),DEPUTY_PASSWORD:randomUUID(),ALERT_WEBHOOK:'',PG_STATEMENT_MS:'1500'},stdio:['ignore','pipe','inherit']});
+ const password=randomUUID();
+ server=spawn(process.execPath,['backend/src/server.js'],{env:{...process.env,APP_ENV:'test',NODE_ENV:'test',DATABASE_URL:url,PORT:'3379',TRUST_PROXY_HOPS:'1',SUPER_ADMIN_PASSWORD:password,DEPUTY_PASSWORD:randomUUID(),ALERT_WEBHOOK:'',PG_STATEMENT_MS:'1500'},stdio:['ignore','pipe','inherit']});
  await Promise.race([once(server.stdout,'data'),once(server,'exit').then(()=>{throw Error('Startup failed')})]);
  const status='/api/cong-dan/trang-thai';
  const get=async path=>(await fetch(base+path,{signal:AbortSignal.timeout(6000)})).status;
+ let cookie='';
+ async function call(path,body){
+ const response=await globalThis.fetch(base+path,{method:body?'POST':'GET',headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(response.headers.has('set-cookie'))cookie=response.headers.get('set-cookie').split(';')[0];
+ return {status:response.status,...await response.json()};
+ }
+ const queue='/api/truc-ban';
+ assert.equal((await call(queue)).status,403);
+ const report={duty:true,requestId:randomUUID(),status:'can_ho_tro',peopleCount:2,code:randomUUID()};
+ const {data:pending}=await call(status,report);
+ assert.ok(pending.id);
+ assert.equal((await call('/api/admin/login',{username:'admin',password})).status,200);
+ assert.equal((await call(queue)).rows[0].id,pending.id);
+ const claims=await Promise.all([call(queue,{id:pending.id}),call(queue,{id:pending.id})]);
+ assert.deepEqual(claims.map(x=>x.status).sort(),[200,409]);
+ const {id:incidentId}=(await db.query("INSERT INTO incidents(name,mode,status,starts_at) VALUES('QA','thuc','dang_dien_ra',now()) RETURNING id")).rows[0];
+ assert.equal((await call(queue,{id:pending.id,incidentId})).status,200);
+ assert.equal((await call(queue,{id:pending.id,incidentId})).status,409);
+ assert.equal((await call(status,report)).data.createdAt,pending.createdAt);
+ assert.equal((await call(queue)).rows.length,0);
+ console.log('Duty intake, claim and transfer OK');
  await db.query('BEGIN; LOCK incidents IN ACCESS EXCLUSIVE MODE');
  assert.equal(await get(status),503);
  await db.query('ROLLBACK');
@@ -48,7 +69,7 @@ try{
  console.log({p95,errors:results.filter(x=>x.status>=500).length,created:results.filter(x=>x.status===201).length});
  assert.ok(results.every(x=>x.status===201));assert.ok(p95<2000);
  assert.equal((await send(items[0],0)).status,200);
- assert.deepEqual(new Set((await db.query('SELECT request_id FROM citizen_status_reports')).rows.map(x=>x.request_id)),new Set(items.map(x=>x.requestId)));
+ assert.deepEqual(new Set((await db.query('SELECT request_id FROM citizen_status_reports')).rows.map(x=>x.request_id)),new Set([report.requestId,...items.map(x=>x.requestId)]));
  await db.end();db=null;
  ctl('stop','-m','fast');running=false;
  assert.equal(await get('/livez'),200);assert.equal(await get('/healthz'),503);

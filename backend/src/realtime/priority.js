@@ -143,7 +143,7 @@ export async function priority(req,path,json,res){
   limit(req,'lookup',30);
   if(typeof b.code!=='string'||! /^[a-f0-9-]{36}$/i.test(b.code))throw new HttpError(400,'Kiểm tra mã tra cứu.');
   const row=(await pool.query(`SELECT r.id,r.incident_id,r.status,r.people_count,r.created_at,r.updated_at,r.accepted_at,r.completed_at,
-    i.name,i.status='dang_dien_ra' AS active FROM citizen_status_reports r JOIN incidents i ON i.id=r.incident_id
+    coalesce(i.name,'Hàng chờ trực ban') AS name,i.status='dang_dien_ra' AS active FROM citizen_status_reports r LEFT JOIN incidents i ON i.id=r.incident_id
     WHERE receipt_hash=$1`,[hashCode(b.code)])).rows[0];
   if(!row)throw new HttpError(404,'Không tìm thấy mã tra cứu.');
   req.auditTarget=row.id;

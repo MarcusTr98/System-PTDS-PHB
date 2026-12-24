@@ -1,3 +1,4 @@
+import { dutyQueue } from '../operations/duty.js';
 import { scanSite, stock } from '../operations/logistics.js';
 import { priority } from '../realtime/priority.js';
 import { field } from '../operations/field.js';
@@ -14,6 +15,7 @@ import { handleDirectory } from '../operations/danh-muc.js';
 import { completeCitizenReport, handleCitizenStatus } from '../operations/citizen-status.js';
 import { IncidentConflict } from '../db/incident-transaction.js';
 export async function operations(req, path, res, json) {
+  if (path === '/api/truc-ban') return dutyQueue(req, res, json);
   if (path === '/api/diem-danh') return await scanSite(req, json, res);
   if (path === '/api/tu-cuu-ho') return await stock(req, json, res);
   if (

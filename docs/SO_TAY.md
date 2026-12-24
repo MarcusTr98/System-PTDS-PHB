@@ -449,3 +449,9 @@ Mở [schema.dbml](../database/schema.dbml) trong dbdiagram.io hoặc xem [sơ �
 ## Mạng dùng chung và máy dùng chung
 
 Đăng nhập có hạn mức 120 yêu cầu mỗi phút mỗi IP và thời gian chờ tăng dần riêng cho từng tài khoản sau 6 lần thử thất bại. Tin công dân có hạn mức 150 lần gửi mỗi phút mỗi IP. Khi nhận 429, giữ nguyên mã gửi và chờ theo Retry-After. Cấu hình TRUST_PROXY_HOPS đúng số proxy tin cậy. Tin chờ lưu tại trình duyệt. Dùng hồ sơ trình duyệt riêng cho từng cán bộ, đồng bộ trước bàn giao máy. Kiểm tra tin chưa rõ người ghi bằng tài khoản quản trị. Không đưa hồ sơ thương mại vào Git.
+
+## Trực ban ngoài đợt
+
+Chạy npm run db:migrate bằng tài khoản quản trị trước khi cập nhật máy chủ. Cấu hình DUTY_PHONE bằng số đã được đơn vị xác minh và khởi động lại dịch vụ. Khi chưa mở sự kiện, người dân vẫn gửi được tin. Chỉ huy vào Tổng quan → Trực ban, chọn Tiếp nhận rồi xác nhận chuyển từng tin vào đúng sự kiện thực. Giờ gửi và người nhận được giữ nguyên. Tin ngoài đợt chưa kích hoạt push, cần trực màn hình. Khi mất mạng, chỉ coi là đã gửi khi có biên nhận máy chủ.
+
+Nghiệm thu tại địa bàn với 3–5 người, gồm tổ trưởng và người lớn tuổi, trên điện thoại qua 4G trong môi trường diễn tập riêng. Để mỗi người tự gửi, từ chối GPS, nhập mốc, tra cứu lại tin và tìm số trực ban. Ghi thời gian, số lần cần trợ giúp và mã lỗi, không ghi thông tin cá nhân. Đạt khi tất cả tự gửi và đối chiếu đúng tin trên màn hình trực ban.

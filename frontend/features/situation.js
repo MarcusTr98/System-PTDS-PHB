@@ -107,6 +107,7 @@ export function startSituation(){
   let running=false;
   const retry=el('refresh-pending');
   async function sync(topics=[]){
+    if(topics.includes('intake'))window.dispatchEvent(new Event('dutychange'));
     for(const t of topics)changes.add(t);
     if(!changes.size||running||document.hidden)return;
     const page=document.body.dataset.page;

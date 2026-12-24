@@ -109,10 +109,11 @@ erDiagram
     text receipt_hash UK
     timestamp_with_time_zone updated_at
     boolean urgent
+    timestamp_with_time_zone transferred_at
   }
   users |o..o{ citizen_status_reports : accepted_by
   areas |o..o{ citizen_status_reports : area_id
-  incidents ||..o{ citizen_status_reports : incident_id
+  incidents |o..o{ citizen_status_reports : incident_id
   field_hazards {
     uuid id PK
     uuid incident_id FK

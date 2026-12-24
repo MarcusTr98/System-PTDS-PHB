@@ -18,6 +18,8 @@ export function incidents() {
 export function metrics(incidentId) {
   return pool.query(
     `SELECT
+        (SELECT round(avg(extract(epoch FROM accepted_at-created_at)))::int FROM citizen_status_reports WHERE incident_id=$1 AND status='can_ho_tro') AS response_seconds,
+        (SELECT round(avg(extract(epoch FROM completed_at-accepted_at)))::int FROM citizen_status_reports WHERE incident_id=$1 AND status='can_ho_tro') AS handling_seconds,
         (SELECT count(*)::int FROM sos_reports WHERE incident_id=$1 AND status <> 'da_ket_thuc') AS sos,
         (SELECT count(*)::int FROM orders WHERE incident_id=$1 AND status='da_phat') AS orders,
         (SELECT COALESCE(sum(CASE WHEN direction='den' THEN count ELSE -count END),0)::int FROM shelter_visits WHERE qr_hash IS NULL AND incident_id=$1) AS people,

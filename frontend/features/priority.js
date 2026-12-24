@@ -51,7 +51,7 @@ let refreshBox=async()=>{};
 export async function sendCitizen(body){
   const item={code:crypto.randomUUID(),time:Date.now(),body};
   body.code=item.code;
-  if(!body.incidentId)throw Error('Chưa xác định sự kiện. Cần kết nối để kiểm tra.');
+  if(!body.incidentId&&!body.duty)throw Error('Chưa xác định sự kiện. Cần kết nối để kiểm tra.');
   let saved=false;
   try{
     const entries=await citizenBox.list();
@@ -100,7 +100,7 @@ function receipts(){
       const {data:r}=await postRescue('/api/tra-cuu',{code:key,...payload});
       if(key!==code.value.trim())return;
       const state=r.completed_at?'Đã hoàn thành':r.accepted_at?'Cán bộ đã tiếp nhận':r.status==='an_toan'?'Đã báo an toàn':'Đang chờ tiếp nhận';
-      msg.textContent=[r.name,state,r.people_count+' người',new Date(r.updated_at||r.created_at).toLocaleString('vi-VN'),r.active?'':'Sự kiện đã đóng'].filter(Boolean).join(' · ');
+      msg.textContent=[r.name,state,r.people_count+' người',new Date(r.updated_at||r.created_at).toLocaleString('vi-VN'),r.active||!r.incident_id?'':'Sự kiện đã đóng'].filter(Boolean).join(' · ');
       edits.elements.status.value=r.status;edits.elements.count.value=r.people_count;
       edits.hidden=!r.active||!!r.completed_at||!!r.accepted_at;
     }catch(e){msg.textContent=e.message;}

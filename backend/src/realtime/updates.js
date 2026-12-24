@@ -37,7 +37,7 @@ function topic(path){
   if(/^\/api\/(ban-do|duyet)/.test(path))return 'map';
   if(path==='/api/thong-bao-cong-khai')return 'notices';
   if(/^\/api\/(admin\/(catalog|position)|danh-muc|tu-cuu-ho|dieu-hanh\/can-bo)/.test(path))return 'directory';
-  if(/^\/api\/(cong-dan|tra-cuu|nhan-tin|dieu-hanh\/trang-thai)/.test(path))return 'intake';
+  if(/^\/api\/(truc-ban|cong-dan|tra-cuu|nhan-tin|dieu-hanh\/trang-thai)/.test(path))return 'intake';
   if(/^\/api\/(diem-danh|dieu-hanh\/diem)/.test(path))return 'sites';
   if(path.startsWith('/api/dieu-hanh/lenh/'))return 'orders';
   if(/^\/api\/(dieu-hanh|nguy-co|kho|bao-cao|admin\/(users|pin))/.test(path))return 'operations';

@@ -1,4 +1,5 @@
 <script setup>
+import { display } from '../composables/useDisplay.js';
 import UiButton from '../components/UiButton.vue';
 import CabinetMap from '../components/CabinetMap.vue';
 import { useCabinets } from '../composables/useCabinets.js';
@@ -25,7 +26,7 @@ const {
 } = useCabinets();
 </script>
 <template>
-  <div data-view="cabinets" hidden>
+  <div data-view="cabinets" :hidden="display.page !== 'cabinets'">
     <section id="stock-directory" :hidden="!command && !staff">
       <div class="panel-heading" id="stock-heading">
         <h2>Tủ cứu hộ tại cầu</h2>

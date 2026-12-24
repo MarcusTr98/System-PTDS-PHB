@@ -1,4 +1,5 @@
 <script setup>
+import { display } from '../composables/useDisplay.js';
 import { computed, ref, shallowRef } from 'vue';
 import UiInput from '../components/UiInput.vue';
 import UiButton from '../components/UiButton.vue';
@@ -31,7 +32,7 @@ async function locate(area) {
 }
 </script>
 <template>
-  <div data-view="areas" hidden>
+  <div data-view="areas" :hidden="display.page !== 'areas'">
     <div class="page-heading">
       <p class="eyebrow">DANH MỤC</p>
       <h1>Địa bàn dân phố</h1>

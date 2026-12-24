@@ -1,4 +1,5 @@
 <script setup>
+import { display } from '../composables/useDisplay.js';
 import HarborScene from '../components/HarborScene.vue';
 import { ShieldCheck } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
@@ -7,8 +8,11 @@ import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import { nextTick, reactive, ref } from 'vue';
 import OtpField from '../components/OtpField.vue';
+import { ask } from '../../core/ui.js';
+const message = ref('');
 const challenges = reactive(new Set());
 async function requestOtp(form) {
+  message.value = 'Nhập mã 6 số rồi chọn Đăng nhập.';
   challenges.add(form.id);
   await nextTick();
   form.elements.otp.focus();
@@ -19,15 +23,25 @@ async function submit(event) {
   const form = event.currentTarget;
   pending.value = true;
   try {
-    const { commandLogin, phoneLogin } = await import('../../features/login-ui.js');
-    await (form.id === 'phone-login' ? phoneLogin(form, requestOtp) : commandLogin(form, requestOtp));
+    const { authenticate } = await import('../../features/login-ui.js');
+    const staff = form.id === 'phone-login';
+    if (!(await authenticate(staff ? 'phone' : 'login', form, requestOtp))) return;
+    form.reset();
+    history.replaceState(null, '', '/#page/' + (staff ? 'workspaces' : 'overview'));
+    location.reload();
+  } catch (error) {
+    message.value = '';
+    await ask(error.message || 'Kiểm tra lại thông tin đăng nhập.', true, 'Không thể đăng nhập');
+    const field = form.elements.otp || form.elements.pin || form.elements.password;
+    field.focus();
+    field.select();
   } finally {
     pending.value = false;
   }
 }
 </script>
 <template>
-  <section class="login-panel" data-view="login" hidden>
+  <section class="login-panel" data-view="login" :hidden="display.page !== 'login'">
     <div class="login-brand">
       <HarborScene /> <ShieldCheck class="login-shield" aria-hidden="true" /><span id="login-unit"
         >Hồng Bàng · Hải Phòng</span
@@ -57,7 +71,7 @@ async function submit(event) {
         <UiButton :busy="pending" type="submit">Đăng nhập</UiButton>
       </form>
     </UiDropdown>
-    <p id="login-ui-status" role="status" class="muted"></p>
+    <p id="login-ui-status" role="status" class="muted">{{ message }}</p>
     <a href="#page/public">Về cổng thông tin</a>
   </section>
 </template>

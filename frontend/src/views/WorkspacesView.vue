@@ -1,4 +1,6 @@
 <script setup>
+import TriageList from '../components/TriageList.vue';
+import { display } from '../composables/useDisplay.js';
 import NotificationInbox from '../components/NotificationInbox.vue';
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
@@ -32,7 +34,7 @@ async function publish(event) {
 }
 </script>
 <template>
-  <div data-view="workspaces" hidden>
+  <div data-view="workspaces" :hidden="display.page !== 'workspaces'">
     <div class="page-heading">
       <p class="eyebrow">PHÒNG THỦ DÂN SỰ</p>
       <h1>Hồ sơ và công việc</h1>
@@ -138,7 +140,8 @@ async function publish(event) {
     </section>
     <section>
       <h2>Hộp thông báo</h2>
-      <NotificationInbox />
+      <h3>Tin cần hỗ trợ tại địa bàn</h3>
+      <TriageList /><NotificationInbox />
     </section>
     <section>
       <h2>Công bố thông báo</h2>

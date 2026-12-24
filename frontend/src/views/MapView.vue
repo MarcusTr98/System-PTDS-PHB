@@ -1,4 +1,6 @@
 <script setup>
+import SiteForm from '../components/SiteForm.vue';
+import { display } from '../composables/useDisplay.js';
 import { locationConflict } from '../../core/core.js';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { shallowRef } from 'vue';
@@ -42,13 +44,23 @@ function jumpToSites() {
 }
 </script>
 <template>
-  <div data-view="map" class="page-heading" hidden>
+  <div data-view="map" class="page-heading" :hidden="display.page !== 'map'">
     <p class="eyebrow">ĐỊA BÀN</p>
     <h1>Bản đồ chung</h1>
   </div>
-  <section aria-label="Bản đồ chung" class="map-panel shared-map" id="shared-map" hidden>
+  <section
+    aria-label="Bản đồ chung"
+    class="map-panel shared-map"
+    id="shared-map"
+    :hidden="!display.mapVisible"
+  >
     <div class="quick-jump">
-      <UiButton type="button" data-view="sites" id="jump-sites" @click="jumpToSites" hidden
+      <UiButton
+        type="button"
+        data-view="sites"
+        id="jump-sites"
+        @click="jumpToSites"
+        :hidden="display.page !== 'sites'"
         >Tìm điểm và xem số chỗ ↓</UiButton
       >
     </div>
@@ -102,13 +114,18 @@ function jumpToSites() {
       <UiButton type="button" class="secondary" id="cancel-place" hidden>Hủy</UiButton>
       <p role="status" id="position-status"></p>
     </div>
-    <section id="situation" hidden>
+    <section id="situation" :hidden="!display.reloadSituation">
       <div class="situation-heading">
         <h3>Tình hình người dân · tin đã gửi</h3>
-        <span id="situation-time"></span>
+        <span id="situation-time">{{ display.situationTime }}</span>
       </div>
       <div class="situation-controls">
-        <select id="situation-filter" aria-label="Lọc tình trạng">
+        <select
+          id="situation-filter"
+          v-model="display.filter"
+          @change="display.renderSituation()"
+          aria-label="Lọc tình trạng"
+        >
           <option value="">Tất cả trạng thái</option>
           <option value="help">Cần hỗ trợ</option>
           <option value="safe">An toàn</option>
@@ -117,36 +134,95 @@ function jumpToSites() {
         <UiInput
           type="search"
           id="situation-query"
+          :value="display.query"
+          @input="
+            display.query = $event.target.value;
+            display.renderSituation();
+          "
           placeholder="Tìm theo tổ, mốc hoặc mã tin"
           aria-label="Tìm tin trên bản đồ"
         />
-        <UiButton type="button" class="secondary" id="situation-refresh">Cập nhật tin</UiButton>
+        <UiButton
+          type="button"
+          class="secondary"
+          id="situation-refresh"
+          @click="display.reloadSituation()"
+          >Cập nhật tin</UiButton
+        >
       </div>
-      <p id="situation-count" role="status"></p>
-      <UiDropdown
-        ><summary id="situation-title">Danh sách tin</summary>
-        <div id="situation-list"></div
-      ></UiDropdown>
+      <p id="situation-count" role="status">{{ display.situationCount }}</p>
+      <UiDropdown :open="display.listOpen" @toggle="display.listOpen = $event.target.open"
+        ><summary id="situation-title">{{ display.situationTitle || 'Danh sách tin' }}</summary>
+        <div id="situation-list">
+          <button
+            v-for="item in display.situationItems"
+            :key="item.id"
+            :style="{ borderLeft: '5px solid ' + item.color }"
+            type="button"
+            :disabled="item.disabled"
+            @click="item.onclick?.()"
+          >
+            {{ item.textContent }}
+          </button>
+        </div></UiDropdown
+      >
     </section>
-    <div id="tile-warning" role="status" hidden>
-      <span>Nền bản đồ tải chậm hoặc thiếu một số vùng.</span>
-      <UiButton type="button" class="secondary" id="tile-light">Tắt nền bản đồ</UiButton>
-      <UiButton type="button" id="tile-retry">Thử lại</UiButton>
+    <div id="tile-warning" role="status" :hidden="!display.tileWarning">
+      <span>{{ display.tileWarning }}</span>
+      <UiButton
+        type="button"
+        class="secondary"
+        id="tile-light"
+        :hidden="display.light"
+        @click="display.hideTiles()"
+        >Tắt nền bản đồ</UiButton
+      >
+      <UiButton type="button" id="tile-retry" @click="display.retryTiles()">Thử lại</UiButton>
       <UiButton
         type="button"
         id="tile-directory"
         aria-controls="tile-addresses"
-        aria-expanded="false"
+        :aria-expanded="display.addresses"
+        @click="display.addresses = !display.addresses"
         class="secondary"
         >Danh sách điểm sơ tán</UiButton
       >
     </div>
-    <ul id="tile-addresses" hidden>
+    <ul id="tile-addresses" :hidden="!display.addresses">
       <li v-if="addresses?.length === 0">Chưa có điểm sơ tán được công bố.</li>
       <li v-for="entry in addresses" :key="entry.code">{{ entry.label }}</li>
     </ul>
-    <div id="map" ref="canvas" aria-label="Bản đồ địa bàn"></div>
-    <p id="map-note" class="muted">Đang kiểm tra tọa độ…</p>
+    <div :class="{ 'field-map': display.command }">
+      <div id="map" ref="canvas" aria-label="Bản đồ địa bàn"></div>
+      <div class="map-tools" id="map-editor" hidden>
+        <h3>Ghim, đường và vùng nguy hiểm</h3>
+        <p class="muted">Chọn công cụ rồi bấm trên bản đồ để đặt điểm hoặc các đỉnh của đường.</p>
+        <form id="map-feature-form" class="stack-form">
+          <label>Tên đối tượng <UiInput id="feature-name" maxlength="200" required /></label>
+          <label
+            >Biểu tượng ghim
+            <select id="feature-symbol">
+              <option value="pin">Ghim vị trí</option>
+              <option value="person">Hình người</option>
+              <option value="flag">Lá cờ</option>
+            </select></label
+          >
+          <label>Vĩ độ <UiInput id="feature-lat" type="number" step="any" min="-90" max="90" /></label>
+          <label
+            >Kinh độ <UiInput id="feature-lng" type="number" step="any" min="-180" max="180"
+          /></label>
+          <label><UiInput type="checkbox" id="feature-published" /> Hiển thị công khai</label>
+          <UiButton type="submit">Lưu đối tượng</UiButton>
+        </form>
+        <p id="map-editor-status" role="status"></p>
+        <div id="map-feature-list"></div>
+      </div>
+      <div id="site-editor-target" :hidden="!display.command || display.page !== 'sites'">
+        <SiteForm />
+      </div>
+    </div>
+
+    <p id="map-note" class="muted">{{ display.mapNote }}</p>
     <div class="map-tools">
       <h3>Vị trí của tôi</h3>
       <div class="map-tool-actions">
@@ -177,27 +253,6 @@ function jumpToSites() {
         ><UiInput type="checkbox" id="show-shared-location" checked /> Hiển thị vị trí được chia
         sẻ</label
       >
-    </div>
-    <div class="map-tools" id="map-editor" hidden>
-      <h3>Ghim, đường và vùng nguy hiểm</h3>
-      <p class="muted">Chọn công cụ rồi bấm trên bản đồ để đặt điểm hoặc các đỉnh của đường.</p>
-      <form id="map-feature-form" class="stack-form">
-        <label>Tên đối tượng <UiInput id="feature-name" maxlength="200" required /></label>
-        <label
-          >Biểu tượng ghim
-          <select id="feature-symbol">
-            <option value="pin">Ghim vị trí</option>
-            <option value="person">Hình người</option>
-            <option value="flag">Lá cờ</option>
-          </select></label
-        >
-        <label>Vĩ độ <UiInput id="feature-lat" type="number" step="any" min="-90" max="90" /></label>
-        <label>Kinh độ <UiInput id="feature-lng" type="number" step="any" min="-180" max="180" /></label>
-        <label><UiInput type="checkbox" id="feature-published" /> Hiển thị công khai</label>
-        <UiButton type="submit">Lưu đối tượng</UiButton>
-      </form>
-      <p id="map-editor-status" role="status"></p>
-      <div id="map-feature-list"></div>
     </div>
   </section>
 </template>

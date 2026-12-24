@@ -8,5 +8,4 @@ if (['production', 'staging'].includes(environment) && process.env.NODE_ENV !== 
 export const runtime = {
   environment,
   cache: process.env.NODE_ENV === 'production',
-  ui: z.enum(['auto', 'vue', 'legacy']).default('auto').parse(process.env.FRONTEND_MODE),
 };

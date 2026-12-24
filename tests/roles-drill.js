@@ -111,7 +111,7 @@ try{
           await p.locator('#readiness p').first().waitFor();
         }
         await p.waitForTimeout(130);
-        if(process.env.FRONTEND_MODE==='vue'&&role==='admin'){
+        if(role==='admin'){
           if(v==='orders'||v==='rescue'){
             const key=v==='orders'?'order':'rescue';
             const status=p.locator('#'+key+'-filter-status');

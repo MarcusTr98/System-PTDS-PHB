@@ -1,4 +1,5 @@
 <script setup>
+import { display } from '../composables/useDisplay.js';
 import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue';
 const ReportPanel = defineAsyncComponent(() => import('../components/ReportPanel.vue'));
 const opened = ref(false);
@@ -9,7 +10,7 @@ onMounted(() => window.addEventListener('pagechanged', activate));
 onUnmounted(() => window.removeEventListener('pagechanged', activate));
 </script>
 <template>
-  <div data-view="reports" hidden>
+  <div data-view="reports" :hidden="display.page !== 'reports'">
     <div class="page-heading">
       <p class="eyebrow">TỔNG HỢP</p>
       <h1>Báo cáo sơ bộ sau sơ tán</h1>

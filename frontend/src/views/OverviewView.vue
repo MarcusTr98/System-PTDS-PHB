@@ -1,4 +1,5 @@
 <script setup>
+import { display, refreshDirectory } from '../composables/useDisplay.js';
 import DutyQueue from '../components/DutyQueue.vue';
 import HarborScene from '../components/HarborScene.vue';
 import { shallowRef } from 'vue';
@@ -15,7 +16,7 @@ import { useIncident, metrics } from '../composables/useIncident.js';
 const { incident, busy, message, change } = useIncident();
 </script>
 <template>
-  <div data-view="overview" hidden>
+  <div data-view="overview" :hidden="display.page !== 'overview'">
     <section class="hero">
       <HarborScene />
       <div class="hero-copy">
@@ -36,11 +37,20 @@ const { incident, busy, message, change } = useIncident();
             <stop offset="1" stop-color="#a0dfca" stop-opacity=".65" />
           </linearGradient>
         </defs>
-        <g id="contours" fill="none" stroke="url(#linefade)" stroke-width="1.2"></g>
+        <g id="contours" fill="none" stroke="url(#linefade)" stroke-width="1.2">
+          <path v-for="d in display.contours" :key="d" :d="d" />
+        </g>
         <circle cx="392" cy="89" r="4" fill="#efc77c" />
         <circle cx="392" cy="89" r="10" fill="none" stroke="#efc77c" opacity=".65" />
       </svg>
-      <UiButton id="refresh" aria-label="Cập nhật" title="Cập nhật" class="hero-button" type="button"
+      <UiButton
+        id="refresh"
+        :disabled="display.loading"
+        @click="refreshDirectory"
+        aria-label="Cập nhật"
+        title="Cập nhật"
+        class="hero-button"
+        type="button"
         ><svg><use href="#i-refresh" /></svg>Cập nhật</UiButton
       >
     </section>

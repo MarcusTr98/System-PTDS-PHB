@@ -1,4 +1,5 @@
 <script setup>
+import { display } from '../composables/useDisplay.js';
 import { Search } from 'lucide-vue-next';
 import CatalogFields from '../components/CatalogFields.vue';
 import UiButton from '../components/UiButton.vue';
@@ -18,7 +19,7 @@ async function show(person) {
 }
 </script>
 <template>
-  <div data-view="staff" hidden>
+  <div data-view="staff" :hidden="display.page !== 'staff'">
     <div class="page-heading">
       <p class="eyebrow">DANH MỤC</p>
       <h1>Cán bộ và phân công</h1>

@@ -19,7 +19,6 @@ jobs:
           --health-timeout 5s
           --health-retries 5
     env:
-      FRONTEND_MODE: vue
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/hong_bang_test
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/hong_bang_test
     steps:
@@ -45,4 +44,3 @@ jobs:
       - run: npm run test:roles
       - run: CLEAN_INSTALL=1 npm run test:browser
       - run: CLEAN_INSTALL=1 npm run test:roles
-      - run: FRONTEND_MODE=legacy CLEAN_INSTALL=1 npm run test:browser

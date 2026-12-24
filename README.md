@@ -20,6 +20,6 @@ Người dân báo tình trạng, cán bộ tổ nhận việc, Ban Chỉ huy th
 
 ## Chạy tại máy
 
-Dùng Node.js 24 và PostgreSQL 14+. Lần đầu chạy, [tạo cơ sở dữ liệu diễn tập và cấu hình môi trường](docs/SO_TAY.md#local). Sau khi khởi tạo, chạy `npm start` rồi mở [localhost:3000](http://localhost:3000).
+Dùng Node.js 24 và PostgreSQL 14+. Lần đầu chạy, [tạo cơ sở dữ liệu diễn tập và cấu hình môi trường](docs/SO_TAY.md#local). Sau khi khởi tạo, chạy `npm run build` và `npm start` rồi mở [localhost:3000](http://localhost:3000).
 
 [Phát triển](docs/SO_TAY.md#dev) · [Vận hành](docs/SO_TAY.md#ops) · [Triển khai](docs/SO_TAY.md#deploy) · [Từ điển dữ liệu](docs/TU_DIEN_DU_LIEU.md)

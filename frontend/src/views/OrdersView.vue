@@ -1,4 +1,5 @@
 <script setup>
+import { display, areaOptions } from '../composables/useDisplay.js';
 import { ListFilter, RotateCcw } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
@@ -11,7 +12,7 @@ import UiDropdown from '../components/UiDropdown.vue';
 const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderForm();
 </script>
 <template>
-  <div data-view="orders" hidden>
+  <div data-view="orders" :hidden="display.page !== 'orders'">
     <div class="page-heading">
       <p class="eyebrow">NGHIỆP VỤ</p>
       <h1>Lệnh điều hành</h1>
@@ -88,6 +89,7 @@ const { areas, selected, groups, all, toggle, reset, submit, busy } = useOrderFo
           >Địa bàn
           <select id="order-filter-area" @change="sync">
             <option value="">Tất cả</option>
+            <option v-for="item in areaOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
           </select></label
         >
         <label>Ngày tạo <UiInput id="order-filter-date" @change="sync" type="date" /></label>

@@ -1,4 +1,6 @@
 <script setup>
+import TriageList from '../components/TriageList.vue';
+import { display, areaOptions } from '../composables/useDisplay.js';
 import { ListFilter, RotateCcw } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
@@ -11,7 +13,7 @@ import { useRescueForm } from '../composables/useRescueForm.js';
 const { busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam } = useRescueForm();
 </script>
 <template>
-  <div data-view="rescue" hidden>
+  <div data-view="rescue" :hidden="display.page !== 'rescue'">
     <div class="page-heading">
       <p class="eyebrow">NGHIỆP VỤ</p>
       <h1>Tiếp nhận cầu cứu</h1>
@@ -19,7 +21,7 @@ const { busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam }
     </div>
     <section>
       <h2>Tin cần hỗ trợ</h2>
-      <div id="triage"></div>
+      <div id="triage"><TriageList /></div>
     </section>
     <section>
       <UiDropdown
@@ -30,6 +32,9 @@ const { busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam }
             >Tổ dân phố
             <select id="rescue-area">
               <option value="">Chưa xác định</option>
+              <option v-for="item in areaOptions" :key="item.id" :value="item.id">
+                {{ item.name }}
+              </option>
             </select></label
           >
           <label
@@ -95,6 +100,7 @@ const { busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam }
           >Địa bàn
           <select id="rescue-filter-area" @change="sync">
             <option value="">Tất cả</option>
+            <option v-for="item in areaOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
           </select></label
         >
         <label>Ngày tiếp nhận <UiInput id="rescue-filter-date" @change="sync" type="date" /></label>

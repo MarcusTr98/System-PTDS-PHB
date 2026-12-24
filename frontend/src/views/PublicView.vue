@@ -1,4 +1,5 @@
 <script setup>
+import { areaOptions, display } from '../composables/useDisplay.js';
 import HarborScene from '../components/HarborScene.vue';
 import {
   RadioTower,
@@ -38,7 +39,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
   usePublicDirectory(check);
 </script>
 <template>
-  <section id="public-home" class="public-home" data-view="public" hidden>
+  <section id="public-home" class="public-home" data-view="public" :hidden="display.page !== 'public'">
     <header class="portal-heading">
       <HarborScene />
       <div class="public-brand">
@@ -168,6 +169,14 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
           >Tổ dân phố (nếu biết)
           <select id="citizen-area">
             <option value="">Chưa rõ tổ</option>
+            <option
+              v-for="item in areaOptions"
+              :key="item.id"
+              :value="item.id"
+              :selected="display.staffArea === item.id"
+            >
+              {{ item.name }}
+            </option>
           </select>
         </label>
         <label

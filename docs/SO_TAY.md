@@ -171,7 +171,6 @@ Chọn APP_ENV từ trình khởi chạy. Tệp môi trường của từng cấ
 - Vue quản lý tiếp nhận tin người dân, định vị khi gửi tin, hộp thông báo, mở và kết thúc sự kiện, soạn lệnh, chọn tổ nhận, phiếu cứu hộ, thêm điểm và tổ. Khi kết nối SSE mở lần đầu, trang công khai tải thông báo, trạng thái tiếp nhận và bản đồ. Nếu kết nối chậm, trang tự bắt đầu tải sau một giây. Khi kết nối lại, trang lấy dữ liệu mới.
 - `services` gọi API thông báo và báo cáo. Core dùng chung tiếp tục gửi X-Incident-Id cho các thao tác yêu cầu. Các GET cùng URL trong cùng lượt đồng bộ dùng chung Promise. Không lưu kết quả GET qua các lượt cập nhật SSE.
 - Hash hiện tại là nguồn điều hướng duy nhất. Vue Router và Pinia chưa cần thiết. Leaflet, quản trị danh mục, CSV, xác thực nhiều bước, hàng đợi, SSE và một số biểu mẫu vẫn dùng module JavaScript chuyên trách. Vue quản lý bố cục và các vùng dữ liệu đã chuyển đổi. Tránh ghi DOM bên trong danh sách Vue.
-- Bản dựng Vite chọn nhánh Vue qua import.meta.env.PROD. Khi chạy HTML gốc trực tiếp qua backend, các hàm JavaScript dự phòng tiếp tục xử lý giao diện. Không xóa bản dự phòng trước khi nghiệm thu trên thiết bị vận hành.
 
 #### Quy ước giao diện
 
@@ -185,7 +184,7 @@ Nhóm Địa bàn và cứu hộ gồm liên kết tới các trang hash riêng.
 
 Vite tạo index.html và sw.js cùng danh sách tài nguyên trong frontend/dist. Tệp JS và CSS có tên chứa hash được lưu lâu trên máy khách ngoài chế độ preview. Service Worker chỉ lấy tài nguyên cùng origin trong danh sách, ưu tiên cache với bundle đã định danh. Khi lỗi mạng, quá hạn hoặc lỗi 5xx, worker thử bản tĩnh đã lưu. Trình duyệt phải hoàn tất cài worker trực tuyến ít nhất một lần. API, phiên, phản hồi SSE và bản đồ bên ngoài không nằm trong danh sách. Giữ nguyên IndexedDB và localStorage khi chuyển phiên bản.
 
-FRONTEND_MODE=auto dùng bản Vue nếu có bản build, nếu thiếu thì dùng giao diện cũ. FRONTEND_MODE=vue yêu cầu bản build. Để quay lại HTML cũ, đặt FRONTEND_MODE=legacy, khởi động lại và tải lại khi có mạng. Không xóa dữ liệu trình duyệt vì có thể còn tin chưa gửi.
+Chạy npm run build trước khi khởi động. Máy chủ chỉ phục vụ frontend/dist. Để quay lui, triển khai bản build đã kiểm thử trước đó. Giữ dữ liệu trình duyệt vì có thể còn tin chưa gửi.
 
 ### Backend và dữ liệu
 
@@ -204,11 +203,10 @@ Dùng PostgreSQL cục bộ thử nghiệm riêng với quyền tạo database, 
 | Lệnh | Phạm vi |
 | --- | --- |
 | npm run lint và npm run format:check | ESLint cho frontend, backend, test và cấu hình. Prettier cho Vue và các lớp mới |
-| npm run build và FRONTEND_MODE=vue npm test | Build, kiểm tra tài nguyên offline, API, migration, báo cáo và chống lặp GET |
+| npm run build và npm test | Build, kiểm tra tài nguyên offline, API, migration, báo cáo và chống lặp GET |
 | node tests/upgrade-033.js | Nâng cấp 032 đến 036 và chạy lại |
 | npm run test:browser và npm run test:roles | Dữ liệu diễn tập, 6 vai trò, 102 kiểm tra đọc, 138 lượt mở màn hình, kiểm kê, CSV, bản đồ |
 | npm run test:handover | Chế độ production, cài SQL sạch, nghiệp vụ, QR, phục hồi, hàng đợi, trình duyệt, phân quyền |
-| FRONTEND_MODE=legacy CLEAN_INSTALL=1 npm run test:browser | Kiểm tra đường quay lại giao diện cũ |
 
 `tests/catalog-drill.js` chạy trên bản Vue cài mới. Chỉ dùng database tạm. Bài kiểm tra thao tác tìm kiếm, đổi chức danh, xác nhận và hủy xóa, đối chiếu bản ghi sau khi tải lại danh mục. Các kiểm thử quyền API nằm trong `tests/business.integration.js`. Bài kiểm tra báo cáo xác nhận hoàn tác và trả kết nối khi truy vấn lỗi.
 
@@ -303,7 +301,7 @@ Bản thử dùng một tiến trình. Hạn mức gửi công khai tính theo I
 
 **Cập nhật giao diện hoặc backend** — xem mục 2. **Thay đổi database** — đọc mục 5 trước khi đẩy code. **Chuẩn bị trình diễn** — xem mục 7.
 
-Trạng thái bên dưới mô tả nhánh demo. Nhánh `codex/vue-modernization` chỉ kiểm thử cục bộ. Khi phát hành P2 được phê duyệt, build bằng `npm ci --include=dev && npm run build`, khởi động bằng `npm start` với `FRONTEND_MODE=vue`. Không chạy migration để đổi giao diện. Xem [quy trình kiểm thử và quay lui](#dev).
+Trạng thái bên dưới mô tả nhánh demo. Nhánh `codex/vue-modernization` chỉ kiểm thử cục bộ. Khi phát hành P2 được phê duyệt, build bằng `npm ci --include=dev && npm run build`, khởi động bằng `npm start`. Chạy migration 037 trước khi mở tiếp nhận ngoài đợt. Xem [quy trình kiểm thử và quay lui](#dev).
 
 ### 1. Hệ thống đang chạy ở đâu?
 
@@ -376,7 +374,7 @@ Chỉ khi cần sao chép từ máy lên **Neon trống**, kiểm tra đúng đ�
 | Branch | `codex/render-preview` |
 | Region | Singapore nếu có |
 | Runtime / Root Directory | Node / để trống |
-| Build / Start | `npm ci` / `npm start` |
+| Build / Start | `npm ci --include=dev && npm run build` / `npm start` |
 | Instance | Free cho bản demo |
 | Health Check Path | `/healthz` |
 

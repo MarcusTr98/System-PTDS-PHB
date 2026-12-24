@@ -1,4 +1,5 @@
 <script setup>
+import { display } from '../composables/useDisplay.js';
 import UiButton from '../components/UiButton.vue';
 import { ref, defineAsyncComponent } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
@@ -40,7 +41,7 @@ async function backup() {
 }
 </script>
 <template>
-  <div data-view="system" hidden>
+  <div data-view="system" :hidden="display.page !== 'system'">
     <div class="page-heading">
       <p class="eyebrow">QUẢN TRỊ</p>
       <h1>Nhật ký và sao lưu</h1>

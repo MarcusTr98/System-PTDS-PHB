@@ -21,7 +21,7 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
       });
     });
     assert.equal((await fetch(base+'/healthz')).status,200);
-    if(process.env.FRONTEND_MODE==='vue'){
+    {
       const html=await (await fetch(base+'/')).text();
       assert.match(html,/src="\/assets\/main-[\w-]+\.js"/);
       const sw=await (await fetch(base+'/sw.js')).text();
@@ -40,7 +40,7 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
     assert.match(css.headers.get('content-security-policy'),/frame-ancestors 'none'/);
     assert.equal(css.headers.get('strict-transport-security'),'max-age=31536000');
     assert.equal((await fetch(base+'/style.css',{headers:{'If-None-Match':css.headers.get('etag')}})).status,304);
-    for (const path of ['/', '/public-directory.js', '/workspaces.js', '/navigation.js', '/style.css', '/api/to-dan-pho', '/api/diem-so-tan', '/app.js', '/workflows.js', '/view-data.js', '/operations.js', '/offline.js', '/sw.js',
+    for (const path of ['/', '/style.css', '/api/to-dan-pho', '/api/diem-so-tan', '/sw.js',
       '/manifest.webmanifest', '/icon-192.png', '/leaflet.js', '/api/tong-quan',
       '/api/su-kien/hien-tai', '/api/dieu-hanh/chi-so', '/api/dieu-hanh/can-bo', '/api/dieu-hanh/diem',
       '/api/dieu-hanh/diem/TEST/qr', '/api/dieu-hanh/thong-bao',

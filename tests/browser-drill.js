@@ -21,7 +21,7 @@ try{
  child=spawn('node',[process.cwd()+'/backend/src/server.js'],{env,stdio:['ignore','pipe','inherit']});
  await new Promise((r,j)=>{child.stdout.once('data',r);child.once('exit',j)});
  browser=await chromium.launch();
- if(process.env.FRONTEND_MODE==='vue'&&process.env.CLEAN_INSTALL==='1')await checkWeakNetwork(browser,base);
+ if(process.env.CLEAN_INSTALL==='1')await checkWeakNetwork(browser,base);
  const demo=await browser.newPage({viewport:{width:360,height:800}});
  demo.setDefaultTimeout(4000);
  await demo.route('**/*',route=>{
@@ -56,6 +56,9 @@ try{
     await offline.context().setOffline(true);
     await offline.reload({waitUntil:'domcontentloaded'});
     await offline.waitForSelector('#public-home:not([hidden])',{timeout:10000});
+    await offline.waitForSelector('#map .leaflet-overlay-pane canvas',{timeout:10000,state:'attached'});
+    await offline.waitForFunction(()=>document.getElementById('status').textContent.includes('Ngoại tuyến'),null,{timeout:10000});
+    await offline.waitForSelector('#tile-addresses li',{state:'attached',timeout:10000});
     console.log('SSE thông báo, tải lại ngoại tuyến và phạm vi cache đạt');
   }finally{await offline.close();}
   const account=(await get('admin/users')).rows.find(u=>u.login==='0000000101');
@@ -116,7 +119,7 @@ try{
     await page.setViewportSize({width,height:800});
     await check();
   }
-  if(process.env.FRONTEND_MODE==='vue'){
+  {
     if(await page.textContent('#greeting')!=='Xin chào bạn')throw Error('Lời chào khách');
     const toggle=async(id,value)=>{
       const input=page.locator('#'+id);
@@ -242,7 +245,7 @@ try{
     if(await page.locator('#staff button[data-op]').evaluateAll(buttons=>buttons.some(b=>b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)))throw Error('Tràn nút cán bộ');
   }
   if(process.env.CLEAN_INSTALL==='1'){
-    if(process.env.FRONTEND_MODE==='vue')await checkCatalog(page);
+    await checkCatalog(page);
     await page.click('#admin-directory > summary');
     await page.selectOption('#edit-table','areas');
     const [file]=await Promise.all([page.waitForEvent('download'),page.click('#export-records')]);
@@ -259,7 +262,7 @@ try{
   }
   await page.setViewportSize({width:1024,height:768});
   await page.goto(base+'/#page/areas/sites');
-  if(process.env.FRONTEND_MODE==='vue'&&process.env.CLEAN_INSTALL==='1'){
+  if(process.env.CLEAN_INSTALL==='1'){
     await page.setViewportSize({width:1440,height:850});
     const menu=page.locator('.side-nav .area-menu');
     await menu.locator('[data-section=sites]').focus();
@@ -297,7 +300,7 @@ try{
   await page.locator('#rescue-list button',{hasText:'Kết thúc'}).click();
   await page.locator('#rescue-list p',{hasText:'Kết quả: Đã hỗ trợ'}).waitFor();
   console.log('rescue workflow ok');
-  if(process.env.FRONTEND_MODE==='vue'&&process.env.CLEAN_INSTALL==='1')await checkWrites({page,browser,base,deputy,incidentId,get});
+  if(process.env.CLEAN_INSTALL==='1')await checkWrites({page,browser,base,deputy,incidentId,get});
   await page.setViewportSize({width:1440,height:920});await check();
   await logout();
   if(errors.length)throw errors[0];

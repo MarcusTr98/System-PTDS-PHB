@@ -24,35 +24,26 @@ function shell() {
         '<body data-group="public"><script type="module" src="/' +
         entry.fileName +
         '"></script></body></html>';
-      const shell = [
-        '/',
-        '/style.css',
-        '/leaflet.js',
-        '/leaflet.css',
-        '/clusters.js',
-        '/clusters.css',
-        '/background.jpg',
-        '/manifest.webmanifest',
-        '/icon-192.png',
-        '/icon-512.png',
-        '/data/outbox.js',
-        ...urls,
-      ];
+      const stable = {
+        'style.css': 'frontend/assets/style.css',
+        'background.jpg': 'frontend/assets/background.jpg',
+        'manifest.webmanifest': 'frontend/manifest.webmanifest',
+        'icon-192.png': 'frontend/assets/icon-192.png',
+        'icon-512.png': 'frontend/assets/icon-512.png',
+        'data/outbox.js': 'frontend/data/outbox.js',
+        'leaflet.js': 'node_modules/leaflet/dist/leaflet.js',
+        'leaflet.css': 'node_modules/leaflet/dist/leaflet.css',
+        'clusters.js': 'node_modules/leaflet.markercluster/dist/leaflet.markercluster-global.js',
+        'clusters.css': 'node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css',
+      };
+      const shell = ['/', ...Object.keys(stable).map((name) => '/' + name), ...urls];
       const worker = read('sw.js');
       const versionHash = createHash('sha256');
-      // Static files served outside Rollup have stable URLs even after upgrades.
-      for (const file of [
-        'frontend/manifest.webmanifest',
-        'frontend/assets/icon-192.png',
-        'frontend/assets/icon-512.png',
-        'frontend/assets/background.jpg',
-        'node_modules/leaflet/dist/leaflet.js',
-        'node_modules/leaflet/dist/leaflet.css',
-        'node_modules/leaflet.markercluster/dist/leaflet.markercluster-global.js',
-        'node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css',
-      ]) {
-        this.addWatchFile(file);
-        versionHash.update(readFileSync(file));
+      for (const [fileName, path] of Object.entries(stable)) {
+        this.addWatchFile(path);
+        const source = readFileSync(path);
+        versionHash.update(source);
+        this.emitFile({ type: 'asset', fileName, source });
       }
       const version = versionHash
         .update(JSON.stringify(shell))

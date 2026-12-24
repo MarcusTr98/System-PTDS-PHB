@@ -9,13 +9,12 @@ const headers={Authorization:'Basic '+Buffer.from('demo:'+password).toString('ba
 const read=(path,auth=true)=>fetch(origin+path,{headers:auth?headers:{},redirect:'error',signal:AbortSignal.timeout(45000)});
 assert.equal((await read('/healthz',false)).status,200);
 assert.equal((await read('/',false)).status,401);
-for(const path of ['/','/style.css','/bootstrap.js','/features/public-directory.js','/features/priority.js',
-  '/features/situation.js','/features/operations.js','/features/workflows.js','/features/logistics.js','/sw.js']){
+for(const path of ['/','/style.css','/data/outbox.js','/sw.js']){
   const res=await read(path);
   assert.equal(res.status,200,path);
   assert.match(res.headers.get('cache-control'),/no-store/);
-  const file=path==='/'?'/index.html':path==='/style.css'?'/assets/style.css':path;
-  assert.ok(await res.text()===readFileSync('frontend'+file,'utf8'),'Bản chưa khớp '+path);
+  const file=path==='/'?'/index.html':path;
+  assert.ok(await res.text()===readFileSync('frontend/dist'+file,'utf8'),'Bản chưa khớp '+path);
 }
 const overview=await read('/api/tong-quan');
 assert.match(overview.headers.get('content-security-policy')||'',/frame-src https:\/\/www\.google\.com\/maps/);

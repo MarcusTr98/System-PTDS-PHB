@@ -12,7 +12,8 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 let backingUp = false;
 async function backup(req) {
-  if (req.user.username !== 'admin') throw new HttpError(403, 'Chỉ Super Admin được sao lưu.');
+  if (!['admin', 'truongban', 'chihuypho'].includes(req.user.username))
+    throw new HttpError(403, 'Chỉ Ban chỉ huy được sao lưu.');
   if (process.env.RENDER === 'true')
     throw new HttpError(409, 'Chạy npm run neon:backup trên máy quản trị để sao lưu Neon.');
   if (backingUp) throw new HttpError(409, 'Một bản sao đang được tạo.');
@@ -44,7 +45,8 @@ export function adminGate(req, path, json, res) {
 async function dispatch(context) {
   const { req, path, json, res, read, user } = context;
   if (path === '/api/admin/readiness' && read) {
-    if (user.username !== 'admin') throw new HttpError(403, 'Chỉ quản trị viên được rà soát.');
+    if (!['admin', 'truongban', 'chihuypho'].includes(user.username))
+      throw new HttpError(403, 'Chỉ quản trị viên được rà soát.');
     const { rows } = await pool.query(checklistSql);
     if (live) {
       const missing = await pool.query(`SELECT username AS code,
@@ -61,8 +63,11 @@ async function dispatch(context) {
     });
   }
   if (path === '/api/admin/backup' && req.method === 'POST') return json(res, 200, await backup(req));
-  if (['/api/admin/users', '/api/admin/pin'].includes(path) && user.username !== 'admin')
-    throw new HttpError(403, 'Chỉ Super Admin được quản lý tài khoản.');
+  if (
+    ['/api/admin/users', '/api/admin/pin'].includes(path) &&
+    !['admin', 'truongban', 'chihuypho'].includes(user.username)
+  )
+    throw new HttpError(403, 'Chỉ Ban chỉ huy được quản lý tài khoản.');
   switch (path) {
     case '/api/admin/command-profile':
     case '/api/admin/users':

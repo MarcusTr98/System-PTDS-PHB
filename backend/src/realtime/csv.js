@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { limit } from './request.js';
 export function recordExport(req, b, send) {
   limit(req, 'export', 60);
-  if (b.type === 'staff' && req.user?.username !== 'admin')
+  if (b.type === 'staff' && !['admin', 'truongban', 'chihuypho'].includes(req.user?.username))
     throw new HttpError(403, 'Chỉ quản trị viên được xuất danh sách cán bộ.');
   if (
     req.user?.access_group !== 'command' &&

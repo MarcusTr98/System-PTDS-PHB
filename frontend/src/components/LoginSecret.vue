@@ -1,4 +1,5 @@
 <script setup>
+import { display } from '../composables/useDisplay.js';
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 import { Eye, EyeOff } from 'lucide-vue-next';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
@@ -44,7 +45,7 @@ watch(
         :type="visible ? 'text' : 'password'"
         :name="pin ? 'pin' : 'password'"
         :inputmode="pin ? 'numeric' : undefined"
-        :pattern="pin ? '[0-9]{6}' : undefined"
+        :pattern="pin ? (display.demoPin ? '[0-9]{5,6}' : '[0-9]{6}') : undefined"
         :maxlength="pin ? 6 : undefined"
         :placeholder="pin ? undefined : 'Nhập mật khẩu'"
         autocomplete="current-password"

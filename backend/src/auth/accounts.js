@@ -5,7 +5,8 @@ import { readJson, HttpError } from '../shared/http-errors.js';
 import { revoke } from './identity.js';
 export async function accounts({ req, path, json, res, read, user }) {
   if (path === '/api/admin/command-profile' && req.method === 'POST') {
-    if (user.username !== 'admin') throw new HttpError(403, 'Chỉ quản trị viên được tạo hồ sơ chỉ huy.');
+    if (!['admin', 'truongban', 'chihuypho'].includes(user.username))
+      throw new HttpError(403, 'Chỉ quản trị viên được tạo hồ sơ chỉ huy.');
     const { login, name } = validate(
       profileInput,
       await readJson(req, 1024),
@@ -14,7 +15,6 @@ export async function accounts({ req, path, json, res, read, user }) {
     const roles = new Map([
       ['truongban', 'CHI_HUY_TRUONG'],
       ['chihuypho', 'CHI_HUY_PHO'],
-      ['thuky', 'THU_KY'],
     ]);
     const client = await pool.connect();
     try {
@@ -48,8 +48,8 @@ export async function accounts({ req, path, json, res, read, user }) {
         target.rows[0].id,
       ]);
       await client.query(
-        "INSERT INTO activity_log(actor,method,route,status,target) VALUES('admin','POST',$1,200,$2)",
-        [path, 'Liên kết ' + login + ' · ' + person.id]
+        "INSERT INTO activity_log(actor,method,route,status,target) VALUES($3,'POST',$1,200,$2)",
+        [path, 'Liên kết ' + login + ' · ' + person.id, user.username]
       );
       await client.query('COMMIT');
       req.auditSaved = true;
@@ -68,7 +68,7 @@ export async function accounts({ req, path, json, res, read, user }) {
       a.name AS area FROM users u LEFT JOIN staff s ON s.id=u.staff_id
       LEFT JOIN LATERAL (SELECT area_id FROM staff_assignments WHERE staff_id=s.id AND ends_at IS NULL
         ORDER BY starts_at DESC LIMIT 1) sa ON true LEFT JOIN areas a ON a.id=sa.area_id
-      ORDER BY (u.username='admin') DESC,u.access_group,a.code,s.name`);
+      WHERE u.username<>'thuky' AND s.role IS DISTINCT FROM 'THU_KY' ORDER BY (u.username='admin') DESC,u.access_group,a.code,s.name`);
     return json(res, 200, { rows });
   }
   if (path === '/api/admin/users' && req.method === 'PATCH') {

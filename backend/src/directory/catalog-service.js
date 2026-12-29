@@ -5,18 +5,8 @@ export async function saveCatalog(req, body) {
   const { table } = body;
   if (typeof table !== 'string' || !Object.hasOwn(catalogs, table)) invalid();
   const rows = req.method === 'POST' ? body.rows : [body];
-  if (
-    req.user.username !== 'admin' &&
-    ((req.method === 'DELETE' &&
-      !(
-        ['truongban', 'chihuypho'].includes(req.user.username) &&
-        ['areas', 'sites', 'cabinets', 'map_features'].includes(table)
-      )) ||
-      body.source === 'csv' ||
-      rows?.length > 1 ||
-      table === 'staff')
-  )
-    throw new HttpError(403, 'Chỉ quản trị viên được quản lý cán bộ, xóa hoặc nhập hàng loạt.');
+  if (!['admin', 'truongban', 'chihuypho'].includes(req.user.username))
+    throw new HttpError(403, 'Chỉ Ban chỉ huy được sửa danh mục.');
   const category = {
     staff: 'Cán bộ',
     areas: 'Tổ dân phố',

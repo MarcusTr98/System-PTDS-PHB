@@ -17,6 +17,7 @@ import {
 import UiButton from '../components/UiButton.vue';
 
 import UiDropdown from '../components/UiDropdown.vue';
+import WeatherPress from '../components/WeatherPress.vue';
 import PublicNotices from '../components/PublicNotices.vue';
 import { useCitizen } from '../composables/useCitizen.js';
 import { usePublicDirectory } from '../composables/usePublicDirectory.js';
@@ -338,7 +339,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
     </UiDropdown>
     <section>
       <h2>Thông báo công khai</h2>
-      <PublicNotices ref="public-notices" />
+      <PublicNotices ref="public-notices" /><WeatherPress />
     </section>
     <a class="public-login" href="#page/login">Đăng nhập cán bộ</a>
   </section>

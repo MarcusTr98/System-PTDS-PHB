@@ -1,5 +1,25 @@
 // Only called by seed-demo on an isolated local database ending in _demo.
+import { openContest } from './contest-live.js';
 export async function contestFixture(db) {
+  await openContest(db);
+  for (const [code, kind, tag] of [
+    ['01', 'flood', 'Ngập úng'],
+    ['02', 'flood', 'Ngập úng'],
+    ['03', 'tree', 'Cây có nguy cơ gãy đổ'],
+    ['04', 'tree', 'Cây có nguy cơ gãy đổ'],
+    ['05', 'flood', 'Ngập úng'],
+    ['08', 'slide', 'Sạt lở'],
+    ['10', 'slide', 'Sạt lở'],
+    ['12', 'slide', 'Sạt lở'],
+    ['13', 'tree', 'Cây có nguy cơ gãy đổ'],
+  ])
+    await db.query(
+      `INSERT INTO map_features(name,geometry,symbol,published)
+SELECT '[Giả định] '||$3||' · TDP '||a.name,
+jsonb_build_object('type','Point','coordinates',jsonb_build_array((m.geometry->'coordinates'->>0)::float+0.00085,(m.geometry->'coordinates'->>1)::float-0.00065)),$2,true
+FROM areas a JOIN map_features m ON m.demo_area_id=a.id WHERE a.code=$1 AND NOT EXISTS(SELECT FROM map_features f WHERE f.name='[Giả định] '||$3||' · TDP '||a.name)`,
+      ['TDP-' + code, kind, tag]
+    );
   const name = '[Giả định] Mưa lớn và sơ tán tại Hồng Bàng';
   if ((await db.query('SELECT 1 FROM incidents WHERE name=$1', [name])).rowCount) return;
   const {

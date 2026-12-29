@@ -17,7 +17,7 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
       <p class="eyebrow">NGHIỆP VỤ</p>
       <h1>Lệnh điều hành</h1>
     </div>
-    <section v-show="display.staff?.login !== 'admin'">
+    <section>
       <h2>Soạn lệnh</h2>
       <form id="order-form" @submit.prevent="submit" @reset="reset" class="stack-form">
         <label

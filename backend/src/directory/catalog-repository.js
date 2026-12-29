@@ -15,7 +15,7 @@ export const catalogs = {
     'SELECT id,code,name,address,capacity,latitude,longitude,assumptions,manager_id,manager,approach,photo FROM sites WHERE NOT is_example ORDER BY code',
   staff: `SELECT id,name,active,role,login_phone,(SELECT area_id FROM staff_assignments
     WHERE staff_id=staff.id AND ends_at IS NULL ORDER BY starts_at DESC LIMIT 1) AS area
-    FROM staff WHERE NOT is_example ORDER BY name`,
+    FROM staff WHERE NOT is_example AND role<>'THU_KY' ORDER BY name`,
   areas: `SELECT a.id,a.name,a.code,f.geometry->'coordinates'->0 AS longitude,f.geometry->'coordinates'->1 AS latitude
     FROM areas a LEFT JOIN map_features f ON f.demo_area_id=a.id WHERE NOT a.is_example ORDER BY a.code`,
   teams: 'SELECT id,name FROM teams WHERE NOT is_example ORDER BY name',
@@ -28,7 +28,9 @@ export const catalogs = {
 export async function readCatalog() {
   const data = {};
   for (const [key, sql] of Object.entries(catalogs)) data[key] = (await pool.query(sql)).rows;
-  data.roles = (await pool.query('SELECT code,name FROM work_roles ORDER BY name')).rows;
+  data.roles = (
+    await pool.query("SELECT code,name FROM work_roles WHERE code<>'THU_KY' ORDER BY name")
+  ).rows;
   return data;
 }
 async function update(b, client) {
@@ -105,6 +107,7 @@ async function update(b, client) {
     const old = (
       await client.query('SELECT active,role,login_phone FROM staff WHERE id=$1 FOR UPDATE', [b.id])
     ).rows[0];
+    if (b.role === 'THU_KY' || (b.role === 'IT_CO_SO' && old?.role !== b.role)) invalid();
     if (!old || !(await client.query('SELECT 1 FROM work_roles WHERE code=$1', [b.role])).rowCount)
       invalid();
     if (!b.active) b.area = null;
@@ -116,7 +119,7 @@ async function update(b, client) {
       invalid();
     if (b.active && ['TO_TRUONG', 'THUONG_TRUC_DAN_SU'].includes(b.role) && (!b.area || !phone))
       throw new HttpError(400, 'Cần chọn tổ và nhập số điện thoại cho cán bộ đang công tác.');
-    if (['CHI_HUY_TRUONG', 'CHI_HUY_PHO', 'THU_KY'].includes(b.role) && b.area)
+    if (['CHI_HUY_TRUONG', 'CHI_HUY_PHO', 'IT_CO_SO'].includes(b.role) && b.area)
       throw new HttpError(400, 'Chức danh chỉ huy thuộc toàn phường.');
     if (old.login_phone && old.login_phone !== phone)
       throw new HttpError(
@@ -291,7 +294,7 @@ export async function writeCatalog(req, table, rows, body) {
           args.push(b.code);
         }
         if (table === 'staff') {
-          if (!validText(b.role, 100)) invalid();
+          if (!validText(b.role, 100) || ['THU_KY', 'IT_CO_SO'].includes(b.role)) invalid();
           args.push(b.role);
         }
         b.id = (await client.query(inserts[table] + ' RETURNING id', args)).rows[0].id;

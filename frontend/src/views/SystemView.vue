@@ -13,7 +13,7 @@ const admin = ref(false),
   result = ref(''),
   log = ref(null);
 useWindowEvent('commandready', (e) => {
-  admin.value = e.detail === 'admin';
+  admin.value = ['admin', 'truongban', 'chihuypho'].includes(e.detail);
 });
 useWindowEvent('pagechanged', (e) => {
   if (e.detail === 'system' && document.body.dataset.group === 'command') opened.value = true;

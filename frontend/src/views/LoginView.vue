@@ -125,9 +125,7 @@ async function submit(event) {
       <OtpField v-if="challenges.has('phone-login')" />
       <UiButton type="submit" :busy="pending">Đăng nhập</UiButton
       ><small id="pin-help"
-        ><template v-if="display.demoPin"
-          >Lần đầu dùng mã 000000 và đặt PIN riêng trong 5 phút. Nếu đã được cấp mã thay thế, hãy dùng mã
-          đó.</template
+        ><template v-if="display.demoPin">Bản demo local nhận PIN 5 hoặc 6 chữ số.</template
         ><template v-else
           >Dùng mã riêng do quản trị viên cấp trong 15 phút. Sau khi đăng nhập lần đầu, đặt PIN cá nhân
           trong 5 phút.</template

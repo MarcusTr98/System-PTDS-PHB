@@ -213,6 +213,7 @@ function setupHints() {
     reports: 'Chọn sự kiện, kiểm tra số liệu, nhập nhận xét và lưu phiên bản để giữ lịch sử.',
     staff:
       'Mở danh sách để thêm hoặc sửa hồ sơ. Bỏ tích Đang công tác trước khi thay người cùng chức danh.',
+    warnings: 'Chọn nguồn tin, kiểm tra phạm vi và thời gian trước khi công bố.',
     workspaces: 'Xem hồ sơ, đổi thông tin đăng nhập và bật thông báo trong hộp thông báo.',
   };
   const tooltip = document.createElement('div');

@@ -27,19 +27,19 @@ try{
   await post(api,'admin/login',{username:'admin',password});
   await post(api,'su-kien/hien-tai',{name:'Diễn tập mưa lớn tại Hồng Bàng',type:'Mô phỏng'});
   const get=async path=>(await api.get(base+'/api/'+path)).json();
-  const roles=['guest','admin','chihuypho','thuky','truongban','TO_TRUONG','THUONG_TRUC_DAN_SU'];
+  const roles=['guest','admin','chihuypho','truongban','TO_TRUONG','THUONG_TRUC_DAN_SU'];
   const common=['map','areas','areas/sites','areas/cabinets','workspaces'];
-  const internal=['overview','rescue','orders','reports','staff','system'];
+  const internal=['overview','rescue','orders','warnings','reports','staff','system'];
   const checks=[],errors=[];
   const incidentId=(await get('su-kien/hien-tai')).data.id;
   const areaId=(await get('tong-quan')).areas[0].id;
   for(const [i,role] of roles.entries()){
     const ctx=await browser.newContext({serviceWorkers:'block'});
     const req=ctx.request;
-    const command=i>0&&i<5;
+    const command=i>0&&i<4;
     if(command)await post(req,'admin/login',{username:role,password});
-    if(i>=5){
-      const phone=i===5?'0000000101':'0000000201';
+    if(i>=4){
+      const phone=i===4?'0000000101':'0000000201';
       const user=(await get('admin/users')).rows.find(x=>x.login===phone);
       const code=(await(await api.post(base+'/api/admin/pin',{data:{id:user.id}})).json()).activationCode;
       const pin=code==='682497'?'682498':'682497';
@@ -71,7 +71,7 @@ try{
     assert.equal(changed.rows.find(r=>r.id===move).incident_id,command?incidentId:null);
     const paths=['tong-quan','diem-so-tan','to-dan-pho','thong-bao-cong-khai','ban-do/cong-khai','cong-dan/trang-thai','tinh-hinh','dieu-hanh/lenh','dieu-hanh/diem','danh-muc/vai-tro','su-kien/hien-tai','danh-sach-can-bo','admin/catalog','bao-cao/su-kien','nhat-ky','dieu-hanh/cau-cuu','admin/users'];
     for(const [k,path] of paths.entries()){
-      const expected=k<6||(k<11&&i)||(k<16&&command)||role==='admin'?200:403;
+      const expected=k<6||(k<11&&i)||command?200:403;
       const status=(await req.get(base+'/api/'+path)).status();
       checks.push([role,path,status,expected]);
     }
@@ -179,7 +179,7 @@ try{
   if(process.env.QA_LOAD==='1'){
     const sessions=[],times=[];
     for(let i=0;i<12;i++){
-      const username=['admin','thuky','chihuypho'][i%3];
+      const username=['admin','truongban','chihuypho'][i%3];
       const ctx=await browser.newContext();
       await post(ctx.request,'admin/login',{username,password});
       sessions.push(ctx);

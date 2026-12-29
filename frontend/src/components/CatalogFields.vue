@@ -33,7 +33,7 @@ useWindowEvent('catalog-edit', ({ detail }) => {
   };
 });
 const local = computed(() => active.value && ['TO_TRUONG', 'THUONG_TRUC_DAN_SU'].includes(role.value));
-const command = computed(() => ['CHI_HUY_TRUONG', 'CHI_HUY_PHO', 'THU_KY'].includes(role.value));
+const command = computed(() => ['CHI_HUY_TRUONG', 'CHI_HUY_PHO', 'IT_CO_SO'].includes(role.value));
 function clearCommandArea() {
   if (command.value) area.value = '';
 }

@@ -161,7 +161,7 @@ try {
       'INSERT INTO map_features(name,symbol,geometry,published) SELECT $1,$2,$3,false WHERE NOT EXISTS (SELECT FROM map_features WHERE name=$1)',
       ['[Giả định] ' + label, symbol, { type: 'Point', coordinates: [longitude, latitude] }]
     );
-  await addStaff('Vũ Văn C', 'THU_KY');
+
   for (const [i, line] of rows.entries()) {
     const [name, place, lat, lng] = line.split('|');
     const num = String(i + 1).padStart(2, '0');

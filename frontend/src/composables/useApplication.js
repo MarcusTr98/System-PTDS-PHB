@@ -64,7 +64,8 @@ export function useApplication() {
     await initDirectory(session);
     const { loadMapFeatures } = await import('../maps/map-editor.js');
     await import('../maps/map-location.js');
-    if (document.body.dataset.operator === 'admin') await import('../services/csv-import.js');
+    if (['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator))
+      await import('../services/csv-import.js');
 
     await import('../services/data-exchange.js');
     const { showPage } = await import('../services/navigation.js');

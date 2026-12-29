@@ -6,7 +6,6 @@ const initial = new Map([
   ['admin', process.env.SUPER_ADMIN_PASSWORD],
   ['truongban', process.env.COMMANDER_PASSWORD],
   ['chihuypho', process.env.DEPUTY_PASSWORD],
-  ['thuky', process.env.SECRETARY_PASSWORD],
 ]);
 async function matches(user, value) {
   if (typeof value !== 'string' || !value) return false;
@@ -28,7 +27,7 @@ const accountSql = `SELECT u.id,u.password_hash,u.activation_until,u.auth_versio
   (SELECT a.area_id FROM staff_assignments a WHERE a.staff_id=u.staff_id AND a.role=s.role AND a.starts_at<=now() AND (a.ends_at IS NULL OR a.ends_at>now())
    ORDER BY starts_at DESC LIMIT 1) AS area_id
   FROM users u LEFT JOIN staff s ON s.id=u.staff_id
-  WHERE u.enabled AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example))`;
+  WHERE u.enabled AND (u.access_group<>'command' OR u.username IN ('admin','truongban','chihuypho')) AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example))`;
 function profile(user) {
   if (!user) return { active: false, staff: null, group: 'public' };
   return {

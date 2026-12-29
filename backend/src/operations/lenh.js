@@ -22,8 +22,6 @@ export async function handleOrders(req, path, json, res) {
     return json(res, 200, { data: r.rows, incidentId: incident });
   }
   if (req.method !== 'POST') return false;
-  if (req.user.username === 'admin')
-    return json(res, 403, { message: 'Tài khoản IT không điều hành nhiệm vụ.' });
   if (path === base) {
     if (!req.user.staff_id)
       return json(res, 403, { message: 'Cần liên kết hồ sơ cán bộ trước khi lập lệnh.' });
@@ -91,7 +89,7 @@ export async function handleOrders(req, path, json, res) {
           [match[1]]
         );
         if (
-          !['truongban', 'chihuypho'].includes(req.user.username) ||
+          !['admin', 'truongban', 'chihuypho'].includes(req.user.username) ||
           !req.user.staff_id ||
           (b.action === 'duyet' &&
             (!author.rows[0]?.actor_id || author.rows[0].actor_id === req.user.staff_id))

@@ -14,13 +14,14 @@ Tài liệu dành cho người dân, cán bộ tại tổ và Ban Chỉ huy. Đ�
 |---|---|---|
 | Người dân | Cổng thông tin, không cần tài khoản | Xem thông báo, báo tình trạng và tìm điểm sơ tán |
 | Tổ trưởng TDP, tổ đội trưởng dân quân | Đăng nhập bằng số điện thoại và PIN | Xem tin theo tổ, xác nhận lệnh và gửi kết quả |
-| Thư ký | Đăng nhập → Ban chỉ huy | Tiếp nhận tin, soạn lệnh, ghi hộ và tổng hợp báo cáo |
 | Phó Trưởng ban (chihuypho) | Đăng nhập → Ban chỉ huy | Điều phối, duyệt và phát lệnh |
 | Trưởng ban (truongban) | Đăng nhập → Ban chỉ huy | Điều hành, phê duyệt, phát lệnh và báo cáo |
-| Super Admin (admin) | Đăng nhập → Ban chỉ huy | IT cơ sở quản lý hồ sơ, tài khoản, danh mục, nhập CSV và sao lưu. Không thao tác lệnh |
+| Super Admin (admin) | Đăng nhập → Ban chỉ huy | IT cơ sở quản lý hồ sơ, tài khoản, danh mục, nhập CSV và sao lưu. Được thao tác lệnh như hai lãnh đạo |
 | Lực lượng tại chỗ | Cổng thông tin như người dân | Xem tin công khai và gửi tình hình |
 
-**Nâng cấp nhánh hội thi.** Cấu hình `COMMANDER_PASSWORD` riêng, chạy `npm run db:migrate` để áp dụng migration 040, sau đó `npm run build`. Tài khoản `admin` giữ thông tin đăng nhập IT, hồ sơ Trưởng ban liên kết sang `truongban`. Đăng nhập lại sau nâng cấp. Mã vai trò cũ `THUONG_TRUC_DAN_SU` được giữ để tương thích, hiển thị là Tổ đội trưởng dân quân. Rà soát phân công thực tế trước khi dùng.
+**Chạy thử hội thi trên máy đã cấu hình.** Dùng `npm run demo` với `.env.contest.local` trỏ tới PostgreSQL local riêng có hậu tố `_demo`. Ba tài khoản `admin`, `truongban`, `chihuypho` có cùng quyền. Người lập lệnh vẫn cần người khác duyệt. Tài khoản thư ký cũ bị vô hiệu hóa và hồ sơ được giữ để đối chiếu lịch sử. Mở **Cảnh báo và thông báo** để soạn tin. Trang chủ có bài báo lưu trữ và thông báo của BCH ở hai mục riêng. Bản đồ trên localhost ưu tiên nền đường đóng gói sẵn.
+
+**Nâng cấp nhánh hội thi.** Cấu hình `COMMANDER_PASSWORD` riêng, chạy `npm run db:migrate` để áp dụng migration 040 và 041, sau đó `npm run build`. Tài khoản `admin` giữ thông tin đăng nhập IT, hồ sơ Trưởng ban liên kết sang `truongban`. Đăng nhập lại sau nâng cấp. Mã vai trò cũ `THUONG_TRUC_DAN_SU` được giữ để tương thích, hiển thị là Tổ đội trưởng dân quân. Rà soát phân công thực tế trước khi dùng.
 
 **Dữ liệu hội thi.** Trên PostgreSQL local riêng có tên kết thúc bằng `_demo`, chạy `npm run db:seed:demo` để có các ghim nháp giả định và một sự kiện diễn tập đã kết thúc. Vào Báo cáo sơ bộ, chọn sự kiện mưa lớn. Các số liệu, sức chứa và vị trí mẫu cần được đối chiếu trước khi vận hành.
 
@@ -79,7 +80,7 @@ Ví dụ, điểm có 120 chỗ ghi 35 lượt đến và 3 lượt đi thì đa
 
 ### 6. Quản trị và kiểm tra dữ liệu
 
-1. Admin mở **Nhật ký và sao lưu → Kiểm tra dữ liệu và thiết lập chỉ huy**. Nếu có tài khoản chưa liên kết, đối chiếu quyết định phân công rồi chọn **Tạo và liên kết**. Thực hiện admin sau cùng vì cần đăng nhập lại. Không tạo thêm nếu đã có hồ sơ cùng chức danh.
+1. Admin mở **Nhật ký và sao lưu → Kiểm tra dữ liệu và thiết lập chỉ huy**. Nếu có tài khoản chưa liên kết, đối chiếu quyết định phân công rồi chọn **Tạo và liên kết**. Hồ sơ IT được liên kết khi áp dụng migration 041. Không tạo thêm nếu đã có hồ sơ cùng chức danh.
 2. Vào **Cán bộ**, tìm theo tên, chức danh hoặc tổ. Khi thêm người, kiểm tra số điện thoại, chức danh và tổ. Khi thay người, ngừng phân công cũ trước khi thêm mới. Ưu tiên khóa tài khoản khi tạm ngừng công tác.
 3. Chọn **Cấp mã kích hoạt** hoặc **Cấp lại mã**. Trao riêng cho đúng cán bộ. Mã chỉ hiển thị một lần. Cấp lại làm mất hiệu lực PIN và phiên cũ.
 4. Khi nhập CSV, xuất danh mục làm mẫu. Giữ ID để sửa, bỏ trống ID để thêm mới. Kiểm tra số dòng thêm và sửa trước khi xác nhận. Sau đó chọn **Kiểm tra lại** và xử lý từng nhóm cảnh báo. Ghim cũ cần xác minh phải chuyển kết quả đối chiếu cho đội kỹ thuật.
@@ -89,7 +90,7 @@ Ví dụ, điểm có 120 chỗ ghi 35 lượt đến và 3 lượt đi thì đa
 ### 7. Cuối ca và xử lý sự cố
 
 - Mở **Báo cáo sơ bộ**, chọn sự kiện và phạm vi một hoặc nhiều tổ. Kiểm tra số liệu gốc, bổ sung số lượt và ghi lý do điều chỉnh trong nhận xét. Chọn **Xem trước**, sau đó **Chốt và lưu**. Mở kho phiên bản để in lại, lưu PDF qua hộp thoại in hoặc tải Word và Excel. Số lượt theo nhiệm vụ tách riêng khỏi kiểm đếm tại điểm trú. Trang tính điểm sơ tán chỉ có khi chọn toàn phường.
-- Trong **Hồ sơ và công việc**, mở nguồn bản tin, nhập cảnh báo và xem trước. Mặc định diễn tập chỉ hiển thị tại chỗ. Chỉ bỏ chọn diễn tập khi có chủ đích công bố.
+- Trong **Cảnh báo và thông báo**, mở nguồn bản tin, nhập cảnh báo và xem trước. Mặc định diễn tập chỉ hiển thị tại chỗ. Chỉ bỏ chọn diễn tập khi có chủ đích công bố.
 - Mở **Báo cáo sơ bộ**, chọn đúng sự kiện. So sánh số người theo tổ, tin chờ, phiếu đang mở, phản hồi lệnh và sổ tại điểm. Lưu phiên bản hoặc chọn **Xuất báo cáo CSV** theo nhu cầu.
 - Khi đổi ca, chuyển danh sách việc còn mở cho người tiếp nhận. Chỉ chọn **Kết thúc sự kiện** tại **Tổng quan** khi đợt thực sự kết thúc. Nếu hệ thống báo còn việc, quay lại phân hệ liên quan để xử lý.
 - Đăng xuất trên máy dùng chung. Khi báo lỗi, gửi đội kỹ thuật thời điểm, vai trò, tên màn hình, thao tác và thông báo lỗi. Che thông tin riêng trong ảnh. Không gửi mật khẩu, PIN, mã xác thực hoặc mã tra cứu.
@@ -118,7 +119,6 @@ Lệnh sao chép giữ nguyên tệp `.env` đã có. Mở tệp và kiểm tra 
 | `COMMANDER_PASSWORD` | Mật khẩu khởi tạo riêng của `truongban` |
 | `SUPER_ADMIN_PASSWORD` | Mật khẩu khởi tạo của `admin` |
 | `DEPUTY_PASSWORD` | Mật khẩu khởi tạo của `chihuypho` |
-| `SECRETARY_PASSWORD` | Mật khẩu khởi tạo của `thuky` |
 | `MFA_KEY` | Khóa ngẫu nhiên 32 byte, biểu diễn bằng 64 ký tự hex. Có thể tạo bằng `openssl rand -hex 32`. |
 
 Đặt ba mật khẩu khác nhau. Giữ riêng tệp `.env` và khóa MFA. Xem các tùy chọn khác trong [tệp cấu hình mẫu](../.env.example).
@@ -391,7 +391,7 @@ Chỉ khi cần sao chép từ máy lên **Neon trống**, kiểm tra đúng đ�
 | Instance | Free cho bản demo |
 | Health Check Path | `/healthz` |
 
-Trong Environment, dùng Add from .env nếu có. Bản cấu hình riêng hiện tại có 8 biến gồm `NODE_VERSION`, `NODE_ENV`, `HB_MODE`, `DATABASE_URL`, `MFA_KEY`, `SUPER_ADMIN_PASSWORD`, `DEPUTY_PASSWORD` và `SECRETARY_PASSWORD`. Kiểm tra Node 24, `NODE_ENV=production`, `HB_MODE=preview`. Render cấp cổng và URL dịch vụ. Mã hiện tại kiểm tra tên miền HTTPS kết thúc bằng `.onrender.com` và dữ liệu diễn tập.
+Trong Environment, dùng Add from .env nếu có. Bản cấu hình riêng hiện tại có 8 biến gồm `NODE_VERSION`, `NODE_ENV`, `HB_MODE`, `DATABASE_URL`, `MFA_KEY`, `SUPER_ADMIN_PASSWORD`, `DEPUTY_PASSWORD` và `COMMANDER_PASSWORD`. Kiểm tra Node 24, `NODE_ENV=production`, `HB_MODE=preview`. Render cấp cổng và URL dịch vụ. Mã hiện tại kiểm tra tên miền HTTPS kết thúc bằng `.onrender.com` và dữ liệu diễn tập.
 
 **Giữ file cấu hình đã tạo riêng.** Lệnh `npm run render:env` trong repo lấy URL từ `NEON_DATABASE_URL` cùng các bí mật local. Chạy lại để tạo file mới có thể đưa quyền quản trị lên web. Khi dựng lại, cấp tài khoản ứng dụng riêng, giữ khóa MFA tương ứng dữ liệu và kiểm tra từng biến trước khi triển khai. Không gửi file này cho khách.
 

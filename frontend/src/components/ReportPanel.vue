@@ -120,7 +120,7 @@ async function finish(row) {
   }
 }
 function publish() {
-  location.hash = 'page/workspaces';
+  location.hash = 'page/warnings';
   window.addEventListener(
     'pagechanged',
     () =>

@@ -61,25 +61,25 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal(catalog.status,200);
     const directoryUrl=base+'/api/admin/catalog';
     const mutate=(method,body,auth=cookie)=>fetch(directoryUrl,{method,headers:{Cookie:auth,'Content-Type':'application/json'},body:JSON.stringify(body)});
-    let chief; for(const username of ['truongban','chihuypho','thuky']){
+    await request('/api/admin/login',{username:'thuky',password},401);let chief; for(const username of ['truongban','chihuypho']){
       const signIn=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,password})});
       assert.equal(signIn.status,200);
       const auth=signIn.headers.get('set-cookie').split(';')[0];
-      for(const [path,body] of [['/api/danh-muc/doi',{name:'Đội CSV',source:'csv'}],['/api/xuat-csv',{type:'staff',rows:1}]]){
+      for(const [path,body] of [['/api/danh-muc/doi',{name:'Đội CSV '+username,source:'csv'}],['/api/xuat-csv',{type:'staff',rows:1}]]){
         const result=await fetch(base+path,{method:'POST',headers:{Cookie:auth,'Content-Type':'application/json'},body:JSON.stringify(body)});
-        assert.equal(result.status,403);
+        assert.equal(result.status,200);
       }
-      if(username==='truongban')chief=auth;const canMove=username!=='thuky';const cabinet={code:'C-'+randomUUID(),name:'Tủ kiểm thử',route:'Sông',note:'',latitude:20,longitude:106,life_jackets:5,buoys:2};
+      if(username==='truongban')chief=auth;const cabinet={code:'C-'+randomUUID(),name:'Tủ kiểm thử',route:'Sông',note:'',latitude:20,longitude:106,life_jackets:5,buoys:2};
       const add=(rows)=>mutate('POST',{table:'cabinets',rows},auth);
-      assert.equal((await add([cabinet,{...cabinet,code:'T-'+randomUUID(),buoys:-1}])).status,403);
+      assert.equal((await add([cabinet,{...cabinet,code:'T-'+randomUUID(),buoys:-1}])).status,400);
       assert.equal((await mutate('POST',{table:'cabinets',rows:[cabinet,{...cabinet,code:'T-'+randomUUID(),buoys:-1}]})).status,400);
       const saved=await add([cabinet]);
       assert.equal(saved.status,200);
       const {id}=await saved.json();
       assert.equal((await mutate('PATCH',{table:'cabinets',id,...cabinet,buoys:0},auth)).status,200);
-      assert.equal((await mutate('PATCH',{table:'cabinets',id,...cabinet,latitude:21,buoys:0},auth)).status,canMove?200:403);
+      assert.equal((await mutate('PATCH',{table:'cabinets',id,...cabinet,latitude:21,buoys:0},auth)).status,200);
       assert.equal((await fetch(base+'/api/admin/position',{method:'PATCH',headers:{Cookie:auth,'Content-Type':'application/json'},
-        body:JSON.stringify({id,latitude:21,longitude:106,site:false,cabinet:true})})).status,canMove?200:403);
+        body:JSON.stringify({id,latitude:21,longitude:106,site:false,cabinet:true})})).status,200);
       const overview=await (await fetch(base+'/api/tong-quan')).json();
       assert.equal(overview.cabinets.find(r=>r.id===id).buoys,0);
       assert.equal(overview.cabinets.find(r=>r.id===id).life_jackets,5);
@@ -92,8 +92,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
       await request(path,{...issue,expected:3,count:4,requestId:randomUUID()},409);
       await request(path,{...issue,expected:3,action:'Nhập',requestId:randomUUID()});
       await request(path,{...issue,action:'Kiểm kê',requestId:randomUUID()});
-      assert.equal((await mutate('DELETE',{table:'cabinets',id},auth)).status,canMove?200:403);if(!canMove)
-      assert.equal((await mutate('DELETE',{table:'cabinets',id})).status,200);
+      assert.equal((await mutate('DELETE',{table:'cabinets',id},auth)).status,200);
     }
     const setup=await request('/api/admin/mfa',{action:'start',current:password});
     assert.match(setup.qr,/^data:image/);
@@ -283,7 +282,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const phoneLogin=await fetch(base+'/api/admin/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:loginPhone,pin})});
     assert.equal(phoneLogin.status,200);
     let staffCookie=phoneLogin.headers.get('set-cookie').split(';')[0];
-    for(const auth of [await phone(pin),await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'thuky',password})})]){
+    for(const auth of [await phone(pin),await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:'truongban',password})})]){
       const headers={Cookie:auth.headers.get('set-cookie').split(';')[0]};
       const logout=opts=>fetch(base+'/api/admin/logout',{method:'POST',headers,...opts});
       assert.equal((await logout({body:'bad'})).status,415);
@@ -311,7 +310,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal((await (await readAsStaff('/api/tinh-hinh')).json()).rows.length,2);
     const orders='/api/dieu-hanh/lenh';
     const draft={title:'Lệnh hai tổ',summary:'Kiểm thử',areaIds:[areaId,otherArea]};
-    await request(orders,draft,403);cookie=chief;
+    cookie=chief;
     const pathOrder=orders+'/'+(await request(orders,draft)).id;
     cookie=staffCookie;
     assert.equal((await request(orders)).data.length,0);
@@ -381,9 +380,9 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     await request(orderPath, { action: 'duyet' },403);
     const adminCookie=cookie;
     cookie=deputy.headers.get('set-cookie').split(';')[0];
-    await request('/api/admin/users',undefined,403);
-    await request("/api/admin/backup",{},403);
-    await request('/api/admin/pin',{},403);
+    await request('/api/admin/users');
+    await request('/api/admin/readiness');
+    await request('/api/admin/pin',{},400);
     await request(orderPath, { action: 'duyet' });
     cookie=adminCookie;
     await request(orderPath, { action: 'phat' });

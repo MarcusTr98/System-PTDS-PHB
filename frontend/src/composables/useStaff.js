@@ -11,7 +11,7 @@ export async function loadStaffDirectory() {
     getData('/api/to-dan-pho'),
   ]);
   if (token !== generation) return;
-  admin.value = document.body.dataset.operator === 'admin';
+  admin.value = ['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator);
   staff.value = people.data;
   areas.value = districts.data;
 }

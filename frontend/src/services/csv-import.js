@@ -92,7 +92,7 @@ export function parseCsv(text) {
   if (row.some((x) => x.trim())) rows.push(row);
   return rows;
 }
-if (document.body.dataset.operator === 'admin')
+if (['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator))
   for (const config of csvForms) {
     const form = document.getElementById(config.form);
     if (!form) continue;

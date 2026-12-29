@@ -62,7 +62,7 @@ export async function checkContest({ ctx, base }) {
     await form.getByText(/Xem trước báo cáo tổng hợp/).click();
     assert.ok((await p.locator('.paper tbody tr').count()) > 2);
     await p.getByText('Đóng', { exact: true }).click();
-    await p.goto(base + '/#page/workspaces');
+    await p.goto(base + '/#page/warnings');
     await p.fill('#notice-title', 'Cảnh báo thử');
     await p.fill('#notice-body', 'Không đăng lên cổng công khai');
     await p.click('#public-notice-form button[type=submit]');

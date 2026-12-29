@@ -4,7 +4,7 @@ Nhánh local `codex/hoi-thi-ptds`. Ưu tiên số liệu thật, dùng dữ li�
 
 ## Checklist web
 
-- [x] Tách Super Admin (IT cơ sở) khỏi Trưởng ban Nguyễn Hoàng Việt và Phó Trưởng ban Trần Quang Bằng. Phân quyền Tổ trưởng TDP và Tổ đội trưởng dân quân theo nhiệm vụ. Lực lượng tại chỗ dùng Guest như người dân.
+- [x] Super Admin (IT cơ sở), Trưởng ban Nguyễn Hoàng Việt và Phó Trưởng ban Trần Quang Bằng dùng tài khoản riêng, cùng cấp và cùng quyền. Bỏ chức vụ thư ký. Phân quyền Tổ trưởng TDP và Tổ đội trưởng dân quân theo nhiệm vụ. Lực lượng tại chỗ dùng Guest như người dân.
 - [x] Tận dụng luồng phản hồi nhiệm vụ. TDP bấm Hoàn thành, xác nhận kết quả và số liệu một lần. Không cần biểu mẫu báo cáo cấp tổ. BCH nhận thông báo kèm số liệu và xem chi tiết theo nhiệm vụ, tổ, đợt.
 - [x] BCH đối chiếu, nhập bổ sung, chỉnh sửa và chốt. Giữ số liệu gốc, người sửa, thời điểm và phiên bản. Tránh cộng trùng khi cập nhật. Tách tự khai QR khỏi số đã kiểm đếm.
 - [x] Dựng hai mẫu tạm có kỳ, địa bàn, người lập, phần ký. Mẫu một TDP gồm nhiệm vụ, kết quả, số người hỗ trợ, thiệt hại, tồn tại và kiến nghị. Mẫu nhiều TDP gồm bảng từng tổ, tổng toàn phạm vi chọn, tổ chưa hoàn thành và nhận xét BCH.

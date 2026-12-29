@@ -9,7 +9,7 @@ export const position = z.object({
   cabinet: z.boolean().optional(),
 });
 export const profileInput = z.object({
-  login: z.enum(['truongban', 'chihuypho', 'thuky']),
+  login: z.enum(['truongban', 'chihuypho']),
   name: nameOf(100),
 });
 export const loginInput = z.object({

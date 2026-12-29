@@ -17,7 +17,7 @@ export async function checkCatalog(page) {
   await input('active').check();
   assert.equal(await input('area').evaluate((el) => el.required), true);
   assert.equal(await input('login_phone').inputValue(), '0123456789');
-  await input('role').selectOption('THU_KY');
+  assert.equal(await input('role').locator('option[value=THU_KY]').count(),0);await input('role').selectOption('CHI_HUY_PHO');
   assert.equal(await input('area').isDisabled(), true);
   assert.equal(await input('area').inputValue(), '');
   await page.keyboard.press('Escape');

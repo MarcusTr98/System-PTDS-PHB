@@ -27,6 +27,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue';
 import { ChevronRight } from 'lucide-vue-next';
 import PublicView from '../views/PublicView.vue';
 import LoginView from '../views/LoginView.vue';
+import WarningsView from '../views/WarningsView.vue';
 import WorkspacesView from '../views/WorkspacesView.vue';
 import OverviewView from '../views/OverviewView.vue';
 import MapView from '../views/MapView.vue';
@@ -173,7 +174,9 @@ function navigation(key, mobile = false) {
             >
           </UiTabs>
         </UiDropdown>
-        <a href="#page/reports" data-nav="reports" v-bind="navigation('reports')"
+        <a href="#page/warnings" data-nav="warnings" v-bind="navigation('warnings')"
+          ><Bell aria-hidden="true" />Cảnh báo và thông báo</a
+        ><a href="#page/reports" data-nav="reports" v-bind="navigation('reports')"
           ><ChartNoAxesCombined aria-hidden="true" />Báo cáo sơ bộ</a
         >
         <a href="#page/staff" data-nav="staff" v-bind="navigation('staff')"
@@ -296,7 +299,7 @@ function navigation(key, mobile = false) {
         }}</UiToast>
         <PublicView />
         <LoginView />
-        <WorkspacesView />
+        <WorkspacesView /><WarningsView />
         <OverviewView />
         <MapView />
         <ReportsView />

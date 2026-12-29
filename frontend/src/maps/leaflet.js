@@ -70,12 +70,16 @@ export function mountMap(host) {
   display.tileWarning = '';
   display.light = false;
 
-  map = L.map(host, { zoomControl: false, zoomAnimation: false }).setView([20.86, 106.68], 11);
+  map = L.map(host, { maxZoom: 19, zoomControl: false, zoomAnimation: false }).setView(
+    [20.86, 106.68],
+    11
+  );
   L.control
     .zoom({ zoomInTitle: 'Phóng to', zoomOutTitle: 'Thu nhỏ', zoomInText: '+', zoomOutText: '−' })
     .addTo(map);
   const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; Những người đóng góp OpenStreetMap',
+    referrerPolicy: 'strict-origin-when-cross-origin',
+    attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a>',
     maxZoom: 19,
   });
   const missing = 'Nền bản đồ tải chậm hoặc thiếu một số vùng.';
@@ -83,6 +87,8 @@ export function mountMap(host) {
     failed = false,
     roads;
   async function offlineRoads() {
+    clearTimeout(tileTimer);
+    tiles.remove();
     if (roads) return;
     display.tileWarning = missing;
     const { default: lines } = await import('./roads.json');
@@ -105,6 +111,10 @@ export function mountMap(host) {
   }
   function clearRoads() {
     failed = false;
+    if (roads)
+      map.attributionControl.removeAttribution(
+        '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a>'
+      );
     roads?.remove();
     roads = null;
   }
@@ -112,7 +122,8 @@ export function mountMap(host) {
     failed = true;
     void offlineRoads();
   });
-  if (!navigator.onLine) {
+  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+  if (local || !navigator.onLine) {
     failed = true;
     void offlineRoads();
   }
@@ -122,7 +133,8 @@ export function mountMap(host) {
       failed = false;
       clearTimeout(tileTimer);
       tileTimer = setTimeout(() => {
-        display.tileWarning = missing;
+        failed = true;
+        void offlineRoads();
       }, 8000);
     })
     .on('tileerror', () => {
@@ -132,8 +144,8 @@ export function mountMap(host) {
     .on('load', () => {
       clearTimeout(tileTimer);
       if (!failed && !roads) display.tileWarning = '';
-    })
-    .addTo(map);
+    });
+  if (!local && navigator.onLine) tiles.addTo(map);
   display.hideTiles = () => {
     clearTimeout(tileTimer);
     clearRoads();

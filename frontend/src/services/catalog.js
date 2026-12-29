@@ -59,12 +59,6 @@ function render(adding = false) {
           .map((k) => [k, k === 'active' ? true : k === 'symbol' ? 'pin' : ''])
       )
     : catalog[table.value].find((row) => row.id === records.value);
-  el('delete-record').hidden =
-    document.body.dataset.operator !== 'admin' &&
-    !(
-      ['truongban', 'chihuypho'].includes(document.body.dataset.operator) &&
-      ['areas', 'sites', 'cabinets', 'map_features'].includes(table.value)
-    );
   el('delete-record').disabled = adding || !item;
   if (!item) status.textContent = 'Danh mục trống.';
   window.dispatchEvent(
@@ -286,10 +280,6 @@ form.onsubmit = async (event) => {
 };
 export async function initDirectory(session) {
   if (session.active) {
-    if (session.staff.login !== 'admin') {
-      for (const id of ['staff-files', 'add-person', 'delete-record', 'import-records'])
-        el(id).hidden = true;
-    }
     try {
       await openDirectory();
     } catch (error) {

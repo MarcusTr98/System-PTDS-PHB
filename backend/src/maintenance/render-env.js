@@ -16,12 +16,7 @@ const settings = {
   MFA_KEY: process.env.MFA_KEY,
 };
 if (!/^[a-f0-9]{64}$/i.test(settings.MFA_KEY || '')) throw Error('Kiểm tra MFA_KEY');
-for (const key of [
-  'SUPER_ADMIN_PASSWORD',
-  'COMMANDER_PASSWORD',
-  'DEPUTY_PASSWORD',
-  'SECRETARY_PASSWORD',
-]) {
+for (const key of ['SUPER_ADMIN_PASSWORD', 'COMMANDER_PASSWORD', 'DEPUTY_PASSWORD']) {
   if (!process.env[key] || /[\r\n]/.test(process.env[key])) throw Error('Kiểm tra ' + key);
   settings[key] = process.env[key];
 }

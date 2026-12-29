@@ -7,7 +7,7 @@ const queries = new Map([
     LEFT JOIN users u ON u.staff_id=s.id
     LEFT JOIN staff_assignments sa ON sa.staff_id=s.id AND sa.role=r.code AND sa.ends_at IS NULL
     LEFT JOIN areas a ON a.id=sa.area_id
-    WHERE s.is_example=false ORDER BY s.active DESC,(r.code='CHI_HUY_TRUONG') DESC,(r.code='CHI_HUY_PHO') DESC,(r.code='THU_KY') DESC,a.code NULLS FIRST, r.code='CHI_HUY_TRUONG' DESC,r.code='CHI_HUY_PHO' DESC,r.code='THU_KY' DESC,r.code='TO_TRUONG' DESC,s.name`,
+    WHERE s.is_example=false AND s.role<>'THU_KY' ORDER BY s.active DESC,(r.code='CHI_HUY_TRUONG') DESC,(r.code='CHI_HUY_PHO') DESC,(r.code='THU_KY') DESC,a.code NULLS FIRST, r.code='CHI_HUY_TRUONG' DESC,r.code='CHI_HUY_PHO' DESC,r.code='THU_KY' DESC,r.code='TO_TRUONG' DESC,s.name`,
   ],
   ['/api/to-dan-pho', 'SELECT code, name FROM areas WHERE is_example=false ORDER BY code'],
   [
@@ -39,7 +39,7 @@ export function directoryRepository(pool) {
 
 export function catalogRepository(pool) {
   const lists = {
-    roles: 'SELECT code,name,description FROM work_roles ORDER BY name',
+    roles: "SELECT code,name,description FROM work_roles WHERE code<>'THU_KY' ORDER BY name",
     sites: 'SELECT code,name,address,capacity FROM sites WHERE is_example=false ORDER BY code',
     teams: 'SELECT id,name FROM teams WHERE is_example=false ORDER BY name',
   };

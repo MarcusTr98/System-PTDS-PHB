@@ -78,7 +78,7 @@ export async function login({ req, path, res, json, now, cookie, forget }) {
         (!user.password_hash ||
           typeof b.pin !== 'string' ||
           b.pin === '000000' ||
-          !/^\d{6}$/.test(b.pin))) ||
+          !(demoPin ? /^\d{5,6}$/ : /^\d{6}$/).test(b.pin))) ||
       (initialPin && !(user.activation_until > now)) ||
       !(await matches(user, admin ? b.password : b.pin)))
   ) {

@@ -841,3 +841,106 @@ dialog > button.dialog-close:is(:hover, :focus-visible) {
   padding-right: 38px;
   overflow-wrap: anywhere;
 }
+
+/* Keep related actions together and leave room for headings and filters. */
+@media screen and (min-width: 881px) {
+  body main :is(.file-actions, .data-exchange, .map-tool-actions, .report-actions, .tools) {
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+  }
+  body main :is(.file-actions, .data-exchange, .map-tool-actions, .report-actions) > button {
+    flex: 0 1 auto;
+    margin: 0;
+    min-height: 42px;
+  }
+  body
+    main
+    :is(.data-exchange, .map-tool-actions, .panel-heading)
+    > :is(h2, h3, label, select):first-child {
+    margin-inline-end: auto;
+  }
+  body main :is(.stack-form, .inline-form) > button[type='submit'] {
+    justify-self: end;
+    margin-inline-start: auto;
+    max-width: 100%;
+  }
+  body main .panel-heading {
+    flex-wrap: wrap;
+    row-gap: 12px;
+  }
+  body main #backup-now {
+    display: block;
+    margin-inline-start: auto;
+  }
+  body main :is(.stack-form, .inline-form) {
+    gap: 16px;
+  }
+}
+#features-heading {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin: 22px 0 10px;
+}
+.field-map #map-feature-list {
+  max-height: min(52vh, 480px);
+  padding-right: 4px;
+}
+#map-feature-list:empty::before {
+  content: 'Chưa có đối tượng nào theo bộ lọc hiện tại.';
+  color: var(--muted);
+}
+#map-feature-list p {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  justify-content: flex-end;
+  background: white;
+}
+#map-feature-list p span {
+  font-weight: 600;
+}
+#map-feature-list small {
+  flex-basis: 100%;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+#map-feature-list .published {
+  color: #076459;
+}
+#map-feature-list .draft {
+  color: #8c530c;
+}
+#map-feature-list button {
+  flex: 0 1 auto;
+  padding: 8px 11px;
+  min-height: 42px;
+  font-size: 14px;
+  background: #edf6f7;
+  color: #085e64;
+  border: 1px solid #c5dfe0;
+  box-shadow: none;
+}
+#map-feature-list button[data-action='delete'] {
+  color: #a01e30;
+  background: white;
+  border-color: #ecc9cf;
+}
+#map-feature-list button:hover {
+  background: #dcecee;
+}
+#map-feature-list button[data-action='delete']:hover {
+  background: #fff0f1;
+}
+@media (max-width: 540px) {
+  #map-feature-list p {
+    padding: 10px;
+    gap: 6px;
+  }
+  #map-feature-list button {
+    flex: 1 1 auto;
+    padding-inline: 6px;
+    min-height: 44px;
+  }
+}

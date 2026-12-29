@@ -25,11 +25,7 @@ const { draft, incident, busy, message, change } = useIncident();
       <div class="hero-copy">
         <p class="hero-kicker">
           <span></span>
-          {{
-            display.unit
-              ? 'Hệ thống Phòng thủ dân sự · ' + display.unit
-              : 'Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam'
-          }}
+          Hệ thống phòng thủ dân sự phường Hồng Bàng
         </p>
         <h1>Tổng quan địa bàn</h1>
       </div>

@@ -5,7 +5,6 @@ export const display = reactive({
   pageStatus: '',
   mapNote: 'Đang kiểm tra tọa độ…',
   tileWarning: '',
-  light: false,
   addresses: false,
   staffArea: '',
 });

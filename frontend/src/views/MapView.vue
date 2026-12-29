@@ -181,14 +181,7 @@ function jumpToSites() {
     </section>
     <div id="tile-warning" role="status" :hidden="!display.tileWarning">
       <span>{{ display.tileWarning }}</span>
-      <UiButton
-        type="button"
-        class="secondary"
-        id="tile-light"
-        :hidden="display.light"
-        @click="display.hideTiles()"
-        >Tắt nền bản đồ</UiButton
-      >
+
       <UiButton type="button" id="tile-retry" @click="display.retryTiles()">Thử lại</UiButton>
       <UiButton
         type="button"
@@ -232,7 +225,8 @@ function jumpToSites() {
           <UiButton type="submit">Lưu đối tượng</UiButton>
         </form>
         <p id="map-editor-status" role="status"></p>
-        <div id="map-feature-list"></div>
+        <h3 id="features-heading">Danh sách ghim, đường và vùng đã lưu</h3>
+        <div id="map-feature-list" role="region" aria-labelledby="features-heading"></div>
       </div>
       <div id="site-editor-target" :hidden="!display.command || display.page !== 'sites'">
         <SiteForm />

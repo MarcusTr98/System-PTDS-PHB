@@ -58,7 +58,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
           height="68"
           :alt="display.logo ? display.unit || 'Logo đơn vị' : 'Quốc huy Việt Nam'"
         />
-        <h1>Phòng thủ dân sự {{ display.unit || 'Hồng Bàng' }}</h1>
+        <h1>Hệ thống phòng thủ dân sự phường Hồng Bàng</h1>
       </div>
       <p>
         Thông tin và hướng dẫn dành cho người dân trên địa bàn {{ display.unit || 'phường Hồng Bàng' }}.

@@ -101,7 +101,6 @@ export function useApplication() {
       if (!response.ok) return;
       const { unit, logo, color, demoPin } = await response.json();
       Object.assign(display, { unit, logo, demoPin });
-      if (unit) document.title = 'Phòng thủ dân sự · ' + unit;
       if (color) document.documentElement.style.setProperty('--teal', color);
     } catch {}
   });

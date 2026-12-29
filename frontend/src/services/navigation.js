@@ -28,7 +28,7 @@ display.group = currentGroup;
 display.home = access.home;
 display.pages = access.pages;
 const pageTitles = {
-  system: 'Nhật ký và sao lưu',
+  system: 'Quản trị hệ thống',
   overview: 'Tổng quan',
   rescue: 'Tiếp nhận cầu cứu',
   orders: 'Lệnh điều hành',

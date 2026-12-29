@@ -74,7 +74,7 @@ export async function visit(req, res, b, send) {
     reports: 'Báo cáo',
     staff: 'Cán bộ',
     workspaces: 'Hồ sơ cá nhân',
-    system: 'Nhật ký và sao lưu',
+    system: 'Quản trị hệ thống',
   };
   validate(z.object({ page: z.enum(Object.keys(names)) }), b, 'Trang không hợp lệ.');
   if (!req.user && !['public', 'login', 'map'].includes(b.page))

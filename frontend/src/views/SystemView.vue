@@ -3,20 +3,14 @@ import ReadinessPanel from '../components/ReadinessPanel.vue';
 
 import { display } from '../composables/useDisplay.js';
 import UiButton from '../components/UiButton.vue';
-import { ref, defineAsyncComponent } from 'vue';
+import { ref } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { ask } from '../services/ui.js';
-const ActivityLog = defineAsyncComponent(() => import('../components/ActivityLog.vue'));
 const admin = ref(false),
-  opened = ref(false),
   busy = ref(false),
-  result = ref(''),
-  log = ref(null);
+  result = ref('');
 useWindowEvent('commandready', (e) => {
   admin.value = ['admin', 'truongban', 'chihuypho'].includes(e.detail);
-});
-useWindowEvent('pagechanged', (e) => {
-  if (e.detail === 'system' && document.body.dataset.group === 'command') opened.value = true;
 });
 async function backup() {
   if (
@@ -35,18 +29,17 @@ async function backup() {
     });
     result.value = (await response.json()).message;
   } catch {
-    result.value = 'Mất kết nối. Kiểm tra nhật ký trước khi thử lại.';
+    result.value = 'Mất kết nối. Kiểm tra kết nối trước khi thử lại.';
   } finally {
     busy.value = false;
-    void log.value?.load();
   }
 }
 </script>
 <template>
   <div data-view="system" :hidden="display.page !== 'system'">
     <div class="page-heading">
-      <p class="eyebrow">QUẢN TRỊ</p>
-      <h1>Nhật ký và sao lưu</h1>
+      <p class="eyebrow">BAN CHỈ HUY</p>
+      <h1>Quản trị hệ thống</h1>
     </div>
     <ReadinessPanel v-if="admin" />
     <section id="backup-panel" :hidden="!admin">
@@ -55,6 +48,5 @@ async function backup() {
       <UiButton id="backup-now" :busy="busy" @click="backup" type="button">Sao lưu hệ thống</UiButton>
       <p id="backup-result" role="status">{{ result }}</p>
     </section>
-    <section id="system-history"><ActivityLog v-if="opened" ref="log" /></section>
   </div>
 </template>

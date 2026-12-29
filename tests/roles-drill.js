@@ -139,7 +139,7 @@ try{
             if(new Set(colors).size!==4)throw Error('Màu tổng quan trùng nhau');
           }
         }
-        if(v==='system')await p.waitForSelector('#activity-log[open] .audit-list article');
+        if(v==='system'){await p.waitForSelector('#backup-panel');if(await p.locator('#activity-log').count())throw Error('Visible audit log');}
         if(v==='system'&&role==='admin'){
           await p.locator('#readiness').evaluate(el=>el.open=true);
           await p.locator('#readiness p').first().waitFor();

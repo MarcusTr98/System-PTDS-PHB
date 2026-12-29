@@ -108,11 +108,7 @@ function navigation(key, mobile = false) {
         class="identity"
         :href="'#page/' + display.home"
         @click="display.closeDrawer?.()"
-        :aria-label="
-          display.unit
-            ? 'Phòng thủ dân sự · ' + display.unit
-            : 'Hệ Thống Phòng Thủ Dân Sự - Hồng Bàng, Hải Phòng, Việt Nam'
-        "
+        aria-label="Hệ thống phòng thủ dân sự phường Hồng Bàng"
       >
         <img
           class="brand-mark"
@@ -122,11 +118,8 @@ function navigation(key, mobile = false) {
           :alt="display.logo ? display.unit || 'Logo đơn vị' : 'Quốc huy Việt Nam'"
         />
         <span
-          ><strong>Hệ Thống<br />Phòng Thủ Dân Sự</strong
-          ><small id="unit-name"
-            ><template v-if="display.unit">{{ display.unit }}</template
-            ><template v-else>Hồng Bàng, Hải Phòng,<br />Việt Nam</template></small
-          ></span
+          ><strong>Hệ thống phòng thủ dân sự</strong>
+          <small id="unit-name">phường Hồng Bàng</small></span
         >
       </a>
       <div class="nav-caption">ĐIỀU HƯỚNG</div>
@@ -183,7 +176,7 @@ function navigation(key, mobile = false) {
           ><UsersRound aria-hidden="true" />Cán bộ</a
         >
         <a href="#page/system" data-nav="system" v-bind="navigation('system')"
-          ><History aria-hidden="true" />Nhật ký và sao lưu</a
+          ><History aria-hidden="true" />Quản trị hệ thống</a
         >
         <a href="#page/login" data-nav="login" v-bind="navigation('login')"
           ><LogIn aria-hidden="true" />Đăng nhập</a

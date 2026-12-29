@@ -80,7 +80,6 @@ async function show(person) {
             >Nhập CSV cán bộ</UiButton
           ><UiButton class="secondary" id="staff-download">Xuất CSV cán bộ</UiButton>
         </div>
-        <a href="#page/system">Xem nhật ký thao tác →</a>
         <p id="staff-feedback" role="status"></p>
         <div id="staff-list">
           <UiTable id="person-table">

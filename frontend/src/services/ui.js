@@ -62,7 +62,7 @@ export function initUI(session) {
   setupHints();
   startWeather();
   document.getElementById('copyright').textContent =
-    '© ' + new Date().getFullYear() + ' · Hệ Thống Phòng Thủ Dân Sự – Hồng Bàng, Hải Phòng';
+    '© ' + new Date().getFullYear() + ' · Hệ thống phòng thủ dân sự phường Hồng Bàng';
   document.getElementById('greeting').textContent = session.staff
     ? 'Xin chào, Đồng chí ' + session.staff.name
     : 'Xin chào bạn';

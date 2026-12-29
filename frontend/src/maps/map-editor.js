@@ -78,7 +78,7 @@ document.getElementById('draw-radius').onclick = () => startDrawing('radius');
 document.getElementById('draw-line').onclick = () => startDrawing('line');
 document.getElementById('draw-cancel').onclick = () => {
   clearDrawing();
-  editorStatus.textContent = 'Đã hủy.';
+  editorStatus.textContent = '';
 };
 document.getElementById('draw-undo').onclick = () => {
   vertices.pop();
@@ -142,10 +142,11 @@ export async function loadMapFeatures() {
       if (!isPublic && !feature.hazard) {
         const row = document.createElement('p');
         const description = document.createElement('span');
-        description.textContent = zone
-          ? label.textContent + (feature.published ? ' · Công khai' : '')
-          : feature.name + (feature.published ? ' · Công khai' : ' · Bản nháp');
-        row.append(description);
+        description.textContent = zone ? label.textContent.replace(/ · Nháp$/, '') : feature.name;
+        const badge = document.createElement('small');
+        badge.textContent = feature.published ? 'Công khai' : 'Bản nháp';
+        badge.className = feature.published ? 'published' : 'draft';
+        row.append(description, badge);
         const publish = document.createElement('button');
         publish.type = 'button';
         publish.textContent = feature.published ? 'Ẩn công khai' : 'Công khai';

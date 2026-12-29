@@ -68,7 +68,6 @@ export function mountMap(host) {
   const { signal } = controller;
   const listen = (target, event, handler) => target.addEventListener(event, handler, { signal });
   display.tileWarning = '';
-  display.light = false;
 
   map = L.map(host, { maxZoom: 19, zoomControl: false, zoomAnimation: false }).setView(
     [20.86, 106.68],
@@ -122,45 +121,45 @@ export function mountMap(host) {
     failed = true;
     void offlineRoads();
   });
-  const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
-  if (local || !navigator.onLine) {
+  if (!navigator.onLine) {
     failed = true;
     void offlineRoads();
   }
-
+  let errors = 0;
   tiles
     .on('loading', () => {
-      failed = false;
+      errors = 0;
       clearTimeout(tileTimer);
       tileTimer = setTimeout(() => {
-        failed = true;
-        void offlineRoads();
+        display.tileWarning = missing;
       }, 8000);
     })
     .on('tileerror', () => {
-      failed = true;
-      void offlineRoads();
+      errors++;
     })
     .on('load', () => {
       clearTimeout(tileTimer);
-      if (!failed && !roads) display.tileWarning = '';
+      if (!map.hasLayer(tiles)) return;
+      if (
+        errors &&
+        !Array.from(tiles.getContainer().querySelectorAll('img')).some((img) => img.naturalWidth > 0)
+      ) {
+        // Leaflet still reads the map after firing load. Detach only once it returns.
+        queueMicrotask(() => {
+          if (signal.aborted || !map.hasLayer(tiles) || tiles.isLoading()) return;
+          failed = true;
+          void offlineRoads();
+        });
+      } else display.tileWarning = errors ? missing : '';
     });
-  if (!local && navigator.onLine) tiles.addTo(map);
-  display.hideTiles = () => {
-    clearTimeout(tileTimer);
-    clearRoads();
-    tiles.remove();
-    display.tileWarning = 'Đang dùng sơ đồ các điểm, không có nền đường phố.';
-    display.light = true;
-    display.addresses = true;
-  };
+  if (navigator.onLine) tiles.addTo(map);
   display.retryTiles = () => {
     clearRoads();
     display.tileWarning = '';
-    display.light = false;
     if (map.hasLayer(tiles)) tiles.redraw();
     else tiles.addTo(map);
   };
+  listen(window, 'online', display.retryTiles);
   updateMapGroup();
   const full = L.control({ position: 'topright' });
   full.onAdd = () => {
@@ -201,6 +200,6 @@ export function mountMap(host) {
     tiles.off('loading').off('load').off('tileerror');
     map.remove();
     map = undefined;
-    display.retryTiles = display.hideTiles = undefined;
+    display.retryTiles = undefined;
   };
 }

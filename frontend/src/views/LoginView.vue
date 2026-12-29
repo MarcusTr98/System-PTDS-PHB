@@ -118,7 +118,7 @@ async function submit(event) {
       }}</span>
     </div>
     <h1>Đăng nhập cán bộ</h1>
-    <p class="muted">Phòng thủ dân sự · Cổng điều hành</p>
+    <p class="muted">Hệ thống phòng thủ dân sự phường Hồng Bàng</p>
     <form @submit.prevent="submit" id="phone-login" class="stack-form">
       <label>Số điện thoại cán bộ<UiInput name="phone" type="tel" autocomplete="tel" required /></label>
       <LoginSecret pin />

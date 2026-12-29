@@ -28,7 +28,7 @@ function turn(delta) {
 </script>
 <template>
   <div ref="grid" class="paged-grid">
-    <PageNumbers :label="label" :page="page" :pages="pages" @move="turn($event - page)" />
     <div class="grid-items"><slot :rows="items.slice((page - 1) * size, page * size)" /></div>
+    <PageNumbers :label="label" :page="page" :pages="pages" @move="turn($event - page)" />
   </div>
 </template>

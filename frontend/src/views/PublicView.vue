@@ -242,7 +242,6 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
         <p class="public-data-note">
           BCH và cán bộ phụ trách nhận tin cùng vị trí nếu có. Không ghi số giấy tờ cá nhân.
         </p>
-        <UiButton type="button" class="secondary" @click="visible = false">Đóng biểu mẫu</UiButton>
       </dialog></Teleport
     >
     <Teleport defer to="#map-receipts"><CitizenReceipts v-if="display.group === 'public'" /></Teleport>
@@ -261,7 +260,6 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
       <PublicNotices />
     </section>
     <WeatherPress />
-    <button type="button" class="secondary" @click="show('public-areas')">Danh sách tổ dân phố</button>
     <dialog ref="public-areas" id="public-areas" class="entry-modal" aria-labelledby="area-title">
       <header>
         <h2 id="area-title">Danh sách tổ dân phố</h2>

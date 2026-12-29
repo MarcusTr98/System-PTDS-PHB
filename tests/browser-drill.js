@@ -85,6 +85,14 @@ try{
     if(!await page.locator('a[href="tel:'+number+'"] svg').isVisible())throw Error('Thiếu nút gọi '+number);
   }
   if(await page.locator('#shared-map').isVisible())throw Error('Bản đồ trên cổng tin');
+  await page.click('#quick-areas');
+  await page.waitForSelector('#public-areas:modal');
+  const centered = await page.locator('#public-areas').evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return Math.abs(r.left+r.right-innerWidth)<2 && Math.abs(r.top+r.bottom-innerHeight)<2;
+  });
+  if(!centered)throw Error('Danh sách tổ chưa căn giữa');
+  await page.keyboard.press('Escape');
   await page.click('#citizen-status-open');
   await page.waitForSelector('body[data-page=map] #citizen-status-panel');
   await page.waitForSelector('#citizen-status-panel[open]');

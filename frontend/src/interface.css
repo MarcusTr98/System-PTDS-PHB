@@ -272,7 +272,7 @@ body main .login-panel .info-tip {
   background: none;
   box-shadow: none;
 }
-#public-home > * {
+#public-home > :not(dialog) {
   grid-column: 1/-1;
   min-width: 0;
   margin: 0;
@@ -1951,4 +1951,11 @@ body main #order-form + .csv-panel input[type='file'] {
   width: 100%;
   min-width: 0;
   max-width: min(100%, 360px);
+}
+body main dialog.entry-modal:modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
 }

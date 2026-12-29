@@ -96,7 +96,6 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
           <option value="history">Lịch sử chuyển và hoàn thành</option>
         </select></label
       >
-      <PageNumbers label="Tin trực ban" :page="page" :pages="pages" @move="move" />
     </div>
     <p v-if="failed" class="late" role="alert">
       {{ failed }} tin chưa có thiết bị xác nhận hiển thị thông báo. Kiểm tra trực tiếp và kiểm tra đăng
@@ -145,6 +144,7 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
         </button>
       </template>
     </article>
+    <PageNumbers label="Tin trực ban" :page="page" :pages="pages" @move="move" />
   </section>
 </template>
 <style scoped>

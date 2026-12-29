@@ -96,7 +96,7 @@ defineExpose({ load });
         aria-label="Tìm nhật ký"
       /><select v-model="kind" aria-label="Loại thao tác" @change="load()">
         <option v-for="(text, key) in filters" :key="key" :value="key">{{ text }}</option></select
-      ><UiButton>Tra cứu</UiButton>
+      ><UiButton data-tone="navigate">Tra cứu</UiButton>
     </form>
     <p role="status">{{ status }}</p>
     <UiSkeleton v-if="loading && !rows.length" />
@@ -118,6 +118,6 @@ defineExpose({ load });
         ><span class="outcome">{{ row.status >= 400 ? 'Lỗi ' + row.status : 'Thành công' }}</span>
       </article>
     </div>
-    <UiButton type="button" :hidden="!more" @click="load(true)">Xem thêm</UiButton>
+    <UiButton data-tone="navigate" type="button" :hidden="!more" @click="load(true)">Xem thêm</UiButton>
   </details>
 </template>

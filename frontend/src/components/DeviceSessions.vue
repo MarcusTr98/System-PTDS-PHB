@@ -60,6 +60,7 @@ async function revoke(device) {
           ><template v-if="device.started"
             >Đăng nhập {{ new Date(Number(device.started)).toLocaleString('vi-VN') }}</template
           ><button
+            data-tone="danger"
             v-if="!device.current && device.id"
             type="button"
             :disabled="busy"

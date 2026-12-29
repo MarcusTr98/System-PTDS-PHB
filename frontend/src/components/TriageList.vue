@@ -25,8 +25,8 @@ const filtered = computed(() =>
   <PagedGrid :items="filtered" :size="6" label="Tin cần hỗ trợ" class="triage-grid" v-slot="{ rows }">
     <article v-for="r in rows" tabindex="-1" :key="r.id" class="rescue-card">
       <div class="ticket-line">
-        <strong class="data-value">{{ r.area || 'Chưa rõ tổ' }}</strong
-        ><strong>{{ r.people_count }} người</strong
+        <strong class="data-value">{{ r.area || 'Chưa rõ tổ' }}</strong><strong
+          >{{ r.people_count }} người</strong
         ><span>{{ r.accepted_at ? 'Đã tiếp nhận' : 'Chờ nhận' }}</span
         ><strong class="late-case" v-if="r.urgent || r.overdue">{{
           r.urgent ? 'KHẨN' : 'Quá hạn tiếp nhận'
@@ -46,11 +46,19 @@ const filtered = computed(() =>
 
       <div class="case-actions">
         <IncidentContact :area="r.area" v-if="display.command" />
-        <button v-if="r.latitude != null" type="button" class="secondary" @click="viewReport(r)">
+        <button
+          data-tone="navigate"
+          v-if="r.latitude != null"
+          type="button"
+          class="secondary"
+          @click="viewReport(r)"
+        >
           Xem vị trí
         </button>
         <span v-else>Chưa có tọa độ </span>
-        <button v-if="!r.seen" type="button" class="secondary" @click="mark(r)">Đã đọc</button>
+        <button data-tone="secondary" v-if="!r.seen" type="button" class="secondary" @click="mark(r)">
+          Đã đọc
+        </button>
         <button
           v-if="display.command && r.accepted_at"
           type="button"
@@ -61,6 +69,7 @@ const filtered = computed(() =>
           {{ r.ticket_id ? 'Mở phiếu cứu hộ' : 'Lập phiếu cứu hộ' }}
         </button>
         <button
+          data-tone="primary"
           v-if="display.command && !r.ticket_id"
           type="button"
           class="take-case"

@@ -6,7 +6,7 @@
   --teal: #00766e;
   --line: #d4e5ee;
   --canvas: radial-gradient(ellipse at 15% 0, #daf6f1, transparent 64%), #eef6ff;
-  --primary: linear-gradient(110deg, var(--teal), #0968ad);
+  --primary: var(--teal);
   --shadow: 0 6px 22px #155b790b;
 }
 body,

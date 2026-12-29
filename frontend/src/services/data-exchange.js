@@ -120,6 +120,7 @@ for (const item of exports) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'secondary';
+  button.dataset.tone = 'export';
   button.textContent = item.title + ' CSV';
   const status = document.createElement('span');
   status.setAttribute('role', 'status');

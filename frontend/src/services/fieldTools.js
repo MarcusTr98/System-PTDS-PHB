@@ -11,6 +11,7 @@ const node = (tag, text, cls) => {
 };
 function button(text, action) {
   const b = node('button', text, 'secondary');
+  b.dataset.tone = 'navigate';
   b.type = 'button';
   b.onclick = async () => {
     b.disabled = true;

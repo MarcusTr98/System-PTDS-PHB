@@ -35,6 +35,7 @@ async function mark(id) {
       >
       <time :datetime="item.created_at">{{ new Date(item.created_at).toLocaleString('vi-VN') }}</time>
       <UiButton
+        data-tone="secondary"
         v-if="notifications.command && item.status === 'moi'"
         :busy="pending.has(item.id)"
         @click="mark(item.id)"

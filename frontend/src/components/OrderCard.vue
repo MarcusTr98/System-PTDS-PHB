@@ -40,15 +40,26 @@ async function act(action, areaId) {
     <strong>{{ order.title }} · {{ labels[order.status] || order.status }}</strong>
     <p>{{ order.summary }}</p>
     <template v-if="order.status === 'nhap'">
-      <UiButton v-if="order.independent && approver" :disabled="busy" type="button" @click="act('duyet')"
+      <UiButton
+        data-tone="primary"
+        v-if="order.independent && approver"
+        :disabled="busy"
+        type="button"
+        @click="act('duyet')"
         >Duyệt lệnh</UiButton
       >
       <template v-else>Chờ chỉ huy khác duyệt lệnh. </template>
-      <UiButton type="button" class="secondary" :disabled="busy" @click="act('huy_nhap')"
+      <UiButton
+        data-tone="danger"
+        type="button"
+        class="secondary"
+        :disabled="busy"
+        @click="act('huy_nhap')"
         >Hủy bản nháp</UiButton
       >
     </template>
     <UiButton
+      data-tone="primary"
       v-if="order.status === 'da_duyet' && approver"
       type="button"
       :disabled="busy"
@@ -70,6 +81,7 @@ async function act(action, areaId) {
       ></progress>
       <div class="choice-bar">
         <button
+          data-tone="secondary"
           v-for="(name, key) in {
             all: 'Tất cả',
             waiting: 'Chưa tiếp nhận',
@@ -115,6 +127,7 @@ async function act(action, areaId) {
         /></template>
         <template v-if="order.status === 'da_phat'">
           <UiButton
+            data-tone="primary"
             v-if="!r.acknowledgedAt"
             type="button"
             :disabled="busy"
@@ -139,7 +152,7 @@ async function act(action, areaId) {
               maxlength="2000"
               aria-label="Nội dung báo cáo"
               placeholder="Nội dung báo cáo"
-            /><UiButton :disabled="busy" @click="act('bao_cao', r.areaId)"
+            /><UiButton data-tone="primary" :disabled="busy" @click="act('bao_cao', r.areaId)"
               >Ghi báo cáo hộ tổ</UiButton
             ></template
           >

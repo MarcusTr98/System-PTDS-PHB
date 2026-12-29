@@ -134,9 +134,17 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
           <label
             >Kết quả xử lý<textarea v-model="notes[row.id]" maxlength="500" required rows="2"></textarea>
           </label>
-          <button type="submit" :disabled="busy || !notes[row.id]?.trim()">Hoàn thành</button>
+          <button data-tone="primary" type="submit" :disabled="busy || !notes[row.id]?.trim()">
+            Hoàn thành
+          </button>
         </form>
-        <button v-if="!row.accepted_at" type="button" :disabled="busy" @click="save(row)">
+        <button
+          data-tone="primary"
+          v-if="!row.accepted_at"
+          type="button"
+          :disabled="busy"
+          @click="save(row)"
+        >
           Tiếp nhận
         </button>
         <button v-if="props.incident" type="button" :disabled="busy" @click="save(row, props.incident)">

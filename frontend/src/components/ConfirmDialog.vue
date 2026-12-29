@@ -5,7 +5,7 @@ import UiButton from './UiButton.vue';
 import UiDialog from './UiDialog.vue';
 const dialog = ref(null);
 const { current, close } = useConfirm();
-const destructive = computed(() => /^Xóa|^Gỡ|^Hủy bản/i.test(current.value?.message));
+const destructive = computed(() => /^Xóa|^Gỡ|^Thu hồi|^Hủy bản/i.test(current.value?.message));
 watch(
   current,
   (value) => {
@@ -36,10 +36,17 @@ watch(
           >
         </p>
         <div>
-          <UiButton class="secondary" value="no" :hidden="current.notice">Hủy</UiButton>
-          <UiButton value="yes" :data-action="destructive ? 'delete' : undefined">{{
-            current.message.startsWith('Xóa') ? 'Xác nhận xóa' : current.notice ? 'Đóng' : 'Xác nhận'
-          }}</UiButton>
+          <UiButton data-tone="neutral" class="secondary" value="no" :hidden="current.notice"
+            >Hủy</UiButton
+          >
+          <UiButton
+            :data-tone="current.notice ? 'neutral' : destructive ? 'danger' : 'primary'"
+            value="yes"
+            :data-action="destructive ? 'delete' : undefined"
+            >{{
+              current.message.startsWith('Xóa') ? 'Xác nhận xóa' : current.notice ? 'Đóng' : 'Xác nhận'
+            }}</UiButton
+          >
         </div>
       </form>
     </UiDialog></Teleport

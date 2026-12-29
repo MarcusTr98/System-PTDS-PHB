@@ -74,6 +74,7 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
         </div>
         <div class="form-buttons">
           <UiButton
+            data-tone="secondary"
             type="button"
             id="select-all-areas"
             class="secondary"
@@ -81,7 +82,7 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
             @click="toggle(areas, !all)"
             >{{ all ? 'Bỏ chọn tất cả' : 'Chọn tất cả tổ' }}</UiButton
           >
-          <UiButton type="submit" :busy="busy">Lưu lệnh nháp</UiButton>
+          <UiButton data-tone="primary" type="submit" :busy="busy">Lưu lệnh nháp</UiButton>
         </div>
       </form>
       <p id="order-status" role="status">{{ feedback }}</p>
@@ -90,7 +91,12 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
       <h2>Theo dõi lệnh</h2>
       <div class="filter-heading">
         <span><ListFilter :size="16" aria-hidden="true" /> Bộ lọc</span>
-        <UiButton v-if="filtered" type="button" class="text-button" @click="clearFilters"
+        <UiButton
+          data-tone="secondary"
+          v-if="filtered"
+          type="button"
+          class="text-button"
+          @click="clearFilters"
           ><RotateCcw :size="14" aria-hidden="true" />Đặt lại bộ lọc</UiButton
         >
       </div>

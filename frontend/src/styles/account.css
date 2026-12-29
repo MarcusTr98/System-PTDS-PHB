@@ -173,7 +173,7 @@
   isolation: isolate;
   overflow: hidden;
   color: white;
-  background: linear-gradient(120deg, var(--tone), var(--end));
+  background: var(--tone);
   border: 0;
   box-shadow: 0 5px 12px #123b4614;
   border-radius: 15px;

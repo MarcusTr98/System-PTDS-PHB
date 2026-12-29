@@ -310,7 +310,12 @@ function navigation(key, mobile = false) {
     <a v-if="display.group === 'public'" href="#page/public" v-bind="navigation('public')"
       ><Landmark aria-hidden="true" />Cổng tin</a
     >
-    <UiButton id="mobile-more" @click="display.openDrawer?.()" type="button" aria-label="Mở thêm mục"
+    <UiButton
+      data-tone="primary"
+      id="mobile-more"
+      @click="display.openDrawer?.()"
+      type="button"
+      aria-label="Mở thêm mục"
       ><svg><use href="#i-more" /></svg>Thêm</UiButton
     >
   </nav>

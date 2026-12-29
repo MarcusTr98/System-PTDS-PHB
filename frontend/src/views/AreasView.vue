@@ -64,6 +64,7 @@ async function locate(area) {
         <li v-for="area in matches" :key="area.id" :data-search="area.code + ' ' + area.name">
           <small>{{ area.code }}</small><strong>{{ area.name }}</strong
           ><UiButton
+            data-tone="navigate"
             v-if="area.marker?.coordinates"
             class="secondary"
             type="button"

@@ -74,11 +74,12 @@ async function show(person) {
         ><summary>Danh sách cán bộ và thao tác</summary>
         <div id="staff-files" class="file-actions">
           <UiButton
+            data-tone="secondary"
             class="secondary"
             id="staff-upload"
             title="Dùng tệp xuất làm mẫu. Giữ ID để sửa, bỏ trống để thêm."
             >Nhập CSV cán bộ</UiButton
-          ><UiButton class="secondary" id="staff-download">Xuất CSV cán bộ</UiButton>
+          ><UiButton data-tone="export" class="secondary" id="staff-download">Xuất CSV cán bộ</UiButton>
         </div>
         <p id="staff-feedback" role="status"></p>
         <div id="staff-list">
@@ -89,7 +90,7 @@ async function show(person) {
                 <th>Chức danh</th>
                 <th>Địa bàn</th>
                 <th>Điện thoại</th>
-                <th>Hành động <UiButton id="add-person">+ Thêm</UiButton></th>
+                <th>Hành động <UiButton data-tone="primary" id="add-person">+ Thêm</UiButton></th>
               </tr>
             </thead>
             <tbody id="staff">
@@ -116,6 +117,7 @@ async function show(person) {
     <UiDialog id="person-info" aria-labelledby="person-info-name"
       ><template #close
         ><UiButton
+          data-tone="neutral"
           id="info-close"
           @click="$event.currentTarget.closest('dialog').close()"
           class="secondary"
@@ -139,7 +141,7 @@ async function show(person) {
     <UiDialog id="staff-dialog" aria-labelledby="person-title"
       ><div class="panel-heading">
         <h2 id="person-title"></h2>
-        <UiButton class="secondary" id="cancel-person">Hủy</UiButton>
+        <UiButton data-tone="neutral" class="secondary" id="cancel-person">Hủy</UiButton>
       </div></UiDialog
     >
   </div>

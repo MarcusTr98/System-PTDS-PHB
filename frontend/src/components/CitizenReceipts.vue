@@ -115,13 +115,13 @@ onUnmounted(() => {
           {{ item.body.status === 'an_toan' ? 'Báo an toàn' : 'Cần hỗ trợ' }} ·
           {{ item.body.peopleCount }} người
         </p>
-        <button class="secondary" @click="lookup(item.code)">Tra cứu</button>
-        <button class="secondary" @click="remove(item.code)">
+        <button data-tone="navigate" class="secondary" @click="lookup(item.code)">Tra cứu</button>
+        <button data-tone="danger" class="secondary" @click="remove(item.code)">
           {{ item.sent ? 'Xóa mã trên máy' : 'Bỏ tin trên máy' }}
         </button>
       </article>
     </div>
-    <button v-if="rows.some((r) => !r.sent)" class="secondary" @click="sync">
+    <button data-tone="secondary" v-if="rows.some((r) => !r.sent)" class="secondary" @click="sync">
       Gửi lại tin đang chờ
     </button>
     <form class="stack-form lookup-row" @submit.prevent="lookup(code.trim())">
@@ -138,7 +138,7 @@ onUnmounted(() => {
             message = '';
             version++;
           " /></label
-      ><button>Tra cứu</button>
+      ><button data-tone="navigate">Tra cứu</button>
     </form>
     <p role="status">{{ message }}</p>
     <form class="stack-form" :hidden="!editable" @submit.prevent="change">
@@ -149,7 +149,7 @@ onUnmounted(() => {
         </select></label
       ><label
         >Số người<input type="number" min="1" max="1000" required name="count" v-model="count" /></label
-      ><button>Cập nhật tin</button>
+      ><button data-tone="secondary">Cập nhật tin</button>
     </form>
   </details>
 </template>

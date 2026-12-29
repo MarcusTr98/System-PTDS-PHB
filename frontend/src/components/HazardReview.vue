@@ -105,7 +105,7 @@ watch(
     </div>
     <div class="panel-heading risk-heading">
       <h2>Tin báo nguy cơ</h2>
-      <button class="secondary" @click="load">Cập nhật tin nguy cơ</button>
+      <button data-tone="secondary" class="secondary" @click="load">Cập nhật tin nguy cơ</button>
     </div>
     <div>
       <p v-if="error" role="alert">{{ error }}</p>
@@ -115,8 +115,11 @@ watch(
         <p class="case-detail">{{ h.note }} · {{ new Date(h.created_at).toLocaleString('vi-VN') }}</p>
         <div class="case-actions">
           <IncidentContact />
-          <button class="secondary" @click="focusPoint([h.lat, h.lng], h.kind)">Xem vị trí</button>
+          <button data-tone="navigate" class="secondary" @click="focusPoint([h.lat, h.lng], h.kind)">
+            Xem vị trí
+          </button>
           <button
+            data-tone="edit"
             v-if="['admin', 'truongban', 'chihuypho'].includes(display.staff?.login)"
             class="secondary"
             @click="editing = { ...h }"
@@ -146,8 +149,8 @@ watch(
               >Kinh độ<input type="number" step="any" v-model.number="editing.lng" required
             /></label>
             <label>Mô tả<textarea v-model.trim="editing.note" maxlength="300" required /></label
-            ><button :disabled="busy">Lưu</button
-            ><button type="button" @click="editing = null">Hủy</button>
+            ><button data-tone="primary" :disabled="busy">Lưu</button
+            ><button data-tone="neutral" type="button" @click="editing = null">Hủy</button>
           </form>
           <label class="verify-risk" v-if="!h.approved"
             ><input
@@ -157,6 +160,7 @@ watch(
             />
             Đã kiểm tra vị trí và loại nguy cơ</label
           ><button
+            data-tone="primary"
             class="publish-risk"
             v-if="!h.approved"
             :disabled="busy || verified[h.id] !== JSON.stringify([h.kind, h.lat, h.lng, h.note])"
@@ -164,7 +168,12 @@ watch(
           >
             Công khai
           </button>
-          <button class="skip-risk" :disabled="busy" @click="decide(h.id, false)">
+          <button
+            :data-tone="h.approved ? 'danger' : 'neutral'"
+            class="skip-risk"
+            :disabled="busy"
+            @click="decide(h.id, false)"
+          >
             {{ h.approved ? 'Gỡ cảnh báo' : 'Bỏ qua' }}
           </button>
         </div>

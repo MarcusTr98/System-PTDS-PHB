@@ -60,6 +60,7 @@ async function updateConnection() {
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'secondary';
+    remove.dataset.tone = 'danger';
     remove.textContent = 'Xóa tin chờ';
     remove.onclick = async () => {
       if (!(await ask('Xóa bản tin chưa gửi trên thiết bị này?'))) return;

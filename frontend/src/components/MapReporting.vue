@@ -113,7 +113,9 @@ async function submit() {
       <MapPin :size="17" aria-hidden="true" /> Ghim vị trí</button
     ><button class="secondary" @click="pick('risk')">
       <TriangleAlert :size="17" aria-hidden="true" /> Báo nguy cơ</button
-    ><button v-if="origin || mode" class="secondary" @click="pick(null)">Hủy ghim</button>
+    ><button data-tone="neutral" v-if="origin || mode" class="secondary" @click="pick(null)">
+      Hủy ghim
+    </button>
   </div>
   <p role="status">{{ status }}</p>
   <details v-if="origin" class="route-list">
@@ -133,6 +135,8 @@ async function submit() {
         <option>Nguy cơ khác</option>
       </select></label
     ><label>Mô tả hiện trường<textarea v-model="note" maxlength="300" required></textarea></label
-    ><button :disabled="busy"><Send :size="17" aria-hidden="true" /> Gửi xác minh</button>
+    ><button data-tone="primary" :disabled="busy">
+      <Send :size="17" aria-hidden="true" /> Gửi xác minh
+    </button>
   </form>
 </template>

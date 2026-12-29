@@ -124,7 +124,7 @@ async function saveSite(event) {
       /></label>
       <UiButton type="button" @click="pick">{{
         picking ? 'Hủy chọn' : latitude ? 'Chọn lại' : 'Chọn ghim'
-      }}</UiButton><UiButton type="submit" :busy="saving">Lưu điểm</UiButton>
+      }}</UiButton><UiButton data-tone="primary" type="submit" :busy="saving">Lưu điểm</UiButton>
     </form>
     <p id="site-status" role="status">{{ siteMessage }}</p>
   </section>

@@ -45,7 +45,9 @@ async function backup() {
     <section id="backup-panel" :hidden="!admin">
       <h2>Sao lưu hệ thống</h2>
       <p>Bản sao được mã hóa sau khi phục hồi thử. Với Neon, thực hiện sao lưu từ máy quản trị.</p>
-      <UiButton id="backup-now" :busy="busy" @click="backup" type="button">Sao lưu hệ thống</UiButton>
+      <UiButton data-tone="export" id="backup-now" :busy="busy" @click="backup" type="button"
+        >Sao lưu hệ thống</UiButton
+      >
       <p id="backup-result" role="status">{{ result }}</p>
     </section>
   </div>

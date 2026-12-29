@@ -124,7 +124,9 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
           <h2 id="citizen-status-title">
             {{ display.group === 'staff' ? 'Báo hộ người dân' : 'Bạn và gia đình có an toàn không?' }}
           </h2>
-          <button type="button" class="secondary" @click="visible = false">Đóng</button>
+          <button data-tone="neutral" type="button" class="secondary" @click="visible = false">
+            Đóng
+          </button>
         </header>
         <form
           ref="citizenForm"
@@ -184,7 +186,13 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
             </div>
           </div>
           <div class="citizen-place">
-            <UiButton id="citizen-locate" @click="locate" type="button" class="secondary">
+            <UiButton
+              data-tone="secondary"
+              id="citizen-locate"
+              @click="locate"
+              type="button"
+              class="secondary"
+            >
               <svg
                 aria-hidden="true"
                 width="20"
@@ -200,7 +208,12 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
               </svg>
               Gắn vị trí
             </UiButton>
-            <UiButton type="button" class="secondary" :hidden="!attached" @click="detach"
+            <UiButton
+              data-tone="neutral"
+              type="button"
+              class="secondary"
+              :hidden="!attached"
+              @click="detach"
               >Bỏ vị trí</UiButton
             >
             <p id="citizen-location-status" role="status">{{ feedback }}</p>
@@ -279,7 +292,12 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
     <dialog ref="public-areas" id="public-areas" class="entry-modal" aria-labelledby="area-title">
       <header>
         <h2 id="area-title">Danh sách tổ dân phố</h2>
-        <button type="button" class="secondary" @click="$event.currentTarget.closest('dialog').close()">
+        <button
+          data-tone="neutral"
+          type="button"
+          class="secondary"
+          @click="$event.currentTarget.closest('dialog').close()"
+        >
           Đóng
         </button>
       </header>

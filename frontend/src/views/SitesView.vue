@@ -83,7 +83,11 @@ onUnmounted(() => {
       <div class="panel-heading">
         <h2>Danh sách điểm</h2>
         <div class="site-toolbar">
-          <RecordActions /><UiButton id="sites-sync" @click="refreshDirectory" class="secondary"
+          <RecordActions /><UiButton
+            data-tone="secondary"
+            id="sites-sync"
+            @click="refreshDirectory"
+            class="secondary"
             >Cập nhật</UiButton
           ><select id="room-filter" v-model="room" aria-label="Lọc theo sức chứa">
             <option value="">Tất cả điểm</option>

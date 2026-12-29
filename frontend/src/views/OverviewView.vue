@@ -48,6 +48,7 @@ const { draft, incident, busy, message, change } = useIncident();
         <circle cx="392" cy="89" r="10" fill="none" stroke="#efc77c" opacity=".65" />
       </svg>
       <UiButton
+        data-tone="secondary"
         id="refresh"
         :disabled="display.loading"
         @click="refreshDirectory"
@@ -99,7 +100,7 @@ const { draft, incident, busy, message, change } = useIncident();
             required
             placeholder="Ví dụ: Mưa lớn"
         /></label>
-        <UiButton type="submit" :disabled="busy">Mở sự kiện</UiButton>
+        <UiButton data-tone="primary" type="submit" :disabled="busy">Mở sự kiện</UiButton>
       </form>
       <UiDropdown ref="compound" id="compound" :hidden="!incident"
         ><summary>+ Thêm thiên tai đồng thời</summary>
@@ -117,11 +118,12 @@ const { draft, incident, busy, message, change } = useIncident();
               maxlength="60"
               placeholder="Ví dụ: Sạt lở"
           /></label>
-          <UiButton :disabled="busy">Thêm vào đợt này</UiButton>
+          <UiButton data-tone="primary" :disabled="busy">Thêm vào đợt này</UiButton>
         </form>
         <small>Dùng chung tin cầu cứu, lượt sơ tán và báo cáo của đợt hiện tại.</small></UiDropdown
       >
       <UiButton
+        data-tone="danger"
         id="close-incident"
         class="secondary"
         type="button"

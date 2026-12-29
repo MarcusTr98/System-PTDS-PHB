@@ -33,7 +33,9 @@ const {
       <div class="panel-heading" id="stock-heading">
         <h2>Tủ cứu hộ tại cầu</h2>
         <RecordActions />
-        <UiButton class="secondary" id="stock-refresh" @click="refresh">Cập nhật</UiButton>
+        <UiButton data-tone="secondary" class="secondary" id="stock-refresh" @click="refresh"
+          >Cập nhật</UiButton
+        >
       </div>
       <div id="stock-list">
         <PagedGrid
@@ -50,6 +52,7 @@ const {
               <CabinetMap :cabinet="row" />
               <div class="cabinet-actions">
                 <UiButton
+                  data-tone="primary"
                   v-if="command"
                   :data-id="row.id"
                   :aria-pressed="row.id === selected"
@@ -64,7 +67,12 @@ const {
     </section>
     <dialog ref="stock-panel" id="stock-panel" class="entry-modal" aria-labelledby="stock-name">
       <header>
-        <button type="button" class="secondary" @click="$event.currentTarget.closest('dialog').close()">
+        <button
+          data-tone="neutral"
+          type="button"
+          class="secondary"
+          @click="$event.currentTarget.closest('dialog').close()"
+        >
           Đóng
         </button>
         <h2 id="stock-name">
@@ -109,7 +117,7 @@ const {
             maxlength="300"
             placeholder="Người nhận, lý do, tình trạng…"
         /></label>
-        <UiButton data-action="save" :busy="busy">Lưu giao dịch</UiButton>
+        <UiButton data-tone="primary" data-action="save" :busy="busy">Lưu giao dịch</UiButton>
       </form>
       <p id="stock-status" role="status">{{ message }}</p>
       <h3>Lịch sử thay đổi</h3>
@@ -130,7 +138,12 @@ const {
           </article></PagedGrid
         >
       </div>
-      <UiButton class="secondary" id="stock-more" :hidden="!more" @click="logs(true)"
+      <UiButton
+        data-tone="secondary"
+        class="secondary"
+        id="stock-more"
+        :hidden="!more"
+        @click="logs(true)"
         >Tải giao dịch cũ hơn</UiButton
       >
     </dialog>

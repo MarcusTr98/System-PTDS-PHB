@@ -81,11 +81,13 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
               autocomplete="new-password"
               required
           /></label>
-          <UiButton :disabled="saving">Lưu mật khẩu</UiButton>
+          <UiButton data-tone="primary" :disabled="saving">Lưu mật khẩu</UiButton>
           <p id="password-status" role="status">{{ passwordStatus }}</p>
         </form>
       </UiDropdown>
-      <button class="secondary" id="staff-logout" type="button" @click="logout">Đăng xuất</button>
+      <button data-tone="neutral" class="secondary" id="staff-logout" type="button" @click="logout">
+        Đăng xuất
+      </button>
     </section>
     <section data-work="jobs">
       <h2 id="role-workspace-title">Công việc của tôi</h2>

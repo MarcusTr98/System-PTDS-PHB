@@ -80,7 +80,9 @@ async function audio() {
     <button class="secondary" :disabled="busy" @click="run(audio)">
       {{ enabled ? 'Tắt âm báo và rung' : 'Bật âm báo và rung' }}
     </button>
-    <button class="secondary" :disabled="busy" @click="run(inspect)">Kiểm tra thông báo</button>
+    <button data-tone="secondary" class="secondary" :disabled="busy" @click="run(inspect)">
+      Kiểm tra thông báo
+    </button>
     <button class="secondary" :disabled="busy" @click="run(enable)">Bật thông báo nền</button>
     <button class="secondary" :disabled="busy" @click="run(disable)">Tắt thông báo nền</button>
   </div>

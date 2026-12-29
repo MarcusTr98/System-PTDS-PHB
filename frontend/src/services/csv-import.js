@@ -110,6 +110,7 @@ if (['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator)
     const download = document.createElement('button');
     download.type = 'button';
     download.className = 'secondary';
+    download.dataset.tone = 'export';
     download.textContent = 'Tải mẫu CSV · ' + type;
     download.onclick = () => {
       const url = URL.createObjectURL(

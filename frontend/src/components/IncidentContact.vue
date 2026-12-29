@@ -26,6 +26,7 @@ async function toggle() {
 <template>
   <div class="contact-tools">
     <button
+      data-tone="navigate"
       v-if="lat != null && lng != null"
       type="button"
       class="secondary"
@@ -33,7 +34,7 @@ async function toggle() {
     >
       <MapPin :size="17" /> Xem vị trí
     </button>
-    <button class="secondary" type="button" :aria-expanded="opened" @click="toggle">
+    <button data-tone="navigate" class="secondary" type="button" :aria-expanded="opened" @click="toggle">
       <Phone :size="17" /> Liên hệ địa bàn
     </button>
     <div v-if="opened" class="contact-list">

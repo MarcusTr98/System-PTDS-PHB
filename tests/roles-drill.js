@@ -140,7 +140,7 @@ try{
           }
           if(v==='overview'){
             await p.waitForSelector('#dash-cards a');
-            const colors=await p.locator('#dash-cards a').evaluateAll(items=>items.map(item=>getComputedStyle(item).backgroundImage));
+            const colors=await p.locator('#dash-cards a').evaluateAll(items=>items.map(item=>{const style=getComputedStyle(item);if(style.backgroundImage!=="none")throw Error("Thẻ tổng quan phải dùng màu đơn sắc");return style.backgroundColor;}));
             if(new Set(colors).size!==4)throw Error('Màu tổng quan trùng nhau');
           }
         }

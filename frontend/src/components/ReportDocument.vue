@@ -101,18 +101,28 @@ function print() {
     <h3>Lập báo cáo · {{ selected.length }} tổ</h3>
     <div class="stage-chart" v-if="selected.length" aria-label="Tiến độ theo tổ">
       <div v-for="row in stages" :key="row.label">
-        <span>{{ row.label }}</span
-        ><progress :aria-label="row.label" :value="row.n" :max="selected.length"></progress
+        <span>{{ row.label }}</span><progress
+          :aria-label="row.label"
+          :value="row.n"
+          :max="selected.length"
+        ></progress
         ><strong class="data-value">{{ row.n }}</strong>
       </div>
     </div>
     <details>
       <summary>Chọn phạm vi báo cáo</summary>
       <div class="scope-actions">
-        <button type="button" class="secondary" @click="state.ids = data.districts.map((d) => d.id)">
+        <button
+          data-tone="secondary"
+          type="button"
+          class="secondary"
+          @click="state.ids = data.districts.map((d) => d.id)"
+        >
           Toàn phường
         </button>
-        <button type="button" class="secondary" @click="state.ids = []">Bỏ chọn</button>
+        <button data-tone="secondary" type="button" class="secondary" @click="state.ids = []">
+          Bỏ chọn
+        </button>
       </div>
       <div class="scope-grid">
         <label v-for="d in data.districts" :key="d.id"
@@ -156,7 +166,12 @@ function print() {
                 :value="g.values[i + 4]"
                 @input="adjust(g, field, $event.target.valueAsNumber)"
             /></label>
-            <button type="button" class="secondary" @click="delete state.changes[g.id]">
+            <button
+              data-tone="secondary"
+              type="button"
+              class="secondary"
+              @click="delete state.changes[g.id]"
+            >
               Dùng số liệu gốc
             </button>
           </details></PagedGrid
@@ -166,11 +181,15 @@ function print() {
       <label
         >Tình hình, thiệt hại và kiến nghị<textarea rows="3" v-model="state.notes" maxlength="10000" />
       </label>
-      <button>Xem trước {{ selected.length === 1 ? 'báo cáo chi tiết' : 'báo cáo tổng hợp' }}</button>
+      <button data-tone="navigate">
+        Xem trước {{ selected.length === 1 ? 'báo cáo chi tiết' : 'báo cáo tổng hợp' }}
+      </button>
     </template>
     <p v-else>Chọn ít nhất một tổ dân phố.</p>
   </form>
-  <button v-else type="button" class="secondary" @click="open = true">Xem và tải bản đã chốt</button>
+  <button data-tone="navigate" v-else type="button" class="secondary" @click="open = true">
+    Xem và tải bản đã chốt
+  </button>
   <Teleport to="body"
     ><div
       v-if="open"
@@ -181,11 +200,13 @@ function print() {
       @keydown.esc="open = false"
     >
       <div class="report-actions">
-        <button type="button" @click="open = false">Đóng</button>
-        <button v-if="saved === null" type="button" :disabled="busy" @click="save">Chốt và lưu</button>
-        <button type="button" @click="download('docx')">Word</button
-        ><button type="button" @click="download('xlsx')">Excel thống kê</button>
-        <button type="button" @click="print">In / Lưu PDF</button
+        <button data-tone="neutral" type="button" @click="open = false">Đóng</button>
+        <button data-tone="primary" v-if="saved === null" type="button" :disabled="busy" @click="save">
+          Chốt và lưu
+        </button>
+        <button data-tone="export" type="button" @click="download('docx')">Word</button
+        ><button data-tone="export" type="button" @click="download('xlsx')">Excel thống kê</button>
+        <button data-tone="export" type="button" @click="print">In / Lưu PDF</button
         ><span role="status">{{ message }}</span>
       </div>
       <article class="paper">

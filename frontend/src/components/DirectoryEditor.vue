@@ -24,10 +24,14 @@ import CatalogFields from './CatalogFields.vue';
         <label>Bản ghi<select id="edit-record"></select></label>
       </div>
       <div class="data-exchange">
-        <UiButton id="new-record" type="button">Thêm mới</UiButton>
-        <UiButton id="delete-record" type="button" class="secondary">Xóa</UiButton>
-        <UiButton id="export-records" type="button" class="secondary">Xuất CSV điểm trú ẩn</UiButton>
-        <UiButton id="import-records" type="button" class="secondary">Nhập CSV điểm trú ẩn</UiButton>
+        <UiButton data-tone="primary" id="new-record" type="button">Thêm mới</UiButton>
+        <UiButton data-tone="danger" id="delete-record" type="button" class="secondary">Xóa</UiButton>
+        <UiButton data-tone="export" id="export-records" type="button" class="secondary"
+          >Xuất CSV điểm trú ẩn</UiButton
+        >
+        <UiButton data-tone="secondary" id="import-records" type="button" class="secondary"
+          >Nhập CSV điểm trú ẩn</UiButton
+        >
         <UiInput type="file" id="catalog-file" accept=".csv" hidden />
       </div>
       <small>Dùng tệp xuất làm mẫu. Giữ ID khi cập nhật và bỏ ID khi thêm mới.</small>

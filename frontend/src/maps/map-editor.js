@@ -218,6 +218,7 @@ export async function loadMapFeatures() {
         description.prepend(icon);
         const view = document.createElement('button');
         view.type = 'button';
+        view.dataset.tone = 'navigate';
         view.textContent = 'Xem trên bản đồ';
         view.onclick = () => {
           const toggle = document.getElementById('layer-features');
@@ -247,6 +248,7 @@ export async function loadMapFeatures() {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.dataset.action = 'delete';
+        remove.dataset.tone = 'danger';
         remove.textContent = 'Xóa';
         remove.onclick = async () => {
           if (!(await ask(['Xóa đối tượng ', feature.name, '?']))) return;
@@ -261,6 +263,7 @@ export async function loadMapFeatures() {
         if (g.type === 'Point' && !g.radius) {
           const move = document.createElement('button');
           move.type = 'button';
+          move.dataset.tone = 'edit';
           move.textContent = 'Đổi vị trí';
           move.onclick = () => {
             view.click();
@@ -279,6 +282,7 @@ export async function loadMapFeatures() {
 
         const edit = document.createElement('button');
         edit.type = 'button';
+        edit.dataset.tone = 'edit';
         edit.textContent = 'Sửa';
         edit.onclick = () =>
           window.dispatchEvent(

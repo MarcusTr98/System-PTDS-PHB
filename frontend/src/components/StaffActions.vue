@@ -29,6 +29,13 @@ async function act(op) {
     v-for="[op, label] in actions"
     :key="op"
     class="secondary"
+    :data-tone="
+      op === 'delete' || (op === 'lock' && person.enabled)
+        ? 'danger'
+        : op === 'edit'
+          ? 'edit'
+          : 'secondary'
+    "
     :data-op="op"
     :disabled="pending === op"
     @click="act(op)"

@@ -11,6 +11,7 @@ function button(label, fn) {
   const b = element('button', label);
   b.type = 'button';
   b.className = 'secondary';
+  b.dataset.tone = 'neutral';
   b.onclick = async () => {
     b.disabled = true;
     try {

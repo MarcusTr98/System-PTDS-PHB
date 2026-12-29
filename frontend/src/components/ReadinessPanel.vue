@@ -54,7 +54,7 @@ async function link(login) {
 <template>
   <details class="csv-panel" id="readiness" @toggle="$event.target.open && refresh()">
     <summary>Kiểm tra dữ liệu và thiết lập chỉ huy</summary>
-    <button class="secondary" @click="refresh">Kiểm tra lại</button>
+    <button data-tone="secondary" class="secondary" @click="refresh">Kiểm tra lại</button>
     <div>
       <p v-if="error">{{ error }}</p>
       <template v-if="data"

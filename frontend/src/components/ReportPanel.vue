@@ -134,8 +134,11 @@ onUnmounted(() => {
         </select></label
       >
       <div class="map-tool-actions">
-        <UiButton id="refresh-report" type="button" @click="refresh">Cập nhật báo cáo</UiButton>
+        <UiButton data-tone="secondary" id="refresh-report" type="button" @click="refresh"
+          >Cập nhật báo cáo</UiButton
+        >
         <UiButton
+          data-tone="export"
           id="export-report"
           type="button"
           class="secondary"
@@ -179,6 +182,7 @@ onUnmounted(() => {
           >
             <template #action="{ row }"
               ><UiButton
+                data-tone="navigate"
                 v-if="row[0] === 'Cần hỗ trợ' && data.incident.status === 'dang_dien_ra'"
                 @click="openTicket(row[6])"
                 >Xem tin</UiButton

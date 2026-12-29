@@ -9,13 +9,16 @@ const visitDialog = ref(null);
 const props = defineProps({ site: { type: Object, required: true } });
 const command = document.body.dataset.group === 'command';
 const details = ref(null),
-  directions = ref(null);
+  directions = ref(null),
+  mapPane = ref(null);
 onMounted(() => {
   window.dispatchEvent(
     new CustomEvent('siteinfo', { detail: { item: details.value, site: props.site } })
   );
   const actions = details.value.querySelector('.map-tool-actions');
   if (actions) directions.value.append(actions);
+  const frame = details.value.querySelector('iframe.school-map');
+  if (frame) mapPane.value.append(frame);
 });
 watch(
   () => props.site.needs,
@@ -113,35 +116,54 @@ async function addNeed() {
         {{ site.occupied }} người</small
       >
     </div>
-    <div class="site-actions">
-      <RecordActions v-if="command" :record="site" />
-      <div ref="directions"></div>
-    </div>
-    <div ref="details"></div>
-    <template v-if="command">
-      <small>{{ site.qr_enabled ? 'QR đang hoạt động' : 'QR đã thu hồi' }}</small>
-      <div class="qr-actions">
-        <UiButton
-          v-for="[action, label] in [
-            ['rotate', 'Cấp QR mới'],
-            ['revoke', 'Thu hồi QR'],
-          ]"
-          :key="action"
-          :disabled="qrBusy"
-          @click="qr(action, label)"
-          >{{ label }}</UiButton
-        >
-        <a :href="base + '/qr'" target="_blank" rel="noopener" :hidden="!site.qr_enabled">Mở QR ↗</a>
-        <UiButton type="button" @click="visitDialog.showModal()">Ghi lượt đến, đi và nhu cầu</UiButton>
+    <div class="site-layout">
+      <div class="site-information">
+        <div class="site-actions">
+          <RecordActions v-if="command" :record="site" />
+          <div ref="directions"></div>
+        </div>
+        <div ref="details"></div>
+        <template v-if="command">
+          <small>{{ site.qr_enabled ? 'QR đang hoạt động' : 'QR đã thu hồi' }}</small>
+          <div class="qr-actions">
+            <UiButton
+              v-for="[action, label] in [
+                ['rotate', 'Cấp QR mới'],
+                ['revoke', 'Thu hồi QR'],
+              ]"
+              :key="action"
+              :data-tone="action === 'revoke' ? 'danger' : 'secondary'"
+              :disabled="qrBusy"
+              @click="qr(action, label)"
+              >{{ label }}</UiButton
+            >
+            <a
+              data-tone="navigate"
+              :href="base + '/qr'"
+              target="_blank"
+              rel="noopener"
+              :hidden="!site.qr_enabled"
+              >Mở QR ↗</a
+            >
+            <UiButton data-tone="primary" type="button" @click="visitDialog.showModal()"
+              >Ghi lượt đến, đi và nhu cầu</UiButton
+            >
+          </div>
+        </template>
       </div>
-      <dialog
+      <div class="site-map-pane" ref="mapPane"></div>
+    </div>
+    <template v-if="command"
+      ><dialog
         ref="visitDialog"
         class="entry-modal"
         :aria-label="'Ghi lượt đến, đi và nhu cầu · ' + site.name"
       >
         <header>
           <h2>{{ site.name }} · {{ site.occupied }} người</h2>
-          <button type="button" class="secondary" @click="visitDialog.close()">Đóng</button>
+          <button data-tone="neutral" type="button" class="secondary" @click="visitDialog.close()">
+            Đóng
+          </button>
         </header>
         <p>
           {{
@@ -170,9 +192,14 @@ async function addNeed() {
             <option value="den">Đến</option>
             <option value="di">Đi</option>
           </select>
-          <UiButton data-action="save" :disabled="full" :busy="visitBusy" @click="visit">{{
-            direction === 'den' ? 'Ghi lượt đến' : 'Ghi lượt đi'
-          }}</UiButton>
+          <UiButton
+            data-tone="primary"
+            data-action="save"
+            :disabled="full"
+            :busy="visitBusy"
+            @click="visit"
+            >{{ direction === 'den' ? 'Ghi lượt đến' : 'Ghi lượt đi' }}</UiButton
+          >
         </div>
         <div class="site-entry">
           <select v-model="category" aria-label="Loại nhu cầu">
@@ -202,7 +229,9 @@ async function addNeed() {
           <label
             >Đơn vị<input ref="unit" maxlength="30" required placeholder="Đơn vị * (lít, kg…)"
           /></label>
-          <UiButton data-action="save" :busy="needBusy" @click="addNeed">Ghi nhu cầu</UiButton>
+          <UiButton data-tone="primary" data-action="save" :busy="needBusy" @click="addNeed"
+            >Ghi nhu cầu</UiButton
+          >
         </div>
         <p role="status">{{ message }}</p>
       </dialog></template

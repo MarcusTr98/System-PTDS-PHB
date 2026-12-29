@@ -14,6 +14,7 @@ function open(action) {
   <div class="record-actions" v-if="display.command">
     <template v-if="record">
       <button
+        data-tone="edit"
         type="button"
         class="secondary"
         @click="open('edit')"
@@ -22,6 +23,7 @@ function open(action) {
         <Pencil :size="16" /> Sửa
       </button>
       <button
+        data-tone="danger"
         type="button"
         data-action="delete"
         @click="open('delete')"
@@ -31,8 +33,15 @@ function open(action) {
       </button>
     </template>
     <template v-else>
-      <button type="button" class="add-record" @click="open('add')"><Plus :size="17" /> Thêm mới</button>
-      <button type="button" class="secondary browse-records" @click="open('browse')">
+      <button data-tone="primary" type="button" class="add-record" @click="open('add')">
+        <Plus :size="17" /> Thêm mới
+      </button>
+      <button
+        data-tone="navigate"
+        type="button"
+        class="secondary browse-records"
+        @click="open('browse')"
+      >
         <FileSpreadsheet :size="17" /> Danh sách và CSV
       </button>
     </template>

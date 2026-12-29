@@ -4,7 +4,7 @@
 
 ## Màu và chữ
 
-- Nền thẻ trắng, viền #D4E5EE, chữ chính #153B54, chữ phụ #415E72. Hành động chính dùng #00766E, có thể chuyển sắc sang #0968AD. Dữ liệu cần đối chiếu dùng --data-color (#075F79) trên nền sáng. Dùng --danger (#A51D30) cho xóa hoặc khẩn cấp, vàng nâu cho cảnh báo. Không dựa vào màu đơn thuần, luôn có nhãn hoặc biểu tượng kèm theo.
+- Nền thẻ trắng, viền #D4E5EE, chữ chính #153B54, chữ phụ #415E72. Hành động chính dùng #00766E, điều hướng dùng #0968AD. Dữ liệu cần đối chiếu dùng --data-color (#075F79) trên nền sáng. Dùng --danger (#A51D30) cho xóa hoặc khẩn cấp, vàng nâu cho cảnh báo. Không dựa vào màu đơn thuần, luôn có nhãn hoặc biểu tượng kèm theo.
 - Dùng font hệ thống. Tiêu đề trang 24–28 px, tiêu đề khối 18–20 px, nội dung 15–16 px, chú thích 13–14 px. Giãn dòng nội dung 1,5–1,6. Nhãn nút 14–16 px, độ đậm 600. Ô nhập trên điện thoại ưu tiên 16 px.
 - Trong lệnh, xác nhận và thông báo có dữ liệu cụ thể, dùng strong.data-value ở chính giá trị tên người, tài khoản, số điện thoại, tổ dân phố, địa điểm, sự kiện, số lượng quan trọng. Không tô cả câu. Với ask, truyền mảng xen kẽ chữ thường và giá trị, ví dụ ask(['Xóa ', name, '?']). Dùng nội suy Vue hoặc textContent, không đưa dữ liệu vào HTML thô. Không tự đoán danh tính từ văn bản tự do. Dùng tel: cho số có thể gọi và chỉ hiển thị liên hệ đúng quyền.
 - Mục tiêu tương phản 4,5:1 cho chữ thường, 3:1 cho chữ lớn và thành phần điều khiển. Đảm bảo có chỉ báo focus bàn phím.
@@ -29,3 +29,21 @@ Kiểm tra 320, 390, 768, 1024 và 1440 px, bàn phím, cuộn dọc, hộp tho�
 - Đặt thanh phân trang ngay dưới danh sách. Phân trang gọn theo mẫu « 1 2 3 ». Dùng PageNumbers, hiển thị tối đa ba số gần trang hiện tại, đánh dấu aria-current, đặt tên truy cập cho hai nút chuyển trang và ẩn thanh khi chỉ có một trang. Giữ vùng chạm 44 px, giữ dữ liệu nhập khi lật trang và đưa về trang đầu khi đổi bộ lọc.
 - Nút thông tin ⓘ nằm ở góc trên bên phải của khối tương ứng, chừa khoảng trống để không che tiêu đề và nút khác.
 - Căn giữa hộp thoại theo khung nhìn, cho cuộn bên trong khi nội dung dài. Giữ một nút đóng ở đầu hộp thoại và hỗ trợ Esc.
+
+## Màu nút theo chức năng
+
+Dùng thuộc tính data-tone cho cả nút Vue, nút tạo bằng JavaScript và liên kết dạng nút. Một chức năng dùng cùng màu ở mọi màn, nền đơn sắc, không gradient hoặc bóng đậm.
+
+| data-tone | Nền | Chữ | Ví dụ |
+|---|---|---|---|
+| primary | #00766E | #FFFFFF | Lưu, xác nhận, tiếp nhận, hoàn thành |
+| navigate | #0968AD | #FFFFFF | Xem, liên hệ, bản đồ, chỉ đường |
+| edit | #FFF4D6 | #855500 | Sửa, điều chỉnh thông tin |
+| danger | #A51D30 | #FFFFFF | Xóa, thu hồi, gỡ cảnh báo |
+| export | #6941A5 | #FFFFFF | Tải CSV, Word, Excel, PDF, in |
+| secondary | #EFF8F8 | #006861 | Làm mới, lọc, chọn tất cả |
+| neutral | #F1F5F9 | #475569 | Hủy, đóng, quay lại, bỏ qua |
+| disabled | #E2E8F0 | #94A3B8 | Nút vô hiệu hóa, không phản ứng khi rê chuột |
+
+- Rê chuột làm tối 8–10%, nhấn làm tối 15%. Đang chọn dùng màu chính và chữ trắng. Focus bàn phím có viền xanh. Khi xử lý dùng trạng thái busy của UiButton, hiện chỉ báo và ngăn bấm lặp.
+- Cùng nhóm căn đều chiều cao. Trên điện thoại ưu tiên hai nút một hàng nếu đủ chỗ. Biểu tượng 16–20 px trên web và 18–20 px trên điện thoại.

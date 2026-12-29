@@ -106,7 +106,7 @@ async function submit(event) {
         <label
           >Nhập lại<UiInput type="password" name="repeat" autocomplete="new-password" required
         /></label>
-        <UiButton :busy="saving">Lưu và đăng nhập lại</UiButton>
+        <UiButton data-tone="primary" :busy="saving">Lưu và đăng nhập lại</UiButton>
         <p role="status">{{ setupError }}</p>
       </form>
       <MfaSettings v-else /> </UiDialog
@@ -123,7 +123,7 @@ async function submit(event) {
       <label>Số điện thoại cán bộ<UiInput name="phone" type="tel" autocomplete="tel" required /></label>
       <LoginSecret pin />
       <OtpField v-if="challenges.has('phone-login')" />
-      <UiButton type="submit" :busy="pending">Đăng nhập</UiButton
+      <UiButton data-tone="primary" type="submit" :busy="pending">Đăng nhập</UiButton
       ><small id="pin-help"
         ><template v-if="display.demoPin">Bản demo local nhận PIN 5 hoặc 6 chữ số.</template
         ><template v-else
@@ -141,7 +141,7 @@ async function submit(event) {
         /></label>
         <LoginSecret />
         <OtpField v-if="challenges.has('login-ui')" />
-        <UiButton :busy="pending" type="submit">Đăng nhập</UiButton>
+        <UiButton data-tone="primary" :busy="pending" type="submit">Đăng nhập</UiButton>
       </form>
     </UiDropdown>
     <p id="login-ui-status" role="status" class="muted">{{ message }}</p>

@@ -12,6 +12,7 @@ defineExpose({ showModal, close: () => element.value.close() });
     <slot name="close" />
     <slot />
     <button
+      data-tone="neutral"
       v-if="!$slots.close"
       type="button"
       class="dialog-close"

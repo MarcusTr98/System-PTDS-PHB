@@ -84,7 +84,9 @@ function total(rows, key) {
         placeholder="Nhận xét, diễn biến và kiến nghị"
         aria-label="Nội dung báo cáo"
       ></textarea>
-      <button class="secondary" :disabled="busy" @click="save">Lưu phiên bản báo cáo</button>
+      <button data-tone="primary" class="secondary" :disabled="busy" @click="save">
+        Lưu phiên bản báo cáo
+      </button>
       <p role="status">{{ message }}</p>
     </details>
     <h3>Kho phiên bản · {{ versions.length }}</h3>
@@ -117,7 +119,9 @@ function total(rows, key) {
             {{ total(version.snapshot.areas, 'noLocation') }}
           </p>
           <p>Tin ghi hộ {{ total(version.snapshot.reports, 'count') }}</p>
-          <button class="secondary" @click="restore(version.content)">Soạn từ bản này</button></template
+          <button data-tone="edit" class="secondary" @click="restore(version.content)">
+            Soạn từ bản này
+          </button></template
         >
       </details>
     </div>

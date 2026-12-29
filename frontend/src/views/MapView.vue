@@ -85,6 +85,7 @@ function jumpToSites() {
     </div>
     <div class="quick-jump">
       <UiButton
+        data-tone="navigate"
         type="button"
         data-view="sites"
         id="jump-sites"
@@ -115,8 +116,11 @@ function jumpToSites() {
     <div id="tile-warning" role="status" :hidden="!display.tileWarning">
       <span>{{ display.tileWarning }}</span>
 
-      <UiButton type="button" id="tile-retry" @click="display.retryTiles()">Thử lại</UiButton>
+      <UiButton data-tone="secondary" type="button" id="tile-retry" @click="display.retryTiles()"
+        >Thử lại</UiButton
+      >
       <UiButton
+        data-tone="navigate"
         type="button"
         id="tile-directory"
         aria-controls="tile-addresses"
@@ -152,8 +156,10 @@ function jumpToSites() {
                 form="map-feature-form"
                 disabled
             /></label>
-            <UiButton type="button" id="draw-undo" class="secondary">Lùi một điểm</UiButton>
-            <UiButton type="button" id="draw-cancel" class="secondary">Hủy</UiButton>
+            <UiButton data-tone="neutral" type="button" id="draw-undo" class="secondary"
+              >Lùi một điểm</UiButton
+            >
+            <UiButton data-tone="neutral" type="button" id="draw-cancel" class="secondary">Hủy</UiButton>
           </div>
           <p id="draw-hint" role="status" class="muted">
             Chọn công cụ rồi bấm trực tiếp trên bản đồ bên dưới.
@@ -164,8 +170,10 @@ function jumpToSites() {
             <summary>Đổi vị trí địa điểm cố định</summary>
             <div class="position-row">
               <label>Địa điểm cố định<select id="fixed-place"></select></label>
-              <UiButton type="button" id="move-place">Chọn lại vị trí</UiButton>
-              <UiButton type="button" class="secondary" id="cancel-place" hidden>Hủy</UiButton>
+              <UiButton data-tone="edit" type="button" id="move-place">Chọn lại vị trí</UiButton>
+              <UiButton data-tone="neutral" type="button" class="secondary" id="cancel-place" hidden
+                >Hủy</UiButton
+              >
             </div>
             <p role="status" id="position-status"></p>
           </details>
@@ -195,7 +203,7 @@ function jumpToSites() {
             /></label>
           </details>
           <label><UiInput type="checkbox" id="feature-published" /> Hiển thị công khai</label>
-          <UiButton type="submit">Lưu đối tượng</UiButton>
+          <UiButton data-tone="primary" type="submit">Lưu đối tượng</UiButton>
         </form>
         <p id="map-editor-status" role="status"></p>
       </div>
@@ -221,10 +229,12 @@ function jumpToSites() {
       <div class="location-row">
         <div class="map-tool-actions">
           <Teleport defer to="#guest-locate" :disabled="display.group !== 'public'"
-            ><UiButton type="button" id="locate-me"
+            ><UiButton data-tone="navigate" type="button" id="locate-me"
               ><LocateFixed :size="18" aria-hidden="true" /> Định vị tôi</UiButton
             > </Teleport
-          ><UiButton type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</UiButton>
+          ><UiButton data-tone="navigate" type="button" id="open-map-editor" class="secondary"
+            >Mở công cụ ghim</UiButton
+          >
         </div>
 
         <details class="share-fold">
@@ -236,7 +246,7 @@ function jumpToSites() {
             /></label>
             <div class="map-tool-actions">
               <UiButton type="button" id="share-location" disabled>Chia sẻ vị trí 15 phút</UiButton>
-              <UiButton type="button" id="stop-location" class="secondary" disabled
+              <UiButton data-tone="neutral" type="button" id="stop-location" class="secondary" disabled
                 >Dừng chia sẻ</UiButton
               >
             </div>
@@ -249,7 +259,7 @@ function jumpToSites() {
       <dialog ref="help" class="entry-modal" aria-labelledby="geo-help">
         <header>
           <h2 id="geo-help">Bật quyền vị trí</h2>
-          <button type="button" class="secondary" @click="help.close()">Đóng</button>
+          <button data-tone="neutral" type="button" class="secondary" @click="help.close()">Đóng</button>
         </header>
         <h3>MacBook</h3>
         <ol>
@@ -307,6 +317,7 @@ function jumpToSites() {
           aria-label="Tìm tin trên bản đồ"
         />
         <UiButton
+          data-tone="secondary"
           type="button"
           class="secondary"
           id="situation-refresh"
@@ -327,6 +338,7 @@ function jumpToSites() {
               {{ item.textContent }}
             </button>
             <button
+              data-tone="navigate"
               v-if="item.needsHelp && display.command"
               type="button"
               class="secondary"
@@ -347,10 +359,12 @@ function jumpToSites() {
           <option value="areas">Tổ dân phố</option>
           <option value="map_features">Ghim và đường</option>
         </select>
-        <UiButton id="map-download" class="secondary" type="button"
+        <UiButton data-tone="export" id="map-download" class="secondary" type="button"
           ><Download :size="17" aria-hidden="true" /> Tải CSV</UiButton
         >
-        <UiButton id="manage-data" type="button" hidden>Quản lý và nhập dữ liệu</UiButton>
+        <UiButton data-tone="navigate" id="manage-data" type="button" hidden
+          >Quản lý và nhập dữ liệu</UiButton
+        >
         <span role="status" id="map-download-status"></span>
       </div>
     </details>

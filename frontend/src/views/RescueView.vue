@@ -83,9 +83,11 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
               <option value="khan_cap">Khẩn cấp</option>
             </select></label
           >
-          <UiButton type="button" id="rescue-locate" @click="locate">Gắn vị trí hiện tại</UiButton>
+          <UiButton data-tone="secondary" type="button" id="rescue-locate" @click="locate"
+            >Gắn vị trí hiện tại</UiButton
+          >
           <p id="rescue-location-status" role="status">{{ locationStatus }}</p>
-          <UiButton type="submit" :busy="busy">Ghi nhận tin</UiButton>
+          <UiButton data-tone="primary" type="submit" :busy="busy">Ghi nhận tin</UiButton>
         </form>
         <p id="rescue-status" role="status">{{ feedback }}</p></UiDropdown
       >
@@ -95,7 +97,12 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
       <h2>Danh sách xử lý</h2>
       <div class="filter-heading">
         <span><ListFilter :size="16" aria-hidden="true" /> Bộ lọc</span>
-        <UiButton v-if="filtered" type="button" class="text-button" @click="clearFilters"
+        <UiButton
+          data-tone="secondary"
+          v-if="filtered"
+          type="button"
+          class="text-button"
+          @click="clearFilters"
           ><RotateCcw :size="14" aria-hidden="true" />Đặt lại bộ lọc</UiButton
         >
       </div>

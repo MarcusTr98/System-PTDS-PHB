@@ -83,7 +83,7 @@ export const logQuery = z.object({
   ]),
 });
 export const hazardDraft = z.object({
-  kind: z.enum(['Ngập lụt', 'Sạt lở', 'Cần di dời', 'Nguy cơ khác']),
+  kind: z.enum(['Ngập lụt', 'Sạt lở', 'Cây có nguy cơ gãy đổ', 'Cây đổ', 'Cần di dời', 'Nguy cơ khác']),
   note: text(300),
   lat: latitude,
   lng: longitude,
@@ -106,6 +106,36 @@ export const qrChange = z.object({
   action: z.enum(['rotate', 'revoke']),
   revision: z.string().regex(/^[0-9a-f]{32}$/),
 });
-export const reportContent = z.object({ content: text(10000) });
+export const reportContent = z.object({
+  content: text(10000),
+  form: z
+    .object({
+      ids: z.array(z.uuid()).min(1).max(500),
+      changes: z.record(
+        z.uuid(),
+        z
+          .object({ people: z.int().min(0).max(100000000), evacuated: z.int().min(0).max(100000000) })
+          .strict()
+      ),
+      author: text(100),
+    })
+    .strict()
+    .optional(),
+});
 export const orderReply = z.object({ action: z.enum(['xac_nhan', 'bao_cao']), areaId: z.string() });
-export const orderReport = z.object({ report: text(2000) });
+export const orderReport = z.object({
+  report: text(2000),
+  result: z
+    .object({
+      people: z.int().min(0).max(1000000),
+      evacuated: z.int().min(0).max(1000000),
+      location: z.string().max(160),
+      photo: z
+        .string()
+        .max(180000)
+        .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/)
+        .optional(),
+    })
+    .strict()
+    .optional(),
+});

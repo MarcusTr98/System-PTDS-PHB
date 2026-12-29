@@ -4,7 +4,7 @@ export async function readSnapshot(incident, database = pool) {
   try {
     await db.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');
     const event = await db.query(
-      "SELECT id,name,status,starts_at,now() AS as_of FROM incidents WHERE id=$1 AND mode='thuc'",
+      "SELECT id,name,status,starts_at,mode,now() AS as_of FROM incidents WHERE id=$1 AND (mode='thuc' OR (mode='dien_tap' AND status='da_ket_thuc'))",
       [incident]
     );
     const sites = await db.query(
@@ -29,8 +29,23 @@ export async function readSnapshot(incident, database = pool) {
       LEFT JOIN areas a ON a.id=r.area_id WHERE r.incident_id=$1 ORDER BY r.created_at DESC,r.id`,
       [incident]
     );
+    const hazards = await db.query(
+      'SELECT kind,count(*)::int AS count FROM field_hazards WHERE incident_id=$1 AND approved GROUP BY kind ORDER BY kind',
+      [incident]
+    );
+    const needs = await db.query(
+      'SELECT category,unit,sum(quantity)::bigint AS quantity FROM site_needs WHERE incident_id=$1 GROUP BY category,unit ORDER BY category,unit',
+      [incident]
+    );
+    const tasks = await db.query(
+      `SELECT r.id,a.id AS area_id,a.name AS area,o.title,r.acknowledged_at,r.reported_at,r.report,r.result_data-'photo' AS result
+ FROM order_recipients r JOIN orders o ON o.id=r.order_id JOIN areas a ON a.id=r.area_id
+ WHERE o.incident_id=$1 AND o.status IN ('da_phat','da_dong') ORDER BY a.code,o.created_at,r.id`,
+      [incident]
+    );
+    const districts = await db.query('SELECT id,name FROM areas WHERE NOT is_example ORDER BY code,id');
     await db.query('COMMIT');
-    return { event, sites, reports, citizens };
+    return { hazards, needs, tasks, districts, event, sites, reports, citizens };
   } catch (error) {
     await db.query('ROLLBACK');
     throw error;

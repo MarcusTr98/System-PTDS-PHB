@@ -8,6 +8,10 @@ export function mapSymbol(symbol, color = '#176b62') {
       '<path d="M4 2h5l3 6 3-6h5l-1 6 3 4-2 10H4L2 12l3-4z" stroke-linejoin="round"/><path d="M12 8v14M4 13h16M4 17h16" fill="none" stroke-width="1.8"/>',
     pin: '<path d="M12 22s8-8 8-14a8 8 0 1 0-16 0c0 6 8 14 8 14z"/><circle cx="12" cy="8" r="2.5" fill="white" stroke="none"/>',
     person: '<circle cx="12" cy="5" r="4"/><path d="M4 21v-4a8 8 0 0 1 16 0v4z"/>',
+    flood: '<path d="M12 1Q-5 22 12 23Q29 22 12 1Z"/><path d="M6 15Q9 12 12 15T18 15" fill="none"/>',
+    tree: '<path d="M12 1 3 12h4L1 19h9v4h4v-4h9l-6-7h4Z"/>',
+    slide:
+      '<path d="M1 22V3h6l5 9 10 10Z"/><circle cx="16" cy="7" r="4"/><circle cx="21" cy="13" r="3"/>',
     flag: '<path d="M5 22V3h2v1c5-4 8 4 14 0v12c-6 4-9-4-14 0v6z"/>',
   };
   return L.divIcon({

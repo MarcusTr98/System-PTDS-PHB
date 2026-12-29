@@ -12,6 +12,25 @@ import { incidents, report, complete, download } from '../services/reports.js';
 import UiButton from './UiButton.vue';
 import UiDropdown from './UiDropdown.vue';
 import ReportTable from './ReportTable.vue';
+const from = ref(''),
+  until = ref('');
+const inPeriod = computed(() =>
+  items.value.filter((item) => {
+    const day = new Date(item.starts_at).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+    return (!from.value || day >= from.value) && (!until.value || day <= until.value);
+  })
+);
+function changePeriod() {
+  if (!inPeriod.value.some((item) => item.id === selected.value))
+    selected.value = inPeriod.value[0]?.id ?? '';
+  if (selected.value) void load();
+  else {
+    generation++;
+    data.value = null;
+    loading.value = false;
+    status.value = 'Không có sự kiện trong khoảng đã chọn.';
+  }
+}
 const items = shallowRef([]),
   selected = ref(''),
   status = ref(''),
@@ -46,8 +65,8 @@ async function refresh() {
     const response = await incidents();
     if (current !== generation) return;
     items.value = response.data;
-    if (!items.value.some((item) => item.id === selected.value))
-      selected.value = items.value[0]?.id ?? '';
+    if (!inPeriod.value.some((item) => item.id === selected.value))
+      selected.value = inPeriod.value[0]?.id ?? '';
     if (!selected.value) {
       data.value = null;
       status.value = 'Chưa có sự kiện để tổng hợp.';
@@ -128,11 +147,17 @@ onUnmounted(() => {
 </script>
 <template>
   <section>
+    <details>
+      <summary>Lọc theo ngày bắt đầu sự kiện</summary>
+      <label>Từ ngày<input v-model="from" type="date" @change="changePeriod" /></label
+      ><label>Đến ngày<input v-model="until" type="date" @change="changePeriod" /></label>
+    </details>
     <label class="search-label"
       >Sự kiện
       <select id="report-incident" v-model="selected" @change="load">
-        <option v-for="item in items" :key="item.id" :value="item.id">
-          {{ item.name }} · {{ new Date(item.starts_at).toLocaleString('vi-VN') }} ·
+        <option v-for="item in inPeriod" :key="item.id" :value="item.id">
+          {{ item.mode === 'dien_tap' ? 'Diễn tập · ' : '' }}{{ item.name }} ·
+          {{ new Date(item.starts_at).toLocaleString('vi-VN') }} ·
           {{ item.status === 'dang_dien_ra' ? 'Đang mở' : 'Đã kết thúc' }}
         </option>
       </select></label
@@ -152,13 +177,14 @@ onUnmounted(() => {
     </div>
     <div id="report-content">
       <template v-if="data">
+        <ReportArchive :key="data.incident.id" :report="data" :drafts="drafts" />
         <h3>Đối soát theo sự kiện</h3>
         <p class="report-note">{{ caution }}</p>
         <UiDropdown v-for="[title, headers, rows] in groups" :key="title" open>
           <summary>{{ title }} · {{ rows.length }}</summary>
           <div class="report-scroll"><ReportTable :headers="headers" :rows="rows" /></div
         ></UiDropdown>
-        <ReportArchive :key="data.incident.id" :report="data" :drafts="drafts" />
+
         <h3>Tình hình theo tin người dân gửi</h3>
         <UiButton @click="publish">Soạn thông báo cho người dân</UiButton>
         <ReportTable :headers="['Theo tin khai báo', 'Số người']" :rows="summary(data)" />

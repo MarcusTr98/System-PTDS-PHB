@@ -4,6 +4,7 @@ import { pool, preview } from '../db/database.js';
 const derive = promisify(scrypt);
 const initial = new Map([
   ['admin', process.env.SUPER_ADMIN_PASSWORD],
+  ['truongban', process.env.COMMANDER_PASSWORD],
   ['chihuypho', process.env.DEPUTY_PASSWORD],
   ['thuky', process.env.SECRETARY_PASSWORD],
 ]);
@@ -36,7 +37,7 @@ function profile(user) {
     group: user.access_group,
     staff: {
       id: user.staff_id,
-      name: user.name || user.username,
+      name: user.username === 'admin' ? 'Super Admin · IT cơ sở' : user.name || user.username,
       role: user.role,
       area: user.area_id,
       phone: user.login_phone,

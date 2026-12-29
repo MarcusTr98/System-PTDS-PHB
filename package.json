@@ -33,6 +33,7 @@
     "format": "prettier --write backend frontend vite.config.js"
   },
   "dependencies": {
+    "fflate": "^0.8.4",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^2.0.0",
     "otpauth": "^9.6.0",

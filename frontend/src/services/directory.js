@@ -20,7 +20,8 @@ function cancelPlacement() {
 function showPositionTools() {
   cancelPlacement();
   el('position-tools').hidden =
-    document.body.dataset.operator !== 'admin' || document.body.dataset.group !== 'command';
+    !['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator) ||
+    document.body.dataset.group !== 'command';
 }
 window.addEventListener('adminready', showPositionTools);
 window.addEventListener('viewgroupchange', showPositionTools);

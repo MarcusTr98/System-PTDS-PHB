@@ -12,7 +12,7 @@ export function situation(incident, user) {
 }
 export function incidents() {
   return pool.query(
-    "SELECT id,name,status,starts_at FROM incidents WHERE mode='thuc' ORDER BY starts_at DESC LIMIT 100"
+    "SELECT id,name,status,starts_at,mode FROM incidents WHERE mode='thuc' OR (mode='dien_tap' AND status='da_ket_thuc') ORDER BY (status='dang_dien_ra') DESC,starts_at DESC LIMIT 100"
   );
 }
 export function metrics(incidentId) {

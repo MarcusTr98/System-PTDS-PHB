@@ -1,3 +1,4 @@
+import { contestFixture } from './contest-fixture.js';
 import { fillDemoStock } from './demo-stock.js';
 import { readFile } from 'node:fs/promises';
 import { pool } from '../db/database.js';
@@ -148,8 +149,18 @@ async function addStaff(name, role, code = '', area = null) {
 }
 try {
   await db.query('BEGIN');
-  await addStaff('Trần Quang Bằng', 'CHI_HUY_TRUONG');
-  await addStaff('Ngô Văn B', 'CHI_HUY_PHO');
+  await addStaff('Nguyễn Hoàng Việt', 'CHI_HUY_TRUONG');
+  await addStaff('Trần Quang Bằng', 'CHI_HUY_PHO');
+  for (const [label, symbol, longitude, latitude] of [
+    ['Cơ quan thường trực · BCH quân sự phường Hồng Bàng', 'flag', 106.675, 20.864],
+    ['Điểm thường xuyên ngập úng', 'flood', 106.682, 20.861],
+    ['Nguy cơ sạt lở ven sông', 'slide', 106.662, 20.874],
+    ['Cây có nguy cơ gãy đổ', 'tree', 106.672, 20.859],
+  ])
+    await db.query(
+      'INSERT INTO map_features(name,symbol,geometry,published) SELECT $1,$2,$3,false WHERE NOT EXISTS (SELECT FROM map_features WHERE name=$1)',
+      ['[Giả định] ' + label, symbol, { type: 'Point', coordinates: [longitude, latitude] }]
+    );
   await addStaff('Vũ Văn C', 'THU_KY');
   for (const [i, line] of rows.entries()) {
     const [name, place, lat, lng] = line.split('|');
@@ -186,7 +197,7 @@ try {
   for (const [i, [name, address, lat, lng]] of schools.entries()) {
     const [low, high, upperLow, upperHigh, facility, note] = assumptions[i];
     await db.query(
-      `INSERT INTO sites(code,name,address,assumptions,latitude,longitude) VALUES($1,$2,$3,$4,$5,$6)
+      `INSERT INTO sites(code,name,address,assumptions,latitude,longitude,capacity) VALUES($1,$2,$3,$4,$5,$6,$7)
       ON CONFLICT(code) DO UPDATE SET assumptions=COALESCE(sites.assumptions,excluded.assumptions),
       latitude=COALESCE(sites.latitude,excluded.latitude),longitude=COALESCE(sites.longitude,excluded.longitude)
       WHERE sites.name=excluded.name AND sites.latitude IS NULL AND sites.longitude IS NULL`,
@@ -197,9 +208,11 @@ try {
         { low, high, upperLow, upperHigh, facility, note },
         lat,
         lng,
+        new URL(process.env.DATABASE_URL).pathname.endsWith('_demo') ? low : null,
       ]
     );
   }
+  if (new URL(process.env.DATABASE_URL).pathname.endsWith('_demo')) await contestFixture(db);
   await db.query('COMMIT');
   console.log('Đã seed danh mục demo.');
 } catch (error) {

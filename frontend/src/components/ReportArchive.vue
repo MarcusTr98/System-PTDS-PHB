@@ -1,4 +1,5 @@
 <script setup>
+import ReportDocument from './ReportDocument.vue';
 import { computed, ref, onMounted } from 'vue';
 import { getData, postRescue } from '../services/api.js';
 import { summary } from '../services/report-data.js';
@@ -49,6 +50,7 @@ async function save() {
 }
 async function restore(text) {
   if (!content.value || (await ask('Thay nội dung đang soạn?'))) draft.value = text;
+  if (input.value) input.value.closest('details').open = true;
   input.value?.focus();
 }
 function total(rows, key) {
@@ -57,6 +59,12 @@ function total(rows, key) {
 </script>
 <template>
   <div id="report-archive">
+    <ReportDocument
+      v-if="report.districts?.length"
+      :report="report"
+      :drafts="drafts"
+      @saved="versions = $event"
+    />
     <h3>Tổng hợp theo người</h3>
     <div class="field-chart">
       <template v-for="([label, count], i) in series" :key="i"
@@ -64,44 +72,53 @@ function total(rows, key) {
         ><progress :aria-label="label" :max="max" :value="count"></progress><b>{{ count }}</b></template
       >
     </div>
-    <h3>Báo cáo · {{ incident.name }}</h3>
-    <strong>Nội dung báo cáo *</strong>
-    <textarea
-      ref="input"
-      v-model="draft"
-      required
-      maxlength="10000"
-      rows="5"
-      placeholder="Nhận xét, diễn biến và kiến nghị"
-      aria-label="Nội dung báo cáo"
-    ></textarea>
-    <button class="secondary" :disabled="busy" @click="save">Lưu phiên bản báo cáo</button>
-    <p role="status">{{ message }}</p>
-    <h3>Kho phiên bản</h3>
+    <details>
+      <summary>Ghi chú sự kiện · {{ incident.name }}</summary>
+      <strong>Nội dung báo cáo *</strong>
+      <textarea
+        ref="input"
+        v-model="draft"
+        required
+        maxlength="10000"
+        rows="5"
+        placeholder="Nhận xét, diễn biến và kiến nghị"
+        aria-label="Nội dung báo cáo"
+      ></textarea>
+      <button class="secondary" :disabled="busy" @click="save">Lưu phiên bản báo cáo</button>
+      <p role="status">{{ message }}</p>
+    </details>
+    <h3>Kho phiên bản · {{ versions.length }}</h3>
     <div>
       <details v-for="version in versions" :key="version.id || version.created_at">
         <summary>
           {{ version.snapshot.incident.name }} ·
           {{ new Date(version.created_at).toLocaleString('vi-VN') }} · {{ version.author }}
         </summary>
+        <ReportDocument
+          v-if="version.snapshot.form"
+          :report="version.snapshot"
+          :saved="version.content"
+        />
         <p>{{ version.content }}</p>
-        <p>
-          An toàn {{ version.snapshot.totals.an_toan }} · Còn cần hỗ trợ
-          {{ version.snapshot.totals.can_ho_tro }} · Đã hỗ trợ {{ version.snapshot.totals.done }}
-        </p>
-        <p>
-          {{
-            version.snapshot.sites
-              .map((s) => s.name + ' ' + (s.arrivals - s.departures) + ' người')
-              .join(' · ')
-          }}
-        </p>
-        <p>
-          Tin người dân · {{ total(version.snapshot.areas, 'tickets') }} · Thiếu tọa độ
-          {{ total(version.snapshot.areas, 'noLocation') }}
-        </p>
-        <p>Tin ghi hộ {{ total(version.snapshot.reports, 'count') }}</p>
-        <button class="secondary" @click="restore(version.content)">Soạn từ bản này</button>
+        <template v-if="!version.snapshot.form">
+          <p>
+            An toàn {{ version.snapshot.totals.an_toan }} · Còn cần hỗ trợ
+            {{ version.snapshot.totals.can_ho_tro }} · Đã hỗ trợ {{ version.snapshot.totals.done }}
+          </p>
+          <p>
+            {{
+              version.snapshot.sites
+                .map((s) => s.name + ' ' + (s.arrivals - s.departures) + ' người')
+                .join(' · ')
+            }}
+          </p>
+          <p>
+            Tin người dân · {{ total(version.snapshot.areas, 'tickets') }} · Thiếu tọa độ
+            {{ total(version.snapshot.areas, 'noLocation') }}
+          </p>
+          <p>Tin ghi hộ {{ total(version.snapshot.reports, 'count') }}</p>
+          <button class="secondary" @click="restore(version.content)">Soạn từ bản này</button></template
+        >
       </details>
     </div>
   </div>

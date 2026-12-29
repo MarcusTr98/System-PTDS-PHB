@@ -11,7 +11,7 @@ const url=new URL(process.env.DATABASE_URL);
 if(!['localhost','127.0.0.1'].includes(url.hostname))throw Error();
 const name='hb_ui_'+randomUUID().replaceAll('-','')+'_test';
 url.pathname='/'+name;
-const password=randomUUID(),env={...process.env,NODE_ENV:'test',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,SECRETARY_PASSWORD:password,DEPUTY_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3291'};
+const password=randomUUID(),env={...process.env,NODE_ENV:'test',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,SECRETARY_PASSWORD:password,DEPUTY_PASSWORD:password,COMMANDER_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3291'};
 const base='http://127.0.0.1:3291';
 let child,browser;
 const db=new pg.Pool({connectionString:url.href});
@@ -27,7 +27,7 @@ try{
   await post(api,'admin/login',{username:'admin',password});
   await post(api,'su-kien/hien-tai',{name:'Diễn tập mưa lớn tại Hồng Bàng',type:'Mô phỏng'});
   const get=async path=>(await api.get(base+'/api/'+path)).json();
-  const roles=['guest','admin','chihuypho','thuky','TO_TRUONG','THUONG_TRUC_DAN_SU'];
+  const roles=['guest','admin','chihuypho','thuky','truongban','TO_TRUONG','THUONG_TRUC_DAN_SU'];
   const common=['map','areas','areas/sites','areas/cabinets','workspaces'];
   const internal=['overview','rescue','orders','reports','staff','system'];
   const checks=[],errors=[];
@@ -36,10 +36,10 @@ try{
   for(const [i,role] of roles.entries()){
     const ctx=await browser.newContext({serviceWorkers:'block'});
     const req=ctx.request;
-    const command=i>0&&i<4;
+    const command=i>0&&i<5;
     if(command)await post(req,'admin/login',{username:role,password});
-    if(i>=4){
-      const phone=i===4?'0000000101':'0000000201';
+    if(i>=5){
+      const phone=i===5?'0000000101':'0000000201';
       const user=(await get('admin/users')).rows.find(x=>x.login===phone);
       const code=(await(await api.post(base+'/api/admin/pin',{data:{id:user.id}})).json()).activationCode;
       const pin=code==='682497'?'682498':'682497';

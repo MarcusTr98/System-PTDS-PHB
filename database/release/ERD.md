@@ -235,6 +235,7 @@ erDiagram
     uuid reported_by FK
     uuid ack_staff
     uuid report_staff
+    jsonb result_data
   }
   users |o..o{ order_recipients : acknowledged_by
   areas ||..o{ order_recipients : area_id
@@ -268,6 +269,7 @@ erDiagram
     text title
     text body
     timestamp_with_time_zone published_at
+    timestamp_with_time_zone expires_at
   }
   push_devices {
     text endpoint PK

@@ -1,0 +1,287 @@
+import { zipSync, strToU8 } from 'fflate';
+import { headers } from './contest-report.js';
+const ns = 'http://schemas.openxmlformats.org/';
+const rel = ns + 'officeDocument/2006/relationships';
+const mime = 'application/vnd.openxmlformats-officedocument.';
+const escape = (x) => String(x).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+function links(items) {
+  return (
+    '<Relationships xmlns="' +
+    ns +
+    'package/2006/relationships">' +
+    items
+      .map(
+        ([type, target], i) =>
+          '<Relationship Id="rId' +
+          (i + 1) +
+          '" Type="' +
+          rel +
+          '/' +
+          type +
+          '" Target="' +
+          target +
+          '"/>'
+      )
+      .join('') +
+    '</Relationships>'
+  );
+}
+function pack(main, files, types) {
+  files['_rels/.rels'] = links([['officeDocument', main]]);
+  files['[Content_Types].xml'] =
+    '<Types xmlns="' +
+    ns +
+    'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+    Object.entries(types)
+      .map(
+        ([file, type]) => '<Override PartName="/' + file + '" ContentType="' + mime + type + '+xml"/>'
+      )
+      .join('') +
+    '</Types>';
+  return zipSync(Object.fromEntries(Object.entries(files).map(([path, xml]) => [path, strToU8(xml)])));
+}
+export function word({ intro, rows, total, lines }) {
+  const para = (text, bold = false, align = 'left') =>
+    '<w:p><w:pPr><w:jc w:val="' +
+    align +
+    '"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>' +
+    (bold ? '<w:b/>' : '') +
+    '<w:sz w:val="25"/></w:rPr><w:t xml:space="preserve">' +
+    escape(text) +
+    '</w:t></w:r></w:p>';
+  const widths = [3000, 950, 950, 950, 1500, 1500];
+  const table =
+    '<w:tbl><w:tblPr><w:tblBorders>' +
+    ['top', 'bottom', 'left', 'right', 'insideH', 'insideV']
+      .map((k) => '<w:' + k + ' w:val="single" w:sz="4"/>')
+      .join('') +
+    '</w:tblBorders></w:tblPr><w:tblGrid>' +
+    widths.map((w) => '<w:gridCol w:w="' + w + '"/>').join('') +
+    '</w:tblGrid>' +
+    [headers, ...rows, total]
+      .map(
+        (r, i) =>
+          '<w:tr><w:trPr><w:cantSplit/>' +
+          (i ? '' : '<w:tblHeader/>') +
+          '</w:trPr>' +
+          r
+            .map(
+              (v, j) =>
+                '<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="' +
+                widths[j] +
+                '"/></w:tcPr>' +
+                para(v, i === 0 || r === total, j ? 'center' : 'left') +
+                '</w:tc>'
+            )
+            .join('') +
+          '</w:tr>'
+      )
+      .join('') +
+    '</w:tbl>';
+  const body =
+    intro.map((x) => para(x, true, 'center')).join('') +
+    table +
+    lines
+      .flatMap((x) => x.split('\n'))
+      .map((x) => para(x))
+      .join('');
+  return pack(
+    'word/document.xml',
+    {
+      'word/document.xml':
+        '<w:document xmlns:w="' +
+        ns +
+        'wordprocessingml/2006/main"><w:body>' +
+        body +
+        '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:bottom="1134" w:left="1417" w:right="1134" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>',
+    },
+    { 'word/document.xml': 'wordprocessingml.document.main' }
+  );
+}
+const sheetNS = ns + 'spreadsheetml/2006/main';
+const col = (i) => String.fromCharCode(65 + i);
+function worksheet(rows, chart) {
+  const body = rows
+    .map(
+      (r, i) =>
+        '<row r="' +
+        (i + 1) +
+        '">' +
+        r
+          .map(
+            (v, j) =>
+              '<c r="' +
+              col(j) +
+              (i + 1) +
+              '" s="' +
+              (i === 0 ? 1 : 0) +
+              '" ' +
+              (typeof v === 'number'
+                ? 't="n"><v>' + v + '</v>'
+                : 't="inlineStr"><is><t xml:space="preserve">' + escape(v) + '</t></is>') +
+              '</c>'
+          )
+          .join('') +
+        '</row>'
+    )
+    .join('');
+  return (
+    '<worksheet xmlns="' +
+    sheetNS +
+    '" xmlns:r="' +
+    rel +
+    '"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" state="frozen"/></sheetView></sheetViews><cols>' +
+    rows[0]
+      .map(
+        (_, i) =>
+          '<col min="' +
+          (i + 1) +
+          '" max="' +
+          (i + 1) +
+          '" width="' +
+          (i === 0 ? 32 : i === 3 ? 38 : 23) +
+          '" customWidth="1"/>'
+      )
+      .join('') +
+    '</cols><sheetData>' +
+    body +
+    '</sheetData>' +
+    (chart ? '<drawing r:id="rId1"/>' : '') +
+    '</worksheet>'
+  );
+}
+function graph(name, rows, indices) {
+  const ref = (i, type) => {
+    const range = "'" + name + "'!$" + col(i) + '$2:$' + col(i) + '$' + rows.length;
+    return (
+      '<c:' +
+      type +
+      'Ref><c:f>' +
+      range +
+      '</c:f><c:' +
+      type +
+      'Cache><c:ptCount val="' +
+      (rows.length - 1) +
+      '"/>' +
+      rows
+        .slice(1)
+        .map((r, k) =>
+          r[i] === '' ? '' : '<c:pt idx="' + k + '"><c:v>' + escape(r[i]) + '</c:v></c:pt>'
+        )
+        .join('') +
+      '</c:' +
+      type +
+      'Cache></c:' +
+      type +
+      'Ref>'
+    );
+  };
+  const series = indices
+    .map(
+      (i, k) =>
+        '<c:ser><c:idx val="' +
+        k +
+        '"/><c:order val="' +
+        k +
+        '"/><c:tx><c:v>' +
+        rows[0][i] +
+        '</c:v></c:tx><c:cat>' +
+        ref(0, 'str') +
+        '</c:cat><c:val>' +
+        ref(i, 'num') +
+        '</c:val></c:ser>'
+    )
+    .join('');
+  return (
+    '<c:chartSpace xmlns:c="' +
+    ns +
+    'drawingml/2006/chart"><c:chart><c:plotArea><c:layout/><c:barChart><c:barDir val="bar"/><c:grouping val="clustered"/>' +
+    series +
+    '<c:axId val="1"/><c:axId val="2"/></c:barChart><c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="l"/><c:crossAx val="2"/></c:catAx><c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="b"/><c:crossAx val="1"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/></c:legend></c:chart></c:chartSpace>'
+  );
+}
+export function excel({ sheets, rows }) {
+  const files = {},
+    types = { 'xl/workbook.xml': 'spreadsheetml.sheet.main', 'xl/styles.xml': 'spreadsheetml.styles' };
+  files['xl/styles.xml'] =
+    '<styleSheet xmlns="' +
+    sheetNS +
+    '"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF12655F"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const names = Object.keys(sheets);
+  files['xl/workbook.xml'] =
+    '<workbook xmlns="' +
+    sheetNS +
+    '" xmlns:r="' +
+    rel +
+    '"><sheets>' +
+    names
+      .map((n, i) => '<sheet name="' + n + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>')
+      .join('') +
+    '</sheets></workbook>';
+  files['xl/_rels/workbook.xml.rels'] = links([
+    ...names.map((_, i) => ['worksheet', 'worksheets/sheet' + (i + 1) + '.xml']),
+    ['styles', 'styles.xml'],
+  ]);
+  names.forEach((name, i) => {
+    const path = 'worksheets/sheet' + (i + 1) + '.xml',
+      data = sheets[name];
+    const graphs =
+      i === 0
+        ? [
+            [2, 3],
+            [4, 5],
+          ]
+        : ['Điểm sơ tán', 'Sự cố'].includes(name) && data.length > 1
+          ? name === 'Sự cố'
+            ? [[1]]
+            : [[2, 3], [6]]
+          : [];
+    files['xl/' + path] = worksheet(data, graphs.length);
+    types['xl/' + path] = 'spreadsheetml.worksheet';
+    if (!graphs.length) return;
+    const drawing = 'drawing' + i + '.xml',
+      series = i === 0 ? [headers, ...rows] : data;
+    files['xl/worksheets/_rels/sheet' + (i + 1) + '.xml.rels'] = links([
+      ['drawing', '../drawings/' + drawing],
+    ]);
+    files['xl/drawings/_rels/' + drawing + '.rels'] = links(
+      graphs.map((_, j) => ['chart', '../charts/chart' + i + j + '.xml'])
+    );
+    types['xl/drawings/' + drawing] = 'drawing';
+    files['xl/drawings/' + drawing] =
+      '<xdr:wsDr xmlns:xdr="' +
+      ns +
+      'drawingml/2006/spreadsheetDrawing" xmlns:a="' +
+      ns +
+      'drawingml/2006/main" xmlns:r="' +
+      rel +
+      '">' +
+      graphs
+        .map((indices, j) => {
+          const chart = 'xl/charts/chart' + i + j + '.xml';
+          files[chart] = graph(name, series, indices);
+          types[chart] = 'drawingml.chart';
+          const h = Math.max(18, series.length * 2);
+          return (
+            '<xdr:oneCellAnchor><xdr:from><xdr:col>8</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>' +
+            j * (h + 2) +
+            '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="6400000" cy="' +
+            h * 190500 +
+            '"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="' +
+            (j + 1) +
+            '" name="Biểu đồ ' +
+            (j + 1) +
+            '"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="' +
+            ns +
+            'drawingml/2006/chart"><c:chart xmlns:c="' +
+            ns +
+            'drawingml/2006/chart" r:id="rId' +
+            (j + 1) +
+            '"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>'
+          );
+        })
+        .join('') +
+      '</xdr:wsDr>';
+  });
+  return pack('xl/workbook.xml', files, types);
+}

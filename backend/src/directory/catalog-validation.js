@@ -3,7 +3,7 @@ import { id, nameOf } from '../shared/schemas.js';
 import { validGeometry } from '../shared/geometry.js';
 export const catalogRecord = z.object({ id, name: nameOf(150) });
 export const featureFields = z.object({
-  symbol: z.enum(['pin', 'person', 'flag']),
+  symbol: z.enum(['pin', 'person', 'flag', 'flood', 'slide', 'tree']),
   published: z.boolean(),
   geometry: z.unknown().refine(validGeometry),
 });

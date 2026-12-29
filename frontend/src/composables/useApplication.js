@@ -15,8 +15,10 @@ export function useApplication() {
     // Khởi tạo các biểu mẫu sau khi bản đồ và trạng thái chung đã sẵn sàng.
     let session = { group: 'public' };
     try {
-      const response = await fetch('/api/admin/session', { cache: 'no-store' });
-      if (response.ok) session = await response.json();
+      if (new URLSearchParams(location.search).get('guest') !== '1') {
+        const response = await fetch('/api/admin/session', { cache: 'no-store' });
+        if (response.ok) session = await response.json();
+      }
     } catch {}
     document.body.dataset.group = session.group;
     display.staff = session.staff;

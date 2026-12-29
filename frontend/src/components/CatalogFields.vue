@@ -29,7 +29,7 @@ useWindowEvent('catalog-edit', ({ detail }) => {
     table,
     adding,
     catalog,
-    locked: !!item.id && document.body.dataset.operator !== 'admin',
+    locked: !!item.id && !['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator),
   };
 });
 const local = computed(() => active.value && ['TO_TRUONG', 'THUONG_TRUC_DAN_SU'].includes(role.value));
@@ -47,7 +47,7 @@ const fields = computed(() => {
   if (table === 'public_notices') add('body', 'Nội dung công khai', 'textarea', { required: true });
   if (table === 'map_features') {
     add('geometry', 'GeoJSON · Point hoặc LineString', 'textarea', { required: true });
-    add('symbol', 'Biểu tượng · pin, flag hoặc person', 'text', { required: true });
+    add('symbol', 'Biểu tượng · pin, flag, person, flood, slide hoặc tree', 'text', { required: true });
     add('published', 'Công khai', 'checkbox');
   }
   if ('latitude' in data)
@@ -60,7 +60,7 @@ const fields = computed(() => {
         min: -max,
         max,
         readonly: locked,
-        title: locked ? 'Chỉ Chỉ huy trưởng được đổi tọa độ đã lưu.' : undefined,
+        title: locked ? 'Chỉ IT và lãnh đạo BCH được đổi tọa độ đã lưu.' : undefined,
       });
   if (table === 'cabinets') {
     add('route', 'Sông / tuyến đường');

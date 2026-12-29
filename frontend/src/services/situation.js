@@ -178,7 +178,7 @@ export function startSituation() {
     if (!changes.size || running || document.hidden) return;
     const page = document.body.dataset.page;
     const busy = document.querySelector(
-      'dialog[open],main form[data-editing],#report-content textarea:focus,#order-list :focus,#rescue-list :focus'
+      'dialog[open],.report-overlay,main form[data-editing],#report-content textarea:focus,#order-list :focus,#rescue-list :focus'
     );
     if (busy) {
       display.pendingHidden = false;
@@ -272,7 +272,10 @@ export function startSituation() {
       stream.onerror = updateBadge;
       stream.onmessage = (event) => {
         const topics = event.data.split(' ').slice(1);
-        if (topics.includes('intake') && document.querySelector('dialog[open],main form[data-editing]'))
+        if (
+          topics.includes('intake') &&
+          document.querySelector('dialog[open],.report-overlay,main form[data-editing]')
+        )
           void load();
         void sync(topics);
       };

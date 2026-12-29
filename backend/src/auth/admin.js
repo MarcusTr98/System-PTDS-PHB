@@ -12,7 +12,7 @@ import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 let backingUp = false;
 async function backup(req) {
-  if (req.user.username !== 'admin') throw new HttpError(403, 'Chỉ Chỉ huy trưởng được sao lưu.');
+  if (req.user.username !== 'admin') throw new HttpError(403, 'Chỉ Super Admin được sao lưu.');
   if (process.env.RENDER === 'true')
     throw new HttpError(409, 'Chạy npm run neon:backup trên máy quản trị để sao lưu Neon.');
   if (backingUp) throw new HttpError(409, 'Một bản sao đang được tạo.');
@@ -62,7 +62,7 @@ async function dispatch(context) {
   }
   if (path === '/api/admin/backup' && req.method === 'POST') return json(res, 200, await backup(req));
   if (['/api/admin/users', '/api/admin/pin'].includes(path) && user.username !== 'admin')
-    throw new HttpError(403, 'Chỉ Chỉ huy trưởng được quản lý tài khoản.');
+    throw new HttpError(403, 'Chỉ Super Admin được quản lý tài khoản.');
   switch (path) {
     case '/api/admin/command-profile':
     case '/api/admin/users':

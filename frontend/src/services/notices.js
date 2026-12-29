@@ -4,10 +4,10 @@ export async function fetchNotices() {
   return data;
 }
 
-export function publishNotice(title, body) {
+export function publishNotice(title, body, expiresAt) {
   return apiRequest('/api/thong-bao-cong-khai', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, body }),
+    body: JSON.stringify({ title, body, expiresAt }),
   });
 }

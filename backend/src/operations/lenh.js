@@ -22,6 +22,8 @@ export async function handleOrders(req, path, json, res) {
     return json(res, 200, { data: r.rows, incidentId: incident });
   }
   if (req.method !== 'POST') return false;
+  if (req.user.username === 'admin')
+    return json(res, 403, { message: 'Tài khoản IT không điều hành nhiệm vụ.' });
   if (path === base) {
     if (!req.user.staff_id)
       return json(res, 403, { message: 'Cần liên kết hồ sơ cán bộ trước khi lập lệnh.' });
@@ -62,7 +64,7 @@ export async function handleOrders(req, path, json, res) {
   }
   const match = path.match(/^\/api\/dieu-hanh\/lenh\/([0-9a-f-]{36})$/i);
   if (!match) return false;
-  const b = await readJson(req);
+  const b = await readJson(req, 210000);
   if (
     local &&
     (!['xac_nhan', 'bao_cao'].includes(b.action) || !req.user.area_id || b.areaId !== req.user.area_id)
@@ -89,7 +91,7 @@ export async function handleOrders(req, path, json, res) {
           [match[1]]
         );
         if (
-          !['admin', 'chihuypho'].includes(req.user.username) ||
+          !['truongban', 'chihuypho'].includes(req.user.username) ||
           !req.user.staff_id ||
           (b.action === 'duyet' &&
             (!author.rows[0]?.actor_id || author.rows[0].actor_id === req.user.staff_id))
@@ -131,9 +133,15 @@ export async function handleOrders(req, path, json, res) {
           return json(res, 400, { message: 'Nhập báo cáo tối đa 2.000 ký tự.' });
         }
         result = await client.query(
-          `UPDATE order_recipients SET report=$1, reported_at=now(),reported_by=$4,report_staff=(SELECT staff_id FROM users WHERE id=$4)
+          `UPDATE order_recipients SET report=$1,result_data=$5, reported_at=now(),reported_by=$4,report_staff=(SELECT staff_id FROM users WHERE id=$4)
           WHERE order_id=$2 AND area_id::text=$3 AND acknowledged_at IS NOT NULL AND reported_at IS NULL RETURNING id`,
-          [b.report.trim(), match[1], b.areaId, req.user.id]
+          [b.report.trim(), match[1], b.areaId, req.user.id, b.result ?? null]
+        );
+      }
+      if (result.rowCount && b.action === 'bao_cao') {
+        await client.query(
+          "INSERT INTO notifications(incident_id,event_type,recipient_ref,channel,status,sent_at) VALUES($1,'hoan_thanh',$2,'trong_ung_dung','moi',now())",
+          [incident, result.rows[0].id]
         );
       }
       if (!result.rowCount) {

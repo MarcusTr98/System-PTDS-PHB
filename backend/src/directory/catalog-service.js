@@ -7,7 +7,14 @@ export async function saveCatalog(req, body) {
   const rows = req.method === 'POST' ? body.rows : [body];
   if (
     req.user.username !== 'admin' &&
-    (req.method === 'DELETE' || body.source === 'csv' || rows?.length > 1 || table === 'staff')
+    ((req.method === 'DELETE' &&
+      !(
+        ['truongban', 'chihuypho'].includes(req.user.username) &&
+        ['areas', 'sites', 'cabinets', 'map_features'].includes(table)
+      )) ||
+      body.source === 'csv' ||
+      rows?.length > 1 ||
+      table === 'staff')
   )
     throw new HttpError(403, 'Chỉ quản trị viên được quản lý cán bộ, xóa hoặc nhập hàng loạt.');
   const category = {

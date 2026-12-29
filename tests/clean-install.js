@@ -30,9 +30,9 @@ export async function installClean(env){
       }
       await call('admin/login',{username:'admin',password});
       if(pass===0){
-        for(const login of ['thuky','chihuypho','admin'])await call('admin/command-profile',{login,name:'Kiểm thử '+login});
+        for(const login of ['thuky','chihuypho','truongban'])await call('admin/command-profile',{login,name:'Kiểm thử '+login});
         await call('admin/login',{username:'admin',password});
-        await call('admin/command-profile',{login:'admin',name:'Lặp'},409);
+        await call('admin/command-profile',{login:'truongban',name:'Lặp'},409);
         const area={code:'TDP-A',name:'Tổ A',latitude:20.86,longitude:106.68};
         const {id}=await call('admin/catalog',{table:'areas',rows:[area]});
         await call('admin/catalog',{table:'areas',source:'csv',rows:[{...area,id,latitude:20.87},{...area,code:'TDP-B',name:'Tổ B'}]});
@@ -40,7 +40,7 @@ export async function installClean(env){
           await call('admin/catalog',{table:'staff',rows:[{role,login_phone,name:'Kiểm thử '+role,area:id,active:true}]});
         await call('danh-muc/diem',{code:'SITE-A',name:'Điểm A',capacity:50,address:'Khu A'});
         await call('admin/login',{username:'chihuypho',password});
-        await call('admin/command-profile',{login:'admin',name:'Lặp'},403);
+        await call('admin/command-profile',{login:'truongban',name:'Lặp'},403);
         await call('admin/readiness',undefined,403);
       }else{
         const areas=(await call('tong-quan')).areas;

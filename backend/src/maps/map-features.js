@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { validate, nameOf } from '../shared/schemas.js';
 const feature = z.object({
   name: nameOf(200),
-  symbol: z.enum(['pin', 'person', 'flag']).default('pin'),
+  symbol: z.enum(['pin', 'person', 'flag', 'flood', 'slide', 'tree']).default('pin'),
   published: z.boolean().optional(),
   geometry: z.custom((value) => validGeometry(value)),
 });

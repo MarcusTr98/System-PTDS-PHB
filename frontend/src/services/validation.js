@@ -105,8 +105,8 @@ function message(field) {
   )
     return 'Hai lần nhập không khớp.';
   if (form?.id === 'edit-catalog') {
-    if (name === 'symbol' && !['pin', 'flag', 'person'].includes(v))
-      return 'Chọn pin, flag hoặc person.';
+    if (name === 'symbol' && !['pin', 'flag', 'person', 'flood', 'slide', 'tree'].includes(v))
+      return 'Chọn pin, flag, person, flood, slide hoặc tree.';
     if (name === 'geometry') {
       try {
         JSON.parse(v);

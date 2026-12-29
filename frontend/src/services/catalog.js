@@ -59,6 +59,12 @@ function render(adding = false) {
           .map((k) => [k, k === 'active' ? true : k === 'symbol' ? 'pin' : ''])
       )
     : catalog[table.value].find((row) => row.id === records.value);
+  el('delete-record').hidden =
+    document.body.dataset.operator !== 'admin' &&
+    !(
+      ['truongban', 'chihuypho'].includes(document.body.dataset.operator) &&
+      ['areas', 'sites', 'cabinets', 'map_features'].includes(table.value)
+    );
   el('delete-record').disabled = adding || !item;
   if (!item) status.textContent = 'Danh mục trống.';
   window.dispatchEvent(
@@ -78,7 +84,7 @@ function selectRecord(id) {
   if (table.value === 'staff')
     labels.sort(
       (a, b) =>
-        Number(b[1].startsWith('Chỉ huy trưởng')) - Number(a[1].startsWith('Chỉ huy trưởng')) ||
+        Number(b[1].startsWith('Trưởng ban')) - Number(a[1].startsWith('Trưởng ban')) ||
         a[1].localeCompare(b[1], 'vi')
     );
   for (const [key, label] of labels) records.add(new Option(label, key));

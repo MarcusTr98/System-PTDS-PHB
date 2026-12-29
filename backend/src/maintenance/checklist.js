@@ -1,6 +1,6 @@
 export const checklistSql = `
     SELECT 'Chỉ huy chưa liên kết hồ sơ' AS issue,username AS code
-      FROM users WHERE access_group='command' AND enabled AND staff_id IS NULL
+      FROM users WHERE access_group='command' AND enabled AND username<>'admin' AND staff_id IS NULL
     UNION ALL SELECT 'Cán bộ cần kích hoạt',s.id::text FROM users u JOIN staff s ON s.id=u.staff_id
       WHERE s.active AND u.enabled AND u.access_group='staff' AND NOT s.is_example
         AND (s.login_phone IS NULL OR u.password_hash IS NULL OR u.activation_until IS NOT NULL)

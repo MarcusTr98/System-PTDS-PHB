@@ -257,7 +257,7 @@ function setupHints() {
   }
   attach(
     document.getElementById('position-tools'),
-    'Chỉ huy trưởng chọn tổ dân phố, điểm sơ tán hoặc tủ cứu hộ cần sửa. Bấm Chọn lại vị trí, chạm bản đồ và xác nhận để cập nhật tọa độ cho mọi người.'
+    'IT và lãnh đạo BCH chọn tổ dân phố, điểm sơ tán hoặc tủ cứu hộ cần sửa. Bấm Chọn lại vị trí, chạm bản đồ và xác nhận để cập nhật tọa độ cho mọi người.'
   );
   attach(
     document.querySelector('.situation-heading'),

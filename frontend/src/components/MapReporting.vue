@@ -119,6 +119,8 @@ async function submit() {
       >Loại nguy cơ<select v-model="kind">
         <option>Ngập lụt</option>
         <option>Sạt lở</option>
+        <option>Cây có nguy cơ gãy đổ</option>
+        <option>Cây đổ</option>
         <option>Cần di dời</option>
         <option>Nguy cơ khác</option>
       </select></label

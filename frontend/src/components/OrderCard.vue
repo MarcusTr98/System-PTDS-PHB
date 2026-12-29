@@ -6,7 +6,8 @@ import { loadOrders } from '../composables/useDispatch.js';
 import UiButton from './UiButton.vue';
 const props = defineProps({ order: { type: Object, required: true } });
 const labels = { nhap: 'Bản nháp', da_duyet: 'Đã duyệt', da_phat: 'Đã phát', da_dong: 'Đã đóng' };
-const approver = ['admin', 'chihuypho'].includes(document.body.dataset.operator);
+const it = document.body.dataset.operator === 'admin';
+const approver = ['truongban', 'chihuypho'].includes(document.body.dataset.operator);
 const busy = ref(false),
   drafts = reactive({});
 function description(r) {
@@ -39,7 +40,7 @@ async function act(action, areaId) {
   <article class="rescue-card">
     <strong>{{ order.title }} · {{ labels[order.status] || order.status }}</strong>
     <p>{{ order.summary }}</p>
-    <template v-if="order.status === 'nhap'">
+    <template v-if="order.status === 'nhap' && !it">
       <UiButton v-if="order.independent && approver" :disabled="busy" type="button" @click="act('duyet')"
         >Duyệt lệnh</UiButton
       >
@@ -57,7 +58,11 @@ async function act(action, areaId) {
     >
     <div v-for="r in order.recipients" :key="r.areaId" class="recipient">
       <p>{{ description(r) }}</p>
-      <template v-if="order.status === 'da_phat'">
+      <template v-if="r.result"
+        ><p>{{ r.result.location }} · Hỗ trợ {{ r.result.people }} · Sơ tán {{ r.result.evacuated }}</p>
+        <img v-if="r.result.photo" :src="r.result.photo" alt="Ảnh kết quả" style="max-width: 100%"
+      /></template>
+      <template v-if="!it && order.status === 'da_phat'">
         <UiButton
           v-if="!r.acknowledgedAt"
           type="button"
@@ -78,7 +83,7 @@ async function act(action, areaId) {
       </template>
     </div>
     <UiButton
-      v-if="order.status === 'da_phat' && order.recipients.every((r) => r.report)"
+      v-if="!it && order.status === 'da_phat' && order.recipients.every((r) => r.report)"
       type="button"
       :disabled="busy"
       @click="act('dong')"

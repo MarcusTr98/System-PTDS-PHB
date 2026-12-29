@@ -83,6 +83,14 @@ function jumpToSites() {
       <label><UiInput type="checkbox" id="layer-areas" checked /> Tổ dân phố</label
       ><label><UiInput type="checkbox" id="layer-sites" checked /> Điểm sơ tán</label
       ><label><UiInput type="checkbox" id="layer-features" checked /> Ghim và đường</label
+      ><label
+        v-for="[key, label] in [
+          ['flood', 'Ngập úng'],
+          ['slide', 'Sạt lở'],
+          ['tree', 'Cây nguy hiểm'],
+        ]"
+        :key="key"
+        ><input type="checkbox" checked :data-risk="key" />{{ label }}</label
       ><label id="cabinet-layer-label"
         ><UiInput type="checkbox" id="layer-cabinets" checked /> Tủ cứu hộ</label
       >
@@ -210,6 +218,9 @@ function jumpToSites() {
             <select id="feature-symbol">
               <option value="pin">Ghim vị trí</option>
               <option value="person">Hình người</option>
+              <option value="flood">Ngập úng</option>
+              <option value="slide">Sạt lở</option>
+              <option value="tree">Cây dễ gãy đổ</option>
               <option value="flag">Lá cờ</option>
             </select></label
           >

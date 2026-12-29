@@ -130,10 +130,11 @@ async function update(b, client) {
     )
       throw new HttpError(409, 'Không đổi chức danh của tài khoản chỉ huy đã liên kết.');
     if (
-      (!b.active || b.role !== 'CHI_HUY_TRUONG') &&
-      (await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND username='admin'", [b.id])).rowCount
+      !b.active &&
+      (await client.query("SELECT 1 FROM users WHERE staff_id=$1 AND access_group='command'", [b.id]))
+        .rowCount
     )
-      throw new HttpError(409, 'Không thể vô hiệu hóa Chỉ huy trưởng.');
+      throw new HttpError(409, 'Không thể vô hiệu hóa cán bộ đã liên kết tài khoản chỉ huy.');
     if (
       !b.active &&
       old.active &&
@@ -313,7 +314,7 @@ export async function writeCatalog(req, table, rows, body) {
       if (
         row.id &&
         req.method !== 'DELETE' &&
-        req.user.username !== 'admin' &&
+        !['admin', 'truongban', 'chihuypho'].includes(req.user.username) &&
         ['areas', 'sites', 'cabinets'].includes(table)
       ) {
         const point =
@@ -328,7 +329,7 @@ export async function writeCatalog(req, table, rows, body) {
         for (const key of ['latitude', 'longitude']) {
           const previous = point?.[key] ?? null;
           if ((previous === null ? null : Number(previous)) !== b[key])
-            throw new HttpError(403, 'Chỉ tài khoản Chỉ huy trưởng được đổi tọa độ đã lưu.');
+            throw new HttpError(403, 'Chỉ IT và lãnh đạo BCH được đổi tọa độ đã lưu.');
         }
       }
       if (req.method === 'DELETE') {

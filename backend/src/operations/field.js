@@ -33,6 +33,23 @@ export async function field(req, path, json, res) {
     });
     return send(true);
   }
+  if (path === '/api/nguy-co' && req.method === 'PATCH') {
+    if (!['admin', 'truongban', 'chihuypho'].includes(actor))
+      throw new HttpError(403, 'Chỉ IT và lãnh đạo BCH được sửa vị trí.');
+    const { id, kind, note, lat, lng, incident } = validate(
+      hazardDraft.extend({ id: hazardDecision.shape.id }),
+      await readJson(req, 3000),
+      'Kiểm tra điểm nguy cơ.'
+    );
+    const changed = await withIncidentTransaction(pool, incident, (c) =>
+      c.query(
+        'UPDATE field_hazards SET kind=$1,note=$2,lat=$3,lng=$4,approved=NULL,reviewer=NULL,reviewed_at=NULL WHERE id=$5 AND incident_id=$6 AND approved IS NOT FALSE',
+        [kind, note, lat, lng, id, incident]
+      )
+    );
+    if (!changed.rowCount) throw new HttpError(409, 'Tin không còn hiệu lực.');
+    return send(true);
+  }
   if (path === '/api/nguy-co' && req.method === 'GET') {
     const incident = await currentIncident();
     return send((await fieldHazards(incident?.id)).rows);
@@ -80,12 +97,37 @@ export async function field(req, path, json, res) {
   if (path === '/api/kho' && (post || req.method === 'GET')) {
     const b = post ? await readJson(req, 45000) : {};
     const id = post ? b.incident : new URL(req.url, 'http://localhost').searchParams.get('id');
-    if (!(await pool.query("SELECT FROM incidents WHERE id::text=$1 AND mode='thuc'", [id])).rowCount)
+    if (
+      !(
+        await pool.query(
+          "SELECT FROM incidents WHERE id::text=$1 AND (mode='thuc' OR (mode='dien_tap' AND status='da_ket_thuc'))",
+          [id]
+        )
+      ).rowCount
+    )
       throw new HttpError(400, 'Chọn sự kiện.');
     if (post) {
       validate(reportContent, b, 'Nhập nội dung báo cáo tối đa 10.000 ký tự.');
-      const { sites, reports, incident, updatedAt, citizens, areas, revision } =
-        await reportSnapshot(id);
+      const {
+        hazards,
+        needs,
+        tasks,
+        districts,
+        sites,
+        reports,
+        incident,
+        updatedAt,
+        citizens,
+        areas,
+        revision,
+      } = await reportSnapshot(id);
+      if (
+        b.form &&
+        (!b.revision ||
+          b.form.ids.some((key) => !districts.some((d) => d.id === key)) ||
+          Object.keys(b.form.changes).some((key) => !b.form.ids.includes(key)))
+      )
+        throw new HttpError(400, 'Kiểm tra lại tổ và số liệu.');
       if (b.revision !== undefined && b.revision !== revision)
         throw new HttpError(
           409,
@@ -95,7 +137,24 @@ export async function field(req, path, json, res) {
       for (const r of citizens) totals[r.completed_at ? 'done' : r.status] += r.people_count;
       await pool.query(
         'INSERT INTO report_versions(incident_id,author,content,snapshot) VALUES($1,$2,$3,$4)',
-        [id, actor, b.content.trim(), { sites, reports, incident, updatedAt, totals, areas }]
+        [
+          id,
+          actor,
+          b.content.trim(),
+          {
+            hazards,
+            needs,
+            tasks,
+            districts,
+            sites,
+            reports,
+            incident,
+            updatedAt,
+            totals,
+            areas,
+            form: b.form,
+          },
+        ]
       );
     }
     return send((await reportHistory(id)).rows);

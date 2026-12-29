@@ -1,3 +1,4 @@
+import {checkContest} from './contest-browser.js';
 import {checkCatalog} from './catalog-drill.js';
 import {checkWrites} from './write-drill.js';
 import {checkWeakNetwork} from './network-drill.js';
@@ -11,7 +12,7 @@ const url=new URL(process.env.DATABASE_URL);
 if(!['localhost','127.0.0.1'].includes(url.hostname))throw Error();
 const name='hb_ui_'+randomUUID().replaceAll('-','')+'_test';
 url.pathname='/'+name;
-const password=randomUUID(),env={...process.env,NODE_ENV:'test',DEMO_PIN:'1',DUTY_PHONE:'',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,DEPUTY_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3292'};
+const password=randomUUID(),env={...process.env,NODE_ENV:'test',DEMO_PIN:'1',DUTY_PHONE:'',BACKUP_MIRROR_DIR:'',DATABASE_URL:url.href,DEPUTY_PASSWORD:password,COMMANDER_PASSWORD:password,SUPER_ADMIN_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3292'};
 const base='http://127.0.0.1:3292';
 let child,browser;
 await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
@@ -197,14 +198,14 @@ try{
   const areaId=(await(await page.request.get(base+'/api/admin/session')).json()).staff.area;
   const deputy=(await browser.newContext()).request;
   await post(deputy,'admin/login',{username:'chihuypho',password});
-  const orderPath='dieu-hanh/lenh/'+(await(await api.post(base+'/api/dieu-hanh/lenh',{data:{incidentId,title:'Lệnh thử',summary:'Diễn tập',areaIds:[areaId]},headers:{'X-Incident-Id':incidentId}})).json()).id;
+  const ctx=await browser.newContext({serviceWorkers:'block'});const chief=ctx.request;await post(chief,'admin/login',{username:'truongban',password});const orderPath='dieu-hanh/lenh/'+(await(await chief.post(base+'/api/dieu-hanh/lenh',{data:{incidentId,title:'Lệnh thử',summary:'Diễn tập',areaIds:[areaId]},headers:{'X-Incident-Id':incidentId}})).json()).id;
   await post(deputy,orderPath,{action:'duyet',incidentId});
-  await post(api,orderPath,{action:'phat',incidentId});
+  await post(chief,orderPath,{action:'phat',incidentId});
   await page.click('#staff-order-list button');
   await page.fill('#staff-order-list textarea','Đã thực hiện');
   await page.click('#staff-order-list button');
   await page.getByText('Đã báo cáo · Đã thực hiện').waitFor();
-  console.log('staff order ok');
+  console.log('staff order ok');await checkContest({ctx,base});
   await page.goto(base+'/#page/map');
   if(await page.locator('#jump-map').count())throw Error('Nút đến bản đồ còn hiển thị');
   await page.waitForSelector('#tile-warning');
@@ -326,7 +327,7 @@ try{
   await page.locator('#rescue-list button',{hasText:'Kết thúc'}).click();
   await page.locator('#rescue-list p',{hasText:'Kết quả: Đã hỗ trợ'}).waitFor();
   console.log('rescue workflow ok');
-  if(process.env.CLEAN_INSTALL==='1')await checkWrites({page,browser,base,deputy,incidentId,get});
+  if(process.env.CLEAN_INSTALL==='1'){await post(page.request,'admin/login',{username:'truongban',password});await page.reload();await checkWrites({page,browser,base,deputy,incidentId,get});}
   await page.setViewportSize({width:1440,height:920});await check();
   await logout();
   if(errors.length)throw errors[0];

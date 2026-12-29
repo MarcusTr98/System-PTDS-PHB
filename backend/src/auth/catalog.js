@@ -6,8 +6,8 @@ import { saveCatalog } from '../directory/catalog-service.js';
 import { readCatalog } from '../directory/catalog-repository.js';
 export async function catalog({ req, path, json, res, user }) {
   if (path === '/api/admin/position' && req.method === 'PATCH') {
-    if (user.username !== 'admin')
-      throw new HttpError(403, 'Chỉ tài khoản Chỉ huy trưởng được đổi vị trí.');
+    if (!['admin', 'truongban', 'chihuypho'].includes(user.username))
+      throw new HttpError(403, 'Chỉ IT và lãnh đạo BCH được đổi vị trí.');
     const { id, latitude, longitude, site, cabinet } = validate(
       position,
       await readJson(req),

@@ -13,10 +13,16 @@ Tài liệu dành cho người dân, cán bộ tại tổ và Ban Chỉ huy. Đ�
 | Người sử dụng | Bắt đầu từ đâu | Việc chính |
 |---|---|---|
 | Người dân | Cổng thông tin, không cần tài khoản | Xem thông báo, báo tình trạng và tìm điểm sơ tán |
-| Tổ trưởng, thường trực | Đăng nhập bằng số điện thoại và PIN | Xem tin theo tổ, xác nhận lệnh và gửi kết quả |
+| Tổ trưởng TDP, tổ đội trưởng dân quân | Đăng nhập bằng số điện thoại và PIN | Xem tin theo tổ, xác nhận lệnh và gửi kết quả |
 | Thư ký | Đăng nhập → Ban chỉ huy | Tiếp nhận tin, soạn lệnh, ghi hộ và tổng hợp báo cáo |
-| Chỉ huy phó | Đăng nhập → Ban chỉ huy | Điều phối, duyệt và phát lệnh |
-| Chỉ huy trưởng (admin) | Đăng nhập → Ban chỉ huy | Điều hành, quản lý hồ sơ, tài khoản, nhập CSV và sao lưu |
+| Phó Trưởng ban (chihuypho) | Đăng nhập → Ban chỉ huy | Điều phối, duyệt và phát lệnh |
+| Trưởng ban (truongban) | Đăng nhập → Ban chỉ huy | Điều hành, phê duyệt, phát lệnh và báo cáo |
+| Super Admin (admin) | Đăng nhập → Ban chỉ huy | IT cơ sở quản lý hồ sơ, tài khoản, danh mục, nhập CSV và sao lưu. Không thao tác lệnh |
+| Lực lượng tại chỗ | Cổng thông tin như người dân | Xem tin công khai và gửi tình hình |
+
+**Nâng cấp nhánh hội thi.** Cấu hình `COMMANDER_PASSWORD` riêng, chạy `npm run db:migrate` để áp dụng migration 040, sau đó `npm run build`. Tài khoản `admin` giữ thông tin đăng nhập IT, hồ sơ Trưởng ban liên kết sang `truongban`. Đăng nhập lại sau nâng cấp. Mã vai trò cũ `THUONG_TRUC_DAN_SU` được giữ để tương thích, hiển thị là Tổ đội trưởng dân quân. Rà soát phân công thực tế trước khi dùng.
+
+**Dữ liệu hội thi.** Trên PostgreSQL local riêng có tên kết thúc bằng `_demo`, chạy `npm run db:seed:demo` để có các ghim nháp giả định và một sự kiện diễn tập đã kết thúc. Vào Báo cáo sơ bộ, chọn sự kiện mưa lớn. Các số liệu, sức chứa và vị trí mẫu cần được đối chiếu trước khi vận hành.
 
 **Lần đầu đăng nhập chỉ huy.** Đổi mật khẩu khởi tạo, đăng nhập lại và làm theo hướng dẫn Authenticator khi vận hành chính thức. Giữ kín mã QR thiết lập và mã xác thực.
 
@@ -39,7 +45,7 @@ Tài liệu dành cho người dân, cán bộ tại tổ và Ban Chỉ huy. Đ�
 1. Vào **Hồ sơ và công việc**. Kiểm tra tên, tổ và sự kiện. Nếu sai tổ, ngừng thao tác và báo admin.
 2. Chạm cảnh báo tin mới hoặc mở **Thông báo**. Dùng **Bản đồ chung** để lọc tình trạng, tìm theo địa chỉ hoặc mốc. Tin thiếu tọa độ cần xác minh thêm. Đánh dấu đã đọc chỉ ghi nhận việc xem tin.
 3. Trong **Lệnh gửi đến tổ**, đọc nội dung, đối chiếu tổ và thời hạn. Chọn **Xác nhận đã nhận lệnh**.
-4. Sau khi thực hiện, nhập kết quả và chọn **Gửi báo cáo**. Ghi rõ việc đã làm, số người đã hỗ trợ và việc còn cần phối hợp. Kiểm tra dòng **Đã báo cáo** trước khi rời trang.
+4. Sau khi thực hiện, nhập kết quả và chọn **Xác nhận hoàn thành**. Ghi rõ việc đã làm, số người đã hỗ trợ và việc còn cần phối hợp. Kiểm tra dòng **Đã báo cáo** trước khi rời trang.
 5. Đăng ký thông báo nền trên thiết bị cá nhân nếu trình duyệt hỗ trợ. Sau khi đổi PIN, kiểm tra lại đăng ký. Nếu không nhận thông báo, mở lại trang và xác nhận với trực ban bằng kênh dự phòng.
 
 ### 4. Ban Chỉ huy điều hành một ca
@@ -82,6 +88,8 @@ Ví dụ, điểm có 120 chỗ ghi 35 lượt đến và 3 lượt đi thì đa
 
 ### 7. Cuối ca và xử lý sự cố
 
+- Mở **Báo cáo sơ bộ**, chọn sự kiện và phạm vi một hoặc nhiều tổ. Kiểm tra số liệu gốc, bổ sung số lượt và ghi lý do điều chỉnh trong nhận xét. Chọn **Xem trước**, sau đó **Chốt và lưu**. Mở kho phiên bản để in lại, lưu PDF qua hộp thoại in hoặc tải Word và Excel. Số lượt theo nhiệm vụ tách riêng khỏi kiểm đếm tại điểm trú. Trang tính điểm sơ tán chỉ có khi chọn toàn phường.
+- Trong **Hồ sơ và công việc**, mở nguồn bản tin, nhập cảnh báo và xem trước. Mặc định diễn tập chỉ hiển thị tại chỗ. Chỉ bỏ chọn diễn tập khi có chủ đích công bố.
 - Mở **Báo cáo sơ bộ**, chọn đúng sự kiện. So sánh số người theo tổ, tin chờ, phiếu đang mở, phản hồi lệnh và sổ tại điểm. Lưu phiên bản hoặc chọn **Xuất báo cáo CSV** theo nhu cầu.
 - Khi đổi ca, chuyển danh sách việc còn mở cho người tiếp nhận. Chỉ chọn **Kết thúc sự kiện** tại **Tổng quan** khi đợt thực sự kết thúc. Nếu hệ thống báo còn việc, quay lại phân hệ liên quan để xử lý.
 - Đăng xuất trên máy dùng chung. Khi báo lỗi, gửi đội kỹ thuật thời điểm, vai trò, tên màn hình, thao tác và thông báo lỗi. Che thông tin riêng trong ảnh. Không gửi mật khẩu, PIN, mã xác thực hoặc mã tra cứu.
@@ -107,6 +115,7 @@ Lệnh sao chép giữ nguyên tệp `.env` đã có. Mở tệp và kiểm tra 
 | --- | --- |
 | `DATABASE_URL` | Ví dụ `postgresql://USER:PASSWORD@localhost:5432/ptds_demo`. Thay thông tin đăng nhập PostgreSQL và giữ hậu tố `_demo` cho tên cơ sở dữ liệu. |
 | `NODE_ENV` | `development` |
+| `COMMANDER_PASSWORD` | Mật khẩu khởi tạo riêng của `truongban` |
 | `SUPER_ADMIN_PASSWORD` | Mật khẩu khởi tạo của `admin` |
 | `DEPUTY_PASSWORD` | Mật khẩu khởi tạo của `chihuypho` |
 | `SECRETARY_PASSWORD` | Mật khẩu khởi tạo của `thuky` |

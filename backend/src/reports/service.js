@@ -3,10 +3,14 @@ import { readSnapshot } from './repository.js';
 export async function reportSnapshot(incident) {
   return assembleReport(await readSnapshot(incident));
 }
-export function assembleReport({ event, sites, reports, citizens }) {
+export function assembleReport({ hazards, needs, tasks, districts, event, sites, reports, citizens }) {
   const { as_of, ...incidentRow } = event.rows[0] || {};
   const data = {
     incident: as_of ? incidentRow : null,
+    hazards: hazards?.rows ?? [],
+    needs: needs?.rows ?? [],
+    tasks: tasks?.rows ?? [],
+    districts: districts?.rows ?? [],
     sites: sites.rows,
     reports: reports.rows,
     citizens: citizens.rows,

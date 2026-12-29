@@ -1,12 +1,33 @@
 <script setup>
 import { ref } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
-import { getData, postRescue } from '../services/api.js';
+import { display } from '../composables/useDisplay.js';
+import { apiRequest, getData, postRescue } from '../services/api.js';
 import { focusPoint } from '../services/fieldTools.js';
 import { ask } from '../services/ui.js';
 const rows = ref([]),
   error = ref(''),
   busy = ref(false);
+const editing = ref(null);
+async function save() {
+  if (busy.value || !(await ask('Lưu thay đổi và chuyển ghim về chờ xác minh?'))) return;
+  busy.value = true;
+  try {
+    const { id, kind, note, lat, lng, incident_id } = editing.value;
+    await apiRequest('/api/nguy-co', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, kind, note, lat, lng, incident: incident_id }),
+    });
+    editing.value = null;
+    await load();
+    await import('../maps/map-editor.js').then((m) => m.loadMapFeatures());
+  } catch (e) {
+    error.value = e.message;
+  } finally {
+    busy.value = false;
+  }
+}
 let version = 0;
 async function load() {
   const current = ++version;
@@ -59,6 +80,37 @@ useWindowEvent('pagechanged', (e) => {
         <strong>{{ h.kind }}{{ h.approved ? ' · Đang công khai' : '' }}</strong>
         <p>{{ h.note }} · {{ new Date(h.created_at).toLocaleString('vi-VN') }}</p>
         <button class="secondary" @click="focusPoint([h.lat, h.lng], h.kind)">Xem vị trí</button>
+        <button
+          v-if="['admin', 'truongban', 'chihuypho'].includes(display.staff?.login)"
+          class="secondary"
+          @click="editing = { ...h }"
+        >
+          Sửa điểm nguy cơ
+        </button>
+        <form v-if="editing?.id === h.id" class="stack-form" @submit.prevent="save">
+          <label
+            >Loại<select v-model="editing.kind">
+              <option
+                v-for="kind in [
+                  'Ngập lụt',
+                  'Sạt lở',
+                  'Cây có nguy cơ gãy đổ',
+                  'Cây đổ',
+                  'Cần di dời',
+                  'Nguy cơ khác',
+                ]"
+                :key="kind"
+              >
+                {{ kind }}
+              </option>
+            </select></label
+          >
+          <label>Vĩ độ<input type="number" step="any" v-model.number="editing.lat" required /></label
+          ><label>Kinh độ<input type="number" step="any" v-model.number="editing.lng" required /></label>
+          <label>Mô tả<textarea v-model.trim="editing.note" maxlength="300" required /></label
+          ><button :disabled="busy">Lưu</button
+          ><button type="button" @click="editing = null">Hủy</button>
+        </form>
         <button class="secondary" v-if="!h.approved" :disabled="busy" @click="decide(h.id, true)">
           Đã xác minh · Công khai
         </button>

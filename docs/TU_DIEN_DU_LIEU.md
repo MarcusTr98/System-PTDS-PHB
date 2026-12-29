@@ -27,10 +27,10 @@
 14. [Dữ liệu cầu cũ lưu để đối chiếu](#legacy_bridges_022) (`legacy_bridges_022`, 8 cột)
 15. [Ghim, đường và vùng bản đồ](#map_features) (`map_features`, 8 cột)
 16. [Thông báo và kết quả gửi](#notifications) (`notifications`, 10 cột)
-17. [Tổ nhận lệnh và xác nhận](#order_recipients) (`order_recipients`, 11 cột)
+17. [Tổ nhận lệnh và xác nhận](#order_recipients) (`order_recipients`, 12 cột)
 18. [Mẫu lệnh](#order_templates) (`order_templates`, 5 cột)
 19. [Lệnh điều hành](#orders) (`orders`, 10 cột)
-20. [Thông báo công khai](#public_notices) (`public_notices`, 4 cột)
+20. [Thông báo công khai](#public_notices) (`public_notices`, 5 cột)
 21. [Thiết bị nhận thông báo](#push_devices) (`push_devices`, 4 cột)
 22. [Cặp khóa thông báo nền](#push_keys) (`push_keys`, 3 cột)
 23. [Lượt đọc tin của cán bộ](#report_reads) (`report_reads`, 3 cột)
@@ -352,6 +352,7 @@ Khóa chính id.
 | `reported_by` | uuid | Có | — | Tài khoản thực sự báo cáo → `users.id` |
 | `ack_staff` | uuid | Có | — | Mã cán bộ khi xác nhận lệnh, giữ lại khi tài khoản bị xóa |
 | `report_staff` | uuid | Có | — | Mã cán bộ tại thời điểm báo cáo |
+| `result_data` | jsonb | Có | — | Lượt hỗ trợ, sơ tán, vị trí và ảnh kết quả |
 
 <a id="order_templates"></a>
 ## Mẫu lệnh — `order_templates`
@@ -395,6 +396,7 @@ Khóa chính id.
 | `title` | text | Không | — | Tiêu đề |
 | `body` | text | Không | — | Nội dung thông báo |
 | `published_at` | timestamptz | Không | now() | Thời điểm công bố |
+| `expires_at` | timestamptz | Có | — | Hết hiệu lực trên cổng người dân |
 
 <a id="push_devices"></a>
 ## Thiết bị nhận thông báo — `push_devices`

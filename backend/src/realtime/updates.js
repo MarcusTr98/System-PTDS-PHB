@@ -75,7 +75,7 @@ export function watchChanges(req, res, path) {
     return true;
   }
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return false;
-  const change = topic(path);
+  const change = path === '/api/nguy-co' && req.method === 'PATCH' ? 'map' : topic(path);
   if (!path.startsWith('/api/') || ['/api/visit', '/api/push', '/api/da-doc'].includes(path))
     return false;
   res.once('finish', () => {

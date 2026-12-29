@@ -28,7 +28,7 @@ report_versions 0
 road_conditions 0
 routes 0
 safe_reports 0
-schema_migrations 29
+schema_migrations 30
 shelter_visits 0
 site_areas 0
 site_needs 0
@@ -39,5 +39,5 @@ staff_assignments 0
 staff_work_roles 0
 teams 0
 trusted_devices 0
-users 3
+users 4
 work_roles 8

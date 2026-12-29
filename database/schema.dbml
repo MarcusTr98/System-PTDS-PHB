@@ -299,6 +299,7 @@ Table order_recipients {
   reported_by "uuid"
   ack_staff "uuid"
   report_staff "uuid"
+  result_data "jsonb"
   indexes {
     id [pk]
   }
@@ -336,6 +337,7 @@ Table public_notices {
   title "text" [not null]
   body "text" [not null]
   published_at "timestamp with time zone" [not null]
+  expires_at "timestamp with time zone"
   indexes {
     id [pk]
   }

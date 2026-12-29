@@ -8,6 +8,8 @@ document.getElementById('layer-features').addEventListener('change', (event) => 
 });
 const editor = document.getElementById('map-editor');
 const editorStatus = document.getElementById('map-editor-status');
+const risks = [...document.querySelectorAll('[data-risk]')];
+for (const input of risks) input.addEventListener('change', loadMapFeatures);
 let drawMode = null;
 const radius = document.getElementById('radius-m');
 radius.oninput = redrawDraft;
@@ -52,6 +54,7 @@ function redrawDraft() {
     L.polyline(vertices, { color: '#176b62', dashArray: '6 5' }).addTo(drawingLayer);
 }
 function clearDrawing() {
+  delete editor.dataset.editId;
   setMode(null);
   vertices = [];
   redrawDraft();
@@ -110,7 +113,10 @@ export async function loadMapFeatures() {
     for (const feature of data) {
       const label = document.createElement('span');
       label.textContent = feature.name;
-      const color = feature.hazard ? '#bc1c2a' : feature.published ? '#176b62' : '#b36a18';
+      if (risks.some((input) => input.dataset.risk === feature.symbol && !input.checked)) continue;
+      const color =
+        { flood: '#1263b5', slide: '#b34a13', tree: '#41751a' }[feature.symbol] ||
+        (feature.hazard ? '#bc1c2a' : feature.published ? '#176b62' : '#b36a18');
       const g = feature.geometry;
       const zone = g.type === 'Polygon' || g.radius;
       const style = {
@@ -170,6 +176,22 @@ export async function loadMapFeatures() {
             editorStatus.textContent = 'Chưa xóa được đối tượng.';
           }
         };
+        if (g.type === 'Point' && !g.radius) {
+          const move = document.createElement('button');
+          move.type = 'button';
+          move.textContent = 'Sửa ghim';
+          move.onclick = () => {
+            startDrawing('point');
+            vertices = [[g.coordinates[1], g.coordinates[0]]];
+            redrawDraft();
+            editor.dataset.editId = feature.id;
+            document.getElementById('feature-name').value = feature.name;
+            document.getElementById('feature-symbol').value = feature.symbol;
+            document.getElementById('feature-published').checked = feature.published;
+            editorStatus.textContent = 'Đang sửa ghim. Chạm bản đồ để đổi vị trí hoặc lưu thông tin.';
+          };
+          row.append(move);
+        }
         row.append(publish, remove);
         list.append(row);
       }
@@ -213,10 +235,12 @@ document.getElementById('map-feature-form').addEventListener('submit', async (ev
   const submit = form.querySelector('button[type=submit]');
   submit.disabled = true;
   try {
-    const response = await fetch('/api/ban-do', {
-      method: 'POST',
+    const id = editor.dataset.editId;
+    const response = await fetch(id ? '/api/admin/catalog' : '/api/ban-do', {
+      method: id ? 'PATCH' : 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        ...(id ? { id, table: 'map_features' } : {}),
         name: document.getElementById('feature-name').value,
         geometry,
         symbol: document.getElementById('feature-symbol').value,
@@ -227,7 +251,8 @@ document.getElementById('map-feature-form').addEventListener('submit', async (ev
     if (!response.ok) throw new Error(result.message);
     clearDrawing();
     form.reset();
-    editorStatus.textContent = result.message;
+    editorStatus.textContent = result.message || 'Đã cập nhật ghim.';
+    window.dispatchEvent(new Event('positionchanged'));
     await loadMapFeatures();
   } catch (error) {
     editorStatus.textContent = error.message || 'Chưa lưu được.';

@@ -112,9 +112,12 @@ export async function handleSites(req, path, json, res) {
   }
   if (path === '/api/dieu-hanh/thong-bao' && req.method === 'GET') {
     const r = await pool.query(
-      `SELECT id,event_type,status,created_at FROM notifications
-      WHERE incident_id=$1 AND channel='trong_ung_dung' ORDER BY created_at DESC LIMIT 100`,
-      [incident]
+      `SELECT n.id,n.event_type,n.status,n.created_at,a.name AS area,o.title,
+ x.result_data->>'people' AS people,x.result_data->>'evacuated' AS evacuated FROM notifications n
+ LEFT JOIN order_recipients x ON n.event_type='hoan_thanh' AND x.id::text=n.recipient_ref
+ LEFT JOIN areas a ON a.id=x.area_id LEFT JOIN orders o ON o.id=x.order_id
+ WHERE n.incident_id=$1 AND n.channel='trong_ung_dung' AND ($2 OR n.event_type<>'hoan_thanh') ORDER BY n.created_at DESC LIMIT 100`,
+      [incident, req.user.access_group === 'command']
     );
     return json(res, 200, { data: r.rows });
   }

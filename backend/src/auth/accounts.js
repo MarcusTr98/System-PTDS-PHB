@@ -12,7 +12,7 @@ export async function accounts({ req, path, json, res, read, user }) {
       'Kiểm tra tài khoản và tên chỉ huy.'
     );
     const roles = new Map([
-      ['admin', 'CHI_HUY_TRUONG'],
+      ['truongban', 'CHI_HUY_TRUONG'],
       ['chihuypho', 'CHI_HUY_PHO'],
       ['thuky', 'THU_KY'],
     ]);
@@ -53,7 +53,7 @@ export async function accounts({ req, path, json, res, read, user }) {
       );
       await client.query('COMMIT');
       req.auditSaved = true;
-      return json(res, 200, { id: person.id, relogin: login === 'admin' });
+      return json(res, 200, { id: person.id, relogin: false });
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;

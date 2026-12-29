@@ -4,6 +4,7 @@ import UiButton from './UiButton.vue';
 import { notifications, loadNotifications } from '../composables/useWorkspace.js';
 import { postRescue } from '../services/api.js';
 const labels = {
+  hoan_thanh: 'Đã hoàn thành',
   cau_cuu_moi: 'Có tin cầu cứu mới',
   lenh_da_phat: 'Đã phát lệnh',
   diem_gan_day: 'Điểm sơ tán gần đầy',
@@ -27,6 +28,10 @@ async function mark(id) {
     <template v-if="notifications && !notifications.data.length">Không có thông báo mới.</template>
     <p v-for="item in notifications?.data" :key="item.id">
       {{ labels[item.event_type] || item.event_type }} ·
+      <a v-if="item.area" href="#page/reports"
+        >{{ item.area }} · {{ item.title }} · hỗ trợ {{ item.people ?? '—' }} · sơ tán
+        {{ item.evacuated ?? '—' }}</a
+      >
       <time :datetime="item.created_at">{{ new Date(item.created_at).toLocaleString('vi-VN') }}</time>
       <UiButton
         v-if="notifications.command && item.status === 'moi'"

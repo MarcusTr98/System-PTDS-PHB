@@ -842,41 +842,6 @@ dialog > button.dialog-close:is(:hover, :focus-visible) {
   overflow-wrap: anywhere;
 }
 
-/* Keep related actions together and leave room for headings and filters. */
-@media screen and (min-width: 881px) {
-  body main :is(.file-actions, .data-exchange, .map-tool-actions, .report-actions, .tools) {
-    justify-content: flex-end;
-    align-items: center;
-    gap: 12px;
-  }
-  body main :is(.file-actions, .data-exchange, .map-tool-actions, .report-actions) > button {
-    flex: 0 1 auto;
-    margin: 0;
-    min-height: 42px;
-  }
-  body
-    main
-    :is(.data-exchange, .map-tool-actions, .panel-heading)
-    > :is(h2, h3, label, select):first-child {
-    margin-inline-end: auto;
-  }
-  body main :is(.stack-form, .inline-form) > button[type='submit'] {
-    justify-self: end;
-    margin-inline-start: auto;
-    max-width: 100%;
-  }
-  body main .panel-heading {
-    flex-wrap: wrap;
-    row-gap: 12px;
-  }
-  body main #backup-now {
-    display: block;
-    margin-inline-start: auto;
-  }
-  body main :is(.stack-form, .inline-form) {
-    gap: 16px;
-  }
-}
 #features-heading {
   border-top: 1px solid var(--line);
   padding-top: 20px;
@@ -895,7 +860,6 @@ dialog > button.dialog-close:is(:hover, :focus-visible) {
   border-radius: 12px;
   padding: 14px;
   margin: 0 0 12px;
-  justify-content: flex-end;
   background: white;
 }
 #map-feature-list p span {
@@ -913,7 +877,7 @@ dialog > button.dialog-close:is(:hover, :focus-visible) {
   color: #8c530c;
 }
 #map-feature-list button {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   padding: 8px 11px;
   min-height: 42px;
   font-size: 14px;

@@ -1,42 +1,55 @@
 <script setup>
 import { ref } from 'vue';
+import { CloudSnow, CloudRain, Waves, Sun, CloudDrizzle, Umbrella } from 'lucide-vue-next';
 const expanded = ref(false);
 const articles = [
   [
     '20/12/2026',
     'Không khí lạnh',
-    'Đợt rét sâu ở Hải Phòng và tình hình biển động',
+    'Không khí lạnh tăng cường, Hải Phòng có rét hại, biển động mạnh',
     'https://baohaiphong.vn/khong-khi-lanh-tang-cuong-hai-phong-co-ret-hai-bien-dong-manh-561415.html',
+    'https://bhd.1cdn.vn/2026/12/20/ret-dam.png',
+    CloudSnow,
   ],
   [
     '15/06/2026',
     'Mưa bão',
-    'Các phương án tiêu thoát nước của thành phố trong mùa mưa',
+    'Hải Phòng chủ động kịch bản tiêu thoát nước đô thị mùa mưa bão',
     'https://baohaiphong.vn/hai-phong-chu-dong-kich-ban-tieu-thoat-nuoc-do-thi-mua-mua-bao-545513.html',
+    'https://bhd.1cdn.vn/2026/06/15/thoat-nuoc1.jpg',
+    CloudRain,
   ],
   [
     '20/05/2026',
     'Ngập úng',
-    'Áp lực lên hệ thống thoát nước sau trận mưa đầu mùa',
+    'Hải Phòng ứng phó ngập úng đô thị',
     'https://baohaiphong.vn/hai-phong-ung-pho-ngap-ung-do-thi-543320.html',
+    'https://bhd.1cdn.vn/2026/05/19/ho-sau.png',
+    Waves,
   ],
   [
     '29/04/2026',
     'Nắng nóng',
-    'Nhận định về các đợt nóng mùa hè 2026 tại Hải Phòng',
+    'Hè 2026, nắng nóng xuất hiện sớm và gay gắt hơn ở Hải Phòng',
     'https://baohaiphong.vn/he-2026-nang-nong-xuat-hien-som-va-gay-gat-hon-o-hai-phong-541716.html',
+    'https://bhd.1cdn.vn/2026/04/28/khi-tuong3-f61f399c5bc5dbbcd9343b190b9efdf8.jpg',
+    Sun,
   ],
   [
     '10/06/2024',
     'Triều cường',
-    'Vì sao mưa trùng đỉnh triều gây ngập nhiều tuyến đường ngày 9/6?',
+    'Lượng mưa lớn ngày 9-6 do ảnh hưởng của rãnh áp thấp',
     'https://baohaiphong.vn/luong-mua-lon-ngay-9-6-do-anh-huong-cua-ranh-ap-thap-499977.html',
+    'https://bhd.1cdn.vn/2024/06/10/baohaiphong.vn-files-ecm-transcode_files-2024-06-10-_554409a9-70c5-4bff-908f-4684fd341ef1-z5524017792665_f5bcc9c9b4f3acebcea195e7ee92ff09_highres.jpg',
+    CloudDrizzle,
   ],
   [
     '10/06/2024',
     'Đô thị',
-    'Bài toán giảm ngập tại các khu dân cư sau mưa lớn',
+    'Sớm giải quyết tình trạng “mưa là ngập”',
     'https://baohaiphong.vn/som-giai-quyet-tinh-trang-mua-la-ngap-499971.html',
+    'https://bhd.1cdn.vn/2024/06/10/baohaiphong.vn-files-ecm-transcode_files-2024-06-10-_425b9e14-e94e-4e2d-8963-6e36561246de-screenshot_1717986762-copy_highres.png',
+    Umbrella,
   ],
 ];
 </script>
@@ -44,21 +57,24 @@ const articles = [
   <section class="weather-press">
     <h2>Thời tiết Hải Phòng qua báo chí</h2>
     <p>
-      Bài lưu trữ của Báo Hải Phòng. Xem
-      <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener">bản tin mới nhất ↗</a> trước khi sử
-      dụng.
+      Báo Hải Phòng · Tin lưu trữ ·
+      <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener">Dự báo mới nhất ↗</a>
     </p>
     <div class="press-grid">
       <a
-        v-for="[date, tag, title, url] in expanded ? articles : articles.slice(0, 3)"
+        v-for="[date, tag, title, url, image, icon] in expanded ? articles : articles.slice(0, 3)"
         :key="url"
         :href="url"
         target="_blank"
         rel="noopener"
       >
+        <div class="cover" aria-hidden="true">
+          <component :is="icon" :size="64" :stroke-width="1.3" />
+          <img :src="image" loading="lazy" alt="" @error="$event.target.hidden = true" />
+        </div>
         <small>{{ tag }} · {{ date }}</small
         ><strong>{{ title }}</strong
-        ><span>Đọc bài gốc ↗</span></a
+        ><span>Báo Hải Phòng ↗</span></a
       >
     </div>
     <button type="button" class="secondary" :aria-expanded="expanded" @click="expanded = !expanded">
@@ -74,7 +90,7 @@ const articles = [
 .press-grid {
   display: grid;
   gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   margin: 14px 0;
 }
 .press-grid a {
@@ -82,12 +98,67 @@ const articles = [
   flex-direction: column;
   align-items: flex-start;
   gap: 10px;
-  background: #f3faf9;
+  overflow: hidden;
+  background: white;
   padding: 16px;
   border: 1px solid #cfe3df;
   border-radius: 14px;
   text-decoration: none;
   color: #103749;
+}
+.cover {
+  width: calc(100% + 32px);
+  margin: -16px -16px 4px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16/9;
+  background: linear-gradient(135deg, #105169, #28887e);
+  color: white;
+}
+.press-grid a:nth-child(3n + 2) .cover {
+  background: linear-gradient(135deg, #173d61, #538eb1);
+}
+.press-grid a:nth-child(4) .cover {
+  background: linear-gradient(135deg, #b85027, #eba736);
+}
+.cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.press-grid strong {
+  font-size: 17px;
+  line-height: 1.4;
+}
+.weather-press {
+  container-type: inline-size;
+}
+@container (max-width: 690px) {
+  .press-grid {
+    grid-template-columns: 1fr;
+  }
+  .press-grid a {
+    display: grid;
+    grid-template-columns: 30% 1fr;
+    padding: 12px;
+    gap: 6px 12px;
+    align-items: center;
+  }
+  .cover {
+    grid-row: 1/4;
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+    min-height: 100px;
+    border-radius: 8px;
+  }
+  .press-grid strong {
+    font-size: 15px;
+  }
 }
 .press-grid span,
 .press-grid small {

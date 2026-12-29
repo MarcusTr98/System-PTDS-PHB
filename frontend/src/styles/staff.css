@@ -115,9 +115,9 @@
 }
 #org-tree small {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
-  margin-bottom: 3px;
+  margin-bottom: 4px;
 }
 #org-tree > .person-link:first-child,
 .org-root {
@@ -184,7 +184,9 @@
   color: var(--deep);
 }
 .org-branches summary small {
-  float: right;
+  display: inline-block;
+  float: none;
+  margin-left: 6px;
   background: #dbeee8;
   border-radius: 15px;
   padding: 2px 9px;

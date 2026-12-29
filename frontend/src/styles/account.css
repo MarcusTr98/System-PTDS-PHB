@@ -17,6 +17,8 @@
   position: relative;
 }
 #account-menu summary {
+  min-height: 44px;
+  min-width: 44px;
   display: flex;
   align-items: center;
   gap: 10px;

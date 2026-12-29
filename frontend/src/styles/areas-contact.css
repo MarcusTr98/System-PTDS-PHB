@@ -157,7 +157,7 @@
 }
 #citizen-status-title {
   color: #133b46;
-  font-size: clamp(20px, 3vw, 26px);
+  font-size: clamp(18px, 3vw, 20px);
   letter-spacing: -0.025em;
   margin: 0 0 16px;
   line-height: 1.24;
@@ -306,7 +306,7 @@
   border: none;
   border-radius: 13px;
   min-height: 54px;
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 700;
 }
 #citizen-status-form:has([value='can_ho_tro']:checked) #citizen-submit {
@@ -410,7 +410,7 @@
   fill: none;
 }
 .login-panel h1 {
-  font-size: clamp(23px, 4vw, 31px);
+  font-size: clamp(24px, 4vw, 28px);
   letter-spacing: -0.03em;
 }
 .login-panel .muted {

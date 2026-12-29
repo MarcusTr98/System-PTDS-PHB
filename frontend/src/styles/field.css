@@ -27,7 +27,7 @@ body:not([data-page='map']) #open-map-editor {
   }
   body:is([data-page='map'], [data-page='sites']) .field-map #map {
     position: sticky;
-    top: 12px;
+    top: 78px;
     height: clamp(390px, 65vh, 660px);
   }
 }

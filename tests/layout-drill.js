@@ -8,8 +8,8 @@ export function measureLayout() {
   };
   const hero = document.querySelector('[data-view="overview"]:not([hidden]) .hero');
   if (hero && rect(hero).width) {
-    const queue = document.querySelector('.duty-queue');
-    if (rect(queue).top - rect(hero).bottom < 15) issues.add('overview duty spacing');
+    const links = document.querySelector('.dispatch-links');
+    if (rect(links).top - rect(hero).bottom < 15) issues.add('overview navigation spacing');
     const refresh = rect(hero.querySelector('#refresh'));
     const info = rect(hero.querySelector('.info-tip'));
     if (info.left - refresh.right < 8 && refresh.top - info.bottom < 8)

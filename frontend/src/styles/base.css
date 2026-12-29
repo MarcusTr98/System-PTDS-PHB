@@ -465,7 +465,11 @@ input[type='checkbox'] {
   width: 16px;
   height: 16px;
 }
+/* Leaflet keeps its initial positioning when the desktop sticky rule stops applying. */
 #map {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   height: clamp(290px, 32vw, 440px);
   border-radius: 11px;
   background: #dce9e9;

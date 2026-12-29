@@ -64,7 +64,7 @@ main .page-heading.hint-host > button.info-tip:not(.text-button) {
 }
 @media (max-width: 700px) {
   .topbar {
-    padding: 6px 9px 6px 42px;
+    padding: 6px 9px 6px 52px;
     gap: 6px;
     height: 60px;
   }
@@ -105,8 +105,8 @@ main .page-heading.hint-host > button.info-tip:not(.text-button) {
     padding: 3px 7px 3px 3px;
   }
   .header-login {
-    font-size: 12px;
-    padding: 10px 7px;
+    font-size: 14px;
+    padding: 10px 8px;
   }
   .workspace main {
     padding: 12px 12px 24px;
@@ -170,8 +170,8 @@ main .page-heading.hint-host > button.info-tip:not(.text-button) {
     gap: 4px;
   }
   .layers label {
-    min-height: 36px;
-    font-size: 12px;
+    min-height: 44px;
+    font-size: 14px;
   }
   .workspace main .map-tool-actions,
   .workspace main .data-exchange {
@@ -179,7 +179,7 @@ main .page-heading.hint-host > button.info-tip:not(.text-button) {
   }
   .map-tool-actions button,
   .data-exchange button {
-    font-size: 13px;
+    font-size: 14px;
     min-height: 44px;
   }
   .school-map {
@@ -227,7 +227,7 @@ main .page-heading.hint-host > button.info-tip:not(.text-button) {
 }
 @media (max-width: 800px) {
   [data-view='overview'] .hero.hint-host {
-    padding: 14px 50px 14px 14px;
+    padding: 16px 64px 16px 16px;
     flex-wrap: wrap;
   }
   [data-view='overview'] .hero-copy {
@@ -249,7 +249,7 @@ main .page-heading.hint-host > button.info-tip:not(.text-button) {
     gap: 0;
     padding: 0;
     justify-content: center;
-    min-width: 42px;
+    min-width: 44px;
   }
   [data-view='overview'] .hero-button svg {
     width: 19px;

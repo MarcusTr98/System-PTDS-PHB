@@ -70,7 +70,7 @@
   justify-content: center;
   position: relative;
   gap: 3px;
-  flex: 1 0 36px;
+  flex: 1 0 44px;
   height: 144px;
   border: 0;
   padding: 0 2px;
@@ -89,7 +89,7 @@
 #hour-chart small {
   position: absolute;
   top: 100%;
-  font-size: 12px;
+  font-size: 13px;
 }
 #hour-detail {
   font-weight: 650;

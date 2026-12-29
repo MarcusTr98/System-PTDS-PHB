@@ -21,7 +21,7 @@
   left: var(--rail);
   top: 11px;
   z-index: 35;
-  width: 34px;
+  width: 44px;
   height: 44px;
   border: 1px solid #ffffff40;
   border-left: 0;
@@ -47,7 +47,7 @@
   transform: rotate(180deg);
 }
 .topbar {
-  padding-left: 48px;
+  padding-left: 56px;
 }
 .top-actions {
   margin-left: auto;

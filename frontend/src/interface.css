@@ -80,7 +80,7 @@ body main h1 {
   line-height: 1.22;
 }
 body main h1 {
-  font-size: clamp(1.5rem, 2.15vw, 2rem);
+  font-size: clamp(1.5rem, 2.15vw, 1.75rem);
 }
 body main h2,
 body dialog h2 {
@@ -171,12 +171,13 @@ body main [data-view='overview'] .hero {
   box-shadow: none;
   isolation: isolate;
 }
-body main [data-view='overview'] .hero + .duty-queue {
+body main [data-view='overview'] .hero + .dispatch-links {
   margin-top: clamp(16px, 1.5vw, 24px);
 }
 @media (min-width: 801px) {
   body main [data-view='overview'] .hero.hint-host > button.info-tip:not(.text-button) {
-    position: static;
+    position: relative;
+    inset: auto;
     flex: none;
     align-self: center;
     margin-left: 12px;
@@ -316,7 +317,7 @@ body main .login-panel .info-tip {
   background: var(--gold);
 }
 #public-home .public-brand h1 {
-  font-size: clamp(25px, 2.55vw, 38px);
+  font-size: clamp(24px, 2.55vw, 28px);
   margin: 8px 0;
   max-width: 69%;
   text-wrap: balance;
@@ -524,7 +525,7 @@ body main .login-panel .info-tip {
     height: 52px;
   }
   #public-home .public-brand h1 {
-    font-size: clamp(21px, 5vw, 26px);
+    font-size: clamp(24px, 5vw, 26px);
     max-width: none;
     margin: 6px auto;
   }
@@ -557,7 +558,7 @@ body main .login-panel .info-tip {
     gap: 6px;
   }
   #public-home .call-hint small {
-    font-size: 12px;
+    font-size: 13px;
   }
   #public-home #citizen-status-open {
     column-gap: 10px;
@@ -998,11 +999,11 @@ body main .report-entry {
 @media (max-width: 540px) {
   body main .workspace-switch button {
     flex: 1 1 auto;
-    font-size: 13px;
+    font-size: 14px;
     padding: 9px 7px;
   }
   body main .workspace-switch {
-    gap: 5px;
+    gap: 8px;
   }
   body main .report-entry {
     width: 100%;
@@ -1297,4 +1298,59 @@ dialog.question-box p {
   font-weight: 650;
   color: #075e59;
   padding-block: 10px;
+}
+
+/* Shared touch targets and readable labels across views and dialogs. */
+body :is(main, dialog) details > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+body :is(main, dialog) h2 {
+  font-size: clamp(18px, 1.45vw, 20px);
+}
+body main :is(.map-tool-actions, .data-exchange, .workspace-switch) button,
+body #backup-now {
+  font-size: 14px;
+  min-height: 44px;
+}
+body main :is(section, article, .hero, .panel-heading) small,
+#public-home .public-quick-actions small {
+  font-size: 13px;
+}
+body .mobile-nav :is(a, button) {
+  font-size: 13px;
+}
+body main .workspace-switch {
+  gap: 8px;
+}
+body main .workspace-switch button {
+  border-radius: var(--control-radius);
+}
+#position-tools summary,
+#stock-heading h2 {
+  padding-right: 44px;
+}
+/* Keep the compact help glyph while enlarging the hit area. */
+body main .hint-host > button.info-tip::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+}
+@media (min-width: 411px) {
+  body main .hero #refresh {
+    font-size: 14px;
+  }
+}
+body :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 3px solid #0968ad;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+
+#capacity-alerts small,
+.dash-grid small.muted {
+  font-size: 13px;
 }

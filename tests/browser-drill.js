@@ -188,6 +188,18 @@ try{
   await page.waitForSelector('body[data-page=map] #citizen-status-panel');
   await page.goto(base+'/#page/notifications');
   await page.waitForSelector('#notifications');
+  const previousSize=page.viewportSize();
+  await page.setViewportSize({width:1440,height:850});
+  await page.goto(base+'/#page/map');
+  await page.waitForSelector('#map .leaflet-map-pane',{state:'attached'});
+  for(const width of [320,390,768,1024,1440]){
+    await page.setViewportSize({width,height:850});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    if(!await page.locator('#map').evaluate(el=>getComputedStyle(el).position!=='static' && getComputedStyle(el).overflow==='hidden'))
+      throw Error('Bản đồ không giữ ghim trong khung ở độ rộng '+width);
+    await check();
+  }
+  await page.setViewportSize(previousSize);
   await page.goto(base+'/#page/workspaces');
   await page.getByRole('button',{name:'Công việc',exact:true}).click();
   await page.getByRole('button',{name:'Hồ sơ và bảo mật'}).click();

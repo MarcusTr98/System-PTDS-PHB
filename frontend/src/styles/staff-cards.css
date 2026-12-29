@@ -34,7 +34,7 @@
   color: #006861;
   background: #eff9fa;
 }
-#stock-panel {
+#stock-panel[open] {
   display: flow-root;
   scroll-margin-top: 90px;
 }

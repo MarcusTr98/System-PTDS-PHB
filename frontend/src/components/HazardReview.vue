@@ -1,6 +1,6 @@
 <script setup>
 import IncidentContact from './IncidentContact.vue';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { display } from '../composables/useDisplay.js';
 import { apiRequest, getData, postRescue } from '../services/api.js';
@@ -77,9 +77,13 @@ async function decide(id, approved) {
   }
 }
 useWindowEvent('hazardschanged', load);
-useWindowEvent('pagechanged', (e) => {
-  if (e.detail === 'rescue') void load();
-});
+watch(
+  () => display.page,
+  (page) => {
+    if (page === 'rescue') void load();
+  },
+  { immediate: true }
+);
 </script>
 <template>
   <section>
@@ -108,45 +112,49 @@ useWindowEvent('pagechanged', (e) => {
           <summary>Chi tiết</summary>
           <p>{{ h.note }} · {{ new Date(h.created_at).toLocaleString('vi-VN') }}</p>
         </details>
-        <IncidentContact />
-        <button class="secondary" @click="focusPoint([h.lat, h.lng], h.kind)">Xem vị trí</button>
-        <button
-          v-if="['admin', 'truongban', 'chihuypho'].includes(display.staff?.login)"
-          class="secondary"
-          @click="editing = { ...h }"
-        >
-          Sửa điểm nguy cơ
-        </button>
-        <form v-if="editing?.id === h.id" class="stack-form" @submit.prevent="save">
-          <label
-            >Loại<select v-model="editing.kind">
-              <option
-                v-for="kind in [
-                  'Ngập lụt',
-                  'Sạt lở',
-                  'Cây có nguy cơ gãy đổ',
-                  'Cây đổ',
-                  'Cần di dời',
-                  'Nguy cơ khác',
-                ]"
-                :key="kind"
-              >
-                {{ kind }}
-              </option>
-            </select></label
+        <div class="case-actions">
+          <IncidentContact />
+          <button class="secondary" @click="focusPoint([h.lat, h.lng], h.kind)">Xem vị trí</button>
+          <button
+            v-if="['admin', 'truongban', 'chihuypho'].includes(display.staff?.login)"
+            class="secondary"
+            @click="editing = { ...h }"
           >
-          <label>Vĩ độ<input type="number" step="any" v-model.number="editing.lat" required /></label
-          ><label>Kinh độ<input type="number" step="any" v-model.number="editing.lng" required /></label>
-          <label>Mô tả<textarea v-model.trim="editing.note" maxlength="300" required /></label
-          ><button :disabled="busy">Lưu</button
-          ><button type="button" @click="editing = null">Hủy</button>
-        </form>
-        <button class="secondary" v-if="!h.approved" :disabled="busy" @click="decide(h.id, true)">
-          Đã xác minh · Công khai
-        </button>
-        <button class="secondary" :disabled="busy" @click="decide(h.id, false)">
-          {{ h.approved ? 'Gỡ cảnh báo' : 'Bỏ qua' }}
-        </button>
+            Sửa điểm nguy cơ
+          </button>
+          <form v-if="editing?.id === h.id" class="stack-form" @submit.prevent="save">
+            <label
+              >Loại<select v-model="editing.kind">
+                <option
+                  v-for="kind in [
+                    'Ngập lụt',
+                    'Sạt lở',
+                    'Cây có nguy cơ gãy đổ',
+                    'Cây đổ',
+                    'Cần di dời',
+                    'Nguy cơ khác',
+                  ]"
+                  :key="kind"
+                >
+                  {{ kind }}
+                </option>
+              </select></label
+            >
+            <label>Vĩ độ<input type="number" step="any" v-model.number="editing.lat" required /></label
+            ><label
+              >Kinh độ<input type="number" step="any" v-model.number="editing.lng" required
+            /></label>
+            <label>Mô tả<textarea v-model.trim="editing.note" maxlength="300" required /></label
+            ><button :disabled="busy">Lưu</button
+            ><button type="button" @click="editing = null">Hủy</button>
+          </form>
+          <button class="publish-risk" v-if="!h.approved" :disabled="busy" @click="decide(h.id, true)">
+            Đã xác minh · Công khai
+          </button>
+          <button class="skip-risk" :disabled="busy" @click="decide(h.id, false)">
+            {{ h.approved ? 'Gỡ cảnh báo' : 'Bỏ qua' }}
+          </button>
+        </div>
       </article>
     </div>
   </section>

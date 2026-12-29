@@ -54,10 +54,15 @@ const {
         ></template>
       </div>
     </section>
-    <section ref="stock-panel" id="stock-panel" :hidden="!command">
-      <h2 id="stock-name">
-        {{ current ? current.name + ' · ' + current.route : 'Chọn tủ để kiểm kê' }}
-      </h2>
+    <dialog ref="stock-panel" id="stock-panel" class="entry-modal" aria-labelledby="stock-name">
+      <header>
+        <button type="button" class="secondary" @click="$event.currentTarget.closest('dialog').close()">
+          Đóng
+        </button>
+        <h2 id="stock-name">
+          {{ current ? current.name + ' · ' + current.route : 'Chọn tủ để kiểm kê' }}
+        </h2>
+      </header>
       <form class="stack-form" id="stock-form" :hidden="!current" @submit.prevent="save">
         <label
           >Vật tư<select v-model="item" name="item" required @change="reset">
@@ -114,6 +119,6 @@ const {
         </article>
       </div>
       <UiButton class="secondary" id="stock-more" :hidden="!more" @click="logs(true)">Xem thêm</UiButton>
-    </section>
+    </dialog>
   </div>
 </template>

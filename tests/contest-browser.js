@@ -57,14 +57,14 @@ export async function checkContest({ ctx, base }) {
       ...(process.env.CONTEST_PREVIEW ? { path: process.env.CONTEST_PREVIEW + '/sample.pdf' } : {}),
     });
     assert.ok(pdf.length > 5000);
-    await p.getByText('Đóng', { exact: true }).click();
+    await p.locator('.report-overlay').getByText('Đóng', { exact: true }).click();
     await form.getByText('Toàn phường', { exact: true }).click();
     await form.getByText(/Xem trước báo cáo tổng hợp/).click();
     await p.evaluate(() => window.dispatchEvent(new Event('reportschanged')));
     await p.locator('#report-status').filter({ hasText: 'Có dữ liệu mới' }).waitFor();
     assert.equal(await p.locator('#shared-map').isVisible(), false);
     assert.ok((await p.locator('.paper tbody tr').count()) > 2);
-    await p.getByText('Đóng', { exact: true }).click();
+    await p.locator('.report-overlay').getByText('Đóng', { exact: true }).click();
     await p.goto(base + '/#page/warnings');
     await p.fill('#notice-title', 'Cảnh báo thử');
     await p.fill('#notice-body', 'Không đăng lên cổng công khai');

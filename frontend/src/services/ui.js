@@ -287,5 +287,8 @@ function setupHints() {
     if (e.key === 'Escape') hide();
   });
   window.addEventListener('scroll', hide, true);
-  window.addEventListener('pagechanged', hide);
+  window.addEventListener('pagechanged', () => {
+    hide();
+    document.querySelectorAll('dialog.entry-modal[open]').forEach((dialog) => dialog.close());
+  });
 }

@@ -134,29 +134,31 @@ onUnmounted(() => {
       <label>Từ ngày<input v-model="from" type="date" @change="changePeriod" /></label
       ><label>Đến ngày<input v-model="until" type="date" @change="changePeriod" /></label>
     </details>
-    <label class="search-label"
-      >Sự kiện
-      <select id="report-incident" v-model="selected" @change="load">
-        <option v-for="item in inPeriod" :key="item.id" :value="item.id">
-          {{ item.mode === 'dien_tap' ? 'Diễn tập · ' : '' }}{{ item.name }} ·
-          {{ new Date(item.starts_at).toLocaleString('vi-VN') }} ·
-          {{ item.status === 'dang_dien_ra' ? 'Đang mở' : 'Đã kết thúc' }}
-        </option>
-      </select></label
-    >
+    <div class="event-tools">
+      <label class="search-label"
+        >Sự kiện
+        <select id="report-incident" v-model="selected" @change="load">
+          <option v-for="item in inPeriod" :key="item.id" :value="item.id">
+            {{ item.mode === 'dien_tap' ? 'Diễn tập · ' : '' }}{{ item.name }} ·
+            {{ new Date(item.starts_at).toLocaleString('vi-VN') }} ·
+            {{ item.status === 'dang_dien_ra' ? 'Đang mở' : 'Đã kết thúc' }}
+          </option>
+        </select></label
+      >
+      <div class="map-tool-actions">
+        <UiButton id="refresh-report" type="button" @click="refresh">Cập nhật báo cáo</UiButton>
+        <UiButton
+          id="export-report"
+          type="button"
+          class="secondary"
+          :disabled="!data"
+          @click="download(data).catch((error) => (status = error.message))"
+          >Dữ liệu gốc CSV</UiButton
+        >
+      </div>
+    </div>
     <p id="report-status" role="status" class="muted">{{ status }}</p>
     <UiSkeleton v-if="loading && !data" />
-    <div class="map-tool-actions">
-      <UiButton id="refresh-report" type="button" @click="refresh">Cập nhật báo cáo</UiButton>
-      <UiButton
-        id="export-report"
-        type="button"
-        class="secondary"
-        :disabled="!data"
-        @click="download(data).catch((error) => (status = error.message))"
-        >Dữ liệu gốc CSV</UiButton
-      >
-    </div>
     <div id="report-content">
       <template v-if="data">
         <ReportArchive :key="data.incident.id" :report="data" :drafts="drafts" />

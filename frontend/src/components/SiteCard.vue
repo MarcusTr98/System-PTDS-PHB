@@ -5,15 +5,18 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { postRescue } from '../services/api.js';
 import { loadSites } from '../composables/useSites.js';
 import UiButton from './UiButton.vue';
-import UiDropdown from './UiDropdown.vue';
+const visitDialog = ref(null);
 const props = defineProps({ site: { type: Object, required: true } });
 const command = document.body.dataset.group === 'command';
-const details = ref(null);
-onMounted(() =>
+const details = ref(null),
+  directions = ref(null);
+onMounted(() => {
   window.dispatchEvent(
     new CustomEvent('siteinfo', { detail: { item: details.value, site: props.site } })
-  )
-);
+  );
+  const actions = details.value.querySelector('.map-tool-actions');
+  if (actions) directions.value.append(actions);
+});
 watch(
   () => props.site.needs,
   (needs) => details.value.dispatchEvent(new CustomEvent('needsupdated', { detail: needs }))
@@ -83,9 +86,7 @@ async function addNeed() {
 </script>
 <template>
   <article :id="'site-' + site.code" class="rescue-card">
-    <RecordActions v-if="command" :record="site" /><strong
-      >{{ site.name }} · {{ site.occupied }} người</strong
-    >
+    <strong>{{ site.name }} · {{ site.occupied }} người</strong>
     <div
       class="visit-summary tabular-nums"
       :class="{ 'near-limit': site.capacity && site.occupied >= site.capacity * 0.9 }"
@@ -108,6 +109,10 @@ async function addNeed() {
         {{ site.occupied }} người</small
       >
     </div>
+    <div class="site-actions">
+      <RecordActions v-if="command" :record="site" />
+      <div ref="directions"></div>
+    </div>
     <div ref="details"></div>
     <template v-if="command">
       <small>{{ site.qr_enabled ? 'QR đang hoạt động' : 'QR đã thu hồi' }}</small>
@@ -124,8 +129,16 @@ async function addNeed() {
       <a :href="base + '/qr'" target="_blank" rel="noopener" :hidden="!site.qr_enabled"
         >Mở / in QR điểm danh</a
       >
-      <UiDropdown
-        ><summary>Ghi lượt đến, đi và nhu cầu</summary>
+      <UiButton type="button" @click="visitDialog.showModal()">Ghi lượt đến, đi và nhu cầu</UiButton>
+      <dialog
+        ref="visitDialog"
+        class="entry-modal"
+        :aria-label="'Ghi lượt đến, đi và nhu cầu · ' + site.name"
+      >
+        <header>
+          <h2>{{ site.name }} · {{ site.occupied }} người</h2>
+          <button type="button" class="secondary" @click="visitDialog.close()">Đóng</button>
+        </header>
         <p>
           {{
             full
@@ -188,7 +201,7 @@ async function addNeed() {
           <UiButton data-action="save" :busy="needBusy" @click="addNeed">Ghi nhu cầu</UiButton>
         </div>
         <p role="status">{{ message }}</p>
-      </UiDropdown></template
+      </dialog></template
     >
   </article>
 </template>

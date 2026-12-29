@@ -26,7 +26,8 @@ export async function checkWrites({ page, browser, base, deputy, incidentId, get
   console.log('Soạn lệnh, duyệt độc lập và phát lệnh qua giao diện đạt');
   await page.goto(base + '/#page/areas/sites');
   const site = page.locator('#site-SITE-A');
-  await site.locator('details > summary').click();
+  await site.getByText('Ghi lượt đến, đi và nhu cầu', { exact: true }).click();
+  await site.locator('dialog[open]').waitFor();
   await site.locator('input[aria-label="Số người"]').fill('3');
   await site.getByText('Ghi lượt đến', { exact: true }).click();
   await site.locator(':scope > strong').filter({ hasText: '3 người' }).waitFor();
@@ -34,6 +35,7 @@ export async function checkWrites({ page, browser, base, deputy, incidentId, get
   await site.locator('input[aria-label="Số người"]').fill('2');
   await site.getByText('Ghi lượt đi', { exact: true }).click();
   await site.locator(':scope > strong').filter({ hasText: '1 người' }).waitFor();
+  await site.getByText('Đóng', { exact: true }).click();
   const current = (await get('dieu-hanh/diem')).data.find((row) => row.code === 'SITE-A');
   assert.equal(Number(current.occupied), 1);
   console.log('Đối chiếu lượt đến và đi qua giao diện đạt');

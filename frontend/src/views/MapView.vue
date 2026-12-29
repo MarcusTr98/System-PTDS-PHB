@@ -3,7 +3,8 @@ import RecordActions from '../components/RecordActions.vue';
 import CitizenReceipts from '../components/CitizenReceipts.vue';
 import { LocateFixed, RadioTower, Download } from 'lucide-vue-next';
 import MapReporting from '../components/MapReporting.vue';
-import { watch } from 'vue';
+import { watch, ref } from 'vue';
+const help = ref(null);
 watch(
   () => display.mapVisible,
   (visible, _, cleanup) => {
@@ -57,7 +58,7 @@ function startReport() {
   window.dispatchEvent(new Event('openintake'));
 }
 function jumpToSites() {
-  const field = document.getElementById('find-site');
+  const field = document.getElementById('room-filter');
   field.focus({ preventScroll: true });
   field.scrollIntoView({ block: 'center' });
 }
@@ -106,8 +107,8 @@ function jumpToSites() {
         <span role="status" id="map-download-status"></span>
       </div>
     </details>
-    <details class="map-data">
-      <summary>Lớp bản đồ và loại nguy cơ</summary>
+    <div class="map-data layer-panel">
+      <h3>Lớp bản đồ và loại nguy cơ</h3>
       <div class="layers">
         <label><UiInput type="checkbox" id="layer-areas" checked /> Tổ dân phố</label
         ><label><UiInput type="checkbox" id="layer-sites" checked /> Điểm sơ tán</label
@@ -124,7 +125,7 @@ function jumpToSites() {
           ><UiInput type="checkbox" id="layer-cabinets" checked /> Tủ cứu hộ</label
         >
       </div>
-    </details>
+    </div>
     <div id="map-draw-toolbar" class="map-tools" hidden>
       <div class="map-tool-actions">
         <UiButton type="button" id="draw-point">Ghim điểm</UiButton>
@@ -154,9 +155,11 @@ function jumpToSites() {
     <div class="map-tools" id="position-tools" hidden>
       <details>
         <summary>Đổi vị trí địa điểm cố định</summary>
-        <label>Địa điểm cố định<select id="fixed-place"></select></label>
-        <UiButton type="button" id="move-place">Chọn lại vị trí</UiButton>
-        <UiButton type="button" class="secondary" id="cancel-place" hidden>Hủy</UiButton>
+        <div class="position-row">
+          <label>Địa điểm cố định<select id="fixed-place"></select></label>
+          <UiButton type="button" id="move-place">Chọn lại vị trí</UiButton>
+          <UiButton type="button" class="secondary" id="cancel-place" hidden>Hủy</UiButton>
+        </div>
         <p role="status" id="position-status"></p>
       </details>
     </div>
@@ -222,15 +225,25 @@ function jumpToSites() {
     <MapLegend />
     <p id="map-note" class="muted">{{ display.mapNote }}</p>
     <div class="map-tools">
-      <h3>Vị trí của tôi</h3>
-      <div class="map-tool-actions">
-        <UiButton type="button" id="locate-me"
-          ><LocateFixed :size="18" aria-hidden="true" /> Định vị tôi</UiButton
+      <div class="location-heading">
+        <h3>Vị trí của tôi</h3>
+        <button
+          type="button"
+          class="secondary help-location"
+          aria-label="Cách bật quyền vị trí trên MacBook và Windows"
+          @click="help.showModal()"
         >
-        <UiButton type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</UiButton>
+          i
+        </button>
       </div>
-      <details class="share-tools">
-        <summary>Chia sẻ vị trí</summary>
+      <div class="location-row">
+        <div class="map-tool-actions">
+          <UiButton type="button" id="locate-me"
+            ><LocateFixed :size="18" aria-hidden="true" /> Định vị tôi</UiButton
+          >
+          <UiButton type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</UiButton>
+        </div>
+
         <label class="search-label"
           >Tên hiển thị khi chia sẻ
           <UiInput id="location-name" maxlength="80" placeholder="Tên bạn muốn hiển thị"
@@ -239,19 +252,33 @@ function jumpToSites() {
           <UiButton type="button" id="share-location" disabled>Chia sẻ vị trí 15 phút</UiButton>
           <UiButton type="button" id="stop-location" class="secondary" disabled>Dừng chia sẻ</UiButton>
         </div>
-      </details>
+      </div>
       <p id="location-status" role="status" class="muted">
         Vị trí chỉ hiển thị trên máy bạn cho đến khi bạn chọn chia sẻ.
       </p>
-      <UiDropdown class="location-help">
-        <summary>Cách bật quyền vị trí trên MacBook</summary>
+      <dialog ref="help" class="entry-modal" aria-labelledby="geo-help">
+        <header>
+          <h2 id="geo-help">Bật quyền vị trí</h2>
+          <button type="button" class="secondary" @click="help.close()">Đóng</button>
+        </header>
+        <h3>MacBook</h3>
         <ol>
           <li>Mở Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Dịch vụ định vị và bật dịch vụ.</li>
           <li>Safari → Cài đặt → Trang web → Vị trí → Cho phép cho trang này.</li>
-          <li>Chrome → biểu tượng bên trái địa chỉ trang → Cài đặt trang web → Vị trí → Cho phép.</li>
-          <li>Tải lại trang rồi bấm Định vị tôi. Dùng HTTPS hoặc localhost trên chính máy Mac.</li>
         </ol>
-      </UiDropdown>
+        <h3>Windows</h3>
+        <p>
+          Vào Cài đặt → Quyền riêng tư (hoặc Quyền riêng tư và bảo mật) → Vị trí. Bật dịch vụ vị trí và
+          cho phép ứng dụng máy tính truy cập.
+        </p>
+        <h3>Trình duyệt</h3>
+        <ol>
+          <li>
+            Chrome hoặc Edge → biểu tượng bên trái địa chỉ trang → Cài đặt trang web → Vị trí → Cho phép.
+          </li>
+          <li>Tải lại trang rồi bấm Định vị tôi. Dùng HTTPS hoặc localhost trên chính thiết bị.</li>
+        </ol>
+      </dialog>
       <label
         ><UiInput type="checkbox" id="show-shared-location" checked /> Hiển thị vị trí được chia
         sẻ</label

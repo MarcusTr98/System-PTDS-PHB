@@ -125,10 +125,13 @@ try{
               await p.locator(root).getByText('Xem bản đồ',{exact:true}).first().waitFor();
               if(await p.locator(root+' article').count()!==await p.locator(root+' iframe').count())throw Error('Thiếu bản đồ tủ');
               if(role==='admin'){
+                await p.locator('#stock-list button[data-id]').first().click();
+                await p.waitForSelector('#stock-panel[open]');
                 await p.fill('#stock-form [name=count]','4');
                 await p.click('#stock-form button');
                 await p.click('dialog.question-box button[value=yes]');
                 await p.getByText('Đã ghi kiểm kê áo phao.',{exact:true}).waitFor();
+                await p.keyboard.press('Escape');
               }
               const cabinets=(await get('tong-quan')).cabinets;
               if(cabinets.length!==9||cabinets.some(c=>c.life_jackets!==4||c.buoys!==4))throw Error('Sai tồn tủ mẫu');

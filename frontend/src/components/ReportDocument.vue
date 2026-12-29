@@ -1,4 +1,5 @@
 <script setup>
+import PagedGrid from './PagedGrid.vue';
 import { ref, computed } from 'vue';
 import { prepare, headers } from '../services/contest-report.js';
 import { display } from '../composables/useDisplay.js';
@@ -82,13 +83,17 @@ function print() {
     <p>Chọn một tổ để lập báo cáo chi tiết hoặc nhiều tổ để tổng hợp. Số liệu tính theo lượt.</p>
     <details>
       <summary>Chọn phạm vi báo cáo</summary>
-      <button type="button" class="secondary" @click="state.ids = data.districts.map((d) => d.id)">
-        Toàn phường
-      </button>
-      <button type="button" class="secondary" @click="state.ids = []">Bỏ chọn</button>
-      <label v-for="d in data.districts" :key="d.id"
-        ><input type="checkbox" v-model="state.ids" :value="d.id" /> {{ d.name }}</label
-      >
+      <div class="scope-actions">
+        <button type="button" class="secondary" @click="state.ids = data.districts.map((d) => d.id)">
+          Toàn phường
+        </button>
+        <button type="button" class="secondary" @click="state.ids = []">Bỏ chọn</button>
+      </div>
+      <div class="scope-grid">
+        <label v-for="d in data.districts" :key="d.id"
+          ><input type="checkbox" v-model="state.ids" :value="d.id" /> {{ d.name }}</label
+        >
+      </div>
     </details>
     <template v-if="selected.length">
       <div class="report-totals">
@@ -103,29 +108,34 @@ function print() {
       ></progress>
       <details>
         <summary>Kiểm tra và điều chỉnh số liệu từng tổ</summary>
-        <details v-for="g in doc.groups" :key="g.id">
-          <summary>
-            {{ g.name }} · {{ g.values[2] }}/{{ g.values[1] }} nhiệm vụ · {{ g.values[4] }} lượt hỗ trợ
-          </summary>
-          <p v-if="!g.tasks.length">Chưa giao nhiệm vụ.</p>
-          <p v-for="t in g.tasks" :key="t.id">
-            {{ t.title }} · {{ t.report || (t.acknowledged_at ? 'Đã nhận' : 'Chờ nhận') }} ·
-            {{ t.result?.location }} · {{ t.result?.people ?? '—' }} hỗ trợ ·
-            {{ t.result?.evacuated ?? '—' }} sơ tán
-          </p>
-          <label v-for="(field, i) in ['people', 'evacuated']" :key="field"
-            >{{ headers[i + 4] }} (gốc {{ g.original[field] }})<input
-              type="number"
-              min="0"
-              max="100000000"
-              required
-              :value="g.values[i + 4]"
-              @input="adjust(g, field, $event.target.valueAsNumber)"
-          /></label>
-          <button type="button" class="secondary" @click="delete state.changes[g.id]">
-            Dùng số liệu gốc
-          </button>
-        </details>
+        <PagedGrid :items="doc.groups" :size="6" label="Điều chỉnh số liệu" v-slot="{ rows }"
+          ><details v-for="g in rows" :key="g.id">
+            <summary>
+              <strong class="data-value">{{ g.name }}</strong> · {{ g.values[2] }}/{{
+                g.values[1]
+              }}
+              nhiệm vụ · {{ g.values[4] }} lượt hỗ trợ
+            </summary>
+            <p v-if="!g.tasks.length">Chưa giao nhiệm vụ.</p>
+            <p v-for="t in g.tasks" :key="t.id">
+              {{ t.title }} · {{ t.report || (t.acknowledged_at ? 'Đã nhận' : 'Chờ nhận') }} ·
+              {{ t.result?.location }} · {{ t.result?.people ?? '—' }} hỗ trợ ·
+              {{ t.result?.evacuated ?? '—' }} sơ tán
+            </p>
+            <label v-for="(field, i) in ['people', 'evacuated']" :key="field"
+              >{{ headers[i + 4] }} (gốc {{ g.original[field] }})<input
+                type="number"
+                min="0"
+                max="100000000"
+                required
+                :value="g.values[i + 4]"
+                @input="adjust(g, field, $event.target.valueAsNumber)"
+            /></label>
+            <button type="button" class="secondary" @click="delete state.changes[g.id]">
+              Dùng số liệu gốc
+            </button>
+          </details></PagedGrid
+        >
       </details>
       <label>Người lập<input v-model.trim="state.author" required maxlength="100" /></label>
       <label

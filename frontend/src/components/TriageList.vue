@@ -37,29 +37,31 @@ const filtered = computed(() =>
         }}
       </p>
     </details>
-    <IncidentContact :area="r.area" v-if="display.command" />
-    <button v-if="r.latitude != null" type="button" class="secondary" @click="viewReport(r)">
-      Xem vị trí
-    </button>
-    <span v-else>Chưa có tọa độ </span>
-    <button v-if="!r.seen" type="button" class="secondary" @click="mark(r)">Đã đọc</button>
-    <button
-      v-if="display.command && r.accepted_at"
-      type="button"
-      class="secondary"
-      :disabled="busy"
-      @click="processReport(r, true)"
-    >
-      {{ r.ticket_id ? 'Mở phiếu cứu hộ' : 'Lập phiếu cứu hộ' }}
-    </button>
-    <button
-      v-if="display.command && !r.ticket_id"
-      type="button"
-      class="secondary"
-      :disabled="busy"
-      @click="processReport(r)"
-    >
-      {{ r.accepted_at ? 'Hoàn thành tại chỗ' : '✓ Tiếp nhận' }}
-    </button>
+    <div class="case-actions">
+      <IncidentContact :area="r.area" v-if="display.command" />
+      <button v-if="r.latitude != null" type="button" class="secondary" @click="viewReport(r)">
+        Xem vị trí
+      </button>
+      <span v-else>Chưa có tọa độ </span>
+      <button v-if="!r.seen" type="button" class="secondary" @click="mark(r)">Đã đọc</button>
+      <button
+        v-if="display.command && r.accepted_at"
+        type="button"
+        class="secondary"
+        :disabled="busy"
+        @click="processReport(r, true)"
+      >
+        {{ r.ticket_id ? 'Mở phiếu cứu hộ' : 'Lập phiếu cứu hộ' }}
+      </button>
+      <button
+        v-if="display.command && !r.ticket_id"
+        type="button"
+        class="take-case"
+        :disabled="busy"
+        @click="processReport(r)"
+      >
+        {{ r.accepted_at ? 'Hoàn thành tại chỗ' : '✓ Tiếp nhận' }}
+      </button>
+    </div>
   </article>
 </template>

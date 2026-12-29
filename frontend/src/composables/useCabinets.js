@@ -51,7 +51,7 @@ export function useCabinets() {
     message.value = '';
     reset();
     void logs();
-    if (scroll) nextTick(() => stockPanel.value.scrollIntoView({ block: 'start' }));
+    if (scroll) nextTick(() => stockPanel.value?.showModal());
   }
   useWindowEvent('directoryready', ({ detail }) => {
     command.value = document.body.dataset.group === 'command';

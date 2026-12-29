@@ -13,6 +13,7 @@ const rows = ref([]),
   error = ref(''),
   busy = ref(false);
 const editing = ref(null);
+const verified = ref({});
 async function save() {
   if (busy.value || !(await ask('Lưu thay đổi và chuyển ghim về chờ xác minh?'))) return;
   busy.value = true;
@@ -23,6 +24,7 @@ async function save() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, kind, note, lat, lng, incident: incident_id }),
     });
+    delete verified.value[id];
     editing.value = null;
     await load();
     await import('../maps/map-editor.js').then((m) => m.loadMapFeatures());
@@ -147,8 +149,20 @@ watch(
             ><button :disabled="busy">Lưu</button
             ><button type="button" @click="editing = null">Hủy</button>
           </form>
-          <button class="publish-risk" v-if="!h.approved" :disabled="busy" @click="decide(h.id, true)">
-            Đã xác minh · Công khai
+          <label class="verify-risk" v-if="!h.approved"
+            ><input
+              type="checkbox"
+              v-model="verified[h.id]"
+              :true-value="JSON.stringify([h.kind, h.lat, h.lng, h.note])"
+            />
+            Đã kiểm tra vị trí và loại nguy cơ</label
+          ><button
+            class="publish-risk"
+            v-if="!h.approved"
+            :disabled="busy || verified[h.id] !== JSON.stringify([h.kind, h.lat, h.lng, h.note])"
+            @click="decide(h.id, true)"
+          >
+            Công khai
           </button>
           <button class="skip-risk" :disabled="busy" @click="decide(h.id, false)">
             {{ h.approved ? 'Gỡ cảnh báo' : 'Bỏ qua' }}

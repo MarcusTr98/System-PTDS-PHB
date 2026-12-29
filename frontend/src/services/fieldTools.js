@@ -122,13 +122,15 @@ export function siteInfo(item, s, popup = false) {
     const destination = sample
       ? [s.name, address, 'Hải Phòng, Việt Nam'].filter(Boolean).join(', ')
       : dest.join(',');
+    const note = node('details', null, 'route-note');
+    note.append(node('summary', 'ⓘ Lưu ý chỉ đường'));
     if (sample)
-      item.append(
-        node('br'),
+      note.append(
         node('small', 'Google Maps tra theo tên và địa chỉ. Ghim nội bộ và khoảng cách chỉ là ước tính.')
       );
+    item.append(note);
     destinationMap(item, s.name, dest, destination, popup);
-    item.append(
+    note.append(
       node(
         'small',
         'Tuyến tham khảo, chưa kiểm chứng ngập hoặc đường cấm. Xác nhận điểm đang mở trước khi đi.'

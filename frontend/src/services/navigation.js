@@ -61,7 +61,7 @@ export function showPage() {
     history.replaceState(null, '', location.hash.replace('#page/', '#page/areas/'));
   const jobs = location.hash === '#page/jobs' && currentGroup !== 'public';
   const profile = location.hash === '#page/profile' && currentGroup !== 'public';
-  display.workspaceTab = notices ? 'inbox' : profile ? 'profile' : 'jobs';
+  display.workspaceTab = notices ? 'inbox' : jobs ? 'jobs' : 'profile';
   const requested = report
     ? 'map'
     : jobs || profile || notices

@@ -50,6 +50,7 @@ try{
   assert.equal(await page.isChecked('#citizen-urgent'),false);
   assert.equal(await page.isVisible('#citizen-urgent'),false);
   await page.keyboard.press('Escape');
+  await page.goto(base+'/#page/map');
   await page.click('.receipt-panel summary');
   await page.waitForSelector('.receipt-panel input[name=code]');
   for(const width of [320,360,430,768,1440]){

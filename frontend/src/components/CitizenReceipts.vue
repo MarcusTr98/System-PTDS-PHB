@@ -93,11 +93,14 @@ onUnmounted(() => {
 <template>
   <details class="csv-panel receipt-panel" ref="panel">
     <summary>Tin báo của tôi · Tra cứu và cập nhật</summary>
-    <p>
-      Mỗi tin báo tình trạng có một mã riêng. Chọn “Tra cứu” bên cạnh tin đã lưu trên máy này hoặc nhập
-      mã bạn nhận được khi gửi tin.
-    </p>
-    <p>Bạn có thể sửa tình trạng và số người trước khi cán bộ tiếp nhận. Giữ kín mã tra cứu.</p>
+    <p>Nhập mã hoặc chọn tin đã lưu để tra cứu. Giữ kín mã của bạn.</p>
+    <details>
+      <summary>ⓘ Hướng dẫn cập nhật</summary>
+      <p>
+        Có thể sửa tình trạng và số người trước khi cán bộ tiếp nhận. Trên máy dùng chung, hãy sao chép
+        mã rồi xóa mã đã lưu.
+      </p>
+    </details>
     <div v-if="rows.length">
       <h3>Tin đã gửi và tin chờ gửi trên máy này</h3>
       <small
@@ -118,7 +121,9 @@ onUnmounted(() => {
         </button>
       </article>
     </div>
-    <button class="secondary" @click="sync">Gửi lại tin đang chờ</button>
+    <button v-if="rows.some((r) => !r.sent)" class="secondary" @click="sync">
+      Gửi lại tin đang chờ
+    </button>
     <form class="stack-form lookup-row" @submit.prevent="lookup(code.trim())">
       <label
         >Mã tra cứu tin báo<input

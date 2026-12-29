@@ -94,8 +94,12 @@ async function addNeed() {
       <b>{{
         site.capacity
           ? room
-            ? 'Còn ' + room + ' / ' + site.capacity + ' chỗ'
-            : 'Hết chỗ'
+            ? (site.occupied >= site.capacity * 0.9 ? 'Sắp đầy · Còn ' : 'Còn ') +
+              room +
+              ' / ' +
+              site.capacity +
+              ' chỗ'
+            : 'Đã đầy'
           : 'Cần xác nhận số chỗ'
       }}</b>
       <progress

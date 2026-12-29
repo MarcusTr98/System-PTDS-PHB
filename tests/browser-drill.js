@@ -94,9 +94,10 @@ try{
   if(!centered)throw Error('Danh sách tổ chưa căn giữa');
   await page.keyboard.press('Escape');
   await page.click('#citizen-status-open');
-  await page.waitForSelector('body[data-page=map] #citizen-status-panel');
+  await page.waitForSelector('body[data-page=public] #citizen-status-panel');
   await page.waitForSelector('#citizen-status-panel[open]');
   await page.keyboard.press('Escape');
+  await page.goto(base+'/#page/map');
   await page.click('.receipt-panel summary');
   await page.waitForSelector('.receipt-panel input[name=code]');
   await page.click('.receipt-panel summary');
@@ -262,7 +263,7 @@ try{
   console.log('offline delivery once');
   const logout=async()=>{
     const old=(await page.context().cookies()).find(c=>c.name==='hb_admin');
-    await page.click('#account-menu summary');
+    await page.click('#account-menu summary');await page.click('#account-menu a[href="#page/profile"]');
     await Promise.all([page.waitForEvent('load'),page.click('#staff-logout')]);
     if((await page.context().cookies()).some(c=>c.name==='hb_admin'))throw Error('Cookie còn tồn tại');
     const replay=await fetch(base+'/api/tinh-hinh',{headers:{Cookie:'hb_admin='+old.value}});

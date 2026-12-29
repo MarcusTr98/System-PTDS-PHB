@@ -1,11 +1,17 @@
 <script setup>
 import PagedGrid from './PagedGrid.vue';
-import { ref, reactive } from 'vue';
+import { ref, reactive, computed } from 'vue';
 import { postRescue, el } from '../services/api.js';
 import { ask } from '../services/ui.js';
 import { loadOrders } from '../composables/useDispatch.js';
 import UiButton from './UiButton.vue';
 const props = defineProps({ order: { type: Object, required: true } });
+const filter = ref('all');
+const stage = (r) => (r.report ? 'done' : r.acknowledgedAt ? 'ack' : 'waiting');
+const recipients = computed(() =>
+  props.order.recipients.filter((r) => filter.value === 'all' || filter.value === stage(r))
+);
+const count = (key) => props.order.recipients.filter((r) => stage(r) === key).length;
 const labels = { nhap: 'Bản nháp', da_duyet: 'Đã duyệt', da_phat: 'Đã phát', da_dong: 'Đã đóng' };
 
 const approver = ['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator);
@@ -49,7 +55,39 @@ async function act(action, areaId) {
       @click="act('phat')"
       >Phát lệnh</UiButton
     >
-    <PagedGrid :items="order.recipients" :size="9" label="Tổ nhận lệnh" v-slot="{ rows }">
+    <div
+      v-if="['da_phat', 'da_dong'].includes(order.status) && order.recipients.length"
+      class="order-progress"
+    >
+      <strong
+        >{{ count('done') }} / {{ order.recipients.length }} tổ đã báo cáo ·
+        {{ Math.round((100 * count('done')) / order.recipients.length) }}%</strong
+      >
+      <progress
+        aria-label="Tổ đã báo cáo"
+        :max="order.recipients.length"
+        :value="count('done')"
+      ></progress>
+      <div class="choice-bar">
+        <button
+          v-for="(name, key) in {
+            all: 'Tất cả',
+            waiting: 'Chưa tiếp nhận',
+            ack: 'Đã xác nhận',
+            done: 'Đã báo cáo',
+          }"
+          :key="key"
+          type="button"
+          class="secondary"
+          :aria-pressed="filter === key"
+          @click="filter = key"
+        >
+          {{ name }} ({{ key === 'all' ? order.recipients.length : count(key) }})
+        </button>
+      </div>
+      <p v-if="!recipients.length">Không có tổ ở trạng thái này.</p>
+    </div>
+    <PagedGrid :items="recipients" :size="9" label="Tổ nhận lệnh" v-slot="{ rows }">
       <div v-for="r in rows" :key="r.areaId" class="recipient">
         <p>
           <strong class="data-value">{{ r.areaName }}</strong> ·
@@ -84,10 +122,22 @@ async function act(action, areaId) {
             >Ghi nhận hộ tổ</UiButton
           >
           <template v-else-if="!r.report"
+            ><select
+              aria-label="Gợi ý báo cáo"
+              @change="
+                drafts[r.areaId] = $event.target.value;
+                $event.target.selectedIndex = 0;
+              "
+            >
+              <option value="" disabled selected>Chọn mẫu hoặc nhập tay</option>
+              <option>Đã kiểm tra địa bàn.</option>
+              <option>Đã thông báo đến người dân.</option>
+              <option>Đã hoàn thành sơ tán.</option></select
             ><input
               v-model="drafts[r.areaId]"
               required
               maxlength="2000"
+              aria-label="Nội dung báo cáo"
               placeholder="Nội dung báo cáo"
             /><UiButton :disabled="busy" @click="act('bao_cao', r.areaId)"
               >Ghi báo cáo hộ tổ</UiButton

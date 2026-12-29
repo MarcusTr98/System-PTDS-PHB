@@ -30,6 +30,25 @@ const form = computed(() => ({
   author: state.value.author.trim(),
 }));
 const doc = computed(() => prepare(data, form.value, state.value.notes.trim() || 'Chưa có nhận xét'));
+const stages = computed(() => {
+  const counts = [0, 0, 0, 0];
+  for (const g of doc.value.groups) {
+    const tasks = g.tasks;
+    counts[
+      !tasks.length
+        ? 3
+        : tasks.every((t) => t.reported_at)
+          ? 0
+          : tasks.some((t) => t.acknowledged_at || t.reported_at)
+            ? 1
+            : 2
+    ]++;
+  }
+  return ['Đã báo cáo đủ', 'Đang thực hiện', 'Chưa tiếp nhận', 'Chưa giao'].map((label, i) => ({
+    label,
+    n: counts[i],
+  }));
+});
 const open = ref(false),
   busy = ref(false),
   message = ref('');
@@ -80,7 +99,13 @@ function print() {
     "
   >
     <h3>Lập báo cáo · {{ selected.length }} tổ</h3>
-    <p>Chọn một tổ để lập báo cáo chi tiết hoặc nhiều tổ để tổng hợp. Số liệu tính theo lượt.</p>
+    <div class="stage-chart" v-if="selected.length" aria-label="Tiến độ theo tổ">
+      <div v-for="row in stages" :key="row.label">
+        <span>{{ row.label }}</span
+        ><progress :aria-label="row.label" :value="row.n" :max="selected.length"></progress
+        ><strong class="data-value">{{ row.n }}</strong>
+      </div>
+    </div>
     <details>
       <summary>Chọn phạm vi báo cáo</summary>
       <div class="scope-actions">

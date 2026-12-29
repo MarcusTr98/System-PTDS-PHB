@@ -1,4 +1,19 @@
 <script setup>
+import { ref, computed, watch } from 'vue';
+import PageNumbers from '../components/PageNumbers.vue';
+const query = ref(''),
+  page = ref(1);
+const clean = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+const matches = computed(() =>
+  areaRows.value.filter((r) => clean(r.name + ' ' + r.code).includes(clean(query.value.trim())))
+);
+watch(query, () => (page.value = 1));
+function directory() {
+  query.value = '';
+  page.value = 1;
+  show('public-areas');
+}
+
 import CitizenReceipts from '../components/CitizenReceipts.vue';
 
 import { areaOptions, display } from '../composables/useDisplay.js';
@@ -16,6 +31,7 @@ const {
   draft,
   feedback,
   visible,
+  open,
   attached,
   detach,
   intake,
@@ -89,7 +105,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
         phường · <strong class="data-value">{{ duty }}</strong></a
       >
     </nav>
-    <a class="citizen-status-cta" href="#page/map/report" id="citizen-status-open">
+    <a class="citizen-status-cta" href="#page/map/report" @click.prevent="open" id="citizen-status-open">
       <RadioTower aria-hidden="true" :size="25" /><strong>Báo tình trạng</strong
       ><span id="citizen-intake-state">{{ intake }}</span
       ><ArrowRight aria-hidden="true" :size="21" />
@@ -250,7 +266,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
         ><span aria-hidden="true"><MapPin :size="20" /></span><strong>Tìm điểm sơ tán</strong
         ><small>Xem danh sách địa điểm</small></a
       >
-      <a href="#public-areas" id="quick-areas" @click.prevent="show('public-areas')"
+      <a href="#public-areas" id="quick-areas" @click.prevent="directory"
         ><span aria-hidden="true"><Building2 :size="20" /></span><strong>Tổ dân phố</strong
         ><small>Tra cứu địa bàn</small></a
       >
@@ -267,10 +283,25 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
           Đóng
         </button>
       </header>
-      <ol id="public-area-list">
+      <input
+        type="search"
+        aria-label="Tìm tổ dân phố"
+        v-model="query"
+        placeholder="Tìm tên hoặc mã tổ"
+      />
+      <p v-if="!areaStatus" role="status">{{ matches.length }} tổ dân phố</p>
+      <ol id="public-area-list" :start="(page - 1) * 12 + 1">
         <li v-if="areaStatus">{{ areaStatus }}</li>
-        <li v-for="row in areaRows" v-else :key="row.code">{{ row.name }}</li>
+        <li v-for="row in matches.slice((page - 1) * 12, page * 12)" v-else :key="row.code">
+          {{ row.name }}
+        </li>
       </ol>
+      <PageNumbers
+        label="Tổ dân phố"
+        :pages="Math.ceil(matches.length / 12)"
+        :page="page"
+        @move="page = $event"
+      />
     </dialog>
     <UiDropdown
       ref="public-sites"

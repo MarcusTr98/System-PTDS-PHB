@@ -114,21 +114,25 @@ const {
       <p id="stock-status" role="status">{{ message }}</p>
       <h3>Lịch sử thay đổi</h3>
       <div id="stock-history">
-        <article v-for="entry in history" :key="entry.id">
-          <strong
-            >{{ entry.action }} · {{ entry.item }} · {{ entry.before_count ?? '—' }} →
-            {{ entry.after_count ?? '—' }}</strong
-          >
-          <small
-            >{{ new Date(entry.recorded_at).toLocaleString('vi-VN') }}
-            <span
-              >Người kiểm kê · <strong class="data-value">{{ entry.actor }}</strong></span
-            ></small
-          >
-          <p v-if="entry.note">{{ entry.note }}</p>
-        </article>
+        <PagedGrid :items="history" :size="5" label="Giao dịch vật tư" v-slot="{ rows: entries }"
+          ><article v-for="entry in entries" :key="entry.id">
+            <strong
+              >{{ entry.action }} · {{ entry.item }} · {{ entry.before_count ?? '—' }} →
+              {{ entry.after_count ?? '—' }}</strong
+            >
+            <small
+              >{{ new Date(entry.recorded_at).toLocaleString('vi-VN') }}
+              <span
+                >Người kiểm kê · <strong class="data-value">{{ entry.actor }}</strong></span
+              ></small
+            >
+            <p v-if="entry.note">{{ entry.note }}</p>
+          </article></PagedGrid
+        >
       </div>
-      <UiButton class="secondary" id="stock-more" :hidden="!more" @click="logs(true)">Xem thêm</UiButton>
+      <UiButton class="secondary" id="stock-more" :hidden="!more" @click="logs(true)"
+        >Tải giao dịch cũ hơn</UiButton
+      >
     </dialog>
   </div>
 </template>

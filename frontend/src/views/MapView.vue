@@ -65,6 +65,7 @@ function jumpToSites() {
 }
 </script>
 <template>
+  <div id="map-intake"></div>
   <div data-view="map" class="page-heading" :hidden="display.page !== 'map'">
     <p class="eyebrow">ĐỊA BÀN</p>
     <h1>Bản đồ chung</h1>
@@ -81,7 +82,6 @@ function jumpToSites() {
         <RadioTower :size="18" aria-hidden="true" />
         {{ display.group === 'staff' ? 'Báo hộ người dân' : 'Báo tình trạng' }}
       </button>
-      <div id="map-intake"></div>
     </div>
     <div class="quick-jump">
       <UiButton
@@ -93,22 +93,6 @@ function jumpToSites() {
         >Tìm điểm và xem số chỗ ↓</UiButton
       >
     </div>
-    <details class="map-data">
-      <summary>Dữ liệu địa bàn</summary>
-      <div class="data-exchange" id="map-downloads">
-        <select id="map-dataset" aria-label="Danh sách tải xuống">
-          <option value="sites">Điểm sơ tán</option>
-          <option value="cabinets">Tủ cứu hộ</option>
-          <option value="areas">Tổ dân phố</option>
-          <option value="map_features">Ghim và đường</option>
-        </select>
-        <UiButton id="map-download" class="secondary" type="button"
-          ><Download :size="17" aria-hidden="true" /> Tải CSV</UiButton
-        >
-        <UiButton id="manage-data" type="button" hidden>Quản lý và nhập dữ liệu</UiButton>
-        <span role="status" id="map-download-status"></span>
-      </div>
-    </details>
     <div class="map-data layer-panel">
       <h3>Lớp bản đồ và loại nguy cơ</h3>
       <div class="layers">
@@ -127,43 +111,6 @@ function jumpToSites() {
           ><UiInput type="checkbox" id="layer-cabinets" checked /> Tủ cứu hộ</label
         >
       </div>
-    </div>
-    <div id="map-draw-toolbar" class="map-tools" hidden>
-      <div class="map-tool-actions">
-        <UiButton type="button" id="draw-point">Ghim điểm</UiButton>
-        <UiButton type="button" id="draw-line">Vẽ đường</UiButton>
-        <UiButton type="button" id="draw-zone">Khoanh vùng</UiButton>
-        <UiButton type="button" id="draw-radius">Bán kính</UiButton>
-        <div hidden id="radius-presets" class="choice-bar"></div>
-        <label id="radius-box" hidden
-          >Bán kính (m)
-          <UiInput
-            id="radius-m"
-            type="number"
-            value="500"
-            min="10"
-            max="50000"
-            required
-            form="map-feature-form"
-            disabled
-        /></label>
-        <UiButton type="button" id="draw-undo" class="secondary">Lùi một điểm</UiButton>
-        <UiButton type="button" id="draw-cancel" class="secondary">Hủy</UiButton>
-      </div>
-      <p id="draw-hint" role="status" class="muted">
-        Chọn công cụ rồi bấm trực tiếp trên bản đồ bên dưới.
-      </p>
-    </div>
-    <div class="map-tools" id="position-tools" hidden>
-      <details>
-        <summary>Đổi vị trí địa điểm cố định</summary>
-        <div class="position-row">
-          <label>Địa điểm cố định<select id="fixed-place"></select></label>
-          <UiButton type="button" id="move-place">Chọn lại vị trí</UiButton>
-          <UiButton type="button" class="secondary" id="cancel-place" hidden>Hủy</UiButton>
-        </div>
-        <p role="status" id="position-status"></p>
-      </details>
     </div>
     <div id="tile-warning" role="status" :hidden="!display.tileWarning">
       <span>{{ display.tileWarning }}</span>
@@ -185,6 +132,45 @@ function jumpToSites() {
     </ul>
     <div :class="{ 'field-map': display.command }">
       <LeafletCanvas :active="!!display.mapVisible" />
+      <div class="map-actions-block">
+        <div id="map-draw-toolbar" class="map-tools" hidden>
+          <div class="map-tool-actions">
+            <UiButton type="button" id="draw-point">Ghim điểm</UiButton>
+            <UiButton type="button" id="draw-line">Vẽ đường</UiButton>
+            <UiButton type="button" id="draw-zone">Khoanh vùng</UiButton>
+            <UiButton type="button" id="draw-radius">Bán kính</UiButton>
+            <div hidden id="radius-presets" class="choice-bar"></div>
+            <label id="radius-box" hidden
+              >Bán kính (m)
+              <UiInput
+                id="radius-m"
+                type="number"
+                value="500"
+                min="10"
+                max="50000"
+                required
+                form="map-feature-form"
+                disabled
+            /></label>
+            <UiButton type="button" id="draw-undo" class="secondary">Lùi một điểm</UiButton>
+            <UiButton type="button" id="draw-cancel" class="secondary">Hủy</UiButton>
+          </div>
+          <p id="draw-hint" role="status" class="muted">
+            Chọn công cụ rồi bấm trực tiếp trên bản đồ bên dưới.
+          </p>
+        </div>
+        <div class="map-tools" id="position-tools" hidden>
+          <details>
+            <summary>Đổi vị trí địa điểm cố định</summary>
+            <div class="position-row">
+              <label>Địa điểm cố định<select id="fixed-place"></select></label>
+              <UiButton type="button" id="move-place">Chọn lại vị trí</UiButton>
+              <UiButton type="button" class="secondary" id="cancel-place" hidden>Hủy</UiButton>
+            </div>
+            <p role="status" id="position-status"></p>
+          </details>
+        </div>
+      </div>
       <div class="map-tools" id="map-editor" hidden>
         <h3>Ghim, đường và vùng nguy hiểm</h3>
         <p class="muted">Chọn công cụ rồi chạm bản đồ để vẽ.</p>
@@ -241,14 +227,21 @@ function jumpToSites() {
           ><UiButton type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</UiButton>
         </div>
 
-        <label class="search-label"
-          >Tên hiển thị khi chia sẻ
-          <UiInput id="location-name" maxlength="80" placeholder="Tên bạn muốn hiển thị"
-        /></label>
-        <div class="map-tool-actions">
-          <UiButton type="button" id="share-location" disabled>Chia sẻ vị trí 15 phút</UiButton>
-          <UiButton type="button" id="stop-location" class="secondary" disabled>Dừng chia sẻ</UiButton>
-        </div>
+        <details class="share-fold">
+          <summary>Chia sẻ vị trí</summary>
+          <div class="share-body">
+            <label class="search-label"
+              >Tên hiển thị khi chia sẻ
+              <UiInput id="location-name" maxlength="80" placeholder="Tên bạn muốn hiển thị"
+            /></label>
+            <div class="map-tool-actions">
+              <UiButton type="button" id="share-location" disabled>Chia sẻ vị trí 15 phút</UiButton>
+              <UiButton type="button" id="stop-location" class="secondary" disabled
+                >Dừng chia sẻ</UiButton
+              >
+            </div>
+          </div>
+        </details>
       </div>
       <p id="location-status" role="status" class="muted">
         Vị trí chỉ hiển thị trên máy bạn cho đến khi bạn chọn chia sẻ.
@@ -345,6 +338,22 @@ function jumpToSites() {
         </PagedGrid>
       </div>
     </section>
+    <details class="map-data">
+      <summary>Dữ liệu địa bàn</summary>
+      <div class="data-exchange" id="map-downloads">
+        <select id="map-dataset" aria-label="Danh sách tải xuống">
+          <option value="sites">Điểm sơ tán</option>
+          <option value="cabinets">Tủ cứu hộ</option>
+          <option value="areas">Tổ dân phố</option>
+          <option value="map_features">Ghim và đường</option>
+        </select>
+        <UiButton id="map-download" class="secondary" type="button"
+          ><Download :size="17" aria-hidden="true" /> Tải CSV</UiButton
+        >
+        <UiButton id="manage-data" type="button" hidden>Quản lý và nhập dữ liệu</UiButton>
+        <span role="status" id="map-download-status"></span>
+      </div>
+    </details>
     <section class="saved-features" :hidden="!display.command || display.page !== 'map'">
       <h3 id="features-heading">Đối tượng bản đồ</h3>
       <RecordActions />

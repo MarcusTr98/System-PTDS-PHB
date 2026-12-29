@@ -1,4 +1,8 @@
 <script setup>
+import PageNumbers from '../components/PageNumbers.vue';
+const page = ref(1);
+const size = 4;
+
 import RecordActions from '../components/RecordActions.vue';
 import { watch, nextTick } from 'vue';
 import { focusSite } from '../composables/useSites.js';
@@ -6,6 +10,10 @@ const cards = new Map();
 watch(focusSite, async (code) => {
   if (!code) return;
   room.value = '';
+  page.value = Math.max(
+    1,
+    1 + Math.floor((sites.value?.data ?? []).findIndex((s) => s.code === code) / size)
+  );
   await nextTick();
   requestAnimationFrame(() => cards.get(code)?.$el.scrollIntoView({ block: 'center' }));
 });
@@ -28,6 +36,16 @@ const filtered = computed(() => {
       .map((site) => site.code)
   );
 });
+const pages = computed(() => Math.ceil(filtered.value.size / size));
+watch(room, () => (page.value = 1), { flush: 'sync' });
+watch(pages, (n) => (page.value = Math.max(1, Math.min(n, page.value))));
+const shown = computed(
+  () => new Set([...filtered.value].slice((page.value - 1) * size, page.value * size))
+);
+function flip(n) {
+  page.value = n;
+  document.getElementById('site-matches').scrollIntoView({ block: 'center' });
+}
 let timer,
   polling = false;
 async function poll() {
@@ -92,8 +110,9 @@ onUnmounted(() => {
           v-for="site in sites?.data"
           :key="(sites.incidentId ?? '') + '-' + site.code"
           :site="site"
-          :hidden="!filtered.has(site.code)"
+          :hidden="!shown.has(site.code)"
         />
+        <PageNumbers label="Điểm sơ tán" :pages="pages" :page="page" @move="flip" />
       </div>
     </section>
   </div>

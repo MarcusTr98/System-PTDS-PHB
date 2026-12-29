@@ -1,6 +1,4 @@
 <script setup>
-import { logout } from '../services/admin.js';
-
 import { useApplication } from '../composables/useApplication.js';
 useApplication();
 
@@ -9,10 +7,9 @@ useTriage();
 import ShelterCheckIn from '../components/ShelterCheckIn.vue';
 import { display } from '../composables/useDisplay.js';
 import {
-  BriefcaseBusiness,
+  UserRound,
   Layers3,
   ChevronDown,
-  LogOut,
   Bell,
   LayoutDashboard,
   Siren,
@@ -224,39 +221,9 @@ function navigation(key, mobile = false) {
               ><ChevronDown :size="15" aria-hidden="true" />
             </summary>
             <div class="account-options">
+              <a class="account-tool" href="#page/profile"><UserRound :size="18" />Cá nhân</a>
               <a class="account-tool" href="#page/system" data-nav="system" v-bind="navigation('system')"
-                ><Settings :size="18" aria-hidden="true" />Quản trị hệ thống</a
-              >
-              <a class="account-tool" href="#page/jobs" :hidden="!display.staff"
-                ><BriefcaseBusiness :size="18" aria-hidden="true" />Công việc và hồ sơ</a
-              >
-              <a
-                id="profile-link"
-                href="#page/profile"
-                :hidden="!display.staff"
-                :aria-label="'Không gian cá nhân · ' + display.staff?.name"
-                ><b>{{ display.initials }}</b
-                ><span>Bảo mật tài khoản</span></a
-              >
-              <a
-                id="top-notifications"
-                :hidden="display.group === 'public'"
-                href="#page/notifications"
-                class="icon-button"
-                aria-label="Thông báo"
-                ><Bell :size="17" aria-hidden="true" />Thông báo<span
-                  class="unread-count"
-                  :hidden="!fresh.length"
-                  >{{ fresh.length }}</span
-                ></a
-              >
-              <UiButton
-                id="staff-logout"
-                type="button"
-                class="secondary"
-                :hidden="!display.staff"
-                @click="logout"
-                ><LogOut :size="16" aria-hidden="true" />Đăng xuất</UiButton
+                ><Settings :size="18" />Quản trị hệ thống</a
               >
             </div>
           </UiDropdown>
@@ -277,16 +244,18 @@ function navigation(key, mobile = false) {
         · <strong class="urgent-area">{{ (overdue[0] || fresh[0]).area || 'Chưa rõ tổ' }}</strong> →
       </button>
       <main>
-        <div class="connection-strip">
-          <span id="connection-status" role="status"></span
-          ><UiButton id="sync-pending" class="text-button" type="button">Gửi tin chờ</UiButton>
+        <div class="live-strip">
+          <div class="connection-strip">
+            <span id="connection-status" role="status"></span
+            ><UiButton id="sync-pending" class="text-button" type="button">Gửi tin chờ</UiButton>
+          </div>
+          <UiDropdown id="pending-panel" class="pending-panel" hidden>
+            <summary id="pending-summary">Tin chờ gửi</summary>
+            <div id="pending-list"></div>
+          </UiDropdown>
+          <p id="status" class="load-status" role="status" aria-live="polite">{{ display.status }}</p>
+          <div id="live-state" :data-live="display.live" role="status">{{ display.liveMessage }}</div>
         </div>
-        <UiDropdown id="pending-panel" class="pending-panel" hidden>
-          <summary id="pending-summary">Tin chờ gửi</summary>
-          <div id="pending-list"></div>
-        </UiDropdown>
-        <p id="status" class="load-status" role="status" aria-live="polite">{{ display.status }}</p>
-        <div id="live-state" :data-live="display.live" role="status">{{ display.liveMessage }}</div>
         <UiButton
           type="button"
           class="secondary"

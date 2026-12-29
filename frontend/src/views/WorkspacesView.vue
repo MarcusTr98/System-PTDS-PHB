@@ -1,4 +1,5 @@
 <script setup>
+import { logout } from '../services/admin.js';
 import MfaSettings from '../components/MfaSettings.vue';
 
 import DeviceSessions from '../components/DeviceSessions.vue';
@@ -7,7 +8,7 @@ import PushSettings from '../components/PushSettings.vue';
 
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 useWindowEvent('pagechanged', ({ detail }) => {
-  if (detail === 'workspaces')
+  if (detail === 'workspaces' && display.workspaceTab !== 'profile')
     requestAnimationFrame(() =>
       document
         .querySelector('[data-work="' + display.workspaceTab + '"]')
@@ -31,42 +32,11 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
       <p class="eyebrow">PHÒNG THỦ DÂN SỰ</p>
       <h1>Hồ sơ và công việc</h1>
     </div>
-    <section data-work="jobs">
-      <h2 id="role-workspace-title">Công việc của tôi</h2>
-      <div id="workspace-summary" class="workspace-summary" aria-live="polite">{{ summary }}</div>
-      <div id="staff-intake" v-if="display.group === 'staff'">
-        <a href="#page/map/report" class="citizen-status-cta">Báo hộ người dân ↗</a>
-      </div>
-      <div id="role-workspace-links" class="role-links">
-        <a v-for="[path, label] in links" :key="path" :href="'#page/' + path">{{ label }}</a>
-      </div>
-    </section>
-    <section id="staff-orders" :hidden="!profile?.local">
-      <h2>Lệnh gửi đến tổ</h2>
-      <div id="staff-order-list">
-        <template v-if="orders && !orders.data.length"
-          >Không có lệnh gửi đến tổ trong sự kiện này.</template
-        ><LocalOrder
-          v-for="order in orders?.data"
-          :key="order.id"
-          :order="order"
-          :incident-id="orders.incidentId"
-        />
-      </div>
-    </section>
-    <section data-work="inbox">
-      <h2>Hộp thông báo</h2>
-      <template v-if="display.group === 'staff'"
-        ><h3>Tin cần hỗ trợ tại địa bàn</h3>
-        <TriageList /></template
-      ><a v-else href="#page/rescue">Tiếp nhận cầu cứu ↗</a
-      ><PushSettings v-if="display.group && display.group !== 'public'" /><NotificationInbox />
-    </section>
     <section class="profile-card" data-work="profile">
       <div class="profile-avatar" id="profile-avatar">{{ display.initials }}</div>
       <div>
         <h2 id="profile-name">{{ profile?.user.name }}</h2>
-        <span id="profile-role">{{ profile?.role }}</span>
+        <span id="profile-role" v-if="profile?.role !== profile?.user.name">{{ profile?.role }}</span>
       </div>
       <dl id="profile-fields">
         <div v-for="[label, value] in profile?.fields" :key="label">
@@ -115,6 +85,38 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
           <p id="password-status" role="status">{{ passwordStatus }}</p>
         </form>
       </UiDropdown>
+      <button class="secondary" id="staff-logout" type="button" @click="logout">Đăng xuất</button>
+    </section>
+    <section data-work="jobs">
+      <h2 id="role-workspace-title">Công việc của tôi</h2>
+      <div id="workspace-summary" class="workspace-summary" aria-live="polite">{{ summary }}</div>
+      <div id="staff-intake" v-if="display.group === 'staff'">
+        <a href="#page/map/report" class="citizen-status-cta">Báo hộ người dân ↗</a>
+      </div>
+      <div id="role-workspace-links" class="role-links">
+        <a v-for="[path, label] in links" :key="path" :href="'#page/' + path">{{ label }}</a>
+      </div>
+    </section>
+    <section id="staff-orders" :hidden="!profile?.local">
+      <h2>Lệnh gửi đến tổ</h2>
+      <div id="staff-order-list">
+        <template v-if="orders && !orders.data.length"
+          >Không có lệnh gửi đến tổ trong sự kiện này.</template
+        ><LocalOrder
+          v-for="order in orders?.data"
+          :key="order.id"
+          :order="order"
+          :incident-id="orders.incidentId"
+        />
+      </div>
+    </section>
+    <section data-work="inbox">
+      <h2>Hộp thông báo</h2>
+      <template v-if="display.group === 'staff'"
+        ><h3>Tin cần hỗ trợ tại địa bàn</h3>
+        <TriageList /></template
+      ><a v-else href="#page/rescue">Tiếp nhận cầu cứu ↗</a
+      ><PushSettings v-if="display.group && display.group !== 'public'" /><NotificationInbox />
     </section>
   </div>
 </template>

@@ -133,7 +133,6 @@
   grid-row: 4;
 }
 #triage article {
-  border-left: 4px solid #b74136;
   border-radius: 10px;
 }
 #triage article button:last-child {

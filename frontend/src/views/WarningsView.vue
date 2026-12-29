@@ -108,9 +108,11 @@ useWindowEvent('pagechanged', (e) => {
         <label>Giờ phát bản tin<input type="datetime-local" v-model="issued" /></label>
         <label>Hiệu lực đến<input type="datetime-local" v-model="expires" /></label>
         <label><input type="checkbox" v-model="exercise" /> Diễn tập · không đăng công khai</label>
-        <UiButton type="submit" :busy="publishing">{{
-          exercise ? 'Xem trước diễn tập' : 'Xem trước và công bố'
-        }}</UiButton>
+        <div class="form-buttons">
+          <UiButton type="submit" :busy="publishing">{{
+            exercise ? 'Xem trước diễn tập' : 'Xem trước và công bố'
+          }}</UiButton>
+        </div>
         <p v-if="preview" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ preview }}</p>
       </form>
       <p id="notice-status" role="status">{{ noticeStatus }}</p>

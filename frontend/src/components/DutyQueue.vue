@@ -1,4 +1,5 @@
 <script setup>
+import PageNumbers from './PageNumbers.vue';
 import IncidentContact from './IncidentContact.vue';
 import { ref, onUnmounted } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
@@ -95,9 +96,7 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
           <option value="history">Lịch sử chuyển và hoàn thành</option>
         </select></label
       >
-      <button type="button" :disabled="page === 1" @click="move(page - 1)">Trước</button>
-      <span>{{ page }} / {{ pages }}</span>
-      <button type="button" :disabled="page >= pages" @click="move(page + 1)">Sau</button>
+      <PageNumbers label="Tin trực ban" :page="page" :pages="pages" @move="move" />
     </div>
     <p v-if="failed" class="late" role="alert">
       {{ failed }} tin chưa có thiết bị xác nhận hiển thị thông báo. Kiểm tra trực tiếp và kiểm tra đăng

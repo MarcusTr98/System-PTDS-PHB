@@ -1,4 +1,5 @@
 <script setup>
+import PagedGrid from '../components/PagedGrid.vue';
 import IncidentContact from './IncidentContact.vue';
 import { ref, watch } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
@@ -87,18 +88,19 @@ watch(
 </script>
 <template>
   <section>
-    <details class="risk-pins">
-      <summary>Điểm nguy cơ đã ghim · {{ pins.length }}</summary>
+    <div class="risk-pins">
+      <h3>Điểm nguy cơ đã ghim · {{ pins.length }}</h3>
       <p v-if="pinError">{{ pinError }}</p>
-      <article class="rescue-card" v-for="pin in pins" :key="pin.id">
-        <strong>{{ pin.name }}</strong> · {{ pin.published ? 'Công khai' : 'Bản nháp' }}
-        <IncidentContact
-          :label="pin.name"
-          :lat="pin.geometry.coordinates[1]"
-          :lng="pin.geometry.coordinates[0]"
-        />
-      </article>
-    </details>
+      <PagedGrid :items="pins" :size="4" label="Điểm nguy cơ" v-slot="{ rows: points }"
+        ><article class="rescue-card" v-for="pin in points" :key="pin.id">
+          <strong>{{ pin.name }}</strong> · {{ pin.published ? 'Công khai' : 'Bản nháp' }}
+          <IncidentContact
+            :label="pin.name"
+            :lat="pin.geometry.coordinates[1]"
+            :lng="pin.geometry.coordinates[0]"
+          /></article
+      ></PagedGrid>
+    </div>
     <div class="panel-heading risk-heading">
       <h2>Tin báo nguy cơ</h2>
       <button class="secondary" @click="load">Cập nhật tin nguy cơ</button>
@@ -108,10 +110,7 @@ watch(
       <p v-else-if="!rows.length">Không có tin cần xác minh.</p>
       <article v-for="h in rows" :key="h.id" class="rescue-card">
         <strong>{{ h.kind }}{{ h.approved ? ' · Đang công khai' : '' }}</strong>
-        <details>
-          <summary>Chi tiết</summary>
-          <p>{{ h.note }} · {{ new Date(h.created_at).toLocaleString('vi-VN') }}</p>
-        </details>
+        <p class="case-detail">{{ h.note }} · {{ new Date(h.created_at).toLocaleString('vi-VN') }}</p>
         <div class="case-actions">
           <IncidentContact />
           <button class="secondary" @click="focusPoint([h.lat, h.lng], h.kind)">Xem vị trí</button>

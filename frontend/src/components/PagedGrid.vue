@@ -1,4 +1,5 @@
 <script setup>
+import PageNumbers from './PageNumbers.vue';
 import { ref, computed, watch } from 'vue';
 const props = defineProps({
   items: { type: Array, required: true },
@@ -27,11 +28,7 @@ function turn(delta) {
 </script>
 <template>
   <div ref="grid" class="paged-grid">
-    <nav v-if="pages > 1" class="grid-pages" :aria-label="label">
-      <button type="button" class="secondary" :disabled="page === 1" @click="turn(-1)">Trước</button>
-      <span role="status">Trang {{ page }} / {{ pages }} · {{ items.length }} tổ</span>
-      <button type="button" class="secondary" :disabled="page === pages" @click="turn(1)">Sau</button>
-    </nav>
+    <PageNumbers :label="label" :page="page" :pages="pages" @move="turn($event - page)" />
     <div class="grid-items"><slot :rows="items.slice((page - 1) * size, page * size)" /></div>
   </div>
 </template>

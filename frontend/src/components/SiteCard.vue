@@ -116,20 +116,20 @@ async function addNeed() {
     <div ref="details"></div>
     <template v-if="command">
       <small>{{ site.qr_enabled ? 'QR đang hoạt động' : 'QR đã thu hồi' }}</small>
-      <UiButton
-        v-for="[action, label] in [
-          ['rotate', 'Cấp QR mới'],
-          ['revoke', 'Thu hồi QR'],
-        ]"
-        :key="action"
-        :disabled="qrBusy"
-        @click="qr(action, label)"
-        >{{ label }}</UiButton
-      >
-      <a :href="base + '/qr'" target="_blank" rel="noopener" :hidden="!site.qr_enabled"
-        >Mở / in QR điểm danh</a
-      >
-      <UiButton type="button" @click="visitDialog.showModal()">Ghi lượt đến, đi và nhu cầu</UiButton>
+      <div class="qr-actions">
+        <UiButton
+          v-for="[action, label] in [
+            ['rotate', 'Cấp QR mới'],
+            ['revoke', 'Thu hồi QR'],
+          ]"
+          :key="action"
+          :disabled="qrBusy"
+          @click="qr(action, label)"
+          >{{ label }}</UiButton
+        >
+        <a :href="base + '/qr'" target="_blank" rel="noopener" :hidden="!site.qr_enabled">Mở QR ↗</a>
+        <UiButton type="button" @click="visitDialog.showModal()">Ghi lượt đến, đi và nhu cầu</UiButton>
+      </div>
       <dialog
         ref="visitDialog"
         class="entry-modal"

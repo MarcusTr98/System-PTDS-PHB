@@ -119,7 +119,7 @@ onUnmounted(() => {
       </article>
     </div>
     <button class="secondary" @click="sync">Gửi lại tin đang chờ</button>
-    <form class="stack-form" @submit.prevent="lookup(code.trim())">
+    <form class="stack-form lookup-row" @submit.prevent="lookup(code.trim())">
       <label
         >Mã tra cứu tin báo<input
           v-model="code"

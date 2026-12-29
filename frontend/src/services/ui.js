@@ -218,7 +218,7 @@ function setupHints() {
     staff:
       'Mở danh sách để thêm hoặc sửa hồ sơ. Bỏ tích Đang công tác trước khi thay người cùng chức danh.',
     warnings: 'Chọn nguồn tin, kiểm tra phạm vi và thời gian trước khi công bố.',
-    workspaces: 'Chọn Hộp tin để bật thông báo. Đổi thông tin đăng nhập ở Hồ sơ và bảo mật.',
+    workspaces: 'Bật thông báo trong Hộp thông báo. Đổi thông tin đăng nhập trong Hồ sơ.',
   };
   const tooltip = document.createElement('div');
   tooltip.id = 'help-tip';

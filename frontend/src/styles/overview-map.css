@@ -242,7 +242,6 @@ body.expanded-map #map .leaflet-bottom {
 #stock-list button[aria-pressed='true'] {
   background: #e3f4ed;
   border-color: #10665c;
-  box-shadow: inset 4px 0 #10665c;
 }
 #stock-list span {
   font-size: 13px;

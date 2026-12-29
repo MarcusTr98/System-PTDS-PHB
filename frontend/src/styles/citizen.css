@@ -85,7 +85,6 @@ main :focus-visible,
 }
 #citizen-status-result:not(:empty) {
   background: #eef6fa;
-  border-left: 4px solid #26627d;
   padding: 12px;
 }
 #site-operations .rescue-card {

@@ -22,3 +22,9 @@
 ## Kiểm tra trước khi bàn giao
 
 Kiểm tra 320, 390, 768, 1024 và 1440 px, bàn phím, cuộn dọc, hộp thoại và trạng thái mất mạng. Thử khách, cán bộ, BCH. Không để cuộn ngang cả trang. Xác minh API thực thi quyền độc lập với việc ẩn nút. Chạy lint, build, npm test, kiểm thử vai trò và trình duyệt trên cơ sở dữ liệu thử nghiệm riêng. Không dùng dữ liệu thật để thử xóa hay phát cảnh báo.
+
+## Quy tắc thẻ và phân trang
+
+- Thẻ và tiêu đề dùng một khối thống nhất. Không kẻ vệt màu đậm ở cạnh, kể cả bằng bóng đổ hay phần tử giả. Dùng chữ, nhãn trạng thái và viền mảnh đồng đều để phân biệt mức độ.
+- Phân trang gọn theo mẫu « 1 2 3 ». Dùng PageNumbers, hiển thị tối đa ba số gần trang hiện tại, đánh dấu aria-current, đặt tên truy cập cho hai nút chuyển trang và ẩn thanh khi chỉ có một trang. Giữ vùng chạm 44 px, giữ dữ liệu nhập khi lật trang và đưa về trang đầu khi đổi bộ lọc.
+- Nút thông tin ⓘ nằm ở góc trên bên phải của khối tương ứng, chừa khoảng trống để không che tiêu đề và nút khác.

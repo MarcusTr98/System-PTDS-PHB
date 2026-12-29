@@ -101,18 +101,6 @@ function onReportChange() {
   if (data.value) status.value = 'Có dữ liệu mới. Chọn Cập nhật báo cáo để tải lại sau khi xem xong.';
   else if (!loading.value) void refresh();
 }
-function publish() {
-  location.hash = 'page/warnings';
-  window.addEventListener(
-    'pagechanged',
-    () =>
-      requestAnimationFrame(() => {
-        document.getElementById('notice-title').focus();
-        document.getElementById('public-notice-form').scrollIntoView({ block: 'center' });
-      }),
-    { once: true }
-  );
-}
 function enter() {
   if (document.body.dataset.page === 'reports') void refresh();
 }
@@ -170,7 +158,7 @@ onUnmounted(() => {
         ></UiDropdown>
 
         <h3>Tình hình theo tin người dân gửi</h3>
-        <UiButton @click="publish">Soạn thông báo ↗</UiButton>
+
         <ReportTable :headers="['Theo tin khai báo', 'Số người']" :rows="summary(data)" />
         <input
           v-model="search"

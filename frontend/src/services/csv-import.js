@@ -220,6 +220,9 @@ if (['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator)
       input.value = '';
       status.textContent = 'Đã nhập ' + done + ' dòng. Bấm Cập nhật để làm mới danh mục.';
     };
-    panel.append(summary, download, input, action, status);
+    const controls = document.createElement('div');
+    controls.className = 'csv-controls';
+    controls.append(download, input, action);
+    panel.append(summary, controls, status);
     form.insertAdjacentElement('afterend', panel);
   }

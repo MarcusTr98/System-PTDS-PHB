@@ -49,6 +49,7 @@ try{
   await page.click('label:has(input[value="an_toan"])');
   assert.equal(await page.isChecked('#citizen-urgent'),false);
   assert.equal(await page.isVisible('#citizen-urgent'),false);
+  await page.keyboard.press('Escape');
   await page.click('.receipt-panel summary');
   await page.waitForSelector('.receipt-panel input[name=code]');
   for(const width of [320,360,430,768,1440]){

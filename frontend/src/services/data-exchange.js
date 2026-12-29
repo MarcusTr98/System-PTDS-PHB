@@ -152,7 +152,8 @@ for (const item of exports) {
       row.hidden = false;
     });
   }
-  if (anchor.matches('form,#notifications')) anchor.insertAdjacentElement('afterend', row);
+  if (anchor.querySelector('.form-buttons')) anchor.querySelector('.form-buttons').append(row);
+  else if (anchor.matches('form,#notifications')) anchor.insertAdjacentElement('afterend', row);
   else anchor.closest('label')?.insertAdjacentElement('afterend', row);
 }
 

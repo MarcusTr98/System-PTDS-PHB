@@ -87,9 +87,12 @@ try{
   if(await page.locator('#shared-map').isVisible())throw Error('Bản đồ trên cổng tin');
   await page.click('#citizen-status-open');
   await page.waitForSelector('body[data-page=map] #citizen-status-panel');
+  await page.waitForSelector('#citizen-status-panel[open]');
+  await page.keyboard.press('Escape');
   await page.click('.receipt-panel summary');
   await page.waitForSelector('.receipt-panel input[name=code]');
   await page.click('.receipt-panel summary');
+  await page.click('.report-entry');
   await page.check('#citizen-status-form [value=can_ho_tro]');
   await page.check('#citizen-urgent');
   if(process.env.FORM_PREVIEW){
@@ -201,12 +204,12 @@ try{
   }
   await page.setViewportSize(previousSize);
   await page.goto(base+'/#page/workspaces');
-  await page.getByRole('button',{name:'Công việc',exact:true}).click();
-  await page.getByRole('button',{name:'Hồ sơ và bảo mật'}).click();
+  await page.waitForSelector('[data-work=jobs]');
+  await page.waitForSelector('[data-work=profile]');
   await page.click('#mfa-panel summary');
   await checkEye(page,'#mfa-form [name=current]');
   await page.click('#mfa-panel summary');
-  await page.getByRole('button',{name:'Công việc',exact:true}).click();
+  await page.waitForSelector('[data-work=jobs]');
   const other=(await browser.newContext()).request;
   const replay=await other.post(base+'/api/admin/phone',{data:{phone:account.login,pin:activationCode}});
   if(replay.status()!==401)throw Error('Mã ban đầu vẫn còn hiệu lực');
@@ -281,7 +284,7 @@ try{
   await duty.locator('select').selectOption('history');
   await ticket.getByText(/Đã kiểm tra tại chỗ/).waitFor();
   await page.goto(base+'/#page/workspaces');
-  await page.getByRole('button',{name:'Hồ sơ và bảo mật'}).click();
+  await page.waitForSelector('[data-work=profile]');
   await page.click('#password-settings summary');
   for(const key of ['current','next','repeat'])await checkEye(page,'#password-form [name='+key+']');
   await page.goto(base+'/#page/staff');

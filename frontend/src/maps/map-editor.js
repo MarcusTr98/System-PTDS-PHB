@@ -142,8 +142,19 @@ function showPage(n) {
   });
   prev.disabled = page === 1;
   next.disabled = page === count;
-  document.getElementById('features-page').textContent =
-    'Trang ' + page + ' / ' + count + ' · ' + rows.length + ' đối tượng';
+  const numbers = document.getElementById('features-page');
+  numbers.parentElement.hidden = count === 1;
+  numbers.replaceChildren();
+  const start = Math.max(1, Math.min(page - 1, count - 2));
+  for (let n = start; n <= Math.min(start + 2, count); n++) {
+    const link = document.createElement('button');
+    link.type = 'button';
+    link.textContent = n;
+    link.setAttribute('aria-label', 'Trang ' + n + ' trên ' + count);
+    if (n === page) link.setAttribute('aria-current', 'page');
+    link.onclick = () => changePage(n);
+    numbers.append(link);
+  }
 }
 function changePage(n) {
   showPage(n);

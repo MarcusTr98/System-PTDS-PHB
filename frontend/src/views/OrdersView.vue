@@ -72,15 +72,17 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
             </div>
           </UiDropdown>
         </div>
-        <UiButton
-          type="button"
-          id="select-all-areas"
-          class="secondary"
-          :aria-pressed="all"
-          @click="toggle(areas, !all)"
-          >{{ all ? 'Bỏ chọn tất cả' : 'Chọn tất cả tổ' }}</UiButton
-        >
-        <UiButton type="submit" :busy="busy">Lưu lệnh nháp</UiButton>
+        <div class="form-buttons">
+          <UiButton
+            type="button"
+            id="select-all-areas"
+            class="secondary"
+            :aria-pressed="all"
+            @click="toggle(areas, !all)"
+            >{{ all ? 'Bỏ chọn tất cả' : 'Chọn tất cả tổ' }}</UiButton
+          >
+          <UiButton type="submit" :busy="busy">Lưu lệnh nháp</UiButton>
+        </div>
       </form>
       <p id="order-status" role="status">{{ feedback }}</p>
     </section>

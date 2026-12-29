@@ -33,6 +33,11 @@ export function usePublicDirectory(check) {
   };
   const citizenForm = useTemplateRef('citizenForm');
   function show(id) {
+    if (id === 'public-areas') {
+      panels[id].value.showModal();
+      void areas.load();
+      return;
+    }
     const target = panels[id].value.$el;
     if (target.tagName === 'DETAILS') target.open = true;
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -47,7 +52,7 @@ export function usePublicDirectory(check) {
     if (topics.includes('incident')) void check();
     if (topics.includes('directory')) {
       if (panels['public-sites'].value.$el.open) void sites.load();
-      if (panels['public-areas'].value.$el.open) void areas.load();
+      if (panels['public-areas'].value.open) void areas.load();
       if (!citizenForm.value.querySelector(':focus'))
         void import('../services/directory.js').then((m) => m.refresh());
     }

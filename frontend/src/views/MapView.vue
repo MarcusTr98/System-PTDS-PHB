@@ -1,4 +1,5 @@
 <script setup>
+import PagedGrid from '../components/PagedGrid.vue';
 import RecordActions from '../components/RecordActions.vue';
 import CitizenReceipts from '../components/CitizenReceipts.vue';
 import { LocateFixed, RadioTower, Download } from 'lucide-vue-next';
@@ -44,7 +45,7 @@ useWindowEvent('directoryready', ({ detail }) => {
 });
 import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
-import UiDropdown from '../components/UiDropdown.vue';
+
 import LeafletCanvas from '../components/LeafletCanvas.vue';
 import MapLegend from '../components/MapLegend.vue';
 function suggestName(event) {
@@ -74,7 +75,8 @@ function jumpToSites() {
     id="shared-map"
     :hidden="!display.mapVisible"
   >
-    <div :hidden="display.page !== 'map' || display.command">
+    <div class="guest-map-actions" :hidden="display.page !== 'map' || display.command">
+      <div id="guest-locate"></div>
       <button class="report-entry" type="button" @click="startReport">
         <RadioTower :size="18" aria-hidden="true" />
         {{ display.group === 'staff' ? 'Báo hộ người dân' : 'Báo tình trạng' }}
@@ -182,10 +184,7 @@ function jumpToSites() {
       <li v-for="entry in addresses" :key="entry.code">{{ entry.label }}</li>
     </ul>
     <div :class="{ 'field-map': display.command }">
-      <LeafletCanvas :active="!!display.mapVisible" /><MapReporting
-        :sites="sites"
-        v-if="display.group && !display.command && display.page === 'map'"
-      />
+      <LeafletCanvas :active="!!display.mapVisible" />
       <div class="map-tools" id="map-editor" hidden>
         <h3>Ghim, đường và vùng nguy hiểm</h3>
         <p class="muted">Chọn công cụ rồi chạm bản đồ để vẽ.</p>
@@ -219,12 +218,9 @@ function jumpToSites() {
       </div>
     </div>
 
-    <div id="map-receipts" :hidden="display.page !== 'map'">
-      <CitizenReceipts v-if="display.group === 'staff'" />
-    </div>
     <MapLegend />
     <p id="map-note" class="muted">{{ display.mapNote }}</p>
-    <div class="map-tools">
+    <div class="map-tools my-position">
       <div class="location-heading">
         <h3>Vị trí của tôi</h3>
         <button
@@ -238,10 +234,11 @@ function jumpToSites() {
       </div>
       <div class="location-row">
         <div class="map-tool-actions">
-          <UiButton type="button" id="locate-me"
-            ><LocateFixed :size="18" aria-hidden="true" /> Định vị tôi</UiButton
-          >
-          <UiButton type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</UiButton>
+          <Teleport defer to="#guest-locate" :disabled="display.group !== 'public'"
+            ><UiButton type="button" id="locate-me"
+              ><LocateFixed :size="18" aria-hidden="true" /> Định vị tôi</UiButton
+            > </Teleport
+          ><UiButton type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</UiButton>
         </div>
 
         <label class="search-label"
@@ -284,6 +281,10 @@ function jumpToSites() {
         sẻ</label
       >
     </div>
+    <MapReporting :sites="sites" v-if="display.group && !display.command && display.page === 'map'" />
+    <div id="map-receipts" :hidden="display.page !== 'map'">
+      <CitizenReceipts v-if="display.group === 'staff'" />
+    </div>
     <section id="situation" :hidden="!display.reloadSituation || display.page !== 'map'">
       <div class="situation-heading">
         <h3>Tình hình người dân · tin đã gửi</h3>
@@ -321,16 +322,15 @@ function jumpToSites() {
         >
       </div>
       <p id="situation-count" role="status">{{ display.situationCount }}</p>
-      <UiDropdown :open="display.listOpen" @toggle="display.listOpen = $event.target.open"
-        ><summary id="situation-title">{{ display.situationTitle || 'Danh sách tin' }}</summary>
-        <div ref="situationList" id="situation-list">
-          <div v-for="item in display.situationItems" :key="item.id" class="situation-entry">
-            <button
-              :style="{ borderLeft: '5px solid ' + item.color }"
-              type="button"
-              :disabled="item.disabled"
-              @click="item.onclick?.()"
-            >
+      <h3 id="situation-title">{{ display.situationTitle || 'Danh sách tin' }}</h3>
+      <div ref="situationList" id="situation-list">
+        <PagedGrid
+          :items="display.situationItems || []"
+          label="Tin người dân"
+          :size="6"
+          v-slot="{ rows }"
+          ><div v-for="item in rows" :key="item.id" class="situation-entry">
+            <button type="button" :disabled="item.disabled" @click="item.onclick?.()">
               {{ item.textContent }}
             </button>
             <button
@@ -342,17 +342,17 @@ function jumpToSites() {
               Xử lý ↗
             </button>
           </div>
-        </div></UiDropdown
-      >
+        </PagedGrid>
+      </div>
     </section>
     <section class="saved-features" :hidden="!display.command || display.page !== 'map'">
       <h3 id="features-heading">Đối tượng bản đồ</h3>
       <RecordActions />
       <div id="map-feature-list" role="region" aria-labelledby="features-heading"></div>
-      <nav class="feature-pages" aria-label="Phân trang đối tượng">
-        <button type="button" id="features-prev" class="secondary">Trước</button
+      <nav class="feature-pages number-pages" aria-label="Phân trang đối tượng">
+        <button type="button" id="features-prev" class="secondary" aria-label="Trang trước">«</button
         ><strong id="features-page" aria-live="polite"></strong
-        ><button type="button" id="features-next" class="secondary">Sau</button>
+        ><button type="button" id="features-next" class="secondary" aria-label="Trang sau">»</button>
       </nav>
     </section>
   </section>

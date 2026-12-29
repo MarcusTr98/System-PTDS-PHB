@@ -32,8 +32,7 @@ const {
   locate,
   send,
 } = useCitizen();
-const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites } =
-  usePublicDirectory(check);
+const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePublicDirectory(check);
 </script>
 <template>
   <section id="public-home" class="public-home" data-view="public" :hidden="display.page !== 'public'">
@@ -91,22 +90,26 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
       >
     </nav>
     <a class="citizen-status-cta" href="#page/map/report" id="citizen-status-open">
-      <RadioTower aria-hidden="true" :size="25" /><strong>Báo tin trên bản đồ</strong
+      <RadioTower aria-hidden="true" :size="25" /><strong>Báo tình trạng</strong
       ><span id="citizen-intake-state">{{ intake }}</span
       ><ArrowRight aria-hidden="true" :size="21" />
     </a>
     <Teleport defer to="#map-intake">
-      <section
-        class="citizen-status-panel"
+      <dialog
+        @close="visible = false"
+        class="citizen-status-panel entry-modal"
         ref="panel"
         id="citizen-status-panel"
         aria-labelledby="citizen-status-title"
         :hidden="!visible"
       >
         <p v-if="exercise" class="exercise-intake">Diễn tập · Dữ liệu mẫu</p>
-        <h2 id="citizen-status-title">
-          {{ display.group === 'staff' ? 'Báo hộ người dân' : 'Bạn và gia đình có an toàn không?' }}
-        </h2>
+        <header>
+          <h2 id="citizen-status-title">
+            {{ display.group === 'staff' ? 'Báo hộ người dân' : 'Bạn và gia đình có an toàn không?' }}
+          </h2>
+          <button type="button" class="secondary" @click="visible = false">Đóng</button>
+        </header>
         <form
           ref="citizenForm"
           id="citizen-status-form"
@@ -239,8 +242,8 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
         <p class="public-data-note">
           BCH và cán bộ phụ trách nhận tin cùng vị trí nếu có. Không ghi số giấy tờ cá nhân.
         </p>
-        <UiButton type="button" class="secondary" @click="visible = false">Thu gọn</UiButton>
-      </section></Teleport
+        <UiButton type="button" class="secondary" @click="visible = false">Đóng biểu mẫu</UiButton>
+      </dialog></Teleport
     >
     <Teleport defer to="#map-receipts"><CitizenReceipts v-if="display.group === 'public'" /></Teleport>
     <nav class="public-quick-actions" aria-label="Tra cứu nhanh">
@@ -258,18 +261,19 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
       <PublicNotices />
     </section>
     <WeatherPress />
-    <UiDropdown
-      ref="public-areas"
-      id="public-areas"
-      @toggle="$event.target.open && loadAreas()"
-      class="public-directory"
-    >
-      <summary>Danh sách tổ dân phố</summary>
+    <button type="button" class="secondary" @click="show('public-areas')">Danh sách tổ dân phố</button>
+    <dialog ref="public-areas" id="public-areas" class="entry-modal" aria-labelledby="area-title">
+      <header>
+        <h2 id="area-title">Danh sách tổ dân phố</h2>
+        <button type="button" class="secondary" @click="$event.currentTarget.closest('dialog').close()">
+          Đóng
+        </button>
+      </header>
       <ol id="public-area-list">
         <li v-if="areaStatus">{{ areaStatus }}</li>
         <li v-for="row in areaRows" v-else :key="row.code">{{ row.name }}</li>
       </ol>
-    </UiDropdown>
+    </dialog>
     <UiDropdown
       ref="public-sites"
       id="public-sites"

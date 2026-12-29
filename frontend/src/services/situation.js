@@ -63,7 +63,7 @@ export function startSituation() {
         label,
         r.people_count + ' người',
         r.area,
-        r.landmark,
+        r.landmark === r.area ? null : r.landmark,
         r.id.slice(0, 8),
       ]
         .filter(Boolean)

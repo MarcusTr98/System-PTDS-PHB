@@ -74,7 +74,6 @@ body[data-page='login'] .header-login {
   grid-template-columns: auto 1fr;
   gap: 18px;
   align-items: center;
-  border-top: 3px solid var(--teal) !important;
 }
 .profile-card h2 {
   margin: 0 0 4px;

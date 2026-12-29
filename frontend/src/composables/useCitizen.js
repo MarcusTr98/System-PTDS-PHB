@@ -63,13 +63,18 @@ export function useCitizen() {
   const container = useTemplateRef('panel'),
     extra = useTemplateRef('extra'),
     visible = ref(false);
+  watch(visible, (active) => {
+    if (!active) container.value?.close();
+  });
   async function open() {
     visible.value = true;
     await nextTick();
     void check();
     const panel = container.value;
 
-    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (!visible.value || !panel) return;
+    panel.showModal();
+    panel.scrollTop = 0;
     panel.querySelector('input[name=condition]').focus({ preventScroll: true });
   }
   function step(direction) {

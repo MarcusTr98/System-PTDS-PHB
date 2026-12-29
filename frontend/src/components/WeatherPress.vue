@@ -1,7 +1,8 @@
 <script setup>
+import PageNumbers from './PageNumbers.vue';
 import { ref } from 'vue';
 import { CloudSnow, CloudRain, Waves, Sun, CloudDrizzle, Umbrella } from 'lucide-vue-next';
-const expanded = ref(false);
+const page = ref(1);
 const articles = [
   [
     '20/12/2026',
@@ -62,7 +63,7 @@ const articles = [
     </p>
     <div class="press-grid">
       <a
-        v-for="[date, tag, title, url, image, icon] in expanded ? articles : articles.slice(0, 3)"
+        v-for="[date, tag, title, url, image, icon] in articles.slice((page - 1) * 3, page * 3)"
         :key="url"
         :href="url"
         target="_blank"
@@ -77,9 +78,12 @@ const articles = [
         ><span>Báo Hải Phòng ↗</span></a
       >
     </div>
-    <button type="button" class="secondary" :aria-expanded="expanded" @click="expanded = !expanded">
-      {{ expanded ? 'Thu gọn' : 'Xem thêm 3 bài' }}
-    </button>
+    <PageNumbers
+      label="Tin thời tiết"
+      :page="page"
+      :pages="Math.ceil(articles.length / 3)"
+      @move="page = $event"
+    />
   </section>
 </template>
 <style scoped>

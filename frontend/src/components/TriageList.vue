@@ -27,16 +27,14 @@ const filtered = computed(() =>
       }}{{ r.area || 'Chưa rõ tổ' }} · {{ r.people_count }} người ·
       {{ r.accepted_at ? 'Đã tiếp nhận' : 'Chờ nhận' }}</strong
     >
-    <details open>
-      <summary>Chi tiết</summary>
-      <p>
-        {{
-          [new Date(r.created_at).toLocaleString('vi-VN'), r.landmark, r.details]
-            .filter(Boolean)
-            .join(' · ')
-        }}
-      </p>
-    </details>
+    <p class="case-detail">
+      {{
+        [new Date(r.created_at).toLocaleString('vi-VN'), r.landmark, r.details]
+          .filter(Boolean)
+          .join(' · ')
+      }}
+    </p>
+
     <div class="case-actions">
       <IncidentContact :area="r.area" v-if="display.command" />
       <button v-if="r.latitude != null" type="button" class="secondary" @click="viewReport(r)">

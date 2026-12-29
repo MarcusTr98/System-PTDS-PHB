@@ -52,6 +52,7 @@ export async function openContest(db) {
       ]
     );
   }
+  await completeContestOrder(db);
   const { rows: sites } = await db.query(
     "SELECT id FROM sites WHERE code LIKE 'DEMO-TRU-%' ORDER BY code LIMIT 4"
   );
@@ -72,4 +73,22 @@ export async function openContest(db) {
     `INSERT INTO field_hazards(incident_id,kind,note,lat,lng,approved) VALUES ($1,'Cây đổ','[Giả định] Chờ xác minh hiện trường',20.857,106.676,NULL),($1,'Ngập lụt','[Giả định] Đã xác minh',20.861,106.679,true)`,
     [event.id]
   );
+}
+
+// Bổ sung các tổ còn thiếu, giữ nguyên kết quả người dùng đã nhập trong bản demo.
+export async function completeContestOrder(db) {
+  return db.query(`WITH targets AS (
+    SELECT o.id, a.id AS area_id, a.name, right(a.code,2)::int AS n, o.published_at
+    FROM orders o JOIN incidents i ON i.id=o.incident_id CROSS JOIN areas a
+    WHERE current_database() LIKE '%\\_demo' AND i.status='dang_dien_ra'
+    AND i.name='[Diễn tập] Mưa lớn, cây đổ và ngập đường'
+    AND o.title='[Diễn tập] Rà soát điểm ngập và hộ cần hỗ trợ' AND o.status='da_phat'
+    AND a.code BETWEEN 'TDP-01' AND 'TDP-38'
+  )
+  INSERT INTO order_recipients(order_id,area_id,acknowledged_at,reported_at,report,result_data)
+  SELECT id,area_id,CASE WHEN n%3<>0 THEN published_at + interval '15 minutes' END,
+    CASE WHEN n%3=1 THEN published_at + interval '35 minutes' END,
+    CASE WHEN n%3=1 THEN '[Giả định] Đã rà soát và hỗ trợ di chuyển.' END,
+    CASE WHEN n%3=1 THEN jsonb_build_object('people',n%8+3,'evacuated',n%4,'location',name) END
+  FROM targets t WHERE NOT EXISTS (SELECT 1 FROM order_recipients r WHERE r.order_id=t.id AND r.area_id=t.area_id) ON CONFLICT DO NOTHING`);
 }

@@ -1,4 +1,5 @@
 <script setup>
+import PagedGrid from '../components/PagedGrid.vue';
 import RecordActions from '../components/RecordActions.vue';
 import { display } from '../composables/useDisplay.js';
 import UiButton from '../components/UiButton.vue';
@@ -35,23 +36,30 @@ const {
         <UiButton class="secondary" id="stock-refresh" @click="refresh">Cập nhật</UiButton>
       </div>
       <div id="stock-list">
-        <template v-if="command || staff"
-          ><article v-for="row in rows" :key="row.id" class="rescue-card">
+        <PagedGrid
+          v-if="command || staff"
+          label="Tủ cứu hộ"
+          :items="rows"
+          :size="4"
+          v-slot="{ rows: cabinets }"
+          ><article v-for="row in cabinets" :key="row.id" class="rescue-card">
             <strong>{{ row.name }}</strong>
             <p>{{ row.route }}</p>
             <p>Áo phao · {{ row.life_jackets ?? '—' }} Phao · {{ row.buoys ?? '—' }}</p>
             <div>
               <CabinetMap :cabinet="row" />
-              <UiButton
-                v-if="command"
-                :data-id="row.id"
-                :aria-pressed="row.id === selected"
-                @click="select(row.id, true)"
-                >Kiểm kê · Nhập / xuất</UiButton
-              >
-              <RecordActions :record="row" />
+              <div class="cabinet-actions">
+                <UiButton
+                  v-if="command"
+                  :data-id="row.id"
+                  :aria-pressed="row.id === selected"
+                  @click="select(row.id, true)"
+                  >Kiểm kê</UiButton
+                >
+                <RecordActions :record="row" />
+              </div>
             </div></article
-        ></template>
+        ></PagedGrid>
       </div>
     </section>
     <dialog ref="stock-panel" id="stock-panel" class="entry-modal" aria-labelledby="stock-name">
@@ -112,8 +120,10 @@ const {
             {{ entry.after_count ?? '—' }}</strong
           >
           <small
-            >{{ new Date(entry.recorded_at).toLocaleString('vi-VN') }} ·
-            <strong class="data-value">{{ entry.actor }}</strong></small
+            >{{ new Date(entry.recorded_at).toLocaleString('vi-VN') }}
+            <span
+              >Người kiểm kê · <strong class="data-value">{{ entry.actor }}</strong></span
+            ></small
           >
           <p v-if="entry.note">{{ entry.note }}</p>
         </article>

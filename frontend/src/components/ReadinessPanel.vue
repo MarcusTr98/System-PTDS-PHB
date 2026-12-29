@@ -32,7 +32,7 @@ async function link(login) {
   if (
     !name ||
     busy.value ||
-    !(await ask('Tạo hồ sơ ' + name + ' cho ' + login + '? Người dùng cần đăng nhập lại.'))
+    !(await ask(['Tạo hồ sơ ', name, ' cho ', login, '? Người dùng cần đăng nhập lại.']))
   )
     return;
   busy.value = true;

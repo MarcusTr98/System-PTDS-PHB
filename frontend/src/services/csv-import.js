@@ -39,7 +39,6 @@ const csvForms = [
       longitude: v.longitude ? Number(v.longitude) : null,
     }),
   },
-  { form: 'team-form', fields: { name: 'team-name' }, endpoint: '/api/danh-muc/doi', payload: (v) => v },
   { form: 'public-notice-form', fields: { title: 'notice-title', body: 'notice-body' } },
 
   { form: 'order-form', fields: { title: 'order-title', summary: 'order-summary' } },
@@ -102,7 +101,6 @@ if (['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator)
     const type = {
       'map-feature-form': 'ghim bản đồ',
       'site-form': 'điểm sơ tán',
-      'team-form': 'đội hỗ trợ',
       'order-form': 'lệnh điều hành',
       'public-notice-form': 'thông báo',
       'rescue-form': 'tin cầu cứu',

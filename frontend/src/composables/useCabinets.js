@@ -100,16 +100,13 @@ export function useCabinets() {
       return;
     }
     if (
-      !(await ask(
-        current.value.name +
-          ' · ' +
-          payload.action +
-          ' ' +
-          payload.count +
-          ' ' +
-          payload.item.toLowerCase() +
-          '?'
-      ))
+      !(await ask([
+        '',
+        current.value.name,
+        ' · ' + payload.action + ' ',
+        payload.count + ' ' + payload.item.toLowerCase(),
+        '?',
+      ]))
     )
       return;
     if (selected.value !== payload.id) return;

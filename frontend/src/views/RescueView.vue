@@ -16,15 +16,14 @@ import { rescue } from '../composables/useDispatch.js';
 const RescueCard = defineAsyncComponent(() => import('../components/RescueCard.vue'));
 const { rows, visible, ready, filters, filtered, clearFilters } = rescue;
 import { useRescueForm } from '../composables/useRescueForm.js';
-const { draft, feedback, busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam } =
-  useRescueForm();
+const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm();
 </script>
 <template>
   <div data-view="rescue" :hidden="display.page !== 'rescue'">
     <div class="page-heading">
       <p class="eyebrow">NGHIỆP VỤ</p>
       <h1>Tiếp nhận cầu cứu</h1>
-      <p class="muted">Theo dõi và phân công yêu cầu hỗ trợ.</p>
+      <p class="muted">Tiếp nhận tin, xác định vị trí và liên hệ địa bàn.</p>
     </div>
     <DutyQueue :incident="incident" />
     <section>
@@ -91,21 +90,7 @@ const { draft, feedback, busy, locationStatus, teamBusy, teamStatus, locate, sub
         <p id="rescue-status" role="status">{{ feedback }}</p></UiDropdown
       >
     </section>
-    <section>
-      <h2>Đội hỗ trợ</h2>
-      <form id="team-form" @submit.prevent="createTeam" class="stack-form">
-        <label
-          >Tên đội
-          <input
-            class="min-w-[0]"
-            id="team-name"
-            v-model="draft['team-name']"
-            maxlength="200"
-            required /></label
-        ><UiButton type="submit" :busy="teamBusy">Thêm đội</UiButton>
-      </form>
-      <p id="team-status" role="status">{{ teamStatus }}</p>
-    </section>
+
     <section>
       <h2>Danh sách xử lý</h2>
       <div class="filter-heading">
@@ -120,7 +105,7 @@ const { draft, feedback, busy, locationStatus, teamBusy, teamStatus, locate, sub
           <select id="rescue-filter-status" v-model="filters.status">
             <option value="">Tất cả</option>
             <option value="moi_nhan">Mới nhận</option>
-            <option value="dang_xac_minh">Đang xác minh</option>
+            <option value="dang_xac_minh">Đã tiếp nhận</option>
             <option value="da_phan_cong">Đã phân công</option>
             <option value="da_ket_thuc">Đã kết thúc</option>
           </select></label

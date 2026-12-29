@@ -5,6 +5,7 @@ test('Các bước xử lý tin theo thứ tự', () => {
   assert.deepEqual(rescueTransition('xac_minh'), ['moi_nhan', 'dang_xac_minh']);
   assert.deepEqual(rescueTransition('phan_cong'), ['dang_xac_minh', 'da_phan_cong']);
   assert.deepEqual(rescueTransition('ket_thuc'), ['da_phan_cong', 'da_ket_thuc']);
+  assert.deepEqual(rescueTransition('hoan_tat'), ['dang_xac_minh','da_ket_thuc']);
   assert.equal(rescueTransition('khac'), null);
 });
 test('Vòng đời lệnh yêu cầu đúng trạng thái', () => {

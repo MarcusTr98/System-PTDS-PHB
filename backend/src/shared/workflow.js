@@ -2,6 +2,7 @@
 const rescueTransitions = Object.freeze({
   xac_minh: ['moi_nhan', 'dang_xac_minh'],
   phan_cong: ['dang_xac_minh', 'da_phan_cong'],
+  hoan_tat: ['dang_xac_minh', 'da_ket_thuc'],
   ket_thuc: ['da_phan_cong', 'da_ket_thuc'],
 });
 const orderTransitions = Object.freeze({

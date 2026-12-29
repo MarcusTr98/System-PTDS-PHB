@@ -46,8 +46,8 @@ const fields = computed(() => {
   add('name', table === 'public_notices' ? 'Tiêu đề' : 'Tên', 'text', { required: true });
   if (table === 'public_notices') add('body', 'Nội dung công khai', 'textarea', { required: true });
   if (table === 'map_features') {
-    add('geometry', 'GeoJSON · Point hoặc LineString', 'textarea', { required: true });
-    add('symbol', 'Biểu tượng · pin, flag, person, flood, slide hoặc tree', 'text', { required: true });
+    add('geometry', 'Hình học GeoJSON nâng cao', 'textarea', { required: true });
+    add('symbol', 'Biểu tượng', 'text', { required: true });
     add('published', 'Công khai', 'checkbox');
   }
   if ('latitude' in data)
@@ -94,9 +94,28 @@ const fields = computed(() => {
 </script>
 <template>
   <template v-if="record">
-    <label v-for="field in fields" :key="record.version + field.name"
+    <label
+      v-for="field in fields"
+      :class="{ 'raw-geometry': field.name === 'geometry' }"
+      :key="record.version + field.name"
       >{{ field.label }}
-      <select v-if="field.options" :name="field.name" :value="record.data.manager_id || ''">
+      <select v-if="field.name === 'symbol'" name="symbol" :value="record.data.symbol || 'pin'">
+        <option
+          v-for="(label, key) in {
+            pin: 'Ghim vị trí',
+            flag: 'Lá cờ',
+            person: 'Hình người',
+            flood: 'Ngập úng',
+            slide: 'Sạt lở',
+            tree: 'Cây dễ gãy đổ',
+          }"
+          :value="key"
+          :key="key"
+        >
+          {{ label }}
+        </option>
+      </select>
+      <select v-else-if="field.options" :name="field.name" :value="record.data.manager_id || ''">
         <option value="">Dùng thông tin liên hệ bên dưới</option>
         <option v-for="p in field.options" :key="p.id" :value="p.id">
           {{ p.name }} · {{ p.login_phone || p.role }}

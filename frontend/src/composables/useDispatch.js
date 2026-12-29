@@ -27,12 +27,11 @@ function collection(filter) {
 }
 export const rescue = collection(ViewData.filterReports);
 export const orders = collection(ViewData.filterOrders);
-export const teams = shallowRef([]);
 export const dutyCount = ref(null);
 export const updated = ref('');
 export const rescueLabels = {
   moi_nhan: 'Mới nhận',
-  dang_xac_minh: 'Đang xác minh',
+  dang_xac_minh: 'Đã tiếp nhận',
   da_phan_cong: 'Đã phân công',
   da_ket_thuc: 'Đã kết thúc',
 };
@@ -44,16 +43,14 @@ export const breakdown = computed(() =>
 );
 let rescueRequest = 0,
   orderRequest = 0;
-export async function loadRescues(summaryOnly = false) {
+export async function loadRescues() {
   const current = ++rescueRequest;
-  const [reports, groups] = await Promise.all([
+  const [reports] = await Promise.all([
     getData('/api/dieu-hanh/cau-cuu'),
-    summaryOnly ? null : getData('/api/dieu-hanh/doi'),
     document.body.dataset.page === 'rescue' ? import('../components/RescueCard.vue') : null,
   ]);
   if (current !== rescueRequest) return;
   rescue.set(reports.data);
-  if (groups) teams.value = groups.data;
   updated.value = 'Cập nhật ' + new Date().toLocaleTimeString('vi-VN');
 }
 export async function loadOrders() {

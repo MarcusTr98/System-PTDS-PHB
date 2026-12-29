@@ -1,15 +1,15 @@
 <script setup>
 import { display } from '../composables/useDisplay.js';
 import { catalogPages } from '../services/catalogPages.js';
-import UiDropdown from './UiDropdown.vue';
+import UiDialog from './UiDialog.vue';
 import UiInput from './UiInput.vue';
 import UiButton from './UiButton.vue';
 import CatalogFields from './CatalogFields.vue';
 </script>
 <template>
   <div :hidden="!display.command || !catalogPages[display.page]">
-    <UiDropdown id="admin-directory" class="csv-panel" hidden>
-      <summary>Quản lý dữ liệu · {{ catalogPages[display.page]?.label }}</summary>
+    <UiDialog id="admin-directory" aria-labelledby="catalog-title">
+      <h2 id="catalog-title">{{ catalogPages[display.page]?.label }}</h2>
       <div class="catalog-selects">
         <label hidden
           >Danh mục<select id="edit-table">
@@ -18,7 +18,6 @@ import CatalogFields from './CatalogFields.vue';
             <option value="areas">Tổ dân phố</option>
             <option value="map_features">Ghim và đường</option>
             <option value="public_notices">Thông báo công khai</option>
-            <option value="teams">Đội hỗ trợ</option>
             <option value="cabinets">Tủ cứu hộ</option>
           </select></label
         >
@@ -34,6 +33,6 @@ import CatalogFields from './CatalogFields.vue';
       <small>Dùng tệp xuất làm mẫu. Giữ ID khi cập nhật và bỏ ID khi thêm mới.</small>
       <form class="stack-form" id="edit-catalog"><CatalogFields /></form>
       <p id="edit-status" role="status"></p>
-    </UiDropdown>
+    </UiDialog>
   </div>
 </template>

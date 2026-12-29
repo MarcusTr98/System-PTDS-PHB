@@ -8,13 +8,10 @@ export function useRescueForm() {
     'rescue-priority': 'thuong',
     'rescue-notes': '',
     'rescue-landmark': '',
-    'team-name': '',
   });
   const feedback = ref('');
   const busy = ref(false),
-    locationStatus = ref(''),
-    teamBusy = ref(false),
-    teamStatus = ref('');
+    locationStatus = ref('');
   let coordinates = null,
     version = 0;
   onUnmounted(() => version++);
@@ -88,20 +85,5 @@ export function useRescueForm() {
       busy.value = false;
     }
   }
-  async function createTeam(event) {
-    if (teamBusy.value) return;
-    const form = event.currentTarget;
-    teamBusy.value = true;
-    try {
-      const response = await postRescue('/api/danh-muc/doi', { name: draft['team-name'] });
-      teamStatus.value = response.message;
-      form.reset();
-      draft['team-name'] = '';
-    } catch (error) {
-      teamStatus.value = error.message;
-    } finally {
-      teamBusy.value = false;
-    }
-  }
-  return { draft, feedback, busy, locationStatus, teamBusy, teamStatus, locate, submit, createTeam };
+  return { draft, feedback, busy, locationStatus, locate, submit };
 }

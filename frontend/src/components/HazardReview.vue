@@ -1,10 +1,13 @@
 <script setup>
+import IncidentContact from './IncidentContact.vue';
 import { ref } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { display } from '../composables/useDisplay.js';
 import { apiRequest, getData, postRescue } from '../services/api.js';
 import { focusPoint } from '../services/fieldTools.js';
 import { ask } from '../services/ui.js';
+const pins = ref([]),
+  pinError = ref('');
 const rows = ref([]),
   error = ref(''),
   busy = ref(false);
@@ -31,6 +34,17 @@ async function save() {
 let version = 0;
 async function load() {
   const current = ++version;
+  getData('/api/ban-do')
+    .then(({ data }) => {
+      if (current !== version) return;
+      pins.value = data.filter(
+        (p) => !p.hazard && p.geometry.type === 'Point' && ['tree', 'slide', 'flood'].includes(p.symbol)
+      );
+      pinError.value = '';
+    })
+    .catch(() => {
+      if (current === version) pinError.value = 'Chưa tải được ghim nguy cơ.';
+    });
   try {
     const { data } = await getData('/api/nguy-co');
     if (version === current) {
@@ -69,8 +83,20 @@ useWindowEvent('pagechanged', (e) => {
 </script>
 <template>
   <section>
+    <details class="risk-pins">
+      <summary>Điểm nguy cơ đã ghim · {{ pins.length }}</summary>
+      <p v-if="pinError">{{ pinError }}</p>
+      <article class="rescue-card" v-for="pin in pins" :key="pin.id">
+        <strong>{{ pin.name }}</strong> · {{ pin.published ? 'Công khai' : 'Bản nháp' }}
+        <IncidentContact
+          :label="pin.name"
+          :lat="pin.geometry.coordinates[1]"
+          :lng="pin.geometry.coordinates[0]"
+        />
+      </article>
+    </details>
     <div class="panel-heading risk-heading">
-      <h2>Nguy cơ · Xác minh và gỡ cảnh báo</h2>
+      <h2>Tin báo nguy cơ</h2>
       <button class="secondary" @click="load">Cập nhật tin nguy cơ</button>
     </div>
     <div>
@@ -78,7 +104,11 @@ useWindowEvent('pagechanged', (e) => {
       <p v-else-if="!rows.length">Không có tin cần xác minh.</p>
       <article v-for="h in rows" :key="h.id" class="rescue-card">
         <strong>{{ h.kind }}{{ h.approved ? ' · Đang công khai' : '' }}</strong>
-        <p>{{ h.note }} · {{ new Date(h.created_at).toLocaleString('vi-VN') }}</p>
+        <details>
+          <summary>Chi tiết</summary>
+          <p>{{ h.note }} · {{ new Date(h.created_at).toLocaleString('vi-VN') }}</p>
+        </details>
+        <IncidentContact />
         <button class="secondary" @click="focusPoint([h.lat, h.lng], h.kind)">Xem vị trí</button>
         <button
           v-if="['admin', 'truongban', 'chihuypho'].includes(display.staff?.login)"

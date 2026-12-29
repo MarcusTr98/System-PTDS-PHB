@@ -1,4 +1,5 @@
 <script setup>
+import IncidentContact from './IncidentContact.vue';
 import { ref, onUnmounted } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { getData, postRescue } from '../services/api.js';
@@ -43,7 +44,7 @@ async function load() {
 }
 async function save(row, target, result) {
   if (busy.value) return;
-  if (target && !(await ask('Chuyển tin vào đợt ' + target.name + '?'))) return;
+  if (target && !(await ask(['Chuyển tin vào đợt ', target.name, '?']))) return;
   busy.value = true;
   try {
     await postRescue('/api/truc-ban', { id: row.id, incidentId: target?.id, result });
@@ -80,7 +81,9 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
       <h2>Trực ban</h2>
       <span class="duty-count">{{ total }} tin</span>
       <p v-if="!phone">Chưa cấu hình số điện thoại trực ban.</p>
-      <p v-else>Điện thoại trực ban · {{ phone }}</p>
+      <p v-else>
+        Điện thoại trực ban · <strong class="data-value">{{ phone }}</strong>
+      </p>
     </div>
     <div class="tools">
       <label
@@ -107,30 +110,26 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
         {{ row.people_count }} người</strong
       >
       <p>
-        {{
-          [
-            row.area,
-            row.landmark,
-            row.details,
-            row.latitude != null ? [row.latitude, row.longitude].join(', ') : '',
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        }}
+        <strong v-if="row.area" class="data-value">{{ row.area }} · </strong
+        ><strong v-if="row.landmark" class="data-value">{{ row.landmark }} · </strong>{{ row.details }}
       </p>
+      <IncidentContact :area="row.area" :lat="row.latitude" :lng="row.longitude" :label="row.landmark" />
       <p v-if="row.push_failed" class="late">Chưa có xác nhận hiển thị thông báo</p>
       <p v-if="row.accepted_at && (!row.transferred_at || row.duty_accepted_by)">
-        {{ row.operator }} đã nhận lúc {{ new Date(row.accepted_at).toLocaleString('vi-VN') }}
+        <strong class="data-value">{{ row.operator }}</strong> đã nhận lúc
+        {{ new Date(row.accepted_at).toLocaleString('vi-VN') }}
       </p>
       <p v-else-if="!row.transferred_at" :class="{ late: minutes(row) >= (row.urgent ? 1 : 3) }">
         Đã chờ {{ minutes(row) }} phút
       </p>
       <p v-if="row.transferred_at">
-        {{ row.duty_transferred_by || 'Trực ban' }} chuyển vào {{ row.incident }} ·
+        <strong class="data-value">{{ row.duty_transferred_by || 'Trực ban' }}</strong> chuyển vào
+        <strong class="data-value">{{ row.incident }}</strong> ·
         {{ date(row.transferred_at) }}
       </p>
       <p v-else-if="row.completed_at">
-        {{ row.duty_completed_by }} hoàn thành · {{ date(row.completed_at) }} · {{ row.duty_result }}
+        <strong class="data-value">{{ row.duty_completed_by }}</strong> hoàn thành ·
+        {{ date(row.completed_at) }} · {{ row.duty_result }}
       </p>
       <template v-else>
         <form v-if="row.accepted_at" @submit.prevent="save(row, null, notes[row.id])">

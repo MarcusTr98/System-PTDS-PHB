@@ -1037,7 +1037,7 @@ body main .report-entry:has(+ #map-intake #citizen-status-panel:not([hidden])) {
   margin-top: 0;
 }
 @media (max-width: 800px) {
-  body:is([data-group='public'], [data-group='staff']) .mobile-nav {
+  body[data-group='public'] .mobile-nav {
     grid-template-columns: repeat(3, 1fr);
   }
   body[data-group='public']:not([data-page='login'], .expanded-map) .mobile-nav {
@@ -1062,4 +1062,239 @@ body main .report-entry:has(+ #map-intake #citizen-status-panel:not([hidden])) {
   flex: none;
   color: #08645d;
   font-weight: 650;
+}
+
+/* Hành động tại thẻ và dữ liệu nghiệp vụ */
+body {
+  --data-color: #075f79;
+  --danger: #a51d30;
+}
+body .account-options .account-tool {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+body .account-options .account-tool:is(:hover, .active) {
+  background: #e5f5f2;
+  color: #075b54;
+}
+body .account-options {
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+}
+body
+  :is(
+    .data-value,
+    .rescue-card > strong,
+    .contact-list a,
+    .recipient strong,
+    #profile-fields dd,
+    #clusters input:checked + span,
+    .notice-card h3,
+    #staff-feedback,
+    #edit-status,
+    #stock-status,
+    .pin-dialog h2
+  ) {
+  color: var(--data-color);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+body :is(.record-actions, .choice-bar, .contact-tools, .feature-pages) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+body :is(.record-actions, .choice-bar, .contact-tools, .feature-pages) button {
+  margin: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+body .choice-bar button[aria-pressed='true'] {
+  background: #006b63;
+  color: white;
+  border-color: #006b63;
+}
+body .record-actions button[data-action='delete'] {
+  color: var(--danger);
+  background: white;
+  border: 1px solid #e5bcc2;
+}
+body main .panel-heading:has(.record-actions) {
+  flex-wrap: wrap;
+}
+body main .record-actions {
+  min-width: 0;
+}
+body #areas li:has(.record-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+body #areas li strong {
+  flex: 1 1 140px;
+}
+body .contact-list {
+  flex: 1 0 100%;
+  min-width: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #f0f8fb;
+}
+body .contact-list select {
+  width: 100%;
+  max-width: 100%;
+}
+body main dialog#admin-directory {
+  width: min(720px, calc(100vw - 24px));
+  max-height: 88dvh;
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  margin: auto;
+  overflow: auto;
+  background: white;
+  color: var(--ink);
+}
+body main dialog#admin-directory:not([open]) {
+  display: none;
+}
+#admin-directory::backdrop {
+  background: #102d43a6;
+}
+#admin-directory h2 {
+  margin: 0 36px 16px 0;
+}
+#admin-directory .catalog-selects {
+  display: block;
+}
+#admin-directory #edit-record {
+  width: 100%;
+  min-width: 0;
+}
+#map-feature-form .symbol-select {
+  display: none;
+}
+#map-feature-form :is(.manual-coords, .choice-bar, label:first-child) {
+  grid-column: 1/-1;
+}
+#features-heading {
+  scroll-margin-top: 88px;
+}
+#map-feature-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 12px;
+}
+#map-feature-list p {
+  margin: 0;
+  align-content: start;
+  gap: 8px;
+}
+#map-feature-list p span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: var(--data-color);
+}
+#map-feature-list p .object-icon {
+  width: 26px;
+  height: 30px;
+  flex: none;
+}
+#map-feature-list button {
+  min-height: 44px;
+}
+.feature-pages {
+  justify-content: center;
+}
+#stock-list .rescue-card:has([aria-pressed='true']) {
+  border-color: var(--teal);
+  box-shadow: inset 0 0 0 1px var(--teal);
+}
+#stock-list .rescue-card > div > button {
+  margin: 12px 0 0;
+  width: 100%;
+}
+@media (max-width: 600px) {
+  body #admin-directory .data-exchange button {
+    flex: 1 1 120px;
+    white-space: normal;
+  }
+  body #stock-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body .feature-pages {
+    gap: 6px;
+    font-size: 13px;
+  }
+}
+#stock-list .record-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#stock-list .record-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  margin: 0;
+  width: auto;
+}
+#stock-list .record-actions [data-action='delete'] {
+  color: var(--danger);
+  background: white;
+  border: 1px solid #e5bcc2;
+}
+#map-feature-form .choice-bar button {
+  width: auto;
+  flex: 1 1 90px;
+}
+#admin-directory:not([data-mode='browse']) > :is(.catalog-selects, .data-exchange, small) {
+  display: none;
+}
+.risk-pins,
+.share-tools {
+  margin-block: 12px;
+}
+.risk-pins summary,
+.share-tools summary,
+.manual-coords summary {
+  color: #075e59;
+  font-weight: 650;
+  cursor: pointer;
+  padding-block: 10px;
+}
+dialog.question-box p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.urgent-area {
+  font-weight: 750;
+  color: #fff4be;
+}
+#admin-directory[data-mode='edit'] .raw-geometry {
+  display: none;
+}
+#position-tools summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #075e59;
+  padding-block: 10px;
 }

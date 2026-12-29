@@ -1,4 +1,5 @@
 <script setup>
+import IncidentContact from './IncidentContact.vue';
 import { computed } from 'vue';
 import {
   pending,
@@ -26,13 +27,17 @@ const filtered = computed(() =>
       }}{{ r.area || 'Chưa rõ tổ' }} · {{ r.people_count }} người ·
       {{ r.accepted_at ? 'Đã tiếp nhận' : 'Chờ nhận' }}</strong
     >
-    <p>
-      {{
-        [new Date(r.created_at).toLocaleString('vi-VN'), r.landmark, r.details]
-          .filter(Boolean)
-          .join(' · ')
-      }}
-    </p>
+    <details open>
+      <summary>Chi tiết</summary>
+      <p>
+        {{
+          [new Date(r.created_at).toLocaleString('vi-VN'), r.landmark, r.details]
+            .filter(Boolean)
+            .join(' · ')
+        }}
+      </p>
+    </details>
+    <IncidentContact :area="r.area" v-if="display.command" />
     <button v-if="r.latitude != null" type="button" class="secondary" @click="viewReport(r)">
       Xem vị trí
     </button>

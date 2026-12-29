@@ -1,4 +1,6 @@
 <script setup>
+import { ask } from '../services/ui.js';
+import RecordActions from '../components/RecordActions.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { postRescue } from '../services/api.js';
 import { loadSites } from '../composables/useSites.js';
@@ -22,7 +24,7 @@ const qrBusy = ref(false),
   needBusy = ref(false),
   message = ref('');
 async function qr(action, label) {
-  if (!confirm(label + ' cho ' + props.site.name + '? Mã cũ sẽ ngừng hoạt động.')) return;
+  if (!(await ask([label + ' cho ', props.site.name, '? Mã cũ sẽ ngừng hoạt động.']))) return;
   qrBusy.value = true;
   try {
     const response = await fetch(base.value + '/qr', {
@@ -33,7 +35,7 @@ async function qr(action, label) {
     if (!response.ok) throw Error((await response.json()).message);
     await loadSites();
   } catch (error) {
-    alert(error.message);
+    await ask(error.message, true);
   } finally {
     qrBusy.value = false;
   }
@@ -81,7 +83,9 @@ async function addNeed() {
 </script>
 <template>
   <article :id="'site-' + site.code" class="rescue-card">
-    <strong>{{ site.name }} · {{ site.occupied }} người</strong>
+    <RecordActions v-if="command" :record="site" /><strong
+      >{{ site.name }} · {{ site.occupied }} người</strong
+    >
     <div
       class="visit-summary tabular-nums"
       :class="{ 'near-limit': site.capacity && site.occupied >= site.capacity * 0.9 }"

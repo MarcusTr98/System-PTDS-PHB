@@ -1,4 +1,5 @@
 <script setup>
+import RecordActions from '../components/RecordActions.vue';
 import { watch, nextTick } from 'vue';
 import { focusSite } from '../composables/useSites.js';
 const cards = new Map();
@@ -70,6 +71,7 @@ onUnmounted(() => {
     <section>
       <div class="panel-heading">
         <h2>Danh sách điểm</h2>
+        <RecordActions />
         <UiButton id="sites-sync" @click="refreshDirectory" class="secondary">Cập nhật</UiButton>
       </div>
       <p id="sites-time" role="status" class="muted">{{ timestamp }}</p>

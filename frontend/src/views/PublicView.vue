@@ -87,7 +87,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
       <span id="duty-example" :hidden="!exercise || !!duty">Trực ban phường · 09076400xx (số mẫu)</span>
       <a id="duty-call" :hidden="!duty" :href="duty ? 'tel:' + duty : undefined"
         ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>Gọi trực ban
-        phường · {{ duty }}</a
+        phường · <strong class="data-value">{{ duty }}</strong></a
       >
     </nav>
     <a class="citizen-status-cta" href="#page/map/report" id="citizen-status-open">

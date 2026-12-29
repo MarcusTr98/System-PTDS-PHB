@@ -1,4 +1,5 @@
 <script setup>
+import RecordActions from '../components/RecordActions.vue';
 import CitizenReceipts from '../components/CitizenReceipts.vue';
 import { LocateFixed, RadioTower, Download } from 'lucide-vue-next';
 import MapReporting from '../components/MapReporting.vue';
@@ -45,6 +46,13 @@ import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import LeafletCanvas from '../components/LeafletCanvas.vue';
 import MapLegend from '../components/MapLegend.vue';
+function suggestName(event) {
+  const title = event.target.form.querySelector('#feature-name');
+  if (!title.value || title.value === title.dataset.suggested) {
+    title.value = event.target.selectedOptions[0].textContent;
+    title.dataset.suggested = title.value;
+  }
+}
 function startReport() {
   window.dispatchEvent(new Event('openintake'));
 }
@@ -98,28 +106,32 @@ function jumpToSites() {
         <span role="status" id="map-download-status"></span>
       </div>
     </details>
-    <div class="layers">
-      <label><UiInput type="checkbox" id="layer-areas" checked /> Tổ dân phố</label
-      ><label><UiInput type="checkbox" id="layer-sites" checked /> Điểm sơ tán</label
-      ><label><UiInput type="checkbox" id="layer-features" checked /> Ghim và đường</label
-      ><label
-        v-for="[key, label] in [
-          ['flood', 'Ngập úng'],
-          ['slide', 'Sạt lở'],
-          ['tree', 'Cây nguy hiểm'],
-        ]"
-        :key="key"
-        ><input type="checkbox" checked :data-risk="key" />{{ label }}</label
-      ><label id="cabinet-layer-label"
-        ><UiInput type="checkbox" id="layer-cabinets" checked /> Tủ cứu hộ</label
-      >
-    </div>
+    <details class="map-data">
+      <summary>Lớp bản đồ và loại nguy cơ</summary>
+      <div class="layers">
+        <label><UiInput type="checkbox" id="layer-areas" checked /> Tổ dân phố</label
+        ><label><UiInput type="checkbox" id="layer-sites" checked /> Điểm sơ tán</label
+        ><label><UiInput type="checkbox" id="layer-features" checked /> Ghim và đường</label
+        ><label
+          v-for="[key, label] in [
+            ['flood', 'Ngập úng'],
+            ['slide', 'Sạt lở'],
+            ['tree', 'Cây nguy hiểm'],
+          ]"
+          :key="key"
+          ><input type="checkbox" checked :data-risk="key" />{{ label }}</label
+        ><label id="cabinet-layer-label"
+          ><UiInput type="checkbox" id="layer-cabinets" checked /> Tủ cứu hộ</label
+        >
+      </div>
+    </details>
     <div id="map-draw-toolbar" class="map-tools" hidden>
       <div class="map-tool-actions">
         <UiButton type="button" id="draw-point">Ghim điểm</UiButton>
         <UiButton type="button" id="draw-line">Vẽ đường</UiButton>
         <UiButton type="button" id="draw-zone">Khoanh vùng</UiButton>
         <UiButton type="button" id="draw-radius">Bán kính</UiButton>
+        <div hidden id="radius-presets" class="choice-bar"></div>
         <label id="radius-box" hidden
           >Bán kính (m)
           <UiInput
@@ -140,10 +152,110 @@ function jumpToSites() {
       </p>
     </div>
     <div class="map-tools" id="position-tools" hidden>
-      <label>Địa điểm cố định<select id="fixed-place"></select></label>
-      <UiButton type="button" id="move-place">Chọn lại vị trí</UiButton>
-      <UiButton type="button" class="secondary" id="cancel-place" hidden>Hủy</UiButton>
-      <p role="status" id="position-status"></p>
+      <details>
+        <summary>Đổi vị trí địa điểm cố định</summary>
+        <label>Địa điểm cố định<select id="fixed-place"></select></label>
+        <UiButton type="button" id="move-place">Chọn lại vị trí</UiButton>
+        <UiButton type="button" class="secondary" id="cancel-place" hidden>Hủy</UiButton>
+        <p role="status" id="position-status"></p>
+      </details>
+    </div>
+    <div id="tile-warning" role="status" :hidden="!display.tileWarning">
+      <span>{{ display.tileWarning }}</span>
+
+      <UiButton type="button" id="tile-retry" @click="display.retryTiles()">Thử lại</UiButton>
+      <UiButton
+        type="button"
+        id="tile-directory"
+        aria-controls="tile-addresses"
+        :aria-expanded="display.addresses"
+        @click="display.addresses = !display.addresses"
+        class="secondary"
+        >Danh sách điểm sơ tán</UiButton
+      >
+    </div>
+    <ul id="tile-addresses" :hidden="!display.addresses">
+      <li v-if="addresses?.length === 0">Chưa có điểm sơ tán được công bố.</li>
+      <li v-for="entry in addresses" :key="entry.code">{{ entry.label }}</li>
+    </ul>
+    <div :class="{ 'field-map': display.command }">
+      <LeafletCanvas :active="!!display.mapVisible" /><MapReporting
+        :sites="sites"
+        v-if="display.group && !display.command && display.page === 'map'"
+      />
+      <div class="map-tools" id="map-editor" hidden>
+        <h3>Ghim, đường và vùng nguy hiểm</h3>
+        <p class="muted">Chọn công cụ rồi chạm bản đồ để vẽ.</p>
+        <form id="map-feature-form" class="stack-form">
+          <label>Tên đối tượng <UiInput id="feature-name" maxlength="200" required /></label>
+          <label
+            >Biểu tượng ghim
+            <select id="feature-symbol" @change="suggestName">
+              <option value="pin">Ghim vị trí</option>
+              <option value="person">Hình người</option>
+              <option value="flood">Ngập úng</option>
+              <option value="slide">Sạt lở</option>
+              <option value="tree">Cây dễ gãy đổ</option>
+              <option value="flag">Lá cờ</option>
+            </select></label
+          >
+          <details class="manual-coords">
+            <summary>Nhập tọa độ thủ công</summary>
+            <label>Vĩ độ <UiInput id="feature-lat" type="number" step="any" min="-90" max="90" /></label>
+            <label
+              >Kinh độ <UiInput id="feature-lng" type="number" step="any" min="-180" max="180"
+            /></label>
+          </details>
+          <label><UiInput type="checkbox" id="feature-published" /> Hiển thị công khai</label>
+          <UiButton type="submit">Lưu đối tượng</UiButton>
+        </form>
+        <p id="map-editor-status" role="status"></p>
+      </div>
+      <div id="site-editor-target" :hidden="!display.command || display.page !== 'sites'">
+        <SiteForm />
+      </div>
+    </div>
+
+    <div id="map-receipts" :hidden="display.page !== 'map'">
+      <CitizenReceipts v-if="display.group === 'staff'" />
+    </div>
+    <MapLegend />
+    <p id="map-note" class="muted">{{ display.mapNote }}</p>
+    <div class="map-tools">
+      <h3>Vị trí của tôi</h3>
+      <div class="map-tool-actions">
+        <UiButton type="button" id="locate-me"
+          ><LocateFixed :size="18" aria-hidden="true" /> Định vị tôi</UiButton
+        >
+        <UiButton type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</UiButton>
+      </div>
+      <details class="share-tools">
+        <summary>Chia sẻ vị trí</summary>
+        <label class="search-label"
+          >Tên hiển thị khi chia sẻ
+          <UiInput id="location-name" maxlength="80" placeholder="Tên bạn muốn hiển thị"
+        /></label>
+        <div class="map-tool-actions">
+          <UiButton type="button" id="share-location" disabled>Chia sẻ vị trí 15 phút</UiButton>
+          <UiButton type="button" id="stop-location" class="secondary" disabled>Dừng chia sẻ</UiButton>
+        </div>
+      </details>
+      <p id="location-status" role="status" class="muted">
+        Vị trí chỉ hiển thị trên máy bạn cho đến khi bạn chọn chia sẻ.
+      </p>
+      <UiDropdown class="location-help">
+        <summary>Cách bật quyền vị trí trên MacBook</summary>
+        <ol>
+          <li>Mở Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Dịch vụ định vị và bật dịch vụ.</li>
+          <li>Safari → Cài đặt → Trang web → Vị trí → Cho phép cho trang này.</li>
+          <li>Chrome → biểu tượng bên trái địa chỉ trang → Cài đặt trang web → Vị trí → Cho phép.</li>
+          <li>Tải lại trang rồi bấm Định vị tôi. Dùng HTTPS hoặc localhost trên chính máy Mac.</li>
+        </ol>
+      </UiDropdown>
+      <label
+        ><UiInput type="checkbox" id="show-shared-location" checked /> Hiển thị vị trí được chia
+        sẻ</label
+      >
     </div>
     <section id="situation" :hidden="!display.reloadSituation || display.page !== 'map'">
       <div class="situation-heading">
@@ -206,98 +318,15 @@ function jumpToSites() {
         </div></UiDropdown
       >
     </section>
-    <div id="tile-warning" role="status" :hidden="!display.tileWarning">
-      <span>{{ display.tileWarning }}</span>
-
-      <UiButton type="button" id="tile-retry" @click="display.retryTiles()">Thử lại</UiButton>
-      <UiButton
-        type="button"
-        id="tile-directory"
-        aria-controls="tile-addresses"
-        :aria-expanded="display.addresses"
-        @click="display.addresses = !display.addresses"
-        class="secondary"
-        >Danh sách điểm sơ tán</UiButton
-      >
-    </div>
-    <ul id="tile-addresses" :hidden="!display.addresses">
-      <li v-if="addresses?.length === 0">Chưa có điểm sơ tán được công bố.</li>
-      <li v-for="entry in addresses" :key="entry.code">{{ entry.label }}</li>
-    </ul>
-    <div :class="{ 'field-map': display.command }">
-      <LeafletCanvas :active="!!display.mapVisible" /><MapReporting
-        :sites="sites"
-        v-if="display.group && !display.command && display.page === 'map'"
-      />
-      <div class="map-tools" id="map-editor" hidden>
-        <h3>Ghim, đường và vùng nguy hiểm</h3>
-        <p class="muted">Chọn công cụ rồi chạm bản đồ để vẽ.</p>
-        <form id="map-feature-form" class="stack-form">
-          <label>Tên đối tượng <UiInput id="feature-name" maxlength="200" required /></label>
-          <label
-            >Biểu tượng ghim
-            <select id="feature-symbol">
-              <option value="pin">Ghim vị trí</option>
-              <option value="person">Hình người</option>
-              <option value="flood">Ngập úng</option>
-              <option value="slide">Sạt lở</option>
-              <option value="tree">Cây dễ gãy đổ</option>
-              <option value="flag">Lá cờ</option>
-            </select></label
-          >
-          <label>Vĩ độ <UiInput id="feature-lat" type="number" step="any" min="-90" max="90" /></label>
-          <label
-            >Kinh độ <UiInput id="feature-lng" type="number" step="any" min="-180" max="180"
-          /></label>
-          <label><UiInput type="checkbox" id="feature-published" /> Hiển thị công khai</label>
-          <UiButton type="submit">Lưu đối tượng</UiButton>
-        </form>
-        <p id="map-editor-status" role="status"></p>
-        <h3 id="features-heading">Đối tượng bản đồ</h3>
-        <div id="map-feature-list" role="region" aria-labelledby="features-heading"></div>
-      </div>
-      <div id="site-editor-target" :hidden="!display.command || display.page !== 'sites'">
-        <SiteForm />
-      </div>
-    </div>
-
-    <div id="map-receipts" :hidden="display.page !== 'map'">
-      <CitizenReceipts v-if="display.group === 'staff'" />
-    </div>
-    <MapLegend />
-    <p id="map-note" class="muted">{{ display.mapNote }}</p>
-    <div class="map-tools">
-      <h3>Vị trí của tôi</h3>
-      <div class="map-tool-actions">
-        <UiButton type="button" id="locate-me"
-          ><LocateFixed :size="18" aria-hidden="true" /> Định vị tôi</UiButton
-        >
-        <UiButton type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</UiButton>
-      </div>
-      <label class="search-label"
-        >Tên hiển thị khi chia sẻ
-        <UiInput id="location-name" maxlength="80" placeholder="Tên bạn muốn hiển thị"
-      /></label>
-      <div class="map-tool-actions">
-        <UiButton type="button" id="share-location" disabled>Chia sẻ vị trí 15 phút</UiButton>
-        <UiButton type="button" id="stop-location" class="secondary" disabled>Dừng chia sẻ</UiButton>
-      </div>
-      <p id="location-status" role="status" class="muted">
-        Vị trí chỉ hiển thị trên máy bạn cho đến khi bạn chọn chia sẻ.
-      </p>
-      <UiDropdown class="location-help">
-        <summary>Cách bật quyền vị trí trên MacBook</summary>
-        <ol>
-          <li>Mở Cài đặt hệ thống → Quyền riêng tư &amp; Bảo mật → Dịch vụ định vị và bật dịch vụ.</li>
-          <li>Safari → Cài đặt → Trang web → Vị trí → Cho phép cho trang này.</li>
-          <li>Chrome → biểu tượng bên trái địa chỉ trang → Cài đặt trang web → Vị trí → Cho phép.</li>
-          <li>Tải lại trang rồi bấm Định vị tôi. Dùng HTTPS hoặc localhost trên chính máy Mac.</li>
-        </ol>
-      </UiDropdown>
-      <label
-        ><UiInput type="checkbox" id="show-shared-location" checked /> Hiển thị vị trí được chia
-        sẻ</label
-      >
-    </div>
+    <section class="saved-features" :hidden="!display.command || display.page !== 'map'">
+      <h3 id="features-heading">Đối tượng bản đồ</h3>
+      <RecordActions />
+      <div id="map-feature-list" role="region" aria-labelledby="features-heading"></div>
+      <nav class="feature-pages" aria-label="Phân trang đối tượng">
+        <button type="button" id="features-prev" class="secondary">Trước</button
+        ><strong id="features-page" aria-live="polite"></strong
+        ><button type="button" id="features-next" class="secondary">Sau</button>
+      </nav>
+    </section>
   </section>
 </template>

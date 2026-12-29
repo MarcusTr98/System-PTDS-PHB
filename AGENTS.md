@@ -1,0 +1,24 @@
+# Chỉ dẫn frontend · Hệ thống phòng thủ dân sự phường Hồng Bàng
+
+Áp dụng khi thay đổi giao diện trong dự án. Dùng lại biến CSS trong frontend/src/styles/theme.css, base.css và frontend/src/interface.css. Ưu tiên component Vue dùng chung. Giữ nhận diện do đơn vị cấu hình.
+
+## Màu và chữ
+
+- Nền thẻ trắng, viền #D4E5EE, chữ chính #153B54, chữ phụ #415E72. Hành động chính dùng #00766E, có thể chuyển sắc sang #0968AD. Dữ liệu cần đối chiếu dùng --data-color (#075F79) trên nền sáng. Dùng --danger (#A51D30) cho xóa hoặc khẩn cấp, vàng nâu cho cảnh báo. Không dựa vào màu đơn thuần, luôn có nhãn hoặc biểu tượng kèm theo.
+- Dùng font hệ thống. Tiêu đề trang 24–28 px, tiêu đề khối 18–20 px, nội dung 15–16 px, chú thích 13–14 px. Giãn dòng nội dung 1,5–1,6. Nhãn nút 14–16 px, độ đậm 600. Ô nhập trên điện thoại ưu tiên 16 px.
+- Trong lệnh, xác nhận và thông báo có dữ liệu cụ thể, dùng strong.data-value ở chính giá trị tên người, tài khoản, số điện thoại, tổ dân phố, địa điểm, sự kiện, số lượng quan trọng. Không tô cả câu. Với ask, truyền mảng xen kẽ chữ thường và giá trị, ví dụ ask(['Xóa ', name, '?']). Dùng nội suy Vue hoặc textContent, không đưa dữ liệu vào HTML thô. Không tự đoán danh tính từ văn bản tự do. Dùng tel: cho số có thể gọi và chỉ hiển thị liên hệ đúng quyền.
+- Mục tiêu tương phản 4,5:1 cho chữ thường, 3:1 cho chữ lớn và thành phần điều khiển. Đảm bảo có chỉ báo focus bàn phím.
+
+## Bố cục và tương tác
+
+- Theo lưới 4 px. Khoảng cách giữa biểu tượng và chữ 4–8 px, giữa nút 8 px, giữa trường 12–16 px, giữa khối 16–24 px. Đệm thẻ 12–16 px trên điện thoại, 16–24 px trên máy tính. Bo góc nút 8 px và thẻ 12 px. Biểu tượng hành động 16–20 px, biểu tượng đối tượng bản đồ 24–32 px.
+- Nút và vùng chạm chính tối thiểu 44 × 44 px. Mỗi nhóm có một hành động chính, nút phụ viền nhẹ, nút xóa tách rõ. Nhãn bắt đầu bằng động từ. Không tự căn phải đồng loạt. Cho phép xuống dòng, không cắt chữ tiếng Việt.
+- Dùng nút chọn, radio, checkbox và danh sách cho lựa chọn hữu hạn. Dùng ghim bản đồ cho vị trí, để nhập tọa độ trong phần nâng cao. Giữ nhập tay cho thông tin tự do và số chính xác. Không chọn sẵn kết quả cứu hộ, trạng thái an toàn hoặc công khai thay người dùng.
+- Thêm ở tiêu đề danh sách, sửa và xóa ngay trên thẻ. Mở hộp thoại đúng bản ghi theo ID hoặc mã ổn định. Hỗ trợ Esc, hủy, focus rõ ràng và phản hồi lỗi. Xóa luôn xác nhận kèm tên bản ghi. Tách nhập xuất CSV khỏi biểu mẫu nhanh.
+- Cổng thông tin ưu tiên đọc tin, gọi khẩn cấp và lối tắt. Báo tin và định vị tại Bản đồ. Đối tượng bản đồ nằm cuối trang, 6 mục mỗi trang, biểu tượng trước tên và nút xem. Phân trang danh sách không ẩn ghim trên bản đồ.
+- Tiếp nhận cầu cứu tập trung vào tin, vị trí, nguy cơ, liên hệ và kết quả. Không buộc chọn đội. Tủ cứu hộ dùng chung thẻ và bản đồ nhúng giữa cán bộ và BCH, chỉ người có quyền được thay đổi dữ liệu.
+- Quản trị hệ thống và Công việc và hồ sơ ở menu tài khoản góc trên. Không lặp ở thanh bên. Ẩn nhật ký thao tác khỏi giao diện, giữ ghi nhận máy chủ.
+
+## Kiểm tra trước khi bàn giao
+
+Kiểm tra 320, 390, 768, 1024 và 1440 px, bàn phím, cuộn dọc, hộp thoại và trạng thái mất mạng. Thử khách, cán bộ, BCH. Không để cuộn ngang cả trang. Xác minh API thực thi quyền độc lập với việc ẩn nút. Chạy lint, build, npm test, kiểm thử vai trò và trình duyệt trên cơ sở dữ liệu thử nghiệm riêng. Không dùng dữ liệu thật để thử xóa hay phát cảnh báo.

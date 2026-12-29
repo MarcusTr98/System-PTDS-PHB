@@ -20,7 +20,7 @@ import {
   Map,
   ChartNoAxesCombined,
   UsersRound,
-  History,
+  Settings,
   LogIn,
   Landmark,
 } from 'lucide-vue-next';
@@ -180,13 +180,6 @@ function navigation(key, mobile = false) {
         <a href="#page/staff" data-nav="staff" v-bind="navigation('staff')"
           ><UsersRound aria-hidden="true" />Cán bộ</a
         >
-        <a href="#page/system" data-nav="system" v-bind="navigation('system')"
-          ><History aria-hidden="true" />Quản trị hệ thống</a
-        >
-        <small v-if="display.command" class="nav-group">Cá nhân</small>
-        <a href="#page/jobs" v-bind="navigation('workspaces')"
-          ><BriefcaseBusiness aria-hidden="true" />Công việc và hồ sơ</a
-        >
         <a href="#page/login" data-nav="login" v-bind="navigation('login')"
           ><LogIn aria-hidden="true" />Đăng nhập</a
         >
@@ -231,13 +224,19 @@ function navigation(key, mobile = false) {
               ><ChevronDown :size="15" aria-hidden="true" />
             </summary>
             <div class="account-options">
+              <a class="account-tool" href="#page/system" data-nav="system" v-bind="navigation('system')"
+                ><Settings :size="18" aria-hidden="true" />Quản trị hệ thống</a
+              >
+              <a class="account-tool" href="#page/jobs" :hidden="!display.staff"
+                ><BriefcaseBusiness :size="18" aria-hidden="true" />Công việc và hồ sơ</a
+              >
               <a
                 id="profile-link"
                 href="#page/profile"
                 :hidden="!display.staff"
                 :aria-label="'Không gian cá nhân · ' + display.staff?.name"
                 ><b>{{ display.initials }}</b
-                ><span>Hồ sơ và bảo mật</span></a
+                ><span>Bảo mật tài khoản</span></a
               >
               <a
                 id="top-notifications"
@@ -275,7 +274,7 @@ function navigation(key, mobile = false) {
             ? overdue.length + ' tin quá hạn tiếp nhận'
             : '● ' + fresh.length + ' tin cần hỗ trợ'
         }}
-        · {{ (overdue[0] || fresh[0]).area || 'Chưa rõ tổ' }} →
+        · <strong class="urgent-area">{{ (overdue[0] || fresh[0]).area || 'Chưa rõ tổ' }}</strong> →
       </button>
       <main>
         <div class="connection-strip">
@@ -338,9 +337,7 @@ function navigation(key, mobile = false) {
       ><ClipboardList aria-hidden="true" />Lệnh</a
     >
     <a href="#page/map" data-nav="map" v-bind="navigation('map')"><Map aria-hidden="true" />Bản đồ</a>
-    <a v-if="display.group === 'staff'" href="#page/jobs" v-bind="navigation('workspaces')"
-      ><BriefcaseBusiness aria-hidden="true" />Công việc</a
-    >
+
     <a v-if="display.group === 'public'" href="#page/public" v-bind="navigation('public')"
       ><Landmark aria-hidden="true" />Cổng tin</a
     >

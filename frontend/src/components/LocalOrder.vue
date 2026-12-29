@@ -71,7 +71,9 @@ async function send(event) {
 </script>
 <template>
   <article class="rescue-card">
-    <strong>{{ order.title }} · {{ recipient.areaName }}</strong>
+    <strong
+      >{{ order.title }} · <strong class="data-value">{{ recipient.areaName }}</strong></strong
+    >
     <p>{{ order.summary }}</p>
     <template v-if="recipient.report || order.status !== 'da_phat'"
       >Đã báo cáo · {{ recipient.report }}</template

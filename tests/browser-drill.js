@@ -287,7 +287,7 @@ try{
   if(process.env.CLEAN_INSTALL==='1'){
     await checkCatalog(page);
     await page.goto(base+'/#page/areas');
-    await page.click('#admin-directory > summary');
+    await page.locator('.browse-records:visible').first().click();
     await page.waitForFunction(()=>document.querySelector('#edit-table').value==='areas');
     const [file]=await Promise.all([page.waitForEvent('download'),page.click('#export-records')]);
     const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.click('#import-records')]);
@@ -299,6 +299,7 @@ try{
       page.click('dialog.question-box button[value=yes]')
     ]);
     if(!result.ok()||(await get('tong-quan')).areas.length!==2)throw Error('Nhập lại CSV làm sai danh mục');
+    await page.click('#admin-directory .dialog-close');
     console.log('Xuất và nhập lại CSV địa bàn đạt');
   }
   await page.setViewportSize({width:1024,height:768});
@@ -333,10 +334,10 @@ try{
   await page.waitForSelector('#rescue-list',{state:'attached'});
   await page.waitForSelector('#triage button');
   await check();
-  await post(api,'danh-muc/doi',{name:'Đội diễn tập'});
+  if(await page.locator('#team-form,#rescue-list select[aria-label="Đội hỗ trợ"]').count())throw Error('Còn bước chọn đội');
   await page.locator('#triage button',{hasText:'Tiếp nhận'}).click();
   await page.locator('#triage button',{hasText:'Lập phiếu'}).click();
-  for(const name of ['Xác minh','Phân công'])await page.locator('#rescue-list button',{hasText:name}).click();
+  await page.locator('#rescue-list button',{hasText:'Tiếp nhận'}).click();
   await page.fill('#rescue-list textarea','Đã hỗ trợ');
   await page.locator('#rescue-list button',{hasText:'Kết thúc'}).click();
   await page.locator('#rescue-list p',{hasText:'Kết quả: Đã hỗ trợ'}).waitFor();

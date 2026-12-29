@@ -102,7 +102,9 @@ async function show(person) {
                 </td>
                 <td>{{ p.role_name }}</td>
                 <td>{{ p.area || 'Toàn phường' }}</td>
-                <td>{{ p.phone || '—' }}</td>
+                <td>
+                  <strong class="data-value">{{ p.phone || '—' }}</strong>
+                </td>
                 <td><StaffActions v-if="admin" :person="p" /><template v-else>Chỉ xem</template></td>
               </tr>
             </tbody>
@@ -128,9 +130,9 @@ async function show(person) {
           {{ contact.role_name }} · {{ contact.area ? 'TDP ' + contact.area : 'Ban chỉ huy phường' }}
         </p>
         <div id="info-phone">
-          <a v-if="contact.phone" :href="'tel:' + contact.phone">{{ contact.phone }}</a><span v-else
-            >—</span
-          >
+          <a v-if="contact.phone" :href="'tel:' + contact.phone"
+            ><strong class="data-value">{{ contact.phone }}</strong></a
+          ><span v-else>—</span>
         </div></template
       ></UiDialog
     >

@@ -10,16 +10,8 @@ const labels = { nhap: 'Bản nháp', da_duyet: 'Đã duyệt', da_phat: 'Đã p
 const approver = ['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator);
 const busy = ref(false),
   drafts = reactive({});
-function description(r) {
-  let text =
-    r.areaName + ' · ' + (r.report ? 'Đã báo cáo' : r.acknowledgedAt ? 'Đã xác nhận' : 'Chưa xác nhận');
-  if (r.ackBy) text += ' · ' + (r.proxyAck ? 'Xác nhận hộ' : 'Tổ xác nhận') + ' (' + r.ackBy + ')';
-  if (r.reportBy)
-    text += ' · ' + (r.proxyReport ? 'Báo cáo hộ' : 'Tổ báo cáo') + ' (' + r.reportBy + ')';
-  return text + (r.report ? ' · ' + r.report : '');
-}
 async function act(action, areaId) {
-  if (action === 'huy_nhap' && !(await ask('Hủy bản nháp này?'))) return;
+  if (action === 'huy_nhap' && !(await ask(['Hủy bản nháp ', props.order.title, '?']))) return;
   busy.value = true;
   try {
     await postRescue('/api/dieu-hanh/lenh/' + props.order.id, {
@@ -57,9 +49,28 @@ async function act(action, areaId) {
       >Phát lệnh</UiButton
     >
     <div v-for="r in order.recipients" :key="r.areaId" class="recipient">
-      <p>{{ description(r) }}</p>
+      <p>
+        <strong class="data-value">{{ r.areaName }}</strong> ·
+        {{ r.report ? 'Đã báo cáo' : r.acknowledgedAt ? 'Đã xác nhận' : 'Chưa xác nhận' }}
+        <template v-if="r.ackBy">
+          · {{ r.proxyAck ? 'Xác nhận hộ' : 'Tổ xác nhận' }} (<strong class="data-value">{{
+            r.ackBy
+          }}</strong
+          >)</template
+        >
+        <template v-if="r.reportBy">
+          · {{ r.proxyReport ? 'Báo cáo hộ' : 'Tổ báo cáo' }} (<strong class="data-value">{{
+            r.reportBy
+          }}</strong
+          >)</template
+        >
+        <template v-if="r.report"> · {{ r.report }}</template>
+      </p>
       <template v-if="r.result"
-        ><p>{{ r.result.location }} · Hỗ trợ {{ r.result.people }} · Sơ tán {{ r.result.evacuated }}</p>
+        ><p>
+          <strong class="data-value">{{ r.result.location }}</strong> · Hỗ trợ {{ r.result.people }} · Sơ
+          tán {{ r.result.evacuated }}
+        </p>
         <img v-if="r.result.photo" :src="r.result.photo" alt="Ảnh kết quả" style="max-width: 100%"
       /></template>
       <template v-if="order.status === 'da_phat'">

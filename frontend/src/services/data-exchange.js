@@ -37,7 +37,7 @@ const exports = [
     path: '/api/dieu-hanh/cau-cuu',
     command: true,
     rows: (d) => [
-      ['Mã', 'Thời gian', 'Tổ', 'Số người', 'Tình trạng', 'Ưu tiên', 'Mốc', 'Ghi chú', 'Đội'],
+      ['Mã', 'Thời gian', 'Tổ', 'Số người', 'Tình trạng', 'Ưu tiên', 'Mốc', 'Ghi chú', 'Kết quả'],
       ...ViewData.filterReports(d.data, rescue.filters.value).map((r) => [
         r.id,
         r.received_at,
@@ -47,7 +47,7 @@ const exports = [
         r.priority,
         r.landmark,
         r.notes,
-        r.team_name,
+        r.outcome,
       ]),
     ],
   },
@@ -97,12 +97,6 @@ const exports = [
     ],
   },
   {
-    anchor: 'team-form',
-    title: 'Xuất danh mục đội',
-    path: '/api/danh-muc/doi',
-    rows: (data) => [['Tên'], ...data.data.map((x) => [x.name])],
-  },
-  {
     anchor: 'area-search',
     title: 'Xuất tất cả tổ dân phố',
     path: '/api/to-dan-pho',
@@ -140,7 +134,6 @@ for (const item of exports) {
         'public-notice-form': 'public_notices',
         notifications: 'notifications',
         'site-form': 'sites',
-        'team-form': 'teams',
         'area-search': 'areas',
         'map-feature-form': 'map_features',
       }[item.anchor];

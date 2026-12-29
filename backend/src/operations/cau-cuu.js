@@ -140,12 +140,12 @@ export async function handleRescue(req, path, json, res) {
       await lockActiveIncident(client, exerciseId);
       const [before, after] = transition;
       const outcome = typeof body.outcome === 'string' ? body.outcome.trim() : '';
-      if (body.action === 'ket_thuc' && (!outcome || outcome.length > 500))
+      if (after === 'da_ket_thuc' && (!outcome || outcome.length > 500))
         throw new HttpError(400, 'Nhập kết quả hỗ trợ từ 1 đến 500 ký tự.');
       const changed = await client.query(
         `UPDATE sos_reports SET status=$1,outcome=$5
         WHERE id=$2 AND incident_id=$3 AND status=$4 RETURNING id,citizen_report_id`,
-        [after, match[1], exerciseId, before, body.action === 'ket_thuc' ? outcome : null]
+        [after, match[1], exerciseId, before, after === 'da_ket_thuc' ? outcome : null]
       );
       if (!changed.rowCount) {
         await client.query('ROLLBACK');
@@ -173,7 +173,7 @@ export async function handleRescue(req, path, json, res) {
           [match[1], body.teamId]
         );
       }
-      if (body.action === 'ket_thuc') {
+      if (after === 'da_ket_thuc') {
         if (changed.rows[0].citizen_report_id) {
           const done = await client.query(
             `UPDATE citizen_status_reports SET completed_at=now()

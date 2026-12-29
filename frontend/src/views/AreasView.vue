@@ -1,4 +1,5 @@
 <script setup>
+import RecordActions from '../components/RecordActions.vue';
 import { focusPoint } from '../services/fieldTools.js';
 
 import { display } from '../composables/useDisplay.js';
@@ -41,6 +42,7 @@ async function locate(area) {
     </div>
     <section>
       <h2>Tổ dân phố</h2>
+      <RecordActions />
       <div class="area-tools">
         <label class="search-label"
           >Tìm tổ
@@ -68,6 +70,7 @@ async function locate(area) {
             @click="locate(area)"
             >Xem</UiButton
           >
+          <RecordActions :record="area" />
         </li>
       </ul>
     </section>

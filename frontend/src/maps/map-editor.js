@@ -11,16 +11,48 @@ const editorStatus = document.getElementById('map-editor-status');
 const risks = [...document.querySelectorAll('[data-risk]')];
 for (const input of risks) input.addEventListener('change', loadMapFeatures);
 let drawMode = null;
+const types = document.getElementById('feature-symbol');
+const choices = document.createElement('div');
+choices.className = 'choice-bar';
+types.closest('label').after(choices);
+types.closest('label').classList.add('symbol-select');
+for (const option of types.options) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'secondary';
+  button.textContent = option.textContent;
+  button.onclick = () => {
+    types.value = option.value;
+    types.dispatchEvent(new Event('change'));
+    syncChoices();
+  };
+  choices.append(button);
+}
+function syncChoices() {
+  Array.from(choices.children).forEach((button, i) =>
+    button.setAttribute('aria-pressed', String(types.selectedIndex === i))
+  );
+}
+syncChoices();
+types.form.addEventListener('reset', () => queueMicrotask(syncChoices));
 const radius = document.getElementById('radius-m');
 radius.oninput = redrawDraft;
+for (const meters of [100, 250, 500, 1000]) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'secondary';
+  b.textContent = meters + ' m';
+  b.onclick = () => {
+    radius.value = meters;
+    redrawDraft();
+  };
+  document.getElementById('radius-presets').append(b);
+}
 function setMode(mode) {
   drawMode = mode;
+  document.getElementById('radius-presets').hidden = mode !== 'radius';
   radius.disabled = document.getElementById('radius-box').hidden = mode !== 'radius';
-  document.getElementById('feature-symbol').closest('label').hidden = [
-    'zone',
-    'radius',
-    'line',
-  ].includes(mode);
+  choices.hidden = ['zone', 'radius', 'line'].includes(mode);
   for (const key of ['point', 'line', 'zone', 'radius'])
     document.getElementById('draw-' + key).setAttribute('aria-pressed', String(mode === key));
 }
@@ -96,6 +128,29 @@ onMapReady((instance) =>
     document.getElementById('draw-hint').textContent = editorStatus.textContent;
   })
 );
+const list = document.getElementById('map-feature-list');
+const prev = document.getElementById('features-prev'),
+  next = document.getElementById('features-next');
+let page = 1;
+const pageSize = 6;
+function showPage(n) {
+  const rows = Array.from(list.children),
+    count = Math.max(1, Math.ceil(rows.length / pageSize));
+  page = Math.max(1, Math.min(n, count));
+  rows.forEach((row, i) => {
+    row.hidden = Math.floor(i / pageSize) !== page - 1;
+  });
+  prev.disabled = page === 1;
+  next.disabled = page === count;
+  document.getElementById('features-page').textContent =
+    'Trang ' + page + ' / ' + count + ' · ' + rows.length + ' đối tượng';
+}
+function changePage(n) {
+  showPage(n);
+  document.getElementById('features-heading').scrollIntoView({ block: 'start' });
+}
+prev.onclick = () => changePage(page - 1);
+next.onclick = () => changePage(page + 1);
 export async function loadMapFeatures() {
   const request = ++featureRequest;
   const isPublic = document.body.dataset.group !== 'command';
@@ -108,7 +163,6 @@ export async function loadMapFeatures() {
     const { data } = await response.json();
     if (request !== featureRequest) return;
     featureLayer.clearLayers();
-    const list = document.getElementById('map-feature-list');
     list.replaceChildren();
     for (const feature of data) {
       const label = document.createElement('span');
@@ -130,7 +184,7 @@ export async function loadMapFeatures() {
           ' · ' +
           (g.radius ? 'Bán kính ' + g.radius + ' m' : 'Vùng nguy hiểm') +
           (feature.published ? '' : ' · Nháp');
-      L.geoJSON(g, {
+      const layer = L.geoJSON(g, {
         style,
         pointToLayer: (_, latlng) =>
           g.radius
@@ -146,7 +200,23 @@ export async function loadMapFeatures() {
         const badge = document.createElement('small');
         badge.textContent = feature.published ? 'Công khai' : 'Bản nháp';
         badge.className = feature.published ? 'published' : 'draft';
-        row.append(description, badge);
+        const icon = mapSymbol(zone ? 'flag' : feature.symbol, style.color).createIcon();
+        icon.className = 'object-icon';
+        icon.removeAttribute('style');
+        icon.setAttribute('aria-hidden', 'true');
+        description.prepend(icon);
+        const view = document.createElement('button');
+        view.type = 'button';
+        view.textContent = 'Xem trên bản đồ';
+        view.onclick = () => {
+          const toggle = document.getElementById('layer-features');
+          if (!toggle.checked) toggle.click();
+          map.getContainer().scrollIntoView({ block: 'center' });
+          map.invalidateSize();
+          map.fitBounds(layer.getBounds(), { padding: [32, 32], maxZoom: 17, animate: false });
+          map.openPopup(label.cloneNode(true), layer.getBounds().getCenter(), { autoPan: false });
+        };
+        row.append(description, badge, view);
         const publish = document.createElement('button');
         publish.type = 'button';
         publish.textContent = feature.published ? 'Ẩn công khai' : 'Công khai';
@@ -168,7 +238,7 @@ export async function loadMapFeatures() {
         remove.dataset.action = 'delete';
         remove.textContent = 'Xóa';
         remove.onclick = async () => {
-          if (!(await ask('Xóa đối tượng này?'))) return;
+          if (!(await ask(['Xóa đối tượng ', feature.name, '?']))) return;
           try {
             const r = await fetch('/api/ban-do/' + feature.id, { method: 'DELETE' });
             if (!r.ok) throw new Error();
@@ -180,23 +250,34 @@ export async function loadMapFeatures() {
         if (g.type === 'Point' && !g.radius) {
           const move = document.createElement('button');
           move.type = 'button';
-          move.textContent = 'Sửa ghim';
+          move.textContent = 'Đổi vị trí';
           move.onclick = () => {
+            view.click();
             startDrawing('point');
             vertices = [[g.coordinates[1], g.coordinates[0]]];
             redrawDraft();
             editor.dataset.editId = feature.id;
             document.getElementById('feature-name').value = feature.name;
-            document.getElementById('feature-symbol').value = feature.symbol;
+            types.value = feature.symbol;
+            syncChoices();
             document.getElementById('feature-published').checked = feature.published;
             editorStatus.textContent = 'Đang sửa ghim. Chạm bản đồ để đổi vị trí hoặc lưu thông tin.';
           };
           row.append(move);
         }
-        row.append(publish, remove);
+
+        const edit = document.createElement('button');
+        edit.type = 'button';
+        edit.textContent = 'Sửa';
+        edit.onclick = () =>
+          window.dispatchEvent(
+            new CustomEvent('openrecord', { detail: { action: 'edit', record: feature } })
+          );
+        row.append(edit, publish, remove);
         list.append(row);
       }
     }
+    showPage(page);
   } catch {
     if (request === featureRequest)
       editorStatus.textContent = 'Chưa tải được lớp ghim và đường. Kiểm tra cập nhật cơ sở dữ liệu.';

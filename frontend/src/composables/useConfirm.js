@@ -3,7 +3,8 @@ const current = shallowRef(null);
 const queue = [];
 export function confirmAction(message, notice = false, title) {
   return new Promise((resolve) => {
-    const request = { message, notice, title, resolve };
+    const parts = Array.isArray(message) ? message : [message];
+    const request = { message: parts.join(''), parts, notice, title, resolve };
     if (current.value) queue.push(request);
     else current.value = request;
   });

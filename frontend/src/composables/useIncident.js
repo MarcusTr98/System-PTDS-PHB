@@ -25,7 +25,11 @@ export function useIncident() {
   async function change(action, form) {
     if (busy.value) return;
     const incidentId = incident.value?.id;
-    if (action === 'ket-thuc' && !(await ask('Kết thúc sự kiện đang mở?'))) return;
+    if (
+      action === 'ket-thuc' &&
+      !(await ask(['Kết thúc sự kiện ', incident.value?.name || 'đang mở', '?']))
+    )
+      return;
     const body =
       action === 'hien-tai'
         ? { name: draft['incident-title'], type: draft['incident-type'] }

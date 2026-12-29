@@ -1,4 +1,5 @@
 <script setup>
+import RecordActions from '../components/RecordActions.vue';
 import { display } from '../composables/useDisplay.js';
 import UiButton from '../components/UiButton.vue';
 import CabinetMap from '../components/CabinetMap.vue';
@@ -30,33 +31,30 @@ const {
     <section id="stock-directory" :hidden="!command && !staff">
       <div class="panel-heading" id="stock-heading">
         <h2>Tủ cứu hộ tại cầu</h2>
+        <RecordActions />
         <UiButton class="secondary" id="stock-refresh" @click="refresh">Cập nhật</UiButton>
       </div>
       <div id="stock-list">
-        <template v-if="command"
-          ><UiButton
-            v-for="row in rows"
-            :key="row.id"
-            class="secondary"
-            :data-id="row.id"
-            :aria-pressed="row.id === selected"
-            @click="select(row.id, true)"
-          >
-            <strong>{{ row.name }}</strong><span>Áo phao · {{ row.life_jackets ?? '—' }}</span
-            ><span>Phao · {{ row.buoys ?? '—' }}</span></UiButton
-          ></template
-        >
-        <template v-else-if="staff"
+        <template v-if="command || staff"
           ><article v-for="row in rows" :key="row.id" class="rescue-card">
             <strong>{{ row.name }}</strong>
             <p>{{ row.route }}</p>
             <p>Áo phao · {{ row.life_jackets ?? '—' }} Phao · {{ row.buoys ?? '—' }}</p>
-            <CabinetMap :cabinet="row" /></article
+            <div>
+              <CabinetMap :cabinet="row" />
+              <UiButton
+                v-if="command"
+                :data-id="row.id"
+                :aria-pressed="row.id === selected"
+                @click="select(row.id, true)"
+                >Kiểm kê · Nhập / xuất</UiButton
+              >
+              <RecordActions :record="row" />
+            </div></article
         ></template>
       </div>
     </section>
     <section ref="stock-panel" id="stock-panel" :hidden="!command">
-      <div id="stock-map"><CabinetMap v-if="command && current" :cabinet="current" /></div>
       <h2 id="stock-name">
         {{ current ? current.name + ' · ' + current.route : 'Chọn tủ để kiểm kê' }}
       </h2>
@@ -108,7 +106,10 @@ const {
             >{{ entry.action }} · {{ entry.item }} · {{ entry.before_count ?? '—' }} →
             {{ entry.after_count ?? '—' }}</strong
           >
-          <small>{{ new Date(entry.recorded_at).toLocaleString('vi-VN') }} · {{ entry.actor }}</small>
+          <small
+            >{{ new Date(entry.recorded_at).toLocaleString('vi-VN') }} ·
+            <strong class="data-value">{{ entry.actor }}</strong></small
+          >
           <p v-if="entry.note">{{ entry.note }}</p>
         </article>
       </div>

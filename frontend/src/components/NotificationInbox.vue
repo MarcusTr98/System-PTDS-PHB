@@ -29,7 +29,8 @@ async function mark(id) {
     <p v-for="item in notifications?.data" :key="item.id">
       {{ labels[item.event_type] || item.event_type }} ·
       <a v-if="item.area" href="#page/reports"
-        >{{ item.area }} · {{ item.title }} · hỗ trợ {{ item.people ?? '—' }} · sơ tán
+        ><strong class="data-value">{{ item.area }}</strong> ·
+        <strong class="data-value">{{ item.title }}</strong> · hỗ trợ {{ item.people ?? '—' }} · sơ tán
         {{ item.evacuated ?? '—' }}</a
       >
       <time :datetime="item.created_at">{{ new Date(item.created_at).toLocaleString('vi-VN') }}</time>

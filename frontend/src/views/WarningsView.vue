@@ -1,4 +1,6 @@
 <script setup>
+import { ask } from '../services/ui.js';
+import RecordActions from '../components/RecordActions.vue';
 import { ref } from 'vue';
 import { display } from '../composables/useDisplay.js';
 import UiInput from '../components/UiInput.vue';
@@ -49,7 +51,7 @@ async function publish(event) {
     noticeStatus.value = 'Thời gian hiệu lực đã qua.';
     return;
   }
-  if (!window.confirm('Đăng công khai đến người dân?\n' + preview.value)) return;
+  if (!(await ask(['Đăng công khai đến người dân?\n', title, '\n' + body]))) return;
   publishing.value = true;
   try {
     const response = await publishNotice(
@@ -115,11 +117,15 @@ useWindowEvent('pagechanged', (e) => {
     </section>
     <section v-if="display.page === 'warnings'">
       <h2>Đang hiển thị trên cổng thông tin</h2>
+      <RecordActions />
       <p v-if="!notices.length">Chưa có thông báo còn hiệu lực.</p>
-      <details v-for="item in notices" :key="item.id">
-        <summary>{{ item.title }} · {{ new Date(item.published_at).toLocaleString('vi-VN') }}</summary>
-        <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ item.body }}</p>
-      </details>
+      <article class="notice-card" v-for="item in notices" :key="item.id">
+        <details>
+          <summary>{{ item.title }} · {{ new Date(item.published_at).toLocaleString('vi-VN') }}</summary>
+          <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ item.body }}</p>
+        </details>
+        <RecordActions :record="item" />
+      </article>
     </section>
     <details class="reference-press" v-if="display.page === 'warnings'">
       <summary>Tin báo chí tham khảo</summary>

@@ -65,7 +65,9 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
             >
             <div>
               <label v-for="area in group.rows" :key="area.id"
-                ><input v-model="selected" type="checkbox" :value="area.id" />{{ area.name }}</label
+                ><input v-model="selected" type="checkbox" :value="area.id" /><span class="data-value">{{
+                  area.name
+                }}</span></label
               >
             </div>
           </UiDropdown>

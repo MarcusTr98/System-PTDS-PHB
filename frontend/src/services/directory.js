@@ -40,15 +40,13 @@ async function placeOnClick({ latlng }) {
   const option = placing;
   cancelPlacement();
   if (
-    !(await ask(
-      'Lưu vị trí ' +
-        option.textContent +
-        ' tại ' +
-        latlng.lat.toFixed(6) +
-        ', ' +
-        latlng.lng.toFixed(6) +
-        '?'
-    ))
+    !(await ask([
+      'Lưu vị trí ',
+      option.textContent,
+      ' tại ',
+      latlng.lat.toFixed(6) + ', ' + latlng.lng.toFixed(6),
+      '?',
+    ]))
   )
     return;
   try {

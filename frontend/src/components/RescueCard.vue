@@ -1,6 +1,7 @@
 <script setup>
+import IncidentContact from './IncidentContact.vue';
 import { computed, ref } from 'vue';
-import { teams, loadRescues, rescueLabels } from '../composables/useDispatch.js';
+import { loadRescues, rescueLabels } from '../composables/useDispatch.js';
 import { postRescue, el } from '../services/api.js';
 import { ask } from '../services/ui.js';
 import UiBadge from './UiBadge.vue';
@@ -8,14 +9,17 @@ import UiButton from './UiButton.vue';
 const props = defineProps({ report: { type: Object, required: true } });
 const priorities = { khan_cap: 'Khẩn cấp', cao: 'Ưu tiên cao', thuong: 'Thường', thap: 'Ưu tiên thấp' };
 const actions = {
-  moi_nhan: ['xac_minh', 'Xác minh'],
-  dang_xac_minh: ['phan_cong', 'Phân công'],
+  moi_nhan: ['xac_minh', 'Tiếp nhận'],
+  dang_xac_minh: ['hoan_tat', 'Kết thúc'],
   da_phan_cong: ['ket_thuc', 'Kết thúc'],
 };
 const action = computed(() => actions[props.report.status]);
-const team = ref(null),
-  outcome = ref(null),
+const outcome = ref(null),
   busy = ref(false);
+function setOutcome(text) {
+  outcome.value.value = text;
+  outcome.value.dispatchEvent(new Event('input', { bubbles: true }));
+}
 async function update() {
   busy.value = true;
   try {
@@ -25,7 +29,6 @@ async function update() {
     }
     await postRescue('/api/dieu-hanh/cau-cuu/' + props.report.id, {
       action: action.value[0],
-      teamId: team.value?.value,
       outcome: outcome.value?.value,
     });
     el('situation-refresh').click();
@@ -48,15 +51,34 @@ async function update() {
       }}{{ report.citizen_report_id ? ' · Tin dân gửi' : '' }}</strong
     >
     <small class="muted tabular-nums">{{ new Date(report.received_at).toLocaleString('vi-VN') }}</small>
-    <p>
-      {{ report.notes }} · {{ report.people_count }} người{{
-        report.team_name ? ' · ' + report.team_name : ''
-      }}{{ report.landmark ? ' · ' + report.landmark : ''
-      }}{{ report.outcome ? ' · Kết quả: ' + report.outcome : '' }}
-    </p>
+    <details open>
+      <summary>Chi tiết</summary>
+      <p>
+        {{ report.notes }} · {{ report.people_count }} người{{
+          report.landmark ? ' · ' + report.landmark : ''
+        }}{{ report.outcome ? ' · Kết quả: ' + report.outcome : '' }}
+      </p>
+    </details>
+    <IncidentContact
+      :area="report.area_name"
+      :lat="report.latitude"
+      :lng="report.longitude"
+      :label="report.landmark"
+    />
     <template v-if="action">
+      <div class="choice-bar" v-if="action[0] !== 'xac_minh'">
+        <button
+          v-for="text in ['Đã hỗ trợ tại chỗ', 'Đã sơ tán an toàn', 'Đã đưa đến điểm an toàn']"
+          :key="text"
+          class="secondary"
+          type="button"
+          @click="setOutcome(text)"
+        >
+          {{ text }}
+        </button>
+      </div>
       <textarea
-        v-if="action[0] === 'ket_thuc'"
+        v-if="action[0] !== 'xac_minh'"
         ref="outcome"
         :data-ticket="report.id"
         required
@@ -64,9 +86,7 @@ async function update() {
         placeholder="Kết quả hỗ trợ (bắt buộc)"
         aria-label="Kết quả hỗ trợ"
       ></textarea>
-      <select v-if="action[0] === 'phan_cong'" ref="team" aria-label="Đội hỗ trợ">
-        <option v-for="item in teams" :key="item.id" :value="item.id">{{ item.name }}</option>
-      </select>
+
       <UiButton :busy="busy" @click="update">{{ action[1] }}</UiButton>
     </template>
   </article>

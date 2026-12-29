@@ -26,19 +26,23 @@ function button(label, fn) {
 export async function changePin(person, initial = false) {
   if (person) {
     if (
-      !(await ask(
-        'Cấp mã kích hoạt mới cho ' + person.name + '? PIN cũ và các phiên đăng nhập sẽ hết hiệu lực.'
-      ))
+      !(await ask([
+        'Cấp mã kích hoạt mới cho ',
+        person.name,
+        '? PIN cũ và các phiên đăng nhập sẽ hết hiệu lực.',
+      ]))
     )
       return;
     try {
       const { activationCode } = await postRescue('/api/admin/pin', { id: person.user_id });
       await ask(
-        'Mã kích hoạt của ' +
-          person.name +
-          ' là ' +
-          activationCode +
+        [
+          'Mã kích hoạt của ',
+          person.name,
+          ' là ',
+          activationCode,
           '. Chỉ hiển thị lần này. Giao riêng cho cán bộ, dùng một lần trong 15 phút. Sau khi đăng nhập, đổi PIN trong 5 phút.',
+        ],
         true
       );
     } catch (err) {

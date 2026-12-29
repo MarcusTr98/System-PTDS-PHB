@@ -44,8 +44,8 @@ let origin;
 export function setOrigin(value) {
   origin = value;
 }
-function destinationMap(item, name, dest, destination, popup = false, embed = true) {
-  if (embed && !popup && dest.every(Number.isFinite)) {
+function destinationMap(item, name, dest, destination, popup = false) {
+  if (!popup && dest.every(Number.isFinite)) {
     const frame = node('iframe', null, 'school-map');
     frame.loading = 'lazy';
     frame.title = 'Google Maps · ' + name;
@@ -78,7 +78,7 @@ export function cabinetMap(item, cabinet) {
     return;
   }
   const point = [Number(cabinet.latitude), Number(cabinet.longitude)];
-  destinationMap(item, cabinet.name, point, point.join(','), false, false);
+  destinationMap(item, cabinet.name, point, point.join(','));
   item.append(node('small', 'Vị trí tham khảo · Kiểm tra lối tiếp cận trước khi đi.'));
 }
 
@@ -92,8 +92,15 @@ export function siteInfo(item, s, popup = false) {
     img.onerror = () => img.remove();
     item.prepend(img);
   }
-  const details = [s.address, s.manager && 'Phụ trách ' + s.manager].filter(Boolean);
-  if (s.occupied != null && details.length) item.append(node('p', details.join(' · ')));
+  if (s.occupied != null && (s.address || s.manager)) {
+    const details = node('p', s.address || '');
+    if (s.manager)
+      details.append(
+        s.address ? ' · Phụ trách ' : 'Phụ trách ',
+        node('strong', s.manager, 'data-value')
+      );
+    item.append(details);
+  }
   if (s.approach) item.append(node('p', s.approach));
   if (locationConflict(s)) {
     item.append(

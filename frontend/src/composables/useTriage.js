@@ -87,7 +87,7 @@ export async function processReport(row, ticket = false) {
       await nextTick();
       tickets.get(id)?.$el?.scrollIntoView({ block: 'center' });
     } else {
-      if (row.accepted_at && !(await ask('Đã hỗ trợ xong tại chỗ, không cần điều đội cứu hộ?'))) return;
+      if (row.accepted_at && !(await ask('Xác nhận đã hỗ trợ xong tại chỗ?'))) return;
       await postRescue(row.accepted_at ? '/api/dieu-hanh/trang-thai/' + row.id : '/api/nhan-tin', body);
     }
     await display.reloadSituation?.();

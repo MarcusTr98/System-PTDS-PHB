@@ -43,7 +43,6 @@ export async function checkCatalog(page) {
   const paths = {
     sites: 'areas/sites',
     areas: 'areas',
-    teams: 'rescue',
     cabinets: 'areas/cabinets',
     map_features: 'map',
     public_notices: 'warnings',
@@ -52,14 +51,13 @@ export async function checkCatalog(page) {
     sites:
       'code name latitude longitude address manager_id manager approach photo capacity facility low high upperLow upperHigh note',
     areas: 'code name latitude longitude',
-    teams: 'name',
     cabinets: 'code name latitude longitude route buoys life_jackets note',
     map_features: 'name geometry symbol published',
     public_notices: 'name body',
   })) {
     await page.goto(new URL('/#page/' + paths[table], page.url()).href);
     await page.waitForFunction((key) => document.querySelector('#edit-table').value === key, table);
-    await page.click('#admin-directory > summary');
+    await page.locator('.browse-records:visible').first().click();
     await page.click('#new-record');
     await page.waitForSelector('#edit-catalog [data-action=create]');
     assert.deepEqual(
@@ -110,6 +108,6 @@ export async function checkCatalog(page) {
     );
     console.log('Tạo, đọc, sửa, hủy xóa và xóa đạt', table);
   }
-  await page.click('#admin-directory > summary');
-  console.log('Bảy biểu mẫu danh mục, điều kiện chức danh và bàn phím đạt');
+  await page.click('#admin-directory .dialog-close');
+  console.log('Sáu biểu mẫu danh mục, điều kiện chức danh và bàn phím đạt');
 }

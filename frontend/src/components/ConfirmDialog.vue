@@ -29,7 +29,12 @@ watch(
         <h2 id="question-title">
           {{ current.title || (current.notice ? 'Thông báo' : 'Xác nhận thao tác') }}
         </h2>
-        <p :id="current.title ? 'question-description' : undefined">{{ current.message }}</p>
+        <p :id="current.title ? 'question-description' : undefined">
+          <template v-for="(part, i) in current.parts" :key="i"
+            ><strong v-if="i % 2" class="data-value">{{ part }}</strong
+            ><template v-else>{{ part }}</template></template
+          >
+        </p>
         <div>
           <UiButton class="secondary" value="no" :hidden="current.notice">Hủy</UiButton>
           <UiButton value="yes" :data-action="destructive ? 'delete' : undefined">{{

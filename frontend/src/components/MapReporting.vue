@@ -1,36 +1,40 @@
 <script setup>
-import { computed, ref, shallowRef, onUnmounted } from 'vue';
+import { MapPin, TriangleAlert, Send } from 'lucide-vue-next';
+import { computed, ref, onUnmounted, nextTick } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { display } from '../composables/useDisplay.js';
 import { postRescue, locationConflict } from '../services/api.js';
 import { setOrigin } from '../services/fieldTools.js';
 import { map, onMapReady } from '../maps/leaflet.js';
 import PublicSite from './PublicSite.vue';
-const sites = shallowRef([]),
-  origin = ref(null),
+const props = defineProps({ sites: { type: Array, required: true } });
+const origin = ref(null),
   status = ref(''),
   risk = ref(false),
   busy = ref(false),
   kind = ref('Ngập lụt'),
   note = ref('');
-let point, mode, marker;
+const riskForm = ref(null);
+let point, marker;
+const mode = ref(null);
 const nearby = computed(() => {
   if (!origin.value) return [];
   const distance = (s) => L.latLng(origin.value).distanceTo([s.latitude, s.longitude]);
-  return sites.value
+  return props.sites
     .filter((s) => s.latitude != null && !locationConflict(s))
     .sort((a, b) => distance(a) - distance(b));
 });
 function locate(value) {
   origin.value = value;
   setOrigin(value);
-  window.dispatchEvent(new CustomEvent('attachpoint', { detail: value }));
 }
-useWindowEvent('directoryready', (e) => {
-  sites.value = e.detail.sites;
-});
 useWindowEvent('located', (e) => locate(e.detail));
 useWindowEvent('clearpoint', clearMarker);
+useWindowEvent('openintake', () => {
+  mode.value = null;
+  risk.value = false;
+  status.value = '';
+});
 useWindowEvent('statussent', clearMarker);
 function clearMarker() {
   marker?.remove();
@@ -38,17 +42,18 @@ function clearMarker() {
 }
 function report() {
   if (!origin.value) return;
-  location.hash = display.group === 'staff' ? 'page/workspaces' : 'page/public';
   locate(origin.value);
+  window.dispatchEvent(new CustomEvent('attachpoint', { detail: origin.value }));
   requestAnimationFrame(() => window.dispatchEvent(new Event('openintake')));
 }
 function pick(key) {
-  mode = key;
+  mode.value = key;
   risk.value = false;
   clearMarker();
   status.value = key
     ? 'Chạm bản đồ để đặt ghim ' + (key === 'risk' ? 'nguy cơ' : 'vị trí cần báo') + '.'
     : '';
+  if (key) window.dispatchEvent(new Event('closeintake'));
   if (key) map.getContainer().scrollIntoView({ block: 'center' });
   else {
     origin.value = null;
@@ -57,16 +62,19 @@ function pick(key) {
   }
 }
 function select(e) {
-  if (!mode || busy.value) return;
+  if (!mode.value || busy.value) return;
   point = [e.latlng.lat, e.latlng.lng];
   clearMarker();
   marker = L.circleMarker(point, { color: '#bb2433' }).addTo(map);
   status.value = 'Đã ghim ' + point.map((n) => n.toFixed(6)).join(', ');
-  if (mode === 'person') {
-    mode = null;
+  if (mode.value === 'person') {
+    mode.value = null;
     origin.value = point;
     report();
-  } else risk.value = true;
+  } else {
+    risk.value = true;
+    nextTick(() => riskForm.value?.scrollIntoView({ block: 'center' }));
+  }
 }
 const stop = onMapReady((instance) => instance.on('click', select));
 onUnmounted(() => {
@@ -86,7 +94,7 @@ async function submit() {
       lng: point[1],
     });
     status.value = 'Đã gửi, đang chờ xác minh.';
-    mode = null;
+    mode.value = null;
     risk.value = false;
     note.value = '';
     kind.value = 'Ngập lụt';
@@ -100,21 +108,21 @@ async function submit() {
 </script>
 <template>
   <div class="map-tool-actions">
-    <button class="secondary" :hidden="!origin" @click="report">
-      Báo tình trạng tại vị trí của tôi
-    </button>
-    <button class="secondary" @click="pick('person')">Ghim để báo tình trạng</button
-    ><button class="secondary" @click="pick('risk')">Báo vùng nguy hiểm</button
-    ><button class="secondary" @click="pick(null)">Hủy ghim</button>
+    <button class="secondary" :hidden="!origin" @click="report">Báo tại đây</button>
+    <button class="secondary" @click="pick('person')">
+      <MapPin :size="17" aria-hidden="true" /> Ghim vị trí</button
+    ><button class="secondary" @click="pick('risk')">
+      <TriangleAlert :size="17" aria-hidden="true" /> Báo nguy cơ</button
+    ><button v-if="origin || mode" class="secondary" @click="pick(null)">Hủy ghim</button>
   </div>
   <p role="status">{{ status }}</p>
-  <details v-if="origin" open class="route-list">
-    <summary>Điểm sơ tán theo khoảng cách gần nhất</summary>
+  <details v-if="origin" class="route-list">
+    <summary>Điểm sơ tán gần tôi</summary>
     <ul>
       <PublicSite v-for="site in nearby" :key="site.id" :site="site" class="rescue-card" />
     </ul>
   </details>
-  <form v-if="risk" class="stack-form" @submit.prevent="submit">
+  <form ref="riskForm" v-if="risk" class="stack-form" @submit.prevent="submit">
     <label
       >Loại nguy cơ<select v-model="kind">
         <option>Ngập lụt</option>
@@ -125,6 +133,6 @@ async function submit() {
         <option>Nguy cơ khác</option>
       </select></label
     ><label>Mô tả hiện trường<textarea v-model="note" maxlength="300" required></textarea></label
-    ><button :disabled="busy">Gửi chỉ huy xác minh</button>
+    ><button :disabled="busy"><Send :size="17" aria-hidden="true" /> Gửi xác minh</button>
   </form>
 </template>

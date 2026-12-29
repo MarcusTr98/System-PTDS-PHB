@@ -34,7 +34,7 @@ const pageTitles = {
   orders: 'Lệnh điều hành',
   map: 'Bản đồ chung',
   warnings: 'Cảnh báo và thông báo',
-  reports: 'Báo cáo sơ bộ',
+  reports: 'Báo cáo',
   login: 'Đăng nhập',
   public: 'Cổng thông tin',
   workspaces: 'Hồ sơ và công việc',
@@ -55,15 +55,21 @@ function openDrawer() {
   syncMenu();
 }
 export function showPage() {
+  const report = location.hash === '#page/map/report' && currentGroup !== 'command';
   const notices = location.hash === '#page/notifications';
   if (['#page/sites', '#page/cabinets'].includes(location.hash))
     history.replaceState(null, '', location.hash.replace('#page/', '#page/areas/'));
-  const requested = notices
-    ? 'workspaces'
-    : location.hash
-        .slice(1)
-        .replace(/^page\//, '')
-        .replace(/^areas\//, '');
+  const jobs = location.hash === '#page/jobs' && currentGroup !== 'public';
+  const profile = location.hash === '#page/profile' && currentGroup !== 'public';
+  display.workspaceTab = notices ? 'inbox' : profile ? 'profile' : 'jobs';
+  const requested = report
+    ? 'map'
+    : jobs || profile || notices
+      ? 'workspaces'
+      : location.hash
+          .slice(1)
+          .replace(/^page\//, '')
+          .replace(/^areas\//, '');
   const key = access.pages.includes(requested)
     ? requested
     : currentGroup === 'public' && requested && Object.hasOwn(pageTitles, requested)
@@ -72,8 +78,9 @@ export function showPage() {
   const directory = ['areas', 'sites', 'cabinets'].includes(key);
   const parent = directory ? 'areas' : key;
   Object.assign(display, { directory, parent, page: key, title: pageTitles[key] });
-  if (notices || key !== requested) history.replaceState(null, '', '#page/' + key);
-  const mapPages = ['public', 'overview', 'map', 'rescue', 'sites', 'cabinets', 'areas', 'reports'];
+  if (jobs || profile || report || notices || key !== requested)
+    history.replaceState(null, '', '#page/' + key);
+  const mapPages = ['map', 'sites', 'areas'];
   display.mapVisible = mapPages.includes(key);
   if (document.body.dataset.page !== key) {
     void fetch('/api/visit', {
@@ -93,10 +100,7 @@ export function showPage() {
     document.querySelector('meta[name=application-name]').content + ' · ' + pageTitles[key];
   closeDrawer();
   window.scrollTo({ top: 0, behavior: 'instant' });
-  if (notices && key === 'workspaces')
-    requestAnimationFrame(() =>
-      document.getElementById('notifications').closest('section').scrollIntoView({ block: 'center' })
-    );
+  if (report) requestAnimationFrame(() => window.dispatchEvent(new Event('openintake')));
   if (mapPages.includes(key) && typeof map !== 'undefined')
     requestAnimationFrame(() => map?.invalidateSize());
 }

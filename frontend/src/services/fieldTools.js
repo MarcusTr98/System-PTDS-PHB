@@ -1,6 +1,6 @@
 import { ask } from './ui.js';
 
-import { map } from '../maps/leaflet.js';
+import { map, onMapReady } from '../maps/leaflet.js';
 import { locationConflict, el } from './api.js';
 
 const node = (tag, text, cls) => {
@@ -25,6 +25,16 @@ function button(text, action) {
   return b;
 }
 export function focusPoint(coords, name) {
+  if (!map) {
+    const stop = onMapReady(() => {
+      stop();
+      requestAnimationFrame(() => {
+        if (map) focusPoint(coords, name);
+      });
+    });
+    location.hash = 'page/map';
+    return;
+  }
   el('map').scrollIntoView({ block: 'center' });
   map.invalidateSize();
   map.flyTo(coords, 17, { duration: 0.45 });
@@ -34,8 +44,8 @@ let origin;
 export function setOrigin(value) {
   origin = value;
 }
-function destinationMap(item, name, dest, destination, popup = false) {
-  if (!popup && dest.every(Number.isFinite)) {
+function destinationMap(item, name, dest, destination, popup = false, embed = true) {
+  if (embed && !popup && dest.every(Number.isFinite)) {
     const frame = node('iframe', null, 'school-map');
     frame.loading = 'lazy';
     frame.title = 'Google Maps · ' + name;
@@ -68,7 +78,7 @@ export function cabinetMap(item, cabinet) {
     return;
   }
   const point = [Number(cabinet.latitude), Number(cabinet.longitude)];
-  destinationMap(item, cabinet.name, point, point.join(','));
+  destinationMap(item, cabinet.name, point, point.join(','), false, false);
   item.append(node('small', 'Vị trí tham khảo · Kiểm tra lối tiếp cận trước khi đi.'));
 }
 

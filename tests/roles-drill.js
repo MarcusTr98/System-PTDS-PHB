@@ -101,7 +101,7 @@ try{
           }
         }
         if(v==='areas/cabinets'&&!command&&process.env.CLEAN_INSTALL!=='1'){
-          await p.waitForSelector('#stock-list article iframe.school-map');
+          await p.waitForSelector('#stock-list article .map-tool-actions button');
           const aligned=await p.evaluate(()=>{
             const rows=new Map();
             for(const card of document.querySelectorAll('#stock-list article')){
@@ -118,10 +118,14 @@ try{
           if(v==='public')await p.locator('#public-sites').evaluate(el=>el.open=true);
           const root=({'public':'#public-site-list','areas/sites':'#site-operations','areas/cabinets':command?'#stock-map':'#stock-list'})[v];
           if(root){
+            if(v!=='areas/cabinets'){
             const frame=p.locator(root+' iframe.school-map').first();
             await frame.scrollIntoViewIfNeeded();
             await frame.contentFrame().getByText('Map loaded').waitFor();
+            }
             if(v==='areas/cabinets'){
+              await p.locator(root).getByText('Xem bản đồ',{exact:true}).first().waitFor();
+              if(await p.locator(root+' iframe').count())throw Error('Trùng bản đồ tủ');
               if(role==='admin'){
                 await p.fill('#stock-form [name=count]','4');
                 await p.click('#stock-form button');

@@ -1,6 +1,15 @@
 # Rà soát giao diện Hệ thống phòng thủ dân sự phường Hồng Bàng
 
-Phạm vi gồm 14 màn hình theo quyền khách, cán bộ địa bàn và Ban chỉ huy (BCH). Đối chiếu điều hướng, biểu mẫu, nguồn dữ liệu và bộ kiểm thử. Đây là đề xuất để duyệt, chưa di chuyển chức năng. Đã khôi phục bố cục nút trước đợt căn phải và bổ sung thẻ tin báo chí.
+Phạm vi gồm 14 màn hình theo quyền khách, cán bộ địa bàn và Ban chỉ huy (BCH). Đối chiếu điều hướng, biểu mẫu, nguồn dữ liệu và bộ kiểm thử. Bảng bên dưới ghi nhận hiện trạng trước đợt cải tiến. Phần sau tóm tắt bản local để chạy thử.
+
+## Sáu đợt đã triển khai trên nhánh hội thi
+
+1. Mở Cổng tin, đọc thông báo và tin báo chí. Chọn Báo tin trên bản đồ để báo an toàn hoặc yêu cầu hỗ trợ. Thử nhập mốc địa chỉ khi không có GPS. Bản đồ có thêm ghim vị trí, báo nguy cơ, tìm điểm gần nhất và tra cứu tin.
+2. Mở Tổng quan để xem số tin trực ban ngoài sự kiện và tình hình trong sự kiện. Vào Tiếp nhận cầu cứu để xử lý. Nút Xử lý trên bản đồ và Xem tin trong báo cáo mở đúng hồ sơ đang chờ. Chọn Tất cả tin chờ để bỏ lọc.
+3. Kiểm tra Quản lý dữ liệu cuối từng trang chuyên môn. Tổ, điểm sơ tán và tủ nằm trong Địa bàn. Ghim nằm ở Bản đồ, đội hỗ trợ ở Tiếp nhận cầu cứu, thông báo ở Cảnh báo. Cán bộ chỉ giữ chức năng nhân sự. Xem vị trí tủ mở bản đồ chung.
+4. Thử ba thẻ Công việc, Hộp tin và Hồ sơ và bảo mật. Tổ trưởng có thể báo hộ trên bản đồ. Chuông mở Hộp tin.
+5. Giữ bố cục nút trước đợt căn phải. Thu gọn dữ liệu bản đồ, báo tham khảo khi soạn cảnh báo và hướng dẫn. Báo cáo phân biệt CSV gốc, Excel thống kê, Word và bản in. Khi có thay đổi, chọn Cập nhật báo cáo sau khi xem trước.
+6. Chạy npm test, npm run test:roles và CLEAN_INSTALL=1 npm run test:browser với PostgreSQL thử nghiệm. Kiểm tra thêm luồng bản đồ, GPS mô phỏng và truy cập từng vai trò trên bản demo local.
 
 ## Ưu tiên 1 — Rút ngắn đường gửi và nhận tin
 

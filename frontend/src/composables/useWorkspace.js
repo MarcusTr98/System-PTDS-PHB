@@ -53,7 +53,6 @@ export function useWorkspace() {
   const links = computed(() => {
     const pages = [
       ['map', 'Tình hình trên bản đồ'],
-      ['notifications', 'Thông báo'],
       ['areas/sites', 'Điểm sơ tán'],
     ];
     if (profile.value?.command) pages.push(['staff', 'Cán bộ và phân công'], ['reports', 'Báo cáo']);

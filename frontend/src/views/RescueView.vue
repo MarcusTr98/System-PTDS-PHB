@@ -1,7 +1,9 @@
 <script setup>
+import DutyQueue from '../components/DutyQueue.vue';
+import { incident } from '../composables/useIncident.js';
 import HazardReview from '../components/HazardReview.vue';
 
-import { tickets } from '../composables/useTriage.js';
+import { tickets, triagePanel } from '../composables/useTriage.js';
 
 import TriageList from '../components/TriageList.vue';
 import { display, areaOptions } from '../composables/useDisplay.js';
@@ -24,9 +26,10 @@ const { draft, feedback, busy, locationStatus, teamBusy, teamStatus, locate, sub
       <h1>Tiếp nhận cầu cứu</h1>
       <p class="muted">Theo dõi và phân công yêu cầu hỗ trợ.</p>
     </div>
+    <DutyQueue :incident="incident" />
     <section>
       <h2>Tin cần hỗ trợ</h2>
-      <div id="triage"><TriageList /></div>
+      <div id="triage" ref="triagePanel"><TriageList /></div>
     </section>
     <HazardReview v-if="display.command" />
     <section>

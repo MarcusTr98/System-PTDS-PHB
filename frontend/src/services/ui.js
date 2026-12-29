@@ -198,7 +198,7 @@ function setupHeader(session) {
 
 function setupHints() {
   const hints = {
-    public: 'Chọn báo tình trạng để gửi số người và vị trí. Giữ mã riêng để tra cứu tin.',
+    public: 'Chọn Báo tin trên bản đồ để gửi tình trạng. Giữ mã riêng để tra cứu tin.',
     login: 'Cán bộ tổ dùng số điện thoại và PIN. Ban chỉ huy mở phần đăng nhập bên dưới.',
     overview:
       'Chọn từng ô để xem chi tiết. Số liệu tính theo tin của sự kiện đang mở, có thể trùng người.',
@@ -214,7 +214,7 @@ function setupHints() {
     staff:
       'Mở danh sách để thêm hoặc sửa hồ sơ. Bỏ tích Đang công tác trước khi thay người cùng chức danh.',
     warnings: 'Chọn nguồn tin, kiểm tra phạm vi và thời gian trước khi công bố.',
-    workspaces: 'Xem hồ sơ, đổi thông tin đăng nhập và bật thông báo trong hộp thông báo.',
+    workspaces: 'Chọn Hộp tin để bật thông báo. Đổi thông tin đăng nhập ở Hồ sơ và bảo mật.',
   };
   const tooltip = document.createElement('div');
   tooltip.id = 'help-tip';

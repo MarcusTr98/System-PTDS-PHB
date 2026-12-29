@@ -5,7 +5,12 @@ import DeviceSessions from '../components/DeviceSessions.vue';
 
 import PushSettings from '../components/PushSettings.vue';
 
-import CitizenReceipts from '../components/CitizenReceipts.vue';
+import { ref } from 'vue';
+import { useWindowEvent } from '../composables/useWindowEvent.js';
+const tab = ref('jobs');
+useWindowEvent('pagechanged', ({ detail }) => {
+  if (detail === 'workspaces') tab.value = display.workspaceTab || 'jobs';
+});
 
 import TriageList from '../components/TriageList.vue';
 import { display } from '../composables/useDisplay.js';
@@ -24,7 +29,22 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
       <p class="eyebrow">PHÒNG THỦ DÂN SỰ</p>
       <h1>Hồ sơ và công việc</h1>
     </div>
-    <section class="profile-card">
+    <nav class="workspace-switch" aria-label="Cá nhân">
+      <button
+        v-for="[key, title] of [
+          ['jobs', 'Công việc'],
+          ['inbox', 'Hộp tin'],
+          ['profile', 'Hồ sơ và bảo mật'],
+        ]"
+        :key="key"
+        type="button"
+        :aria-pressed="tab === key"
+        @click="tab = key"
+      >
+        {{ title }}
+      </button>
+    </nav>
+    <section class="profile-card" :hidden="tab !== 'profile'">
       <div class="profile-avatar" id="profile-avatar">{{ display.initials }}</div>
       <div>
         <h2 id="profile-name">{{ profile?.user.name }}</h2>
@@ -78,15 +98,17 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
         </form>
       </UiDropdown>
     </section>
-    <section>
+    <section :hidden="tab !== 'jobs'">
       <h2 id="role-workspace-title">Công việc của tôi</h2>
       <div id="workspace-summary" class="workspace-summary" aria-live="polite">{{ summary }}</div>
-      <div id="staff-intake"></div>
+      <div id="staff-intake" v-if="display.group === 'staff'">
+        <a href="#page/map/report" class="citizen-status-cta">Báo hộ người dân ↗</a>
+      </div>
       <div id="role-workspace-links" class="role-links">
         <a v-for="[path, label] in links" :key="path" :href="'#page/' + path">{{ label }}</a>
       </div>
     </section>
-    <section id="staff-orders" :hidden="!profile?.local">
+    <section id="staff-orders" :hidden="tab !== 'jobs' || !profile?.local">
       <h2>Lệnh gửi đến tổ</h2>
       <div id="staff-order-list">
         <template v-if="orders && !orders.data.length"
@@ -99,12 +121,13 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
         />
       </div>
     </section>
-    <section>
+    <section :hidden="tab !== 'inbox'">
       <h2>Hộp thông báo</h2>
-      <h3>Tin cần hỗ trợ tại địa bàn</h3>
-      <CitizenReceipts v-if="display.group === 'staff'" /><TriageList /><PushSettings
-        v-if="display.group && display.group !== 'public'"
-      /><NotificationInbox />
+      <template v-if="display.group === 'staff'"
+        ><h3>Tin cần hỗ trợ tại địa bàn</h3>
+        <TriageList /></template
+      ><a v-else href="#page/rescue">Tiếp nhận cầu cứu ↗</a
+      ><PushSettings v-if="display.group && display.group !== 'public'" /><NotificationInbox />
     </section>
   </div>
 </template>

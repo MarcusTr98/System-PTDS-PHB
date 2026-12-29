@@ -40,7 +40,7 @@ export async function checkContest({ ctx, base }) {
     assert.equal(result.status(), 200, await result.text());
     for (const [label, ext, file] of [
       ['Word', 'docx', 'word/document.xml'],
-      ['Excel', 'xlsx', 'xl/worksheets/sheet1.xml'],
+      ['Excel thống kê', 'xlsx', 'xl/worksheets/sheet1.xml'],
     ]) {
       const [download] = await Promise.all([
         p.waitForEvent('download'),
@@ -60,6 +60,9 @@ export async function checkContest({ ctx, base }) {
     await p.getByText('Đóng', { exact: true }).click();
     await form.getByText('Toàn phường', { exact: true }).click();
     await form.getByText(/Xem trước báo cáo tổng hợp/).click();
+    await p.evaluate(() => window.dispatchEvent(new Event('reportschanged')));
+    await p.locator('#report-status').filter({ hasText: 'Có dữ liệu mới' }).waitFor();
+    assert.equal(await p.locator('#shared-map').isVisible(), false);
     assert.ok((await p.locator('.paper tbody tr').count()) > 2);
     await p.getByText('Đóng', { exact: true }).click();
     await p.goto(base + '/#page/warnings');

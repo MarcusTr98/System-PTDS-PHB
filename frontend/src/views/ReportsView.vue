@@ -13,7 +13,7 @@ onUnmounted(() => window.removeEventListener('pagechanged', activate));
   <div data-view="reports" :hidden="display.page !== 'reports'">
     <div class="page-heading">
       <p class="eyebrow">TỔNG HỢP</p>
-      <h1>Báo cáo tình hình và kết quả</h1>
+      <h1>Báo cáo</h1>
     </div>
     <ReportPanel v-if="opened" />
   </div>

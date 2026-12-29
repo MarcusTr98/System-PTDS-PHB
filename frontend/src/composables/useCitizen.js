@@ -84,6 +84,15 @@ export function useCitizen() {
     window.dispatchEvent(new CustomEvent('clearpoint', { detail: 'Đã bỏ tọa độ khỏi tin.' }));
   }
   useWindowEvent('openintake', open);
+  useWindowEvent('closeintake', () => {
+    visible.value = false;
+  });
+  useWindowEvent('pagechanged', ({ detail }) => {
+    if (detail !== 'map') {
+      visible.value = false;
+      locationRequest++;
+    }
+  });
   function clear() {
     locationRequest++;
     point = null;
@@ -115,6 +124,9 @@ export function useCitizen() {
         if (token !== locationRequest) return;
         window.dispatchEvent(
           new CustomEvent('located', { detail: [coords.latitude, coords.longitude] })
+        );
+        window.dispatchEvent(
+          new CustomEvent('attachpoint', { detail: [coords.latitude, coords.longitude] })
         );
         feedback.value =
           'Đã chọn ' +

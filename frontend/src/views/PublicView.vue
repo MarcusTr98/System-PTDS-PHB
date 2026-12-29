@@ -3,17 +3,7 @@ import CitizenReceipts from '../components/CitizenReceipts.vue';
 
 import { areaOptions, display } from '../composables/useDisplay.js';
 import HarborScene from '../components/HarborScene.vue';
-import {
-  RadioTower,
-  ArrowRight,
-  MapPin,
-  Megaphone,
-  MapPinned,
-  Building2,
-  PhoneCall,
-  Phone,
-  ChevronRight,
-} from 'lucide-vue-next';
+import { RadioTower, ArrowRight, MapPin, Building2, PhoneCall } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 
 import UiDropdown from '../components/UiDropdown.vue';
@@ -37,7 +27,6 @@ const {
   condition,
   people,
   check,
-  open,
   step,
   choose,
   locate,
@@ -60,9 +49,6 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
         />
         <h1>Hệ thống phòng thủ dân sự phường Hồng Bàng</h1>
       </div>
-      <p>
-        Thông tin và hướng dẫn dành cho người dân trên địa bàn {{ display.unit || 'phường Hồng Bàng' }}.
-      </p>
     </header>
     <p id="exercise-note" :hidden="!exercise">
       Diễn tập · Chỉ dùng dữ liệu mẫu. Không gọi thử các số khẩn cấp.
@@ -104,17 +90,12 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
         phường · {{ duty }}</a
       >
     </nav>
-    <Teleport defer to="#staff-intake" :disabled="display.group !== 'staff'"
-      ><a
-        class="citizen-status-cta"
-        href="#citizen-status-form"
-        id="citizen-status-open"
-        @click.prevent="open"
-      >
-        <RadioTower aria-hidden="true" :size="25" /><strong>Báo tình trạng của tôi</strong
-        ><span id="citizen-intake-state">{{ intake }}</span
-        ><ArrowRight aria-hidden="true" :size="21" />
-      </a>
+    <a class="citizen-status-cta" href="#page/map/report" id="citizen-status-open">
+      <RadioTower aria-hidden="true" :size="25" /><strong>Báo tin trên bản đồ</strong
+      ><span id="citizen-intake-state">{{ intake }}</span
+      ><ArrowRight aria-hidden="true" :size="21" />
+    </a>
+    <Teleport defer to="#map-intake">
       <section
         class="citizen-status-panel"
         ref="panel"
@@ -122,10 +103,9 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
         aria-labelledby="citizen-status-title"
         :hidden="!visible"
       >
+        <p v-if="exercise" class="exercise-intake">Diễn tập · Dữ liệu mẫu</p>
         <h2 id="citizen-status-title">
-          {{
-            display.group === 'staff' ? 'Báo tình trạng người dân' : 'Bạn và gia đình có an toàn không?'
-          }}
+          {{ display.group === 'staff' ? 'Báo hộ người dân' : 'Bạn và gia đình có an toàn không?' }}
         </h2>
         <form
           ref="citizenForm"
@@ -199,10 +179,10 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
                 <circle cx="12" cy="12" r="3" />
                 <path d="M12 0v4m0 16v4M0 12h4m16 0h4" />
               </svg>
-              Đính kèm vị trí của tôi
+              Gắn vị trí
             </UiButton>
             <UiButton type="button" class="secondary" :hidden="!attached" @click="detach"
-              >Bỏ tọa độ đính kèm</UiButton
+              >Bỏ vị trí</UiButton
             >
             <p id="citizen-location-status" role="status">{{ feedback }}</p>
           </div>
@@ -257,61 +237,27 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
         </form>
         <p id="citizen-status-result" role="status" aria-live="polite">{{ result }}</p>
         <p class="public-data-note">
-          Ban chỉ huy và cán bộ phụ trách sẽ nhận tin cùng vị trí bạn đính kèm. Không ghi số giấy tờ cá
-          nhân.
+          BCH và cán bộ phụ trách nhận tin cùng vị trí nếu có. Không ghi số giấy tờ cá nhân.
         </p>
-      </section> </Teleport
-    ><CitizenReceipts v-if="display.group === 'public'" />
+        <UiButton type="button" class="secondary" @click="visible = false">Thu gọn</UiButton>
+      </section></Teleport
+    >
+    <Teleport defer to="#map-receipts"><CitizenReceipts v-if="display.group === 'public'" /></Teleport>
     <nav class="public-quick-actions" aria-label="Tra cứu nhanh">
       <a href="#public-sites" id="quick-sites" @click.prevent="show('public-sites')"
         ><span aria-hidden="true"><MapPin :size="20" /></span><strong>Tìm điểm sơ tán</strong
         ><small>Xem danh sách địa điểm</small></a
       >
-      <a href="#public-notices" id="quick-alerts" @click.prevent="show('public-notices')"
-        ><span aria-hidden="true"><Megaphone :size="20" /></span><strong>Xem thông báo</strong
-        ><small>Cập nhật từ địa phương</small></a
+      <a href="#public-areas" id="quick-areas" @click.prevent="show('public-areas')"
+        ><span aria-hidden="true"><Building2 :size="20" /></span><strong>Tổ dân phố</strong
+        ><small>Tra cứu địa bàn</small></a
       >
     </nav>
-    <div class="portal-section-title"><h2>Thông tin địa phương</h2></div>
-    <div class="public-cards">
-      <article>
-        <Building2 :size="19" aria-hidden="true" />
-        <h2>Địa bàn dân phố</h2>
-        <p>Tìm tên tổ dân phố trong danh sách địa bàn.</p>
-        <UiButton
-          type="button"
-          id="public-areas-open"
-          @click.prevent="show('public-areas')"
-          class="secondary"
-          >Xem danh sách<ChevronRight :size="15" aria-hidden="true"
-        /></UiButton>
-      </article>
-      <article>
-        <Megaphone :size="19" aria-hidden="true" />
-        <h2>Thông báo công khai</h2>
-        <p>Xem thông tin đã công bố bên dưới.</p>
-        <a href="#public-notices" id="public-notices-link" @click.prevent="show('public-notices')"
-          >Xem thông báo</a
-        >
-      </article>
-      <article>
-        <MapPinned :size="19" aria-hidden="true" />
-        <h2>Thông tin sơ tán</h2>
-        <p>Tra cứu địa chỉ và đường đến điểm sơ tán.</p>
-        <UiButton
-          type="button"
-          id="public-sites-open"
-          @click.prevent="show('public-sites')"
-          class="secondary"
-          >Xem điểm sơ tán<ChevronRight :size="15" aria-hidden="true"
-        /></UiButton>
-      </article>
-      <article>
-        <Phone :size="19" aria-hidden="true" />
-        <h2>Liên hệ hỗ trợ</h2>
-        <p>Khi cần hỗ trợ khẩn cấp, hãy liên hệ lực lượng chức năng tại địa phương.</p>
-      </article>
-    </div>
+    <section class="portal-news">
+      <h2>Thông báo của phường</h2>
+      <PublicNotices />
+    </section>
+    <WeatherPress />
     <UiDropdown
       ref="public-areas"
       id="public-areas"
@@ -337,10 +283,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadAreas, loadSites }
         <PublicSite v-for="site in siteRows" v-else :key="site.code" :site="site" />
       </ul>
     </UiDropdown>
-    <section>
-      <h2>Thông báo công khai</h2>
-      <PublicNotices ref="public-notices" /><WeatherPress />
-    </section>
+
     <a class="public-login" href="#page/login">Đăng nhập cán bộ</a>
   </section>
 </template>

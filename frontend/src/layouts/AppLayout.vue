@@ -9,6 +9,7 @@ useTriage();
 import ShelterCheckIn from '../components/ShelterCheckIn.vue';
 import { display } from '../composables/useDisplay.js';
 import {
+  BriefcaseBusiness,
   Layers3,
   ChevronDown,
   LogOut,
@@ -38,6 +39,7 @@ import SitesView from '../views/SitesView.vue';
 import AreasView from '../views/AreasView.vue';
 import CabinetsView from '../views/CabinetsView.vue';
 import SystemView from '../views/SystemView.vue';
+import DirectoryEditor from '../components/DirectoryEditor.vue';
 import StaffView from '../views/StaffView.vue';
 import UiButton from '../components/UiButton.vue';
 import UiDropdown from '../components/UiDropdown.vue';
@@ -127,6 +129,7 @@ function navigation(key, mobile = false) {
         <a href="#page/overview" data-nav="overview" v-bind="navigation('overview')"
           ><LayoutDashboard aria-hidden="true" />Tổng quan</a
         >
+        <small v-if="display.command" class="nav-group">Điều hành</small>
         <a href="#page/rescue" data-nav="rescue" v-bind="navigation('rescue')"
           ><Siren aria-hidden="true" />Tiếp nhận cầu cứu</a
         >
@@ -167,16 +170,22 @@ function navigation(key, mobile = false) {
             >
           </UiTabs>
         </UiDropdown>
+        <small v-if="display.command" class="nav-group">Truyền thông và thống kê</small>
         <a href="#page/warnings" data-nav="warnings" v-bind="navigation('warnings')"
           ><Bell aria-hidden="true" />Cảnh báo và thông báo</a
         ><a href="#page/reports" data-nav="reports" v-bind="navigation('reports')"
-          ><ChartNoAxesCombined aria-hidden="true" />Báo cáo sơ bộ</a
+          ><ChartNoAxesCombined aria-hidden="true" />Báo cáo</a
         >
+        <small v-if="display.command" class="nav-group">Quản lý</small>
         <a href="#page/staff" data-nav="staff" v-bind="navigation('staff')"
           ><UsersRound aria-hidden="true" />Cán bộ</a
         >
         <a href="#page/system" data-nav="system" v-bind="navigation('system')"
           ><History aria-hidden="true" />Quản trị hệ thống</a
+        >
+        <small v-if="display.command" class="nav-group">Cá nhân</small>
+        <a href="#page/jobs" v-bind="navigation('workspaces')"
+          ><BriefcaseBusiness aria-hidden="true" />Công việc và hồ sơ</a
         >
         <a href="#page/login" data-nav="login" v-bind="navigation('login')"
           ><LogIn aria-hidden="true" />Đăng nhập</a
@@ -224,11 +233,11 @@ function navigation(key, mobile = false) {
             <div class="account-options">
               <a
                 id="profile-link"
-                href="#page/workspaces"
+                href="#page/profile"
                 :hidden="!display.staff"
                 :aria-label="'Không gian cá nhân · ' + display.staff?.name"
                 ><b>{{ display.initials }}</b
-                ><span>Hồ sơ và công việc</span></a
+                ><span>Hồ sơ và bảo mật</span></a
               >
               <a
                 id="top-notifications"
@@ -302,7 +311,7 @@ function navigation(key, mobile = false) {
         <AreasView />
         <CabinetsView />
         <SystemView />
-        <StaffView />
+        <StaffView /><DirectoryEditor />
       </main>
       <footer class="site-footer">
         <div><strong>Hệ thống đang phát triển</strong></div>
@@ -329,6 +338,12 @@ function navigation(key, mobile = false) {
       ><ClipboardList aria-hidden="true" />Lệnh</a
     >
     <a href="#page/map" data-nav="map" v-bind="navigation('map')"><Map aria-hidden="true" />Bản đồ</a>
+    <a v-if="display.group === 'staff'" href="#page/jobs" v-bind="navigation('workspaces')"
+      ><BriefcaseBusiness aria-hidden="true" />Công việc</a
+    >
+    <a v-if="display.group === 'public'" href="#page/public" v-bind="navigation('public')"
+      ><Landmark aria-hidden="true" />Cổng tin</a
+    >
     <UiButton id="mobile-more" @click="display.openDrawer?.()" type="button" aria-label="Mở thêm mục"
       ><svg><use href="#i-more" /></svg>Thêm</UiButton
     >

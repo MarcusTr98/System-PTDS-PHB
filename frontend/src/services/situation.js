@@ -55,7 +55,7 @@ export function startSituation() {
       const key = kind(r);
       const [label, color, sign] = states[key];
       people[key] += r.people_count;
-      const item = { id: r.id, color };
+      const item = { id: r.id, color, needsHelp: key === 'help' };
       items.push(item);
       item.textContent = [
         r.urgent && key === 'help' ? 'KHẨN' : null,

@@ -1,7 +1,7 @@
 import { reactive, useTemplateRef, ref, shallowRef } from 'vue';
 import { getData, postRescue, state } from '../services/api.js';
 import { ask } from '../services/ui.js';
-const incident = shallowRef(null);
+export const incident = shallowRef(null);
 export const metrics = shallowRef({});
 let generation = 0;
 export async function loadIncident() {

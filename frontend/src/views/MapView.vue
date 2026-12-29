@@ -1,4 +1,6 @@
 <script setup>
+import CitizenReceipts from '../components/CitizenReceipts.vue';
+import { LocateFixed, RadioTower, Download } from 'lucide-vue-next';
 import MapReporting from '../components/MapReporting.vue';
 import { watch } from 'vue';
 watch(
@@ -20,15 +22,17 @@ watch(
   }
 );
 
-import { situationList } from '../composables/useTriage.js';
+import { situationList, openTicket } from '../composables/useTriage.js';
 
 import SiteForm from '../components/SiteForm.vue';
 import { display } from '../composables/useDisplay.js';
 import { locationConflict } from '../services/api.js';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { shallowRef } from 'vue';
-const addresses = shallowRef(null);
+const addresses = shallowRef(null),
+  sites = shallowRef([]);
 useWindowEvent('directoryready', ({ detail }) => {
+  sites.value = detail.sites;
   addresses.value = detail.sites.map((site) => ({
     code: site.code,
     label: [site.name, site.address, locationConflict(site) ? 'Cần xác minh địa chỉ' : '']
@@ -41,6 +45,9 @@ import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import LeafletCanvas from '../components/LeafletCanvas.vue';
 import MapLegend from '../components/MapLegend.vue';
+function startReport() {
+  window.dispatchEvent(new Event('openintake'));
+}
 function jumpToSites() {
   const field = document.getElementById('find-site');
   field.focus({ preventScroll: true });
@@ -58,6 +65,13 @@ function jumpToSites() {
     id="shared-map"
     :hidden="!display.mapVisible"
   >
+    <div :hidden="display.page !== 'map' || display.command">
+      <button class="report-entry" type="button" @click="startReport">
+        <RadioTower :size="18" aria-hidden="true" />
+        {{ display.group === 'staff' ? 'Báo hộ người dân' : 'Báo tình trạng' }}
+      </button>
+      <div id="map-intake"></div>
+    </div>
     <div class="quick-jump">
       <UiButton
         type="button"
@@ -68,17 +82,22 @@ function jumpToSites() {
         >Tìm điểm và xem số chỗ ↓</UiButton
       >
     </div>
-    <div class="data-exchange" id="map-downloads">
-      <select id="map-dataset" aria-label="Danh sách tải xuống">
-        <option value="sites">Điểm sơ tán</option>
-        <option value="cabinets">Tủ cứu hộ</option>
-        <option value="areas">Tổ dân phố</option>
-        <option value="map_features">Ghim và đường</option>
-      </select>
-      <UiButton id="map-download" class="secondary" type="button">Tải danh sách CSV</UiButton>
-      <UiButton id="manage-data" type="button" hidden>Quản lý và nhập dữ liệu</UiButton>
-      <span role="status" id="map-download-status"></span>
-    </div>
+    <details class="map-data">
+      <summary>Dữ liệu địa bàn</summary>
+      <div class="data-exchange" id="map-downloads">
+        <select id="map-dataset" aria-label="Danh sách tải xuống">
+          <option value="sites">Điểm sơ tán</option>
+          <option value="cabinets">Tủ cứu hộ</option>
+          <option value="areas">Tổ dân phố</option>
+          <option value="map_features">Ghim và đường</option>
+        </select>
+        <UiButton id="map-download" class="secondary" type="button"
+          ><Download :size="17" aria-hidden="true" /> Tải CSV</UiButton
+        >
+        <UiButton id="manage-data" type="button" hidden>Quản lý và nhập dữ liệu</UiButton>
+        <span role="status" id="map-download-status"></span>
+      </div>
+    </details>
     <div class="layers">
       <label><UiInput type="checkbox" id="layer-areas" checked /> Tổ dân phố</label
       ><label><UiInput type="checkbox" id="layer-sites" checked /> Điểm sơ tán</label
@@ -126,7 +145,7 @@ function jumpToSites() {
       <UiButton type="button" class="secondary" id="cancel-place" hidden>Hủy</UiButton>
       <p role="status" id="position-status"></p>
     </div>
-    <section id="situation" :hidden="!display.reloadSituation">
+    <section id="situation" :hidden="!display.reloadSituation || display.page !== 'map'">
       <div class="situation-heading">
         <h3>Tình hình người dân · tin đã gửi</h3>
         <span id="situation-time">{{ display.situationTime }}</span>
@@ -166,16 +185,24 @@ function jumpToSites() {
       <UiDropdown :open="display.listOpen" @toggle="display.listOpen = $event.target.open"
         ><summary id="situation-title">{{ display.situationTitle || 'Danh sách tin' }}</summary>
         <div ref="situationList" id="situation-list">
-          <button
-            v-for="item in display.situationItems"
-            :key="item.id"
-            :style="{ borderLeft: '5px solid ' + item.color }"
-            type="button"
-            :disabled="item.disabled"
-            @click="item.onclick?.()"
-          >
-            {{ item.textContent }}
-          </button>
+          <div v-for="item in display.situationItems" :key="item.id" class="situation-entry">
+            <button
+              :style="{ borderLeft: '5px solid ' + item.color }"
+              type="button"
+              :disabled="item.disabled"
+              @click="item.onclick?.()"
+            >
+              {{ item.textContent }}
+            </button>
+            <button
+              v-if="item.needsHelp && display.command"
+              type="button"
+              class="secondary"
+              @click="openTicket(item.id)"
+            >
+              Xử lý ↗
+            </button>
+          </div>
         </div></UiDropdown
       >
     </section>
@@ -199,11 +226,12 @@ function jumpToSites() {
     </ul>
     <div :class="{ 'field-map': display.command }">
       <LeafletCanvas :active="!!display.mapVisible" /><MapReporting
-        v-if="display.group && !display.command"
+        :sites="sites"
+        v-if="display.group && !display.command && display.page === 'map'"
       />
       <div class="map-tools" id="map-editor" hidden>
         <h3>Ghim, đường và vùng nguy hiểm</h3>
-        <p class="muted">Chọn công cụ rồi bấm trên bản đồ để đặt điểm hoặc các đỉnh của đường.</p>
+        <p class="muted">Chọn công cụ rồi chạm bản đồ để vẽ.</p>
         <form id="map-feature-form" class="stack-form">
           <label>Tên đối tượng <UiInput id="feature-name" maxlength="200" required /></label>
           <label
@@ -225,7 +253,7 @@ function jumpToSites() {
           <UiButton type="submit">Lưu đối tượng</UiButton>
         </form>
         <p id="map-editor-status" role="status"></p>
-        <h3 id="features-heading">Danh sách ghim, đường và vùng đã lưu</h3>
+        <h3 id="features-heading">Đối tượng bản đồ</h3>
         <div id="map-feature-list" role="region" aria-labelledby="features-heading"></div>
       </div>
       <div id="site-editor-target" :hidden="!display.command || display.page !== 'sites'">
@@ -233,12 +261,17 @@ function jumpToSites() {
       </div>
     </div>
 
+    <div id="map-receipts" :hidden="display.page !== 'map'">
+      <CitizenReceipts v-if="display.group === 'staff'" />
+    </div>
     <MapLegend />
     <p id="map-note" class="muted">{{ display.mapNote }}</p>
     <div class="map-tools">
       <h3>Vị trí của tôi</h3>
       <div class="map-tool-actions">
-        <UiButton type="button" id="locate-me">Định vị tôi</UiButton>
+        <UiButton type="button" id="locate-me"
+          ><LocateFixed :size="18" aria-hidden="true" /> Định vị tôi</UiButton
+        >
         <UiButton type="button" id="open-map-editor" class="secondary">Mở công cụ ghim</UiButton>
       </div>
       <label class="search-label"

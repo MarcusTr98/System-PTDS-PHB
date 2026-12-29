@@ -15,9 +15,25 @@ export const pending = computed(() =>
 const seen = ref(new Set());
 export const fresh = computed(() => pending.value.filter((r) => !r.seen && !seen.value.has(r.id)));
 export const overdue = computed(() => pending.value.filter((r) => r.overdue));
+export const selectedTicket = ref(null),
+  triagePanel = shallowRef(null);
+export function openTicket(id) {
+  selectedTicket.value = id;
+  location.hash = 'page/rescue';
+}
 export function useTriage() {
   let previous = new Set(),
     deepLink = new URLSearchParams(location.search).get('tin');
+  useWindowEvent('pagechanged', ({ detail }) => {
+    if (detail !== 'rescue') selectedTicket.value = null;
+    else if (selectedTicket.value)
+      nextTick(() => {
+        const target = triagePanel.value;
+        if (!target) return;
+        target.scrollIntoView({ block: 'center' });
+        target.querySelector('article')?.focus({ preventScroll: true });
+      });
+  });
   useWindowEvent('intake', ({ detail }) => {
     intake.value = detail;
     for (const r of detail.rows)

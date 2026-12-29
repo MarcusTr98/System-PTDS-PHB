@@ -2,6 +2,7 @@
 import { ref, onUnmounted } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { getData, postRescue } from '../services/api.js';
+import { dutyCount } from '../composables/useDispatch.js';
 import { ask } from '../services/ui.js';
 const props = defineProps({ incident: Object });
 const rows = ref([]),
@@ -29,6 +30,7 @@ async function load() {
     const result = await getData(`/api/truc-ban?filter=${filter.value}&page=${page.value}`);
     if (id !== version) return;
     total.value = result.total;
+    if (filter.value === 'active') dutyCount.value = result.total;
     failed.value = result.failed;
     pages.value = Math.max(1, Math.ceil(result.total / result.size));
     if (page.value > pages.value) return move(pages.value);
@@ -64,6 +66,12 @@ useWindowEvent('dutychange', load);
 useWindowEvent('focus', load);
 const timer = setInterval(load, 30000);
 onUnmounted(() => clearInterval(timer));
+useWindowEvent('pagechanged', ({ detail }) => {
+  if (detail === 'overview') {
+    filter.value = 'active';
+    move(1);
+  }
+});
 const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.created_at)) / 60000));
 </script>
 <template>

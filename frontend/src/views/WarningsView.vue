@@ -121,6 +121,9 @@ useWindowEvent('pagechanged', (e) => {
         <p style="white-space: pre-wrap; overflow-wrap: anywhere">{{ item.body }}</p>
       </details>
     </section>
-    <WeatherPress v-if="display.page === 'warnings'" />
+    <details class="reference-press" v-if="display.page === 'warnings'">
+      <summary>Tin báo chí tham khảo</summary>
+      <WeatherPress />
+    </details>
   </div>
 </template>

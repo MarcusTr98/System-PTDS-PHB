@@ -17,7 +17,8 @@ export async function checkCatalog(page) {
   await input('active').check();
   assert.equal(await input('area').evaluate((el) => el.required), true);
   assert.equal(await input('login_phone').inputValue(), '0123456789');
-  assert.equal(await input('role').locator('option[value=THU_KY]').count(),0);await input('role').selectOption('CHI_HUY_PHO');
+  assert.equal(await input('role').locator('option[value=THU_KY]').count(), 0);
+  await input('role').selectOption('CHI_HUY_PHO');
   assert.equal(await input('area').isDisabled(), true);
   assert.equal(await input('area').inputValue(), '');
   await page.keyboard.press('Escape');
@@ -38,7 +39,15 @@ export async function checkCatalog(page) {
   await page.click('dialog.question-box button[value=yes]');
   await edited.waitFor({ state: 'detached' });
   console.log('Tạo, đọc, sửa và xóa hồ sơ cán bộ đạt');
-  await page.click('#admin-directory > summary');
+  assert.equal(await page.locator('#admin-directory').isVisible(), false);
+  const paths = {
+    sites: 'areas/sites',
+    areas: 'areas',
+    teams: 'rescue',
+    cabinets: 'areas/cabinets',
+    map_features: 'map',
+    public_notices: 'warnings',
+  };
   for (const [table, fields] of Object.entries({
     sites:
       'code name latitude longitude address manager_id manager approach photo capacity facility low high upperLow upperHigh note',
@@ -48,7 +57,9 @@ export async function checkCatalog(page) {
     map_features: 'name geometry symbol published',
     public_notices: 'name body',
   })) {
-    await page.selectOption('#edit-table', table);
+    await page.goto(new URL('/#page/' + paths[table], page.url()).href);
+    await page.waitForFunction((key) => document.querySelector('#edit-table').value === key, table);
+    await page.click('#admin-directory > summary');
     await page.click('#new-record');
     await page.waitForSelector('#edit-catalog [data-action=create]');
     assert.deepEqual(

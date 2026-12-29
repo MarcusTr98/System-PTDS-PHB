@@ -30,7 +30,6 @@ export function usePublicDirectory(check) {
   const panels = {
     'public-sites': useTemplateRef('public-sites'),
     'public-areas': useTemplateRef('public-areas'),
-    'public-notices': useTemplateRef('public-notices'),
   };
   const citizenForm = useTemplateRef('citizenForm');
   function show(id) {

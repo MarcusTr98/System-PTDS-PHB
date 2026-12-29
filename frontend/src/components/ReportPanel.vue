@@ -5,10 +5,9 @@ const drafts = new Map();
 import UiSkeleton from './UiSkeleton.vue';
 const loading = ref(false);
 import { computed, ref, shallowRef, onMounted, onUnmounted } from 'vue';
-import { display } from '../composables/useDisplay.js';
-import { ask } from '../services/ui.js';
+import { openTicket } from '../composables/useTriage.js';
 import { summary, sections, caution } from '../services/report-data.js';
-import { incidents, report, complete, download } from '../services/reports.js';
+import { incidents, report, download } from '../services/reports.js';
 import UiButton from './UiButton.vue';
 import UiDropdown from './UiDropdown.vue';
 import ReportTable from './ReportTable.vue';
@@ -36,8 +35,7 @@ const items = shallowRef([]),
   status = ref(''),
   data = shallowRef(null);
 const search = ref(''),
-  filter = ref('Tất cả'),
-  busy = ref(new Set());
+  filter = ref('Tất cả');
 const groups = computed(() => sections(data.value).filter((group) => group[2].length));
 const citizens = computed(() => {
   const term = search.value.trim().toLowerCase();
@@ -91,9 +89,6 @@ async function load() {
     filter.value = 'Tất cả';
     data.value = response.data;
     const { incident, updatedAt } = data.value;
-    if (document.body.dataset.page === 'reports') {
-      display.mapVisible = incident.status === 'dang_dien_ra';
-    }
     status.value = incident.name + ' · Cập nhật ' + new Date(updatedAt).toLocaleString('vi-VN');
   } catch (error) {
     if (current === generation) status.value = error.message || 'Chưa tải được báo cáo.';
@@ -101,23 +96,10 @@ async function load() {
     if (current === generation) loading.value = false;
   }
 }
-async function finish(row) {
-  const id = row[6],
-    incident = data.value.incident.id;
-  if (
-    !(await ask('Đã hỗ trợ xong toàn bộ ' + row[1] + ' người trong tin này?')) ||
-    incident !== selected.value
-  )
-    return;
-  busy.value.add(id);
-  try {
-    await complete(id, incident);
-    if (incident === selected.value) await load();
-  } catch (error) {
-    status.value = error.message;
-  } finally {
-    busy.value.delete(id);
-  }
+function onReportChange() {
+  if (document.body.dataset.page !== 'reports') return;
+  if (data.value) status.value = 'Có dữ liệu mới. Chọn Cập nhật báo cáo để tải lại sau khi xem xong.';
+  else if (!loading.value) void refresh();
 }
 function publish() {
   location.hash = 'page/warnings';
@@ -136,13 +118,13 @@ function enter() {
 }
 onMounted(() => {
   window.addEventListener('pagechanged', enter);
-  window.addEventListener('reportschanged', enter);
+  window.addEventListener('reportschanged', onReportChange);
   enter();
 });
 onUnmounted(() => {
   generation++;
   window.removeEventListener('pagechanged', enter);
-  window.removeEventListener('reportschanged', enter);
+  window.removeEventListener('reportschanged', onReportChange);
 });
 </script>
 <template>
@@ -172,7 +154,7 @@ onUnmounted(() => {
         class="secondary"
         :disabled="!data"
         @click="download(data).catch((error) => (status = error.message))"
-        >Xuất báo cáo CSV</UiButton
+        >Dữ liệu gốc CSV</UiButton
       >
     </div>
     <div id="report-content">
@@ -186,7 +168,7 @@ onUnmounted(() => {
         ></UiDropdown>
 
         <h3>Tình hình theo tin người dân gửi</h3>
-        <UiButton @click="publish">Soạn thông báo cho người dân</UiButton>
+        <UiButton @click="publish">Soạn thông báo ↗</UiButton>
         <ReportTable :headers="['Theo tin khai báo', 'Số người']" :rows="summary(data)" />
         <input
           v-model="search"
@@ -208,9 +190,8 @@ onUnmounted(() => {
             <template #action="{ row }"
               ><UiButton
                 v-if="row[0] === 'Cần hỗ trợ' && data.incident.status === 'dang_dien_ra'"
-                :disabled="busy.has(row[6])"
-                @click="finish(row)"
-                >Hoàn thành</UiButton
+                @click="openTicket(row[6])"
+                >Xem tin</UiButton
               ></template
             > </ReportTable
           ><template v-else>Không có tin phù hợp.</template>

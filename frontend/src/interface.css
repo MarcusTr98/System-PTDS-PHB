@@ -908,3 +908,158 @@ dialog > button.dialog-close:is(:hover, :focus-visible) {
     min-height: 44px;
   }
 }
+
+/* Nhóm nghiệp vụ và lối tắt */
+.side-nav .nav-group {
+  display: block;
+  margin: 12px 12px 3px;
+  font-size: 11px;
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+  font-weight: 700;
+  opacity: 0.8;
+}
+body main :is(.workspace-switch, .dispatch-links) {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 0 18px;
+}
+body main .dispatch-links a {
+  flex: 1 1 160px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: 1px solid #cde3e2;
+  background: white;
+  color: #125e60;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.dispatch-links b {
+  font-variant-numeric: tabular-nums;
+  color: #16394b;
+}
+body main .dispatch-links a:hover {
+  border-color: var(--teal);
+  background: #f3faf8;
+}
+body main .workspace-switch button {
+  margin: 0;
+  min-height: 44px;
+  font-size: 14px;
+  padding: 10px 14px;
+  border-radius: 10px;
+}
+body main .workspace-switch button[aria-pressed='false'] {
+  background: white;
+  border: 1px solid var(--line);
+  color: #175268;
+  box-shadow: none;
+}
+#map-intake:not(:empty) .citizen-status-panel {
+  scroll-margin-top: 88px;
+  margin-block: 14px;
+}
+#map-receipts .receipt-panel {
+  margin-block: 16px;
+}
+#public-home > :is(.portal-news, .weather-press) {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+  padding: clamp(14px, 2vw, 24px);
+  margin-block: 0;
+}
+#public-home .portal-news h2,
+#public-home .weather-press h2 {
+  margin: 0 0 8px;
+  font-size: 1.16rem;
+}
+body main button[data-action='delete']:not(#map-feature-list button),
+body main #delete-record {
+  color: #a51d30;
+  background: #fff6f5;
+  border: 1px solid #e7b4b8;
+}
+body main button[data-action='delete']:hover,
+body main #delete-record:hover {
+  background: #ffebed;
+}
+body main .report-entry {
+  min-height: 46px;
+}
+#admin-directory {
+  scroll-margin-top: 86px;
+}
+@media (max-width: 540px) {
+  body main .workspace-switch button {
+    flex: 1 1 auto;
+    font-size: 13px;
+    padding: 9px 7px;
+  }
+  body main .workspace-switch {
+    gap: 5px;
+  }
+  body main .report-entry {
+    width: 100%;
+  }
+}
+body main :is(.map-data, .reference-press) {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f7fbfb;
+}
+body main :is(.map-data, .reference-press) summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #145b61;
+}
+body main button > svg.lucide {
+  display: inline-block;
+  vertical-align: middle;
+}
+body main .exercise-intake {
+  color: #87480b;
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 8px;
+}
+body main .report-entry:has(+ #map-intake #citizen-status-panel:not([hidden])) {
+  display: none;
+}
+#map-intake .citizen-status-panel h2 {
+  margin-top: 0;
+}
+@media (max-width: 800px) {
+  body:is([data-group='public'], [data-group='staff']) .mobile-nav {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  body[data-group='public']:not([data-page='login'], .expanded-map) .mobile-nav {
+    display: grid;
+  }
+  body[data-group='public']:not([data-page='login']) .workspace {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+  }
+}
+#situation-list .situation-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#situation-list .situation-entry button:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#situation-list .situation-entry button + button {
+  width: auto;
+  flex: none;
+  color: #08645d;
+  font-weight: 650;
+}

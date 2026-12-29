@@ -231,20 +231,34 @@ el('catalog-file').onchange = async (event) => {
     output.textContent = e.message;
   }
 };
-el('manage-data').onclick = async () => {
-  try {
-    catalog = await api('catalog');
-    el('admin-directory').open = true;
-    table.value = el('map-dataset').value;
+import { catalogPages } from './catalogPages.js';
+function selectPage() {
+  const target = catalogPages[document.body.dataset.page];
+  if (!target || !catalog || dialog.open) return;
+  if (table.value !== target.table) {
+    el('admin-directory').open = false;
+    table.value = target.table;
     selectRecord();
-    location.hash = 'page/staff';
-    requestAnimationFrame(() => el('admin-directory').scrollIntoView());
-  } catch (e) {
-    el('map-download-status').textContent = e.message;
+  }
+}
+window.addEventListener('pagechanged', selectPage);
+el('manage-data').onclick = () => {
+  const key = el('map-dataset').value;
+  const page = key === 'map_features' ? 'map' : 'areas/' + key;
+  const show = () => {
+    selectPage();
+    el('admin-directory').open = true;
+    el('admin-directory').scrollIntoView({ block: 'start' });
+  };
+  if (document.body.dataset.page === page.split('/').pop()) show();
+  else {
+    window.addEventListener('pagechanged', () => requestAnimationFrame(show), { once: true });
+    location.hash = 'page/' + page;
   }
 };
 async function openDirectory() {
   catalog = await api('catalog');
+  table.value = catalogPages[document.body.dataset.page]?.table || 'sites';
   selectRecord();
   el('admin-directory').hidden = false;
   el('manage-data').hidden = false;
@@ -301,7 +315,7 @@ const dialog = el('staff-dialog');
 el('cancel-person').onclick = () => dialog.close();
 dialog.onclose = () => {
   el('admin-directory').append(form, status);
-  table.value = 'sites';
+  table.value = catalogPages[document.body.dataset.page]?.table || 'sites';
   selectRecord();
 };
 window.addEventListener('hashchange', () => {

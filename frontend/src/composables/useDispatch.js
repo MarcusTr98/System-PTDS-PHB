@@ -28,6 +28,7 @@ function collection(filter) {
 export const rescue = collection(ViewData.filterReports);
 export const orders = collection(ViewData.filterOrders);
 export const teams = shallowRef([]);
+export const dutyCount = ref(null);
 export const updated = ref('');
 export const rescueLabels = {
   moi_nhan: 'Mới nhận',

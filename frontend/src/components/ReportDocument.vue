@@ -149,7 +149,7 @@ function print() {
         <button type="button" @click="open = false">Đóng</button>
         <button v-if="saved === null" type="button" :disabled="busy" @click="save">Chốt và lưu</button>
         <button type="button" @click="download('docx')">Word</button
-        ><button type="button" @click="download('xlsx')">Excel</button>
+        ><button type="button" @click="download('xlsx')">Excel thống kê</button>
         <button type="button" @click="print">In / Lưu PDF</button
         ><span role="status">{{ message }}</span>
       </div>

@@ -57,6 +57,7 @@ try{
     await offline.context().setOffline(true);
     await offline.reload({waitUntil:'domcontentloaded'});
     await offline.waitForSelector('#public-home:not([hidden])',{timeout:10000});
+    await offline.goto(base+'/#page/map');
     await offline.waitForSelector('#map .leaflet-overlay-pane canvas',{timeout:10000,state:'attached'});
     await offline.waitForFunction(()=>document.getElementById('status').textContent.includes('Ngoại tuyến'),null,{timeout:10000});
     await offline.waitForSelector('#tile-addresses li',{state:'attached',timeout:10000});
@@ -80,10 +81,15 @@ try{
     }
   }
   await page.setViewportSize({width:360,height:820});
+  for(const number of [112,113,114,115]){
+    if(!await page.locator('a[href="tel:'+number+'"] svg').isVisible())throw Error('Thiếu nút gọi '+number);
+  }
+  if(await page.locator('#shared-map').isVisible())throw Error('Bản đồ trên cổng tin');
+  await page.click('#citizen-status-open');
+  await page.waitForSelector('body[data-page=map] #citizen-status-panel');
   await page.click('.receipt-panel summary');
   await page.waitForSelector('.receipt-panel input[name=code]');
   await page.click('.receipt-panel summary');
-  await page.click('#citizen-status-open');
   await page.check('#citizen-status-form [value=can_ho_tro]');
   await page.check('#citizen-urgent');
   if(process.env.FORM_PREVIEW){
@@ -108,9 +114,6 @@ try{
     }
   }
   await page.setViewportSize({width:360,height:760});
-  for(const number of [112,113,114,115]){
-    if(!await page.locator('a[href="tel:'+number+'"] svg').isVisible())throw Error('Thiếu nút gọi '+number);
-  }
   await check();
   await page.check('#citizen-status-form [value=an_toan]');
   if(await page.isChecked('#citizen-urgent')||await page.locator('#citizen-urgent').isVisible())throw Error('Mức khẩn cấp khi an toàn');
@@ -181,9 +184,17 @@ try{
   await Promise.all([page.waitForEvent('load'),page.click('.pin-dialog [data-action=save]')]);
   await login(personal);
   await page.waitForSelector('#staff-orders');
+  await page.click('#staff-intake a');
+  await page.waitForSelector('body[data-page=map] #citizen-status-panel');
+  await page.goto(base+'/#page/notifications');
+  await page.waitForSelector('#notifications');
+  await page.goto(base+'/#page/workspaces');
+  await page.getByRole('button',{name:'Công việc',exact:true}).click();
+  await page.getByRole('button',{name:'Hồ sơ và bảo mật'}).click();
   await page.click('#mfa-panel summary');
   await checkEye(page,'#mfa-form [name=current]');
   await page.click('#mfa-panel summary');
+  await page.getByRole('button',{name:'Công việc',exact:true}).click();
   const other=(await browser.newContext()).request;
   const replay=await other.post(base+'/api/admin/phone',{data:{phone:account.login,pin:activationCode}});
   if(replay.status()!==401)throw Error('Mã ban đầu vẫn còn hiệu lực');
@@ -248,6 +259,7 @@ try{
   await post(api,'cong-dan/trang-thai',{duty:true,requestId:randomUUID(),code:randomUUID(),status:'can_ho_tro',peopleCount:2,details:'QA trực ban'});
   await page.goto(base+'/#page/overview');
   await page.reload();
+  await page.click('.dispatch-links a[href="#page/rescue"]');
   const duty=page.locator('.duty-queue');
   const ticket=duty.locator('article').filter({hasText:'QA trực ban'});
   await ticket.getByText('Tiếp nhận',{exact:true}).click();
@@ -257,6 +269,7 @@ try{
   await duty.locator('select').selectOption('history');
   await ticket.getByText(/Đã kiểm tra tại chỗ/).waitFor();
   await page.goto(base+'/#page/workspaces');
+  await page.getByRole('button',{name:'Hồ sơ và bảo mật'}).click();
   await page.click('#password-settings summary');
   for(const key of ['current','next','repeat'])await checkEye(page,'#password-form [name='+key+']');
   await page.goto(base+'/#page/staff');
@@ -273,8 +286,9 @@ try{
   }
   if(process.env.CLEAN_INSTALL==='1'){
     await checkCatalog(page);
+    await page.goto(base+'/#page/areas');
     await page.click('#admin-directory > summary');
-    await page.selectOption('#edit-table','areas');
+    await page.waitForFunction(()=>document.querySelector('#edit-table').value==='areas');
     const [file]=await Promise.all([page.waitForEvent('download'),page.click('#export-records')]);
     const [picker]=await Promise.all([page.waitForEvent('filechooser'),page.click('#import-records')]);
     const {readFile}=await import('node:fs/promises');

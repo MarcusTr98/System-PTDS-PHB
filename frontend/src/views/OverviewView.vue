@@ -3,7 +3,7 @@ import SituationSummary from '../components/SituationSummary.vue';
 import SituationBars from '../components/SituationBars.vue';
 
 import { display, refreshDirectory } from '../composables/useDisplay.js';
-import DutyQueue from '../components/DutyQueue.vue';
+import { dutyCount } from '../composables/useDispatch.js';
 import HarborScene from '../components/HarborScene.vue';
 import { shallowRef } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
@@ -58,7 +58,15 @@ const { draft, incident, busy, message, change } = useIncident();
         ><svg><use href="#i-refresh" /></svg>Cập nhật</UiButton
       >
     </section>
-    <DutyQueue :incident="incident" />
+    <nav class="dispatch-links" aria-label="Điều hành nhanh">
+      <a href="#page/rescue"
+        >Trực ban ngoài sự kiện <b>{{ dutyCount ?? '…' }} tin chờ</b></a
+      >
+      <a href="#page/orders"
+        >Lệnh đang phát <b>{{ metrics.orders ?? '—' }}</b></a
+      >
+      <a href="#page/map">Bản đồ địa bàn ↗</a>
+    </nav>
     <SituationSummary />
     <section class="incident-panel">
       <div>
@@ -143,9 +151,7 @@ const { draft, incident, busy, message, change } = useIncident();
     <UiDropdown class="csv-panel"
       ><summary>Thông tin trực ban và danh mục</summary>
       <p>
-        Tin cầu cứu mở <b id="metric-sos">{{ metrics.sos }}</b> · Lệnh đang phát
-        <b id="metric-orders">{{ metrics.orders }}</b> · Đang trú ẩn
-        <b id="metric-people">{{ metrics.people }}</b>
+        Tin cầu cứu mở <b id="metric-sos">{{ metrics.sos }}</b>
         <span v-if="metrics.response_seconds != null">
           · Trung bình tiếp nhận {{ metrics.response_seconds }} giây</span
         >

@@ -1,10 +1,26 @@
 <script setup>
-import { pending, busy, viewReport, mark, processReport } from '../composables/useTriage.js';
+import { computed } from 'vue';
+import {
+  pending,
+  selectedTicket,
+  busy,
+  viewReport,
+  mark,
+  processReport,
+} from '../composables/useTriage.js';
 import { display } from '../composables/useDisplay.js';
+const filtered = computed(() =>
+  selectedTicket.value ? pending.value.filter((r) => r.id === selectedTicket.value) : pending.value
+);
 </script>
 <template>
-  <p v-if="!pending.length">Không có tin chờ xử lý.</p>
-  <article v-for="r in pending" :key="r.id" class="rescue-card">
+  <button v-if="selectedTicket" type="button" class="secondary" @click="selectedTicket = null">
+    Tất cả tin chờ ({{ pending.length }})
+  </button>
+  <p v-if="!filtered.length">
+    {{ selectedTicket ? 'Tin này không còn trong danh sách chờ.' : 'Không có tin chờ xử lý.' }}
+  </p>
+  <article v-for="r in filtered" tabindex="-1" :key="r.id" class="rescue-card">
     <strong
       >{{ r.urgent ? 'KHẨN · ' : '' }}{{ r.overdue ? 'Quá hạn tiếp nhận · ' : ''
       }}{{ r.area || 'Chưa rõ tổ' }} · {{ r.people_count }} người ·

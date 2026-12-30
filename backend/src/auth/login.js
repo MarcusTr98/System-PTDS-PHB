@@ -62,6 +62,10 @@ export async function login({ req, path, res, json, now, cookie, forget }) {
   await networkLimit(req, trusted ? 'trusted-login' : 'login', 120);
   const bucket = digest(trusted ? 'trusted:' + account : account);
   await reserve(bucket);
+  // Render contest accounts can reuse their existing PIN, never local auto-activation.
+  const contestPin =
+    environment === 'preview' && /^0000000[12](0[1-9]|[12]\d|3[0-8])$/.test(phone) &&
+    user?.activation_until == null;
   const firstDemo =
     user &&
     !admin &&
@@ -78,7 +82,7 @@ export async function login({ req, path, res, json, now, cookie, forget }) {
         (!user.password_hash ||
           typeof b.pin !== 'string' ||
           b.pin === '000000' ||
-          !(demoPin ? /^\d{5,6}$/ : /^\d{6}$/).test(b.pin))) ||
+          !(demoPin || contestPin ? /^\d{5,6}$/ : /^\d{6}$/).test(b.pin))) ||
       (initialPin && !(user.activation_until > now)) ||
       !(await matches(user, admin ? b.password : b.pin)))
   ) {

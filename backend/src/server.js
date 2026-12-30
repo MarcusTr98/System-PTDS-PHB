@@ -47,6 +47,7 @@ const server = createServer(async (req, res) => {
       logo: UNIT_LOGO?.startsWith('https://') ? UNIT_LOGO : null,
       color: /^#[a-f0-9]{6}$/i.test(UNIT_COLOR) ? UNIT_COLOR : null,
       demoPin,
+      contestPin: !!preview,
     });
   }
   audit(req, res, path);

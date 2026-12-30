@@ -98,8 +98,8 @@ export function useApplication() {
     try {
       const response = await fetch('/api/branding', { signal: lifecycle.signal });
       if (!response.ok) return;
-      const { unit, logo, color, demoPin } = await response.json();
-      Object.assign(display, { unit, logo, demoPin });
+      const { unit, logo, color, demoPin, contestPin } = await response.json();
+      Object.assign(display, { unit, logo, demoPin: demoPin || contestPin });
       if (color) document.documentElement.style.setProperty('--teal', color);
     } catch {}
   });

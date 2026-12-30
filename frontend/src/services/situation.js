@@ -44,13 +44,19 @@ export function startSituation() {
   const groups = Object.fromEntries(
     Object.keys(states).map((key) => [key, mapLayer(markerGroup(key), undefined, controller.signal)])
   );
-  const layer = { clearLayers: () => Object.values(groups).forEach((g) => g.clearLayers()) };
+  let markers = new Map();
+  function clearMarkers() {
+    markers.clear();
+    for (const group of Object.values(groups)) group.clearLayers();
+  }
   Object.assign(display, { filter: '', query: '', reloadSituation: load, renderSituation: render });
   let rows = [],
     pending = false,
     previous = '';
   function render() {
-    layer.clearLayers();
+    const next = new Map();
+    const additions = { help: [], safe: [], done: [] };
+    const removals = { help: [], safe: [], done: [] };
     const items = [];
     let missing = 0;
     const people = { help: 0, safe: 0, done: 0 };
@@ -58,7 +64,7 @@ export function startSituation() {
     const matches = rows.filter(
       (r) =>
         (!display.filter || display.filter === kind(r)) &&
-        normalized([r.id, r.area, r.landmark].join(' ')).includes(search)
+        (!search || normalized([r.id, r.area, r.landmark].join(' ')).includes(search))
     );
     matches.sort((a, b) => Number(kind(b) === 'help') - Number(kind(a) === 'help'));
     for (const r of matches) {
@@ -85,24 +91,43 @@ export function startSituation() {
         item.disabled = true;
         continue;
       }
-      const text = document.createElement('span');
-      text.textContent = item.textContent;
-      const marker = L.marker([r.latitude, r.longitude], {
-        zIndexOffset: key === 'help' ? 2000 : 1000,
-        icon: L.divIcon({
-          className: 'situation-icon',
-          iconSize: [28, 28],
-          html: '<b style="background:' + color + '">' + sign + '</b>',
-        }),
-      })
-        .bindTooltip(text, { direction: 'top' })
-        .addTo(groups[key]);
+      const old = markers.get(r.id);
+      let marker;
+      if (old && old.key === key && old.lat === r.latitude && old.lng === r.longitude) {
+        marker = old.marker;
+        if (old.text.textContent !== item.textContent) {
+          old.text.textContent = item.textContent;
+          marker.setTooltipContent(old.text);
+        }
+        next.set(r.id, old);
+      } else {
+        const text = document.createElement('span');
+        text.textContent = item.textContent;
+        marker = L.marker([r.latitude, r.longitude], {
+          zIndexOffset: key === 'help' ? 2000 : 1000,
+          icon: L.divIcon({
+            className: 'situation-icon',
+            iconSize: [28, 28],
+            html: '<b style="background:' + color + '">' + sign + '</b>',
+          }),
+        }).bindTooltip(text, { direction: 'top' });
+        additions[key].push(marker);
+        next.set(r.id, { marker, key, text, lat: r.latitude, lng: r.longitude });
+      }
       item.onclick = () => {
         map.getContainer().scrollIntoView({ block: 'center' });
         map.setView(marker.getLatLng(), Math.max(map.getZoom(), 16), { animate: false });
         groups[key].zoomToShowLayer(marker, () => marker.openTooltip());
       };
     }
+    for (const [id, old] of markers) {
+      if (next.get(id) !== old) removals[old.key].push(old.marker);
+    }
+    for (const key of Object.keys(groups)) {
+      if (removals[key].length) groups[key].removeLayers(removals[key]);
+      if (additions[key].length) groups[key].addLayers(additions[key]);
+    }
+    markers = next;
     display.situationItems = items;
     display.situationCount =
       'Theo tin đã lọc · Cần hỗ trợ ' +
@@ -148,7 +173,7 @@ export function startSituation() {
       stale = true;
       updateBadge();
       if (error.status === 403) {
-        layer.clearLayers();
+        clearMarkers();
         history.replaceState(null, '', '/#page/login');
         location.reload();
       }
@@ -318,7 +343,7 @@ export function startSituation() {
     stream?.close();
     timers.forEach((id) => clearTimeout(id));
     display.retryUpdates = null;
-    layer.clearLayers();
+    clearMarkers();
     for (const group of Object.values(groups)) group.remove();
   };
 }

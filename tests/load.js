@@ -226,7 +226,18 @@ try {
   });
   assert.ok(results.every((x) => x.status === 201));
   assert.ok(p95 < 2000);
-  assert.equal((await send(items[0], 0)).status, 200);
+  const duplicates = await Promise.all(Array.from({ length: 12 }, (_, i) => send(items[0], i)));
+  assert.ok(duplicates.every((x) => x.status === 200));
+  const jobs = await db.query(
+    `SELECT r.request_id FROM citizen_status_reports r JOIN help_jobs j ON j.report_id=r.id
+     WHERE r.request_id=ANY($1::text[])`,
+    [items.map((x) => x.requestId)]
+  );
+  assert.deepEqual(
+    jobs.rows.map((row) => row.request_id).sort(),
+    items.filter((x) => x.status === 'can_ho_tro').map((x) => x.requestId).sort()
+  );
+  console.log('Đã đối chiếu hàng đợi cứu hộ sau 12 lượt gửi lại đồng thời.');
   assert.deepEqual(
     new Set(
       (

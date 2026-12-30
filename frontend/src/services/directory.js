@@ -71,21 +71,23 @@ async function placeOnClick({ latlng }) {
   }
 }
 function renderMap(data) {
-  const previous = places.value;
-  places.replaceChildren();
-  for (const item of [...data.sites, ...data.cabinets, ...data.areas]) {
-    const site = !data.areas.includes(item);
-    const prefix = site ? (data.cabinets.includes(item) ? 'Tủ cứu hộ · ' : '') : 'TDP ';
-    const opt = new Option(
-      prefix + item.name + ((site ? item.latitude == null : !item.marker) ? ' · chưa đặt' : ''),
-      item.id
-    );
-    opt.dataset.cabinet = String(data.cabinets.includes(item));
-    opt.dataset.site = String(site && !data.cabinets.includes(item));
-    places.add(opt);
-    if (previous === item.id) opt.selected = true;
-  }
   lastDirectory = data;
+  if (!map) return;
+  const previous = places.value;
+  const options = document.createDocumentFragment();
+  for (const key of ['sites', 'cabinets', 'areas']) {
+    const prefix = key === 'areas' ? 'TDP ' : key === 'cabinets' ? 'Tủ cứu hộ · ' : '';
+    for (const item of data[key]) {
+      const missing = key === 'areas' ? !item.marker : item.latitude == null;
+      const opt = new Option(prefix + item.name + (missing ? ' · chưa đặt' : ''), item.id);
+      opt.dataset.cabinet = String(key === 'cabinets');
+      opt.dataset.site = String(key === 'sites');
+      if (previous === item.id) opt.selected = true;
+      options.append(opt);
+    }
+  }
+  places.replaceChildren(options);
+  const pins = { areas: [], sites: [], cabinets: [] };
   Object.values(layers).forEach((layer) => layer.clearLayers());
   const bounds = L.latLngBounds([]);
   for (const area of data.areas) {
@@ -93,9 +95,12 @@ function renderMap(data) {
       const [lng, lat] = area.marker.coordinates;
       const label = document.createElement('span');
       label.textContent = 'TDP ' + area.name;
-      L.marker([lat, lng], { icon: mapSymbol('pin', '#2362aa') })
-        .bindTooltip(label, { direction: 'top', offset: [0, -24] })
-        .addTo(layers.areas);
+      pins.areas.push(
+        L.marker([lat, lng], { icon: mapSymbol('pin', '#2362aa') }).bindTooltip(label, {
+          direction: 'top',
+          offset: [0, -24],
+        })
+      );
       bounds.extend([lat, lng]);
     }
     if (!area.boundary) continue;
@@ -127,9 +132,11 @@ function renderMap(data) {
         item.name + (item.assumptions || item.code?.startsWith('DEMO-') ? ' · Vị trí tham khảo' : '');
       if (key === 'cabinets') label.textContent = 'Tủ cứu hộ · ' + item.name;
       const color = { sites: '#087064', cabinets: '#db580e' }[key];
-      const pin = L.marker([lat, lng], { icon: mapSymbol(key, color) })
-        .bindTooltip(label, { direction: 'top', offset: [0, -24] })
-        .addTo(layers[key]);
+      const pin = L.marker([lat, lng], { icon: mapSymbol(key, color) }).bindTooltip(label, {
+        direction: 'top',
+        offset: [0, -24],
+      });
+      pins[key].push(pin);
       if (key === 'cabinets')
         pin.bindPopup(() => {
           const box = document.createElement('div');
@@ -174,7 +181,8 @@ function renderMap(data) {
       bounds.extend([lat, lng]);
     }
   }
-  if (bounds.isValid()) map?.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
+  for (const key of Object.keys(pins)) layers[key].addLayers(pins[key]);
+  if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
   display.mapNote = bounds.isValid()
     ? 'Chạm hoặc rê chuột lên ghim để xem tên. Chọn cụm số để phóng to.'
     : 'Bản đồ tổng quan địa bàn.';

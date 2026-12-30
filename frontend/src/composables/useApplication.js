@@ -2,6 +2,18 @@ import { siteInfo } from '../services/fieldTools.js';
 import { initUI } from '../services/ui.js';
 import { display, syncAccount } from './useDisplay.js';
 import { onMounted, onUnmounted } from 'vue';
+async function loadSession() {
+  if (new URLSearchParams(location.search).get('guest') !== '1') {
+    try {
+      const response = await fetch('/api/admin/session', { cache: 'no-store' });
+      if (response.ok) return await response.json();
+    } catch {
+      // Keep the public interface accessible offline.
+    }
+  }
+  return { group: 'public' };
+}
+
 export function useApplication() {
   const lifecycle = new AbortController();
   let stopUpdates;
@@ -10,16 +22,10 @@ export function useApplication() {
     stopUpdates?.();
   });
   onMounted(async () => {
-    const { refresh } = await import('../services/directory.js');
-
-    // Khởi tạo các biểu mẫu sau khi bản đồ và trạng thái chung đã sẵn sàng.
-    let session = { group: 'public' };
-    try {
-      if (new URLSearchParams(location.search).get('guest') !== '1') {
-        const response = await fetch('/api/admin/session', { cache: 'no-store' });
-        if (response.ok) session = await response.json();
-      }
-    } catch {}
+    const [{ refresh }, session] = await Promise.all([
+      import('../services/directory.js'),
+      loadSession(),
+    ]);
     document.body.dataset.group = session.group;
     syncAccount(session);
     if (session.staff) {

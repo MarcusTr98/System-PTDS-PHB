@@ -26,14 +26,13 @@ export async function handleCitizenStatus(req, path, json, res) {
     });
   }
   if (req.method !== 'POST') return false;
-  const incident = await currentIncident();
-
   await networkLimit(req, 'status', 150);
   const body = validate(
     citizenDraft,
     await readJson(req, 6000),
     'Kiểm tra mã gửi, trạng thái, số người, số gọi lại và vị trí. Nếu chưa biết vị trí, hãy xác nhận gửi ngoại lệ.'
   );
+  const incident = await currentIncident();
   const urgent = body.urgent ?? false;
   if (
     body.areaId &&
@@ -68,11 +67,17 @@ export async function handleCitizenStatus(req, path, json, res) {
     ])
   );
   const save = async (client) => {
-    const saved = await client.query(
-      `INSERT INTO citizen_status_reports
+    // Enqueue only newly inserted requests, in the same database round trip.
+    return client.query(
+      `WITH saved AS (INSERT INTO citizen_status_reports
     (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details,receipt_hash,urgent,submission_hash,callback_phone)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-    ON CONFLICT DO NOTHING RETURNING id,created_at`,
+    ON CONFLICT DO NOTHING RETURNING id,created_at,status),
+    queued AS (
+      INSERT INTO help_jobs(report_id)
+      SELECT id FROM saved WHERE status='can_ho_tro'
+    )
+    SELECT id,created_at FROM saved`,
       [
         duty ? null : incident.id,
         requestId,
@@ -89,9 +94,6 @@ export async function handleCitizenStatus(req, path, json, res) {
         body.callback ?? null,
       ]
     );
-    if (saved.rowCount && body.status === 'can_ho_tro')
-      await client.query('INSERT INTO help_jobs(report_id) VALUES($1)', [saved.rows[0].id]);
-    return saved;
   };
   let result;
   try {

@@ -1,5 +1,4 @@
 <script setup>
-import { logout } from '../services/admin.js';
 import MfaSettings from '../components/MfaSettings.vue';
 
 import DeviceSessions from '../components/DeviceSessions.vue';
@@ -85,9 +84,6 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
           <p id="password-status" role="status">{{ passwordStatus }}</p>
         </form>
       </UiDropdown>
-      <button data-tone="neutral" class="secondary" id="staff-logout" type="button" @click="logout">
-        Đăng xuất
-      </button>
     </section>
     <section data-work="jobs">
       <h2 id="role-workspace-title">Công việc của tôi</h2>

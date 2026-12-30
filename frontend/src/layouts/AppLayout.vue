@@ -1,4 +1,5 @@
 <script setup>
+import { logout } from '../services/admin.js';
 import { useApplication } from '../composables/useApplication.js';
 useApplication();
 
@@ -7,6 +8,7 @@ useTriage();
 import ShelterCheckIn from '../components/ShelterCheckIn.vue';
 import { display } from '../composables/useDisplay.js';
 import {
+  LogOut,
   UserRound,
   Layers3,
   ChevronDown,
@@ -225,6 +227,15 @@ function navigation(key, mobile = false) {
               <a class="account-tool" href="#page/system" data-nav="system" v-bind="navigation('system')"
                 ><Settings :size="18" />Quản trị hệ thống</a
               >
+              <button
+                id="staff-logout"
+                class="account-tool"
+                data-tone="neutral"
+                type="button"
+                @click="logout"
+              >
+                <LogOut :size="18" aria-hidden="true" />Đăng xuất
+              </button>
             </div>
           </UiDropdown>
           <a class="header-login" href="#page/login"><LogIn :size="16" aria-hidden="true" />Đăng nhập</a>

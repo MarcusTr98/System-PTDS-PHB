@@ -1984,14 +1984,6 @@ body main .live-strip :is(.connection-strip, #status, #live-state) {
   flex-basis: 100%;
   order: 1;
 }
-body main #staff-logout {
-  width: fit-content;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  color: var(--danger);
-  font-size: 14px;
-}
 body main .map-actions-block {
   align-items: start;
   gap: 8px;

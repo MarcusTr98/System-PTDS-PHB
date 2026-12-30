@@ -263,8 +263,8 @@ try{
   console.log('offline delivery once');
   const logout=async()=>{
     const old=(await page.context().cookies()).find(c=>c.name==='hb_admin');
-    await page.click('#account-menu summary');await page.click('#account-menu a[href="#page/profile"]');
-    await Promise.all([page.waitForEvent('load'),page.click('#staff-logout')]);
+    await page.click('#account-menu summary');
+    await Promise.all([page.waitForEvent('load'),page.click('#account-menu #staff-logout')]);
     if((await page.context().cookies()).some(c=>c.name==='hb_admin'))throw Error('Cookie còn tồn tại');
     const replay=await fetch(base+'/api/tinh-hinh',{headers:{Cookie:'hb_admin='+old.value}});
     if(replay.status!==403)throw Error('Phiên chưa bị thu hồi');

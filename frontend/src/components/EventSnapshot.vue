@@ -20,7 +20,11 @@ const stages = computed(() => {
 <template>
   <div class="event-snapshot">
     <div class="event-progress">
-      <div class="task-ring" :style="{ '--ratio': stages.percent + '%' }">
+      <div
+        class="task-ring"
+        :class="{ empty: !stages.total }"
+        :style="{ '--ratio': stages.percent + '%' }"
+      >
         <b>{{ stages.total ? stages.percent + '%' : '—' }}</b>
       </div>
       <div>

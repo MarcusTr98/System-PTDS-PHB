@@ -99,6 +99,9 @@ function print() {
     "
   >
     <h3>Lập báo cáo · {{ selected.length }} tổ</h3>
+    <button v-if="selected.length" type="submit" class="mobile-only" data-tone="navigate">
+      Xem trước
+    </button>
     <div class="stage-chart" v-if="selected.length" aria-label="Tiến độ theo tổ">
       <div v-for="row in stages" :key="row.label">
         <span>{{ row.label }}</span><progress
@@ -210,7 +213,17 @@ function print() {
         ><span role="status">{{ message }}</span>
       </div>
       <article class="paper">
-        <strong v-for="(line, i) in doc.intro" :key="i">{{ line }}</strong>
+        <header class="paper-head">
+          <div>
+            <strong>{{ doc.intro[0] }}</strong>
+            <p>{{ doc.intro[3] }}</p>
+          </div>
+          <div>
+            <strong>{{ doc.intro[1] }}</strong><b>{{ doc.intro[2] }}</b>
+            <p>{{ doc.intro[4] }}</p>
+          </div>
+        </header>
+        <strong v-for="line in doc.intro.slice(5)" :key="line">{{ line }}</strong>
         <ReportTable :headers="headers" :rows="[...doc.rows, doc.total]" />
         <p v-for="(line, i) in doc.lines" :key="i">{{ line }}</p>
       </article>

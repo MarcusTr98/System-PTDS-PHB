@@ -18,8 +18,9 @@ export async function checkContest({ ctx, base }) {
     assert.equal(await p.locator('.intake-inbox').isVisible(), false);
     for (const width of [320, 360, 390, 430, 768]) {
       await p.setViewportSize({ width, height: 960 });
+      await p.locator('.report-switch').getByText('Đối soát', { exact: true }).click();
       const layout = await p
-        .locator('#report-content .report-grid')
+        .locator('#report-content .review-content .report-grid')
         .first()
         .evaluate((table) => [
           getComputedStyle(table.querySelector('tr:last-child td') || table.querySelector('td')).display,
@@ -27,6 +28,7 @@ export async function checkContest({ ctx, base }) {
         ]);
       assert.deepEqual(layout, ['grid', 0]);
     }
+    await p.locator('.report-switch').getByText('Lập báo cáo', { exact: true }).click();
     await form.locator('summary').first().click();
     await form.getByText('Bỏ chọn', { exact: true }).click();
     await form.locator('input[type=checkbox]').first().check();
@@ -34,6 +36,10 @@ export async function checkContest({ ctx, base }) {
     await form.locator('details details summary').first().click();
     await form.locator('input[type=number]').first().fill('17');
     await form.locator('textarea').fill('Kiểm tra & in <Hồng Bàng>');
+    await p.locator('.report-switch').getByText('Kho báo cáo').click();
+    await p.locator('.report-switch').getByText('Tổng quan').click();
+    await p.locator('.report-switch').getByText('Lập báo cáo').click();
+    assert.equal(await form.locator('textarea').inputValue(), 'Kiểm tra & in <Hồng Bàng>');
     await form.getByText(/Xem trước báo cáo chi tiết/).click();
     await p.locator('.paper').getByText('Tổng', { exact: true }).waitFor();
     assert.equal(await p.locator('.paper tbody tr').last().locator('td').nth(4).textContent(), '17');
@@ -71,12 +77,25 @@ export async function checkContest({ ctx, base }) {
     assert.ok((await p.locator('.paper tbody tr').count()) > 2);
     await p.locator('.report-overlay').getByText('Đóng', { exact: true }).click();
     await p.goto(base + '/#page/warnings');
+    await p.setViewportSize({ width: 320, height: 740 });
+    await p.locator('.notice-copy select').first().selectOption('area');
+    await p.click('#notice-scope-area-query');
+    await p.locator('#notice-scope-area-options button').first().click();
+    const scope = await p.locator('#notice-scope-area option:checked').textContent();
+    await p.locator('.date-choices button').first().click();
+    await p.keyboard.press('Escape');
+    await p.locator('.date-choices button').first().click();
+    await p.waitForSelector('.date-sheet:modal');
+    await p.locator('#public-notice-form .month-days button').first().click();
+    await p.locator('.expiry-presets button').first().click();
+    assert.ok(await p.locator('.notice-times input').last().inputValue());
     await p.setViewportSize({ width: 1366, height: 768 });
     await p.waitForSelector('.reference-press .weather-press');
-    await p.locator('.month-days button').first().click();
+    assert.equal(await p.locator('[list=scope-options]').inputValue(), scope);
+    await p.locator('#public-notice-form .month-days button').first().click();
     assert.ok(await p.locator('.notice-times input').first().inputValue());
     await p.getByText('Chọn ngày hết hạn', { exact: true }).click();
-    await p.locator('.month-days button').last().click();
+    await p.locator('#public-notice-form .month-days button').last().click();
     assert.ok(await p.locator('.notice-times input').last().inputValue());
     await p.fill('#notice-title', 'Cảnh báo thử');
     await p.fill('#notice-body', 'Không đăng lên cổng công khai');

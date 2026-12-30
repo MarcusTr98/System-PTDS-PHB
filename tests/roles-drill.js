@@ -56,6 +56,8 @@ try{
       if((await result.json()).data.people_count!==2||(await get('tinh-hinh')).rows.length!==1)throw Error('Sai đối soát tin khách');
       await post(req,'tra-cuu',{code,status:'an_toan',count:2});
     }
+    const csv=await req.post(base+'/api/xuat-csv',{data:{type:'areas',rows:1}});
+    assert.equal(csv.status(),i?200:403);
     const duty=base+'/api/truc-ban';
     const expected=command?200:403;
     const [id,move]=[randomUUID(),randomUUID()];
@@ -102,6 +104,15 @@ try{
       for(const v of views){
         await p.goto(base+'/#page/'+v);
         await p.waitForFunction(key=>document.body.dataset.page===key,v.split('/').pop(),{timeout:3000});
+        if(width===360 && v==='areas'){
+          await p.waitForSelector('#areas li');
+          assert.ok(await p.locator('#areas li').count()<=6);
+          assert.ok(await p.locator('#area-search').evaluate(e=>e.getBoundingClientRect().top<document.querySelector('#shared-map').getBoundingClientRect().top));
+        }
+        if(width===360 && v==='map' && i){
+          await p.waitForSelector('#situation-query');
+          assert.ok(await p.locator('#situation-query').evaluate(e=>e.offsetWidth>200 && document.querySelector('#situation-filter').offsetWidth>100));
+        }
         if(v==='reports'){
           await p.waitForSelector('#report-content .field-chart');
           await p.waitForSelector('#export-report:enabled');

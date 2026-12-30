@@ -1,5 +1,7 @@
 export async function csvDownload(filename, rows, type, incident) {
-  if (navigator.onLine || document.body.dataset.group === 'command') {
+  if (!['staff', 'command'].includes(document.body.dataset.group))
+    throw Error('Cần đăng nhập để xuất dữ liệu.');
+  {
     const response = await fetch('/api/xuat-csv', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -166,6 +168,7 @@ window.addEventListener('pagechanged', ({ detail }) => {
   message.textContent = '';
 });
 download.onclick = async () => {
+  if (!['staff', 'command'].includes(document.body.dataset.group)) return;
   const key = dataset.value;
   download.disabled = true;
   try {

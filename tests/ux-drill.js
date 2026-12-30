@@ -63,9 +63,11 @@ async function check(engine) {
     await panel.locator('.field-error').first().waitFor();
     await page.fill('#citizen-callback', '0123456789');
     assert.equal(await panel.locator('.field-error').count(), 0);
-    await page.click('#citizen-area + button');
-    const picker = panel.locator('.area-picker');
-    const search = picker.locator('input');
+    await page.click('#citizen-area-query');
+    const picker = panel.locator('.inline-area');
+    const search = picker.locator('input[type=search]');
+    await picker.locator('.search-glass').waitFor();
+    assert.ok(await search.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft) >= 36));
     await search.fill('zzzz-not-an-area');
     await picker.getByText('Không tìm thấy tổ phù hợp.').waitFor();
     await picker.getByRole('button', { name: 'Xóa từ khóa' }).click();
@@ -77,9 +79,9 @@ async function check(engine) {
     await search.fill(first[1].normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd'));
     await picker.locator('.area-options button').first().click();
     assert.equal(await page.inputValue('#citizen-area'), first[0]);
-    await page.click('#citizen-area + button');
+    await page.click('#citizen-area-query');
     await page.keyboard.press('Escape');
-    await picker.waitFor({ state: 'hidden' });
+    await picker.locator('.area-options').waitFor({ state: 'hidden' });
     assert.ok(await panel.isVisible());
     assert.equal(await page.inputValue('#citizen-landmark'), 'Cổng trường');
     await page.click('#people-more');

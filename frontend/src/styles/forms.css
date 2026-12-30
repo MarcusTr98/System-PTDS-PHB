@@ -193,6 +193,7 @@ body
 button:enabled:hover {
   filter: brightness(0.94);
 }
+.qr-check,
 .pin-dialog {
   width: min(420px, 94vw);
   border: none;
@@ -200,6 +201,7 @@ button:enabled:hover {
   padding: 24px;
   color: var(--ink);
 }
+.qr-check::backdrop,
 .pin-dialog::backdrop {
   background: #102f3a99;
 }

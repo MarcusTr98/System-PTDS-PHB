@@ -1,8 +1,19 @@
 <script setup>
+import UiDatePicker from '../components/UiDatePicker.vue';
+import { useMobile } from '../composables/useMobile.js';
+const mobile = useMobile();
+import PagedGrid from './PagedGrid.vue';
 import EventSnapshot from './EventSnapshot.vue';
 import UiSearchInput from '../components/UiSearchInput.vue';
 import ReportArchive from './ReportArchive.vue';
 const drafts = new Map();
+const tab = ref('summary');
+const tabs = [
+  ['summary', 'Tổng quan'],
+  ['write', 'Lập báo cáo'],
+  ['review', 'Đối soát'],
+  ['archive', 'Kho báo cáo'],
+];
 
 import UiSkeleton from './UiSkeleton.vue';
 const loading = ref(false);
@@ -58,7 +69,7 @@ const citizens = computed(() => {
       r.area,
       r.landmark,
       r.details,
-      r.latitude == null ? '' : r.latitude + ', ' + r.longitude,
+      r.latitude == null ? '' : Number(r.latitude).toFixed(5) + ', ' + Number(r.longitude).toFixed(5),
       r.id,
     ])
     .filter(
@@ -71,13 +82,18 @@ let generation = 0,
 const matchingEvents = computed(() =>
   inPeriod.value.filter((item) => normalize(item.name).includes(normalize(eventQuery.value.trim())))
 );
-async function refresh() {
+async function refresh(requested) {
   const current = ++generation;
   loading.value = true;
   try {
     const response = await incidents();
     if (current !== generation) return;
     items.value = response.data;
+    if (typeof requested === 'string' && requested && !items.value.some((r) => r.id === requested)) {
+      data.value = null;
+      status.value = 'Không tìm thấy sự kiện của lệnh này.';
+      return;
+    }
     if (!inPeriod.value.some((item) => item.id === selected.value))
       selected.value = inPeriod.value[0]?.id ?? '';
     if (!selected.value) {
@@ -120,7 +136,15 @@ function onReportChange() {
   else if (!loading.value) void refresh();
 }
 function enter() {
-  if (document.body.dataset.page === 'reports') void refresh();
+  if (document.body.dataset.page !== 'reports') return;
+  const id = sessionStorage.getItem('report-event');
+  if (id) {
+    sessionStorage.removeItem('report-event');
+    from.value = until.value = eventQuery.value = '';
+    selected.value = id;
+    tab.value = 'summary';
+  }
+  void refresh(id);
 }
 onMounted(() => {
   window.addEventListener('pagechanged', enter);
@@ -152,8 +176,11 @@ onUnmounted(() => {
           >{{ title }}</UiButton
         >
       </div>
-      <label>Từ ngày<input v-model="from" type="date" @change="changePeriod" /></label
-      ><label>Đến ngày<input v-model="until" type="date" @change="changePeriod" /></label>
+      <UiDatePicker label="Từ ngày" v-model="from" @change="changePeriod" /><UiDatePicker
+        label="Đến ngày"
+        v-model="until"
+        @change="changePeriod"
+      />
     </details>
     <UiSearchInput
       v-if="items.length > 1"
@@ -197,48 +224,78 @@ onUnmounted(() => {
     </div>
     <p id="report-status" role="status" class="muted">{{ status }}</p>
     <UiSkeleton v-if="loading && !data" />
-    <div id="report-content">
+    <nav v-if="mobile && data" class="report-switch" aria-label="Mục báo cáo">
+      <UiButton
+        v-for="[key, label] in tabs"
+        :key="key"
+        type="button"
+        :aria-pressed="tab === key"
+        :data-tone="tab === key ? 'primary' : 'secondary'"
+        @click="tab = key"
+        >{{ label }}</UiButton
+      >
+    </nav>
+    <div id="report-content" :data-report-tab="mobile ? tab : undefined">
       <template v-if="data">
         <EventSnapshot :report="data" /><ReportArchive
           :key="data.incident.id"
           :report="data"
           :drafts="drafts"
+          @edit-notes="tab = 'write'"
         />
-        <h3>Đối soát theo sự kiện</h3>
-        <p class="report-note">{{ caution }}</p>
-        <UiDropdown v-for="[title, headers, rows] in groups" :key="title" open>
-          <summary>{{ title }} · {{ rows.length }}</summary>
-          <div class="report-scroll"><ReportTable :headers="headers" :rows="rows" /></div
-        ></UiDropdown>
+        <div class="review-content">
+          <h3>Đối soát theo sự kiện</h3>
+          <p class="report-note">{{ caution }}</p>
+          <UiDropdown v-for="[title, headers, rows] in groups" :key="title" open>
+            <summary>{{ title }} · {{ rows.length }}</summary>
+            <div class="report-scroll"><ReportTable :headers="headers" :rows="rows" /></div
+          ></UiDropdown>
 
-        <h3>Tình hình theo tin người dân gửi</h3>
+          <h3>Tình hình theo tin người dân gửi</h3>
 
-        <ReportTable :headers="['Theo tin khai báo', 'Số người']" :rows="summary(data)" />
-        <UiSearchInput
-          v-model="search"
-          aria-label="Tìm mã tin, tổ, mốc vị trí, nội dung"
-          placeholder="Tìm mã tin, tổ, mốc vị trí, nội dung"
-        />
-        <select v-model="filter" aria-label="Lọc tình trạng">
-          <option v-for="label in ['Tất cả', 'An toàn', 'Cần hỗ trợ', 'Đã hoàn thành']" :key="label">
-            {{ label }}
-          </option>
-        </select>
-        <div class="overflow-x-auto">
-          <ReportTable
+          <ReportTable :headers="['Theo tin khai báo', 'Số người']" :rows="summary(data)" />
+          <UiSearchInput
+            v-model="search"
+            aria-label="Tìm mã tin, tổ, mốc vị trí, nội dung"
+            placeholder="Tìm mã tin, tổ, mốc vị trí, nội dung"
+          />
+          <select v-model="filter" aria-label="Lọc tình trạng">
+            <option v-for="label in ['Tất cả', 'An toàn', 'Cần hỗ trợ', 'Đã hoàn thành']" :key="label">
+              {{ label }}
+            </option>
+          </select>
+          <p role="status">{{ citizens.length }} tin phù hợp</p>
+          <PagedGrid
             v-if="citizens.length"
-            :headers="['Trạng thái', 'Người', 'Tổ', 'Mốc', 'Thông tin', 'Tọa độ', 'Mã tin', 'Cập nhật']"
-            :rows="citizens"
+            :items="citizens"
+            :size="6"
+            :key="filter + search"
+            label="Tin người dân"
+            v-slot="{ rows }"
           >
-            <template #action="{ row }"
-              ><UiButton
+            <article class="citizen-report" v-for="row in rows" :key="row[6]">
+              <div>
+                <strong :class="{ 'needs-help': row[0] === 'Cần hỗ trợ' }">{{ row[0] }}</strong> ·
+                <strong class="data-value">{{ row[1] }} người</strong>
+                <p>
+                  {{ row[2] || 'Chưa rõ tổ' }}{{ row[3] && row[3] !== row[2] ? ' · ' + row[3] : '' }}
+                </p>
+                <p v-if="row[4]">{{ row[4] }}</p>
+                <details>
+                  <summary>Mã tin và tọa độ</summary>
+                  <p>{{ row[6] }}</p>
+                  <p>{{ row[5] || 'Chưa có tọa độ' }}</p>
+                </details>
+              </div>
+              <UiButton
+                type="button"
                 data-tone="navigate"
                 v-if="row[0] === 'Cần hỗ trợ' && data.incident.status === 'dang_dien_ra'"
                 @click="openTicket(row[6])"
                 >Xem tin</UiButton
-              ></template
-            > </ReportTable
-          ><template v-else>Không có tin phù hợp.</template>
+              >
+            </article></PagedGrid
+          >
         </div>
       </template>
     </div>

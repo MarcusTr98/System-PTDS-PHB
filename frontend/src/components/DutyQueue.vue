@@ -1,8 +1,10 @@
 <script setup>
+import { useMobile } from '../composables/useMobile.js';
+const mobile = useMobile();
 import ReportContext from './ReportContext.vue';
 import PageNumbers from './PageNumbers.vue';
 import IncidentContact from './IncidentContact.vue';
-import { ref, onUnmounted } from 'vue';
+import { ref, computed, onUnmounted } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { getData, postRescue } from '../services/api.js';
 import { dutyCount } from '../composables/useDispatch.js';
@@ -14,6 +16,16 @@ const rows = ref([]),
   busy = ref(false),
   now = ref(Date.now()),
   phone = ref('');
+const expanded = ref(false);
+const short = computed(
+  () =>
+    mobile.value &&
+    !total.value &&
+    filter.value === 'active' &&
+    !failed.value &&
+    !error.value &&
+    !loading.value
+);
 const page = ref(1),
   pages = ref(1),
   total = ref(0),
@@ -82,7 +94,16 @@ useWindowEvent('pagechanged', ({ detail }) => {
 const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.created_at)) / 60000));
 </script>
 <template>
-  <section class="panel duty-queue">
+  <section class="panel duty-queue" :class="{ 'compact-duty': short && !expanded }">
+    <button
+      v-if="short"
+      data-tone="secondary"
+      type="button"
+      :aria-expanded="expanded"
+      @click="expanded = !expanded"
+    >
+      {{ expanded ? 'Thu gọn' : 'Trực ban · 0 tin · Xem bộ lọc' }}
+    </button>
     <div class="duty-summary">
       <h2>Trực ban</h2>
       <span class="duty-count">{{ total }} tin</span>

@@ -44,6 +44,7 @@ export function focusPoint(coords, name) {
 let origin;
 export function setOrigin(value) {
   origin = value;
+  window.dispatchEvent(new CustomEvent('routeorigin', { detail: value }));
   document.querySelectorAll('.route-distance').forEach(updateDistance);
 }
 function updateDistance(label) {

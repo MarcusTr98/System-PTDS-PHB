@@ -2,6 +2,10 @@
 import { Bell, X } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { pending, fresh, mark, openTicket } from '../composables/useTriage.js';
+import { onUnmounted } from 'vue';
+const clock = ref(Date.now());
+const timer = setInterval(() => (clock.value = Date.now()), 30000);
+onUnmounted(() => clearInterval(timer));
 const dialog = ref(null);
 const unread = computed(() => new Set(fresh.value.map((r) => r.id)));
 const urgent = computed(() => pending.value.filter((r) => r.urgent).length);
@@ -49,8 +53,17 @@ function read(row) {
       >
       <small
         >{{ new Date(r.created_at).toLocaleString('vi-VN') }} ·
-        {{ unread.has(r.id) ? 'Chưa đọc' : 'Đã đọc' }} ·
-        {{ r.accepted_at ? 'Đã tiếp nhận' : 'Chờ nhận' }}</small
+        {{ unread.has(r.id) ? 'Chưa đọc' : 'Đã đọc' }} · {{ r.accepted_at ? 'Đã tiếp nhận' : 'Chờ nhận'
+        }}<span class="mobile-only">
+          ·
+          {{
+            r.accepted_at
+              ? ''
+              : 'Chờ ' +
+                Math.max(0, Math.floor((clock - Date.parse(r.created_at)) / 60000)) +
+                ' phút · '
+          }}Mở tin →</span
+        ></small
       >
     </button>
   </dialog>

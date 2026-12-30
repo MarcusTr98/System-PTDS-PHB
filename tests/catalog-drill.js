@@ -13,9 +13,9 @@ export async function checkCatalog(page) {
   assert.equal(await input('name').evaluate((el) => el === document.activeElement), true);
   await input('login_phone').fill('0123456789');
   await input('active').uncheck();
-  assert.equal(await input('area').evaluate((el) => el.required), false);
+  assert.equal(await form.locator('#catalog-assigned-area-query').evaluate((el) => el.required), false);
   await input('active').check();
-  assert.equal(await input('area').evaluate((el) => el.required), true);
+  assert.equal(await form.locator('#catalog-assigned-area-query').evaluate((el) => el.required), true);
   assert.equal(await input('login_phone').inputValue(), '0123456789');
   assert.equal(await input('role').locator('option[value=THU_KY]').count(), 0);
   await input('role').selectOption('CHI_HUY_PHO');

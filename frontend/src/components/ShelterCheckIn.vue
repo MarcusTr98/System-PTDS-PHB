@@ -66,25 +66,30 @@ function close() {
 }
 </script>
 <template>
-  <dialog v-if="key?.length === 36" ref="dialog" class="pin-dialog qr-check" @close="close">
+  <dialog v-if="key?.length === 36" ref="dialog" class="qr-check" @close="close">
     <h2>{{ site?.name || 'Điểm danh tại nơi sơ tán' }}</h2>
     <p v-if="site">{{ site.address }} · {{ site.event }}</p>
+    <p v-if="site && !done" class="report-note">
+      {{ site.inside ? 'Rời điểm' : 'Đến điểm' }} · Chỉ nhập số người trong nhóm. Sau khi gửi, báo cán bộ
+      tại điểm để xác nhận.
+    </p>
     <form v-if="site && !done && capacity > 0" class="stack-form" @submit.prevent="submit">
       <label
         >Số người (tối đa {{ capacity }})<input
           v-model.number="count"
           type="number"
           name="count"
+          inputmode="numeric"
           min="1"
           :max="capacity"
           required
       /></label>
-      <button data-action="save" :disabled="busy">
+      <button data-tone="primary" data-action="save" :disabled="busy">
         {{ site.inside ? 'Tự khai rời điểm' : 'Tự khai đã đến' }}
       </button>
     </form>
     <p role="status">{{ message }}</p>
-    <button data-tone="neutral" class="secondary" type="button" @click="dialog.close()">Đóng</button>
+
     <button
       data-tone="neutral"
       type="button"

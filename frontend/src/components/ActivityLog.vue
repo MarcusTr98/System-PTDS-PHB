@@ -1,4 +1,5 @@
 <script setup>
+import UiSearchInput from './UiSearchInput.vue';
 import UiSkeleton from './UiSkeleton.vue';
 const loading = ref(false);
 import { ref, shallowRef, onMounted, onUnmounted } from 'vue';
@@ -88,9 +89,8 @@ defineExpose({ load });
   <details id="activity-log" ref="logs" class="csv-panel" @toggle="logs.open && load()">
     <summary>Nhật ký thao tác</summary>
     <form @submit.prevent="load()">
-      <input
+      <UiSearchInput
         v-model="query"
-        type="search"
         maxlength="80"
         placeholder="Tài khoản, mã hoặc thao tác"
         aria-label="Tìm nhật ký"

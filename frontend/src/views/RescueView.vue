@@ -1,4 +1,5 @@
 <script setup>
+import UiDatePicker from '../components/UiDatePicker.vue';
 import UiField from '../components/UiField.vue';
 import UiAreaSelect from '../components/UiAreaSelect.vue';
 import UiNumberStepper from '../components/UiNumberStepper.vue';
@@ -33,11 +34,12 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
       <h2>Tin cần hỗ trợ</h2>
       <div id="triage" ref="triagePanel"><TriageList /></div>
     </section>
-    <HazardReview v-if="display.command" />
-    <section>
+    <section class="phone-intake">
       <UiDropdown
         ><summary>Nhập hộ tin nhận qua điện thoại</summary>
-        <p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
+        <p class="muted">
+          Hỏi địa điểm, số người và nguy cơ trước. Đọc lại thông tin cho người gọi xác nhận.
+        </p>
         <form id="rescue-form" @submit.prevent="submit" class="stack-form">
           <UiAreaSelect
             id="rescue-area"
@@ -75,7 +77,7 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
             </select></label
           >
           <UiButton data-tone="secondary" type="button" id="rescue-locate" @click="locate"
-            >Gắn vị trí hiện tại</UiButton
+            >Dùng GPS của tôi nếu có mặt tại hiện trường</UiButton
           >
           <p id="rescue-location-status" role="status">{{ locationStatus }}</p>
           <UiButton data-tone="primary" type="submit" :busy="busy">Ghi nhận tin</UiButton>
@@ -83,7 +85,7 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
         <p id="rescue-status" role="status">{{ feedback }}</p></UiDropdown
       >
     </section>
-
+    <HazardReview v-if="display.command" />
     <section>
       <h2>Danh sách xử lý</h2>
       <div class="filter-heading">
@@ -109,10 +111,12 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
           </select></label
         >
         <UiAreaSelect id="rescue-filter-area" v-model="filters.area" label="Địa bàn" empty="Tất cả" />
-        <label
-          >Ngày tiếp nhận
-          <input class="min-w-[0]" id="rescue-filter-date" v-model="filters.date" type="date"
-        /></label>
+        <UiDatePicker
+          label="Ngày tiếp nhận"
+          class="min-w-[0]"
+          id="rescue-filter-date"
+          v-model="filters.date"
+        />
       </div>
       <p id="rescue-filter-count" class="muted tabular-nums" role="status">
         <template v-if="ready">{{ visible.length }} / {{ rows.length }} tin</template

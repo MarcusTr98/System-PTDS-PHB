@@ -85,7 +85,6 @@ export async function authorize(req, path, json, res, dispatch) {
     req.method === 'POST' &&
     [
       '/api/visit',
-      '/api/xuat-csv',
       '/api/diem-danh',
       '/api/cong-dan/trang-thai',
       '/api/nguy-co',
@@ -145,7 +144,9 @@ export async function authorize(req, path, json, res, dispatch) {
       user.access_group !== 'command' &&
       path !== '/api/admin/devices' &&
       !(read && staffReads.has(path)) &&
-      !['/api/push', '/api/da-doc', '/api/admin/my-pin', '/api/admin/mfa'].includes(path))
+      !['/api/xuat-csv', '/api/push', '/api/da-doc', '/api/admin/my-pin', '/api/admin/mfa'].includes(
+        path
+      ))
   )
     throw new HttpError(403, 'Tài khoản không có quyền truy cập.');
   req.user = user;

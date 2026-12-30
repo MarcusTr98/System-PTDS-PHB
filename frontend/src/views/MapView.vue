@@ -1,4 +1,6 @@
 <script setup>
+import { useMobile } from '../composables/useMobile.js';
+const mobile = useMobile();
 import UiSearchInput from '../components/UiSearchInput.vue';
 import PagedGrid from '../components/PagedGrid.vue';
 import RecordActions from '../components/RecordActions.vue';
@@ -105,7 +107,7 @@ function jumpToSites() {
         id="jump-sites"
         @click="jumpToSites"
         :hidden="display.page !== 'sites'"
-        >Tìm điểm và xem số chỗ ↓</UiButton
+        >Tìm điểm và xem số chỗ {{ mobile ? '↑' : '↓' }}</UiButton
       >
     </div>
     <div class="map-data layer-panel" :class="{ 'layers-open': layersOpen }">
@@ -266,7 +268,13 @@ function jumpToSites() {
       </div>
       <div class="location-row">
         <div class="map-tool-actions">
-          <Teleport defer to="#guest-locate" :disabled="display.group !== 'public'"
+          <Teleport
+            defer
+            to="#guest-locate"
+            :disabled="
+              display.group !== 'public' &&
+              !(mobile && display.group === 'staff' && display.page === 'map')
+            "
             ><UiButton data-tone="navigate" type="button" id="locate-me"
               ><LocateFixed :size="18" aria-hidden="true" /> Định vị tôi</UiButton
             > </Teleport
@@ -387,7 +395,7 @@ function jumpToSites() {
         </PagedGrid>
       </div>
     </section>
-    <details class="map-data">
+    <details class="map-data" :hidden="!['staff', 'command'].includes(display.group)">
       <summary>Dữ liệu địa bàn</summary>
       <div class="data-exchange" id="map-downloads">
         <select id="map-dataset" aria-label="Danh sách tải xuống">

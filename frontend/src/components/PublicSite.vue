@@ -7,5 +7,7 @@ onMounted(() =>
 );
 </script>
 <template>
-  <li ref="item">{{ site.name }}{{ site.address ? ' · ' + site.address : '' }}</li>
+  <li ref="item">
+    <span class="public-site-name">{{ site.name }}{{ site.address ? ' · ' + site.address : '' }}</span>
+  </li>
 </template>

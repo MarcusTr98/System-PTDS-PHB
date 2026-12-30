@@ -1,17 +1,22 @@
 <script setup>
+import { useMobile } from '../composables/useMobile.js';
+const mobile = useMobile();
 import NoticeCalendar from '../components/NoticeCalendar.vue';
 import { ask } from '../services/ui.js';
 import RecordActions from '../components/RecordActions.vue';
 import { ref, watch } from 'vue';
-import { display } from '../composables/useDisplay.js';
+import UiAreaSelect from '../components/UiAreaSelect.vue';
+import { areaOptions, display } from '../composables/useDisplay.js';
 import UiInput from '../components/UiInput.vue';
 import UiButton from '../components/UiButton.vue';
 import WeatherPress from '../components/WeatherPress.vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { useNotices } from '../composables/useNotices.js';
 import { publishNotice } from '../services/notices.js';
+const areaId = ref('');
 const { reload, notices } = useNotices();
 const source = ref(''),
+  scopeMode = ref(''),
   scope = ref(''),
   issued = ref(''),
   expires = ref(''),
@@ -70,6 +75,8 @@ async function publish(event) {
     noticeStatus.value = response.message;
     form.reset();
     source.value = scope.value = issued.value = expires.value = preview.value = '';
+    areaId.value = '';
+    scopeMode.value = '';
     exercise.value = true;
     await reload();
   } catch (error) {
@@ -90,18 +97,19 @@ useWindowEvent('pagechanged', (e) => {
     </div>
     <section>
       <h2>Soạn tin cho người dân</h2>
-      <p>
+      <p class="notice-links">
         <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener"
           >Bản tin khí tượng thủy văn quốc gia ↗</a
         >
-        ·
+        <span class="source-divider">·</span>
         <a
           href="https://nchmf.gov.vn/KttvsiteE/vi-VN/1/hai-phong-w54.html"
           target="_blank"
           rel="noopener"
           >Tham khảo thời tiết Lê Chân, Hải Phòng ↗</a
         >
-        · <a href="/?guest=1#page/public" target="_blank" rel="noopener">Xem giao diện người dân ↗</a>
+        <span class="source-divider">·</span>
+        <a href="/?guest=1#page/public" target="_blank" rel="noopener">Xem giao diện người dân ↗</a>
       </p>
       <form
         id="public-notice-form"
@@ -134,9 +142,38 @@ useWindowEvent('pagechanged', (e) => {
               v-model.trim="source"
               placeholder="https://nchmf.gov.vn/"
           /></label>
-          <label
+          <label v-if="mobile"
+            >Phạm vi mô tả<select
+              v-model="scopeMode"
+              @change="
+                areaId = '';
+                scope = scopeMode === 'all' ? 'Toàn phường' : '';
+              "
+            >
+              <option value="">Tự nhập</option>
+              <option value="all">Toàn phường</option>
+              <option value="area">Tổ dân phố</option>
+              <option value="place">Khu vực cụ thể</option>
+            </select></label
+          >
+          <UiAreaSelect
+            v-if="mobile && scopeMode === 'area'"
+            id="notice-scope-area"
+            v-model="areaId"
+            label="Tổ dân phố bị ảnh hưởng"
+            empty="Chọn tổ"
+            required
+            @update:model-value="
+              scope = areaOptions.find((a) => a.id === $event)?.name || '';
+              preview = '';
+              noticeStatus = '';
+            "
+          />
+          <label v-else
             >Khu vực ảnh hưởng (phạm vi cảnh báo)<input
               v-model.trim="scope"
+              :readonly="mobile && scopeMode === 'all'"
+              :required="mobile && scopeMode === 'place'"
               maxlength="150"
               list="scope-options"
               aria-describedby="scope-help"

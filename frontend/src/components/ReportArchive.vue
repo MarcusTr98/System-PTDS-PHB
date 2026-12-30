@@ -1,16 +1,22 @@
 <script setup>
 import ReportDocument from './ReportDocument.vue';
-import { computed, ref, onMounted } from 'vue';
+import { computed, ref, onMounted, nextTick } from 'vue';
 import { getData, postRescue } from '../services/api.js';
 import { summary } from '../services/report-data.js';
 import { ask } from '../services/ui.js';
+const emit = defineEmits(['editNotes']);
 const props = defineProps({
   report: { type: Object, required: true },
   drafts: { type: Map, required: true },
 });
 const { incident, sites, revision } = props.report;
-const series = [...summary(props.report), ...sites.map((s) => [s.name, s.arrivals - s.departures])];
-const max = Math.max(1, ...series.map((pair) => pair[1]));
+const charts = [
+  ['Tình trạng theo tin khai báo', summary(props.report).slice(0, 4)],
+  [
+    'Đang trú ẩn theo điểm',
+    sites.map((s) => [s.name, s.arrivals - s.departures]).sort((a, b) => b[1] - a[1]),
+  ],
+].map(([title, rows]) => ({ title, rows, max: Math.max(1, ...rows.map((r) => r[1])) }));
 const versions = ref([]),
   busy = ref(true),
   message = ref(''),
@@ -49,7 +55,10 @@ async function save() {
   }
 }
 async function restore(text) {
-  if (!content.value || (await ask('Thay nội dung đang soạn?'))) draft.value = text;
+  if (content.value && !(await ask('Thay nội dung đang soạn?'))) return;
+  draft.value = text;
+  emit('editNotes');
+  await nextTick();
   if (input.value) input.value.closest('details').open = true;
   input.value?.focus();
 }
@@ -65,14 +74,26 @@ function total(rows, key) {
       :drafts="drafts"
       @saved="versions = $event"
     />
-    <h3>Tổng hợp theo người</h3>
-    <div class="field-chart">
-      <template v-for="([label, count], i) in series" :key="i"
-        ><span>{{ label }}</span
-        ><progress :aria-label="label" :max="max" :value="count"></progress><b>{{ count }}</b></template
-      >
+    <h3 class="summary-heading">Tổng hợp theo người</h3>
+    <div class="report-charts">
+      <div class="chart-block" v-for="chart in charts" :key="chart.title">
+        <h4>{{ chart.title }}</h4>
+        <div class="field-chart">
+          <template v-for="([label, n], i) in chart.rows" :key="i"
+            ><span>{{ label }}</span
+            ><progress
+              :aria-label="label"
+              :max="chart.max"
+              :value="n"
+              :class="{ 'pending-bar': label === 'Còn cần hỗ trợ' }"
+            ></progress
+            ><b>{{ n }}</b></template
+          >
+        </div>
+        <p v-if="!chart.rows.length">Chưa có điểm sơ tán.</p>
+      </div>
     </div>
-    <details>
+    <details class="event-notes">
       <summary>Ghi chú sự kiện · {{ incident.name }}</summary>
       <label for="report-body">Nội dung báo cáo *</label>
       <textarea
@@ -92,8 +113,11 @@ function total(rows, key) {
       </button>
       <p role="status">{{ message }}</p>
     </details>
-    <h3>Kho phiên bản · {{ versions.length }}</h3>
-    <div>
+    <h3 class="archive-heading">Kho phiên bản · {{ versions.length }}</h3>
+    <p class="mobile-only" v-if="!versions.length">
+      {{ busy ? 'Đang tải kho…' : 'Chưa có phiên bản đã lưu.' }}
+    </p>
+    <div class="saved-reports">
       <details v-for="version in versions" :key="version.id || version.created_at">
         <summary>
           {{ version.snapshot.incident.name }} ·

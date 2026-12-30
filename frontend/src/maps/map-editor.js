@@ -13,18 +13,45 @@ for (const input of risks) input.addEventListener('change', loadMapFeatures);
 let drawMode = null;
 const types = document.getElementById('feature-symbol');
 const choices = document.createElement('div');
-choices.className = 'choice-bar';
-types.closest('label').after(choices);
+choices.className = 'symbol-picker';
+choices.setAttribute('role', 'group');
+choices.setAttribute('aria-label', 'Chọn biểu tượng ghim');
+const colors = {
+  pin: '#0968ad',
+  person: '#00766e',
+  tree: '#41751a',
+  slide: '#b34a13',
+  flood: '#1263b5',
+  flag: '#a51d30',
+};
+function markerIcon() {
+  return mapSymbol(types.value, colors[types.value]);
+}
+onMapReady((instance) => {
+  if (document.body.dataset.group !== 'command') return;
+  const control = L.control({ position: 'bottomright' });
+  control.onAdd = () => {
+    L.DomEvent.disableClickPropagation(choices);
+    L.DomEvent.disableScrollPropagation(choices);
+    return choices;
+  };
+  control.addTo(instance);
+});
 types.closest('label').classList.add('symbol-select');
 for (const option of types.options) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'secondary';
-  button.textContent = option.textContent;
+  button.title = option.textContent;
+  button.setAttribute('aria-label', option.textContent);
+  button.dataset.tone = 'neutral';
+  button.append(mapSymbol(option.value, colors[option.value]).createIcon());
   button.onclick = () => {
     types.value = option.value;
     types.dispatchEvent(new Event('change'));
     syncChoices();
+    if (!drawMode && !editor.dataset.editId) startDrawing('point');
+    else redrawDraft();
   };
   choices.append(button);
 }
@@ -72,7 +99,11 @@ function redrawDraft() {
     ? 'Đã chọn ' + vertices.length + ' điểm · ' + last.map((n) => n.toFixed(6)).join(', ')
     : 'Chưa chọn điểm';
   drawingLayer.clearLayers();
-  for (const point of vertices) L.circleMarker(point, { radius: 6 }).addTo(drawingLayer);
+  for (const point of vertices) {
+    if (drawMode === 'point')
+      L.marker(point, { icon: markerIcon(), interactive: false }).addTo(drawingLayer);
+    else L.circleMarker(point, { radius: 6 }).addTo(drawingLayer);
+  }
   if (drawMode === 'radius' && last && radius.validity.valid)
     L.circle(last, {
       radius: radius.valueAsNumber,

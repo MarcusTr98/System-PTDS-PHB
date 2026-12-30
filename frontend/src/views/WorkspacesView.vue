@@ -7,7 +7,7 @@ import PushSettings from '../components/PushSettings.vue';
 
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 useWindowEvent('pagechanged', ({ detail }) => {
-  if (detail === 'workspaces' && display.workspaceTab !== 'profile')
+  if (detail === 'workspaces' && (display.workspaceTab !== 'profile' || display.explicitProfile))
     requestAnimationFrame(() =>
       document
         .querySelector('[data-work="' + display.workspaceTab + '"]')
@@ -113,8 +113,12 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
       <template v-if="display.group === 'staff'"
         ><h3>Tin cần hỗ trợ tại địa bàn</h3>
         <TriageList /></template
-      ><a v-else href="#page/rescue">Tiếp nhận cầu cứu ↗</a
-      ><PushSettings v-if="display.group && display.group !== 'public'" /><NotificationInbox />
+      ><a v-else href="#page/rescue">Tiếp nhận cầu cứu ↗</a>
+      <div class="notification-settings">
+        <strong class="mobile-only">Thiết lập thông báo</strong
+        ><PushSettings v-if="display.group && display.group !== 'public'" />
+      </div>
+      <NotificationInbox />
     </section>
   </div>
 </template>

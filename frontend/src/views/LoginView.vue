@@ -134,7 +134,7 @@ async function submit(event) {
       >
     </form>
     <UiDropdown
-      ><summary>Đăng nhập Ban chỉ huy</summary>
+      ><summary><span class="mobile-only">Đổi vai trò · </span>Đăng nhập Ban chỉ huy</summary>
       <form @submit.prevent="submit" id="login-ui" class="stack-form">
         <label
           >Tên tài khoản

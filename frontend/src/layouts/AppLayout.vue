@@ -222,6 +222,12 @@ function navigation(key, mobile = false) {
               ><ChevronDown :size="15" aria-hidden="true" />
             </summary>
             <div class="account-options">
+              <a class="account-tool mobile-only" href="#page/jobs"
+                ><ClipboardList :size="18" />Công việc</a
+              >
+              <a class="account-tool mobile-only" href="#page/notifications"
+                ><Bell :size="18" />Hộp tin</a
+              >
               <a class="account-tool" href="#page/profile"><UserRound :size="18" />Cá nhân</a>
               <a class="account-tool" href="#page/system" data-nav="system" v-bind="navigation('system')"
                 ><Settings :size="18" />Quản trị hệ thống</a
@@ -318,7 +324,23 @@ function navigation(key, mobile = false) {
     <a href="#page/orders" data-nav="orders" v-bind="navigation('orders', true)"
       ><ClipboardList aria-hidden="true" />Lệnh</a
     >
+    <a
+      v-if="display.group === 'staff'"
+      href="#page/jobs"
+      :aria-current="
+        display.page === 'workspaces' && display.workspaceTab === 'jobs' ? 'page' : undefined
+      "
+      ><ClipboardList />Công việc</a
+    >
     <a href="#page/map" data-nav="map" v-bind="navigation('map')"><Map aria-hidden="true" />Bản đồ</a>
+    <a
+      v-if="display.group === 'staff'"
+      href="#page/notifications"
+      :aria-current="
+        display.page === 'workspaces' && display.workspaceTab === 'inbox' ? 'page' : undefined
+      "
+      ><Bell />Hộp tin</a
+    >
 
     <a v-if="display.group === 'public'" href="#page/public" v-bind="navigation('public')"
       ><Landmark aria-hidden="true" />Cổng tin</a

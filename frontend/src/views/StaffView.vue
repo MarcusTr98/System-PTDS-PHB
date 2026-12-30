@@ -1,7 +1,9 @@
 <script setup>
+import { useMobile } from '../composables/useMobile.js';
+const mobile = useMobile();
 import UiSearchInput from '../components/UiSearchInput.vue';
 import { display } from '../composables/useDisplay.js';
-import { Search } from 'lucide-vue-next';
+const compact = shallowRef(false);
 
 import UiButton from '../components/UiButton.vue';
 
@@ -29,11 +31,12 @@ async function show(person) {
       <div class="org-toolbar">
         <h2>Sơ đồ tổ chức</h2>
         <div class="directory-search">
-          <Search :size="17" aria-hidden="true" />
+          <label class="mobile-only" for="staff-search">Tìm cán bộ</label>
+
           <UiSearchInput
             id="staff-search"
             v-model="query"
-            placeholder="Tìm tên, tổ, chức danh, số điện thoại"
+            :placeholder="mobile ? 'Tìm tên, tổ, điện thoại' : 'Tìm tên, tổ, chức danh, số điện thoại'"
             aria-label="Tìm cán bộ"
           />
         </div>
@@ -41,7 +44,15 @@ async function show(person) {
       <p v-if="query.trim()" role="status" class="muted tabular-nums">
         {{ people.length }} hồ sơ phù hợp
       </p>
-      <div id="org-tree">
+      <UiButton
+        v-if="mobile"
+        type="button"
+        data-tone="secondary"
+        :aria-pressed="compact"
+        @click="compact = !compact"
+        >{{ compact ? 'Xem sơ đồ' : 'Xem danh sách gọn' }}</UiButton
+      >
+      <div id="org-tree" v-show="!mobile || !compact">
         <UiButton
           v-for="p in organization.leaders"
           :key="p.id + '-' + p.role_code"
@@ -70,7 +81,7 @@ async function show(person) {
           </div></template
         >
       </div>
-      <UiDropdown class="directory-list"
+      <UiDropdown class="directory-list" :open="mobile && compact"
         ><summary>Danh sách cán bộ và thao tác</summary>
         <div id="staff-files" class="file-actions">
           <UiButton

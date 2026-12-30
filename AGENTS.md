@@ -56,3 +56,15 @@ Dùng thuộc tính data-tone cho cả nút Vue, nút tạo bằng JavaScript v�
 - Cho tìm tổ không dấu theo tên hoặc mã và lưu lựa chọn theo ID. Không tự chọn kết quả đầu tiên. Dùng stepper kèm nhập tay cho số lượng. Giữ bộ lọc và dữ liệu trong phiên khi có thể, không tự lưu biểu mẫu nhạy cảm. Hỗ trợ xóa nhanh từ khóa, trạng thái tải, trống, lỗi, mất mạng và gửi lại.
 - Chỉ dùng bảng trượt dưới cho công cụ ngắn như lớp bản đồ trên mobile. Hỗ trợ Esc, đóng, trả focus. Hộp thoại nghiệp vụ vẫn căn giữa. Đảm bảo bàn phím ảo không che trường đang nhập, hỗ trợ giảm chuyển động.
 - Kiểm tra thêm 360 px, zoom 200%, cảm ứng, bàn phím, dán mã, trình duyệt Chromium, Firefox, WebKit và thiết bị thật khi có. Phân biệt kết quả mô phỏng và thiết bị thật. Không phát cảnh báo hay gọi thử số khẩn cấp.
+
+## Giao diện điện thoại theo vai trò
+
+- Giới hạn bố cục điện thoại ở chiều rộng tối đa 768 px. Khi đổi kích thước, giữ dữ liệu, bộ lọc và bản nháp. Kiểm tra lại màn laptop ở 1024 và 1440 px. Dùng useMobile khi cần thay đổi hành vi và CSS media query khi chỉ thay đổi trình bày.
+- Mọi ô tìm kiếm trên web và mobile dùng UiSearchInput, kính lúp Lucide Search bên trái, nút xóa nhanh bên phải và nhãn truy cập rõ. Không lặp kính lúp bên ngoài ô. Trên điện thoại giữ ô cao ít nhất 48 px, chữ 16 px. Tìm tin bản đồ chiếm một dòng, trạng thái và cập nhật ở dòng tiếp.
+- Người dân cần thấy định vị và báo tin sát bản đồ. Giữ nút gửi trong vùng nhìn thấy, chừa đệm cuộn để không che trường cuối hoặc lỗi nhập. Không tự xin vị trí. Chỉ sắp xếp theo khoảng cách khi đã có vị trí, không coi điểm gần nhất là điểm còn chỗ.
+- Cán bộ ưu tiên Công việc và Hộp tin trước hồ sơ, tách cài đặt khỏi tin. Tra cứu địa bàn và điểm sơ tán đặt danh sách trước bản đồ. Tổ dân phố hiển thị 6 mục mỗi trang trên điện thoại, không ẩn ghim khi lật trang.
+- BCH giữ chuông và số tin khẩn chưa xử lý, tách khỏi số chưa đọc. Luôn ưu tiên tiếp nhận khi có tin. Danh sách tổ nhận lệnh cuộn riêng để không che ô chọn hoặc nút lưu. Cho xem lại các tổ đã chọn và tách CSV khỏi hành động chính.
+- Cảnh báo trên điện thoại có lịch dạng bảng trượt, nhập giờ trực tiếp, thời hạn nhanh và mô tả khu vực. Không diễn giải phạm vi mô tả thành bộ lọc người nhận. Không tự chuyển diễn tập sang công bố.
+- Báo cáo mobile có bốn mục Tổng quan, Lập báo cáo, Đối soát và Kho báo cáo. Đổi mục không hủy biểu mẫu, không mất sự kiện đã chọn. Kiểm thử giữ nội dung, số liệu chỉnh tay, xem trước, lưu và xuất tệp bằng dữ liệu thử.
+- Kính lúp nằm trong ô tìm kiếm, không tạo thêm nút mở tìm kiếm. Ô chọn tổ hỗ trợ gõ trực tiếp và điều hướng bàn phím. Dùng lịch lớn khi bấm vào trường ngày.
+- Chỉ cho phép xuất dữ liệu địa bàn theo quyền trên máy chủ. Tách lượt tự khai QR khỏi số người cán bộ đã xác nhận. Khi mở báo cáo từ lệnh, đối chiếu đúng ID sự kiện.

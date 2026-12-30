@@ -78,8 +78,21 @@ export function word({ intro, rows, total, lines }) {
       )
       .join('') +
     '</w:tbl>';
+  const headingCell = (width, values) =>
+    '<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="' +
+    width +
+    '"/></w:tcPr>' +
+    values.map((x) => para(x, true, 'center')).join('') +
+    '</w:tc>';
   const body =
-    intro.map((x) => para(x, true, 'center')).join('') +
+    '<w:tbl><w:tblGrid><w:gridCol w:w="3600"/><w:gridCol w:w="5700"/></w:tblGrid><w:tr>' +
+    headingCell(3600, [intro[0], intro[3]]) +
+    headingCell(5700, [intro[1], intro[2], intro[4]]) +
+    '</w:tr></w:tbl>' +
+    intro
+      .slice(5)
+      .map((x) => para(x, true, 'center'))
+      .join('') +
     table +
     lines
       .flatMap((x) => x.split('\n'))

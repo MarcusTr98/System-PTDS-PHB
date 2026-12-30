@@ -24,6 +24,13 @@ export async function checkWrites({ page, browser, base, deputy, incidentId, get
   await card.getByText('Ghi nhận hộ tổ', { exact: true }).first().waitFor();
   assert.equal((await get('dieu-hanh/lenh')).data.find((row) => row.id === order.id).status, 'da_phat');
   console.log('Soạn lệnh, duyệt độc lập và phát lệnh qua giao diện đạt');
+  await card.getByText('Xem báo cáo sơ bộ sự kiện').click();
+  await page.waitForFunction(
+    (id) => document.querySelector('#report-incident')?.value === String(id),
+    incidentId,
+    { timeout: 5000 }
+  );
+  await page.waitForSelector('.event-snapshot', { timeout: 5000 });
   await page.goto(base + '/#page/areas/sites');
   const site = page.locator('#site-SITE-A');
   await site.getByText('Ghi lượt đến, đi và nhu cầu', { exact: true }).click();

@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { X } from 'lucide-vue-next';
+import { Search, X } from 'lucide-vue-next';
 defineOptions({ inheritAttrs: false });
 const value = defineModel({ default: '' });
 const input = ref(null);
@@ -10,7 +10,8 @@ function clear() {
 }
 </script>
 <template>
-  <span class="ui-search">
+  <span class="ui-search"
+    ><Search class="search-glass" :size="18" aria-hidden="true" />
     <input
       ref="input"
       v-bind="$attrs"

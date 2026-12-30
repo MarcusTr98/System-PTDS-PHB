@@ -6,6 +6,10 @@ import { ask } from '../services/ui.js';
 import { loadOrders } from '../composables/useDispatch.js';
 import UiButton from './UiButton.vue';
 const props = defineProps({ order: { type: Object, required: true } });
+function quickReport() {
+  sessionStorage.setItem('report-event', props.order.incidentId);
+  location.hash = 'page/reports';
+}
 const filter = ref('all');
 const stage = (r) => (r.report ? 'done' : r.acknowledgedAt ? 'ack' : 'waiting');
 const recipients = computed(() =>
@@ -79,6 +83,9 @@ async function act(action, areaId) {
         :max="order.recipients.length"
         :value="count('done')"
       ></progress>
+      <UiButton type="button" v-if="order.incidentId" data-tone="navigate" @click="quickReport"
+        >Xem báo cáo sơ bộ sự kiện</UiButton
+      >
       <div class="choice-bar">
         <button
           data-tone="secondary"

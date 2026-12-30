@@ -1,10 +1,25 @@
 <script setup>
+import { useMobile } from '../composables/useMobile.js';
+const mobile = useMobile();
 import UiField from '../components/UiField.vue';
 import UiAreaSelect from '../components/UiAreaSelect.vue';
 import UiNumberStepper from '../components/UiNumberStepper.vue';
 import UiSearchInput from '../components/UiSearchInput.vue';
 import { ref, computed, watch } from 'vue';
 import PageNumbers from '../components/PageNumbers.vue';
+import { useWindowEvent } from '../composables/useWindowEvent.js';
+import { locationConflict } from '../services/api.js';
+const origin = ref(null);
+useWindowEvent('routeorigin', (e) => (origin.value = e.detail));
+const orderedSites = computed(() => {
+  if (!mobile.value || !origin.value) return siteRows.value;
+  const point = L.latLng(origin.value);
+  const distance = (s) =>
+    s.latitude == null || s.longitude == null || locationConflict(s)
+      ? Infinity
+      : point.distanceTo([s.latitude, s.longitude]);
+  return [...siteRows.value].sort((a, b) => distance(a) - distance(b));
+});
 const query = ref(''),
   page = ref(1);
 const clean = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
@@ -304,7 +319,13 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
           Đóng
         </button>
       </header>
-      <UiSearchInput aria-label="Tìm tổ dân phố" v-model="query" placeholder="Tìm tên hoặc mã tổ" />
+      <label class="mobile-only" for="guest-area-query">Tìm tổ dân phố</label
+      ><UiSearchInput
+        id="guest-area-query"
+        aria-label="Tìm tổ dân phố"
+        v-model="query"
+        placeholder="Tìm tên hoặc mã tổ"
+      />
       <p v-if="!areaStatus" role="status">{{ matches.length }} tổ dân phố</p>
       <ol id="public-area-list" :start="(page - 1) * 12 + 1">
         <li v-if="areaStatus">{{ areaStatus }}</li>
@@ -330,7 +351,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
       <p class="public-data-note">Xác nhận điểm đang tiếp nhận trước khi di chuyển.</p>
       <ul id="public-site-list" class="list">
         <li v-if="siteStatus">{{ siteStatus }}</li>
-        <PublicSite v-for="site in siteRows" v-else :key="site.code" :site="site" />
+        <PublicSite v-for="site in orderedSites" v-else :key="site.code" :site="site" />
       </ul>
     </section>
   </section>

@@ -43,7 +43,12 @@ export function prepare(data, form, notes) {
   const date = new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
   const intro = [
     'BAN CHỈ HUY PHÒNG THỦ DÂN SỰ PHƯỜNG HỒNG BÀNG',
+    'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
+    'Độc lập - Tự do - Hạnh phúc',
+    'Số: …/BC-BCH',
+    'Hồng Bàng, ngày … tháng … năm …',
     title,
+    'Kính gửi: …',
     (data.incident.mode === 'dien_tap' ? 'DIỄN TẬP · ' : '') +
       data.incident.name +
       ' · Số liệu đến ' +

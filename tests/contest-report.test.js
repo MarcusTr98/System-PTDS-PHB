@@ -35,6 +35,7 @@ test('Tách số gốc và số chốt, không cộng tin tổ khác hay tự kh
 });
 test('Tệp Office giữ ký tự đặc biệt, không biến tiêu đề nhiệm vụ thành công thức', () => {
   const data = prepare(report, { ...form, ids: ['a', 'b'] }, 'Mưa <lớn>');
+  assert.match(strFromU8(unzipSync(word(data))['word/document.xml']), /Độc lập - Tự do - Hạnh phúc/);
   const sheet = unzipSync(excel(data));
   assert.equal(Object.keys(sheet).filter((k) => k.startsWith('xl/charts/')).length, 5);
   const xml = strFromU8(sheet['xl/worksheets/sheet2.xml']);

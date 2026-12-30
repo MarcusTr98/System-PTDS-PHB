@@ -1,4 +1,7 @@
 <script setup>
+import UiDatePicker from '../components/UiDatePicker.vue';
+import { useMobile } from '../composables/useMobile.js';
+const mobile = useMobile();
 import UiField from '../components/UiField.vue';
 import UiAreaSelect from '../components/UiAreaSelect.vue';
 import { display } from '../composables/useDisplay.js';
@@ -13,10 +16,16 @@ const { rows, visible, ready, filters, filtered, clearFilters } = orders;
 import { useOrderForm } from '../composables/useOrderForm.js';
 import UiDropdown from '../components/UiDropdown.vue';
 const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, busy } = useOrderForm();
-const query = ref('');
+const query = ref(''),
+  onlySelected = ref(false);
+const reviewing = computed(() => mobile.value && onlySelected.value);
 const clean = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
 const results = computed(() =>
-  areas.value.filter((a) => clean(a.name + ' ' + a.code).includes(clean(query.value.trim())))
+  areas.value.filter(
+    (a) =>
+      (!reviewing.value || selected.value.has(a.id)) &&
+      clean(a.name + ' ' + a.code).includes(clean(query.value.trim()))
+  )
 );
 </script>
 <template>
@@ -33,6 +42,7 @@ const results = computed(() =>
         @reset="
           reset();
           query = '';
+          onlySelected = false;
         "
         class="stack-form"
       >
@@ -66,45 +76,61 @@ const results = computed(() =>
           </option>
         </select>
         <div id="clusters">
-          <strong>Tổ nhận lệnh · {{ selected.size }}/{{ areas.length }}</strong>
+          <div class="recipient-heading">
+            <strong>Tổ nhận lệnh · {{ selected.size }}/{{ areas.length }}</strong
+            ><UiButton
+              v-if="mobile"
+              data-tone="secondary"
+              type="button"
+              :aria-pressed="onlySelected"
+              @click="
+                onlySelected = !onlySelected;
+                query = '';
+              "
+              >{{ onlySelected ? 'Xem tất cả' : 'Xem đã chọn' }}</UiButton
+            >
+          </div>
           <UiSearchInput
             aria-label="Tìm tổ nhận lệnh"
             placeholder="Tìm theo tên hoặc mã tổ"
             v-model="query"
             @keydown.enter.prevent
           />
-          <div v-if="query.trim()" class="recipient-results">
-            <p role="status">{{ results.length }} tổ phù hợp</p>
-            <label v-for="area in results" :key="area.id"
-              ><input v-model="selected" type="checkbox" :value="area.id" />{{ area.name }}</label
-            >
-          </div>
-          <UiDropdown v-show="!query.trim()" v-for="group in groups" :key="group.label">
-            <summary>{{ group.label }} ({{ group.rows.length }})</summary>
-            <label
-              ><input
-                type="checkbox"
-                :checked="group.rows.every((a) => selected.has(a.id))"
-                :indeterminate="
-                  group.rows.some((a) => selected.has(a.id)) &&
-                  group.rows.some((a) => !selected.has(a.id))
-                "
-                @change="toggle(group.rows, $event.target.checked)"
-              />Cả cụm</label
-            >
-            <div>
-              <label v-for="area in group.rows" :key="area.id"
-                ><input v-model="selected" type="checkbox" :value="area.id" /><span class="data-value">{{
-                  area.name
-                }}</span></label
+          <div class="recipient-scroll">
+            <div v-if="query.trim() || reviewing" class="recipient-results">
+              <p role="status">{{ results.length }} tổ phù hợp</p>
+              <label v-for="area in results" :key="area.id"
+                ><input v-model="selected" type="checkbox" :value="area.id" />{{ area.name }}</label
               >
             </div>
-          </UiDropdown>
+            <UiDropdown v-show="!query.trim() && !reviewing" v-for="group in groups" :key="group.label">
+              <summary>{{ group.label }} ({{ group.rows.length }})</summary>
+              <label
+                ><input
+                  type="checkbox"
+                  :checked="group.rows.every((a) => selected.has(a.id))"
+                  :indeterminate="
+                    group.rows.some((a) => selected.has(a.id)) &&
+                    group.rows.some((a) => !selected.has(a.id))
+                  "
+                  @change="toggle(group.rows, $event.target.checked)"
+                />Cả cụm</label
+              >
+              <div>
+                <label v-for="area in group.rows" :key="area.id"
+                  ><input v-model="selected" type="checkbox" :value="area.id" /><span
+                    class="data-value"
+                    >{{ area.name }}</span
+                  ></label
+                >
+              </div>
+            </UiDropdown>
+          </div>
           <UiButton
             data-tone="secondary"
             type="button"
             id="select-all-areas"
-            v-show="!query.trim()"
+            v-show="!query.trim() && !reviewing"
             class="secondary"
             :aria-pressed="all"
             @click="toggle(areas, !all)"
@@ -142,9 +168,7 @@ const results = computed(() =>
           </select></label
         >
         <UiAreaSelect id="order-filter-area" v-model="filters.area" label="Địa bàn" empty="Tất cả" />
-        <label
-          >Ngày tạo <input class="min-w-[0]" id="order-filter-date" v-model="filters.date" type="date"
-        /></label>
+        <UiDatePicker label="Ngày tạo" class="min-w-[0]" id="order-filter-date" v-model="filters.date" />
       </div>
       <p id="order-filter-count" class="muted tabular-nums" role="status">
         <template v-if="ready">{{ visible.length }} / {{ rows.length }} lệnh</template>

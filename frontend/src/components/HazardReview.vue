@@ -1,7 +1,7 @@
 <script setup>
 import PagedGrid from '../components/PagedGrid.vue';
 import IncidentContact from './IncidentContact.vue';
-import { ref, watch } from 'vue';
+import { ref, watch, computed } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { display } from '../composables/useDisplay.js';
 import { apiRequest, getData, postRescue } from '../services/api.js';
@@ -12,6 +12,10 @@ const pins = ref([]),
 const rows = ref([]),
   error = ref(''),
   busy = ref(false);
+const mode = ref('waiting');
+const filtered = computed(() =>
+  rows.value.filter((h) => mode.value === 'all' || (mode.value === 'live' ? h.approved : !h.approved))
+);
 const editing = ref(null);
 const verified = ref({});
 async function save() {
@@ -89,7 +93,7 @@ watch(
 );
 </script>
 <template>
-  <section>
+  <section class="hazard-review">
     <div class="risk-pins">
       <h3>Điểm nguy cơ đã ghim · {{ pins.length }}</h3>
       <p v-if="pinError">{{ pinError }}</p>
@@ -104,14 +108,31 @@ watch(
       ></PagedGrid>
     </div>
     <div class="panel-heading risk-heading">
-      <h2>Tin báo nguy cơ</h2>
+      <h2>Tin báo nguy cơ · {{ rows.filter((h) => !h.approved).length }} chờ xác minh</h2>
       <button data-tone="secondary" class="secondary" @click="load">Cập nhật tin nguy cơ</button>
     </div>
-    <div>
+    <div class="hazard-feed">
+      <div class="choice-bar">
+        <button
+          type="button"
+          v-for="[key, label] in [
+            ['waiting', 'Chờ xác minh'],
+            ['live', 'Đã công khai'],
+            ['all', 'Tất cả'],
+          ]"
+          :key="key"
+          :aria-pressed="mode === key"
+          :data-tone="mode === key ? 'primary' : 'secondary'"
+          @click="mode = key"
+        >
+          {{ label }}
+        </button>
+      </div>
       <p v-if="error" role="alert">{{ error }}</p>
-      <p v-else-if="!rows.length">Không có tin cần xác minh.</p>
-      <article v-for="h in rows" :key="h.id" class="rescue-card">
-        <strong>{{ h.kind }}{{ h.approved ? ' · Đang công khai' : '' }}</strong>
+      <p v-else-if="!filtered.length">Không có tin trong nhóm này.</p>
+      <article v-for="h in filtered" :key="h.id" class="rescue-card">
+        <strong>{{ h.kind }}</strong>
+        <span class="risk-state">{{ h.approved ? 'Đang công khai' : 'Chờ xác minh' }}</span>
         <p class="case-detail">{{ h.note }} · {{ new Date(h.created_at).toLocaleString('vi-VN') }}</p>
         <div class="case-actions">
           <IncidentContact />

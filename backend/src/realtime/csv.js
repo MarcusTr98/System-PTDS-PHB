@@ -3,6 +3,7 @@ import { HttpError } from '../shared/http-errors.js';
 import { z } from 'zod';
 import { limit } from './request.js';
 export function recordExport(req, b, send) {
+  if (!req.user) throw new HttpError(403, 'Cần đăng nhập để xuất dữ liệu.');
   limit(req, 'export', 60);
   if (b.type === 'staff' && !['admin', 'truongban', 'chihuypho'].includes(req.user?.username))
     throw new HttpError(403, 'Chỉ quản trị viên được xuất danh sách cán bộ.');

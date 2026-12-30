@@ -1,5 +1,9 @@
 <script setup>
+import { useMobile } from '../composables/useMobile.js';
+const mobile = useMobile();
 import UiSearchInput from '../components/UiSearchInput.vue';
+import PageNumbers from '../components/PageNumbers.vue';
+import { watch } from 'vue';
 import RecordActions from '../components/RecordActions.vue';
 import { focusPoint } from '../services/fieldTools.js';
 
@@ -30,6 +34,12 @@ const matches = computed(() => {
     .filter(Boolean);
   return areas.value.filter((a) => tokens.every((token) => a.search.includes(token)));
 });
+const page = ref(1);
+watch([query, areas, mobile], () => (page.value = 1));
+function move(n) {
+  page.value = n;
+  document.getElementById('area-total').scrollIntoView({ block: 'center' });
+}
 async function locate(area) {
   focusPoint([...area.marker.coordinates].reverse(), area.name);
 }
@@ -58,7 +68,11 @@ async function locate(area) {
         }}</template>
       </p>
       <ul id="areas" class="list directory">
-        <li v-for="area in matches" :key="area.id" :data-search="area.code + ' ' + area.name">
+        <li
+          v-for="area in mobile ? matches.slice((page - 1) * 6, page * 6) : matches"
+          :key="area.id"
+          :data-search="area.code + ' ' + area.name"
+        >
           <small>{{ area.code }}</small><strong>{{ area.name }}</strong
           ><UiButton
             data-tone="navigate"
@@ -71,6 +85,13 @@ async function locate(area) {
           <RecordActions :record="area" />
         </li>
       </ul>
+      <PageNumbers
+        v-if="mobile"
+        label="Tổ dân phố"
+        :pages="Math.ceil(matches.length / 6)"
+        :page="page"
+        @move="move"
+      />
     </section>
   </div>
 </template>

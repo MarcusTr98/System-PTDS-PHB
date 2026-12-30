@@ -1,0 +1,286 @@
+.page-path {
+  display: none;
+}
+@media (min-width: 1150px) {
+  body .topbar .header-title {
+    display: grid;
+    grid-template-columns: minmax(0, auto) auto;
+    column-gap: 16px;
+    align-items: center;
+  }
+  .topbar .header-title #local-clock {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .topbar .page-path {
+    grid-column: 2;
+    grid-row: 1/3;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+  }
+  body .topbar .page-path #current-page {
+    display: block;
+    font-size: 14px;
+    font-weight: 550;
+    max-width: 185px;
+  }
+}
+body main .filter-heading,
+body main .filter-heading :is(span, button) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+body main .filter-heading {
+  justify-content: space-between;
+  margin: 18px 0 0;
+  min-height: 40px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 14px;
+  font-weight: 650;
+}
+body main .filter-heading button.text-button {
+  min-height: 40px;
+  padding: 4px;
+  background: transparent;
+  color: var(--teal);
+  font-size: 14px;
+  border: 0;
+  box-shadow: none;
+}
+body main .filter-bar {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: 7px 0;
+  background: color-mix(in srgb, var(--paper) 65%, white);
+}
+body main .filter-bar :is(input, select) {
+  background-color: white;
+  color: var(--ink);
+  border: 1px solid var(--control-border);
+  border-radius: 7px;
+  font-weight: 450;
+}
+body main .empty-state {
+  padding: 24px 12px;
+  text-align: center;
+  border: 1px dashed var(--control-border);
+  border-radius: 9px;
+  color: var(--muted);
+}
+body main .rescue-card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: none;
+  background: white;
+}
+body main .rescue-card .ticket-priority {
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+body main .rescue-card .recipient {
+  padding-block: 12px;
+}
+body main .visit-summary {
+  font-variant-numeric: tabular-nums;
+}
+body
+  main
+  :is(#stock-directory, .directory-list, #admin-directory, #activity-log, .map-tools, .public-directory)
+  summary {
+  line-height: 1.45;
+  cursor: pointer;
+}
+body main :is(#staff-list, .directory-list, #admin-directory, .map-tools) {
+  border-radius: 10px;
+  box-shadow: none;
+}
+body main .directory-list .file-actions {
+  margin-block: 14px;
+}
+body main #person-table :is(td, th) {
+  padding: 10px 12px;
+}
+body main #person-table [data-op] {
+  border-radius: 7px;
+  font-size: 14px;
+  box-shadow: none;
+}
+body main #person-table [data-op='delete'] {
+  background: white;
+  color: #aa263b;
+  border: 1px solid #aa263b55;
+}
+body main #person-table [data-op='delete']:hover {
+  background: #aa263b;
+  color: white;
+}
+body main .public-directory summary {
+  font-weight: 600;
+}
+body main .public-home .receipt-panel summary {
+  font-weight: 600;
+}
+body .mobile-nav {
+  box-shadow: none;
+  border-top: 1px solid var(--line);
+}
+body .mobile-nav a {
+  border-radius: 0;
+  font-weight: 600;
+}
+@media (max-width: 600px) {
+  body main .filter-bar {
+    padding: 11px;
+    gap: 10px;
+  }
+  body main .rescue-card {
+    padding: 13px;
+  }
+  body main #person-table :is(td, th) {
+    padding: 8px;
+  }
+  body main .hero .harbor {
+    opacity: 0.2;
+    right: 0;
+    width: 65%;
+  }
+}
+
+.credential-row {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+.credential-row > input {
+  width: 100%;
+  padding-right: 48px !important;
+  margin: 0;
+  min-height: 44px;
+}
+.credential-row > button.reveal-secret {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 44px;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  color: #006c69;
+  border: 0;
+  box-shadow: none;
+}
+.credential-row button[aria-pressed='false'] .slash {
+  display: none;
+}
+
+.credential-row > .six-pin {
+  width: calc(100% - 48px);
+  gap: 4px;
+}
+
+dialog > button.dialog-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #edf8f7;
+  color: #075e59;
+  font: 26px/1 system-ui;
+  cursor: pointer;
+}
+dialog > button.dialog-close:is(:hover, :focus-visible) {
+  background: #d4eeeb;
+}
+
+.pin-dialog h2,
+.question-box h2,
+#staff-dialog > .panel-heading {
+  padding-right: 38px;
+  overflow-wrap: anywhere;
+}
+
+#features-heading {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin: 22px 0 10px;
+}
+.field-map #map-feature-list {
+  max-height: min(52vh, 480px);
+  padding-right: 4px;
+}
+#map-feature-list:empty::before {
+  content: 'Chưa có đối tượng nào theo bộ lọc hiện tại.';
+  color: var(--muted);
+}
+#map-feature-list p {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 0 12px;
+  background: white;
+}
+#map-feature-list p span {
+  font-weight: 600;
+}
+#map-feature-list small {
+  flex-basis: 100%;
+  font-weight: 600;
+  margin-bottom: 5px;
+}
+#map-feature-list .published {
+  color: #076459;
+}
+#map-feature-list .draft {
+  color: #8c530c;
+}
+#map-feature-list button {
+  flex: 1 1 auto;
+  padding: 8px 11px;
+  min-height: 42px;
+  font-size: 14px;
+  background: #edf6f7;
+  color: #085e64;
+  border: 1px solid #c5dfe0;
+  box-shadow: none;
+}
+#map-feature-list button[data-action='delete'] {
+  color: #a01e30;
+  background: white;
+  border-color: #ecc9cf;
+}
+#map-feature-list button:hover {
+  background: #dcecee;
+}
+#map-feature-list button[data-action='delete']:hover {
+  background: #fff0f1;
+}
+@media (max-width: 540px) {
+  #map-feature-list p {
+    padding: 10px;
+    gap: 6px;
+  }
+  #map-feature-list button {
+    flex: 1 1 auto;
+    padding-inline: 6px;
+    min-height: 44px;
+  }
+}

@@ -63,8 +63,20 @@ function shell() {
       for (const name of ['index.html', 'sw.js', 'src/services/outbox.js'])
         this.addWatchFile('frontend/' + name);
       const entry = Object.values(bundle).find((item) => item.isEntry);
-      const urls = Object.keys(bundle).map((file) => '/' + file);
-      const appUrls = urls.filter((u) => !u.includes('/WordCopy-'));
+      // Cache the application and its lazy views, skipping the entire optional DOCX graph.
+      const files = new Set();
+      function visit(name) {
+        const chunk = bundle[name];
+        if (!chunk || files.has(name) || chunk.name === 'WordCopy') return;
+        files.add(name);
+        if (chunk.type !== 'chunk') return;
+        for (const css of chunk.viteMetadata.importedCss) files.add(css);
+        for (const child of [...chunk.imports, ...chunk.dynamicImports]) visit(child);
+      }
+      visit(entry.fileName);
+      const appUrls = Object.keys(bundle)
+        .filter((file) => files.has(file))
+        .map((file) => '/' + file);
       const styles = appUrls
         .filter((u) => u.endsWith('.css'))
         .map((url) => '<link rel="stylesheet" href="' + url + '">')
@@ -128,5 +140,21 @@ function shell() {
 export default defineConfig({
   publicDir: false,
   plugins: [vue({ template: { transformAssetUrls: false } }), tailwind(), shell()],
-  build: { target: 'es2022', outDir: 'frontend/dist', rollupOptions: { input: 'frontend/src/main.js' } },
+  build: {
+    target: 'es2022',
+    outDir: 'frontend/dist',
+    rollupOptions: {
+      input: 'frontend/src/main.js',
+      output: {
+        onlyExplicitManualChunks: true,
+        manualChunks(id, { getModuleInfo }) {
+          const match = id.match(
+            /node_modules\/@docx-editor\.dev\/(core|vue|i18n)\/dist\/([\w-]+)\.m?js$/
+          );
+          if (match && getModuleInfo(id).code?.length > 200000)
+            return 'docx-' + match[1] + '-' + match[2];
+        },
+      },
+    },
+  },
 });

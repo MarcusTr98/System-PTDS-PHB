@@ -1,0 +1,323 @@
+.location-heading {
+  justify-content: space-between;
+  margin-top: 0;
+}
+@media (max-width: 560px) {
+  body main #public-area-list {
+    columns: 1;
+  }
+  #stock-list .grid-items > article.rescue-card {
+    padding: 12px;
+  }
+  #stock-list .cabinet-actions button {
+    flex: 1 1 auto;
+    padding: 8px;
+  }
+  #stock-list article .map-tool-actions {
+    grid-template-columns: 1fr 1.2fr;
+  }
+  #site-operations .qr-actions :is(button, a) {
+    flex: 1 1 110px;
+  }
+}
+body main .guest-map-actions:not([hidden]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#guest-locate:empty {
+  display: none;
+}
+body main .guest-map-actions :is(.report-entry, #locate-me) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  width: auto;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+body main .form-buttons button,
+body main #order-form + .csv-panel button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+body main #order-form + .csv-panel input[type='file'] {
+  width: 100%;
+  min-width: 0;
+  max-width: min(100%, 360px);
+}
+body main dialog.entry-modal:modal {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+}
+body main .live-strip,
+.ticket-line,
+.share-body,
+.map-actions-block {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+body main .live-strip {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+body main .live-strip :is(.connection-strip, #status, #live-state) {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  width: auto;
+  overflow-wrap: anywhere;
+}
+.live-strip .pending-panel {
+  flex-basis: 100%;
+  order: 1;
+}
+body main .map-actions-block {
+  align-items: start;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+body main .map-actions-block:has(#map-draw-toolbar[hidden]):has(#position-tools[hidden]) {
+  display: none;
+}
+body main .map-actions-block .map-tools {
+  margin: 0;
+  padding-block: 4px;
+  border: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+body main .map-actions-block .map-tool-actions {
+  margin: 0;
+  gap: 8px;
+}
+body main #position-tools summary {
+  padding-right: 34px;
+}
+body main #position-tools:has(details[open]) {
+  flex-basis: 100%;
+}
+body main .map-actions-block #draw-hint {
+  margin: 4px 0;
+  font-size: 13px;
+}
+body main .share-fold summary,
+.route-note summary,
+.receipt-panel details summary {
+  color: var(--teal);
+  font-weight: 600;
+  cursor: pointer;
+}
+body main .share-fold[open] {
+  flex-basis: 100%;
+}
+.share-body {
+  align-items: end;
+}
+body main .location-row .share-body button {
+  margin: 0;
+}
+@media (min-width: 1000px) {
+  body:is([data-page='map'], [data-page='sites']) .field-map {
+    grid-template-columns: minmax(0, 1fr) minmax(314px, 31%);
+  }
+  body main .field-map:has(#map-editor[hidden]) #map {
+    grid-column: 1/-1;
+  }
+  body:is([data-page='map'], [data-page='sites']) .field-map #map {
+    height: clamp(440px, 72vh, 800px);
+  }
+}
+body main .triage-grid .grid-items,
+#stock-history .grid-items {
+  grid-template-columns: minmax(0, 1fr);
+}
+body main .triage-grid article {
+  margin: 0;
+}
+.ticket-line strong {
+  font-size: 16px;
+}
+.ticket-line span,
+.late-case {
+  border-radius: 8px;
+  background: #edf8f6;
+  padding: 4px 8px;
+  font-weight: 600;
+}
+.late-case {
+  background: #fff1ef;
+  color: var(--danger);
+}
+.verify-risk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.order-progress {
+  margin-top: 16px;
+}
+body main .order-progress strong {
+  display: block;
+  font-size: 15px;
+}
+.order-progress progress,
+.stage-chart progress {
+  width: 100%;
+  height: 14px;
+  accent-color: var(--teal);
+}
+.order-card .recipient select {
+  width: 100%;
+  min-width: 0;
+}
+.stage-chart {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  gap: 8px;
+}
+.stage-chart > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 3fr) 32px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.stage-chart strong {
+  text-align: right;
+}
+.stage-chart > div:nth-child(2) progress {
+  accent-color: #0968ad;
+}
+.stage-chart > div:nth-child(3) progress {
+  accent-color: #995500;
+}
+.stage-chart > div:last-child progress {
+  accent-color: #415e72;
+}
+#public-areas input {
+  width: 100%;
+}
+#public-areas #public-area-list {
+  margin-block: 12px;
+}
+body main .visit-summary.near-limit b {
+  color: var(--danger);
+}
+@media (max-width: 600px) {
+  body main .map-actions-block #map-draw-toolbar {
+    width: 100%;
+  }
+  body main #map-draw-toolbar .map-tool-actions button {
+    flex: 1 1 96px;
+    padding-inline: 6px;
+  }
+  body main .stage-chart {
+    padding: 12px;
+  }
+  body main .live-strip {
+    gap: 4px 12px;
+  }
+  body main .order-progress .choice-bar button {
+    flex: 1 1 120px;
+  }
+}
+.field-map .map-actions-block {
+  grid-column: 1/-1;
+}
+.map-actions-block:not(:has(> div:not([hidden]))) {
+  display: none;
+}
+@media (min-width: 1000px) {
+  .field-map .map-actions-block {
+    grid-row: 1;
+  }
+}
+@media (max-width: 800px) {
+  body main .layer-panel .layers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 8px;
+  }
+  body main .layer-panel .layers label {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  body main #shared-map #map {
+    height: clamp(300px, 48dvh, 520px);
+  }
+}
+
+/* Thẻ sơ tán: bản đồ và nội dung có luồng bố cục độc lập. */
+.site-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 12px;
+}
+.site-information {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.site-map-pane:empty {
+  display: none;
+}
+#site-operations .site-map-pane iframe.school-map {
+  float: none;
+  margin: 0;
+  width: 100%;
+  height: 210px;
+}
+#site-operations .site-information .site-actions {
+  margin-top: 0;
+}
+#site-operations .site-information .qr-actions {
+  padding: 0;
+  margin-bottom: 0;
+}
+#site-operations .site-information details {
+  clear: none;
+  margin: 4px 0;
+}
+#site-operations .site-information p {
+  margin: 8px 0;
+}
+#site-operations {
+  container-type: inline-size;
+}
+@container (min-width:800px) {
+  .site-layout:has(iframe) {
+    grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr);
+  }
+  #site-operations .site-map-pane iframe.school-map {
+    height: 100%;
+    min-height: 240px;
+  }
+}
+@container (max-width:600px) {
+  #site-operations .site-layout :is(.site-actions, .qr-actions) {
+    display: grid;
+    align-items: stretch;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #site-operations .site-layout :is(.site-actions, .qr-actions) :is(button, a) {
+    min-width: 0;
+    padding-inline: 6px;
+    overflow-wrap: anywhere;
+  }
+}

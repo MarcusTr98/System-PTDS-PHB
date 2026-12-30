@@ -27,6 +27,9 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
       const sw=await (await fetch(base+'/sw.js')).text();
       const shell=JSON.parse(sw.match(/^const SHELL = (.*);$/m)[1]);
       assert.ok(shell.includes('/')&&shell.includes('/data/outbox.js'));
+      assert.ok(shell.some(path=>path.startsWith('/assets/_roads-')));
+      assert.ok(!shell.some(path=>/^\/assets\/(WordCopy|docx|plain-metafile|jpeg-cmyk)-/.test(path)),
+        'Không tải trước trình sửa Word và bộ giải mã ảnh DOCX');
       for(const path of shell){
         assert.ok(!path.startsWith('/api/'));
         const response=await fetch(base+path);

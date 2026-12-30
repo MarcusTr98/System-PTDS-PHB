@@ -1,0 +1,186 @@
+/* Semantic actions override legacy page-specific button colours. */
+@layer actions {
+  [data-tone='primary'] {
+    --btn-bg: var(--teal);
+  }
+  [data-tone='navigate'] {
+    --btn-bg: #0968ad;
+  }
+  [data-tone='edit'] {
+    --btn-bg: #fff4d6;
+    --btn-text: #855500;
+    --btn-line: #dec17b;
+  }
+  [data-tone='danger'],
+  [data-action='delete'] {
+    --btn-bg: var(--danger);
+  }
+  [data-tone='export'] {
+    --btn-bg: #6941a5;
+  }
+  [data-tone='secondary'] {
+    --btn-bg: #eff8f8;
+    --btn-text: #006861;
+    --btn-line: #b6dadc;
+  }
+  [data-tone='neutral'] {
+    --btn-bg: #f1f5f9;
+    --btn-text: #475569;
+    --btn-line: #cbd5e1;
+  }
+  button[aria-pressed='true'][data-tone] {
+    --btn-bg: var(--teal);
+    --btn-text: white;
+    --btn-line: transparent;
+  }
+  :is(button, a):is([data-tone], [data-action='delete']) {
+    background: var(--btn-bg) !important;
+    color: var(--btn-text, white) !important;
+    border-color: var(--btn-line, transparent) !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  @media (hover: hover) {
+    :is(button:enabled, a)[data-tone]:hover {
+      filter: brightness(0.91) !important;
+    }
+  }
+  :is(button:enabled, a)[data-tone]:active {
+    filter: brightness(0.85) !important;
+  }
+  button:disabled:not(
+      :where(.leaflet-container *, #hour-chart *, #situation-list .situation-entry button:first-child)
+    ) {
+    background: #e2e8f0 !important;
+    color: #94a3b8 !important;
+    opacity: 1 !important;
+    filter: none !important;
+    border-color: transparent !important;
+  }
+}
+
+body main .layers-toggle {
+  display: none;
+}
+body main .report-context,
+body main .send-receipt {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-block: 8px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+body main .send-receipt {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.send-receipt [role='alert'],
+.report-context > strong {
+  color: var(--danger);
+}
+body main .report-context a,
+body main .send-receipt a,
+.site-footer a[data-tone] {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 8px 12px;
+  color: white;
+  background: #0968ad;
+  border-radius: 8px;
+  font-weight: 600;
+}
+body main .press-archive summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--teal);
+}
+body main .press-archive summary::before {
+  content: '▸';
+  margin-right: 8px;
+}
+body main .press-archive[open] summary::before {
+  content: '▾';
+}
+body main [data-view='overview'] .hero {
+  min-height: 0;
+  padding-block: 16px;
+}
+body main .live-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+body main .live-strip :is(.connection-strip, #status, #live-state),
+body .nav-caption,
+body .hero-kicker,
+body .eyebrow,
+body .site-footer small {
+  font-size: 14px;
+}
+body main .hint-host button.info-tip,
+body main #public-home .info-tip {
+  min-width: 44px;
+  min-height: 44px;
+}
+body .mobile-nav #mobile-more {
+  background: #f1f5f9;
+  color: #475569;
+}
+@media (max-width: 800px) {
+  body main input,
+  body main textarea,
+  body main select {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  body[data-page='map'] main #shared-map:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+  }
+  body[data-page='map'] #shared-map .map-surface {
+    order: -3;
+    min-width: 0;
+  }
+  body[data-page='map'] #shared-map .guest-map-actions {
+    order: -2;
+  }
+  body[data-page='map'] #shared-map .layer-panel {
+    order: -1;
+    padding: 0;
+    margin: 0;
+  }
+  body[data-page='map'] #shared-map .layers-toggle {
+    display: inline-flex;
+    min-height: 44px;
+  }
+  body[data-page='map'] #shared-map .layer-panel h3,
+  body[data-page='map'] #shared-map .layer-panel:not(.layers-open) #map-layers {
+    display: none;
+  }
+  body[data-page='map'] main #shared-map #map {
+    height: clamp(280px, 61dvh, 620px);
+  }
+  body[data-page='map'] main .page-heading[data-view='map'] {
+    margin: 0;
+    padding-block: 4px;
+  }
+  body[data-page='map'] .page-heading .eyebrow {
+    display: none;
+  }
+  body main .case-actions select {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

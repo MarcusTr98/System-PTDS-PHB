@@ -1,0 +1,349 @@
+/* Shared touch targets and readable labels across views and dialogs. */
+body :is(main, dialog) details > summary {
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+body :is(main, dialog) h2 {
+  font-size: clamp(18px, 1.45vw, 20px);
+}
+body main :is(.map-tool-actions, .data-exchange, .workspace-switch) button,
+body #backup-now {
+  font-size: 14px;
+  min-height: 44px;
+}
+body main :is(section, article, .hero, .panel-heading) small,
+#public-home .public-quick-actions small {
+  font-size: 13px;
+}
+body .mobile-nav :is(a, button) {
+  font-size: 13px;
+}
+body main .workspace-switch {
+  gap: 8px;
+}
+body main .workspace-switch button {
+  border-radius: var(--control-radius);
+}
+#position-tools summary,
+#stock-heading h2 {
+  padding-right: 44px;
+}
+@media (min-width: 411px) {
+  body main .hero #refresh {
+    font-size: 14px;
+  }
+}
+body :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 3px solid #0968ad;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+
+#capacity-alerts small,
+.dash-grid small.muted {
+  font-size: 13px;
+}
+
+/* Shared action rows collapse at the available card width. */
+.case-actions,
+.site-toolbar,
+.site-actions,
+.position-row,
+.event-tools,
+.location-row,
+.location-heading,
+.scope-actions,
+.grid-pages,
+.entry-modal header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px;
+  min-width: 0;
+}
+body
+  main
+  :is(
+    .case-actions .contact-tools,
+    .site-actions .record-actions,
+    .site-toolbar .record-actions,
+    .site-actions > div:last-child,
+    .site-actions .map-tool-actions,
+    .location-row .map-tool-actions,
+    .event-tools .map-tool-actions
+  ) {
+  display: contents;
+}
+body
+  main
+  :is(
+    .case-actions,
+    .site-actions,
+    .site-toolbar,
+    .location-row,
+    .position-row,
+    .event-tools,
+    .grid-pages,
+    .scope-actions
+  )
+  button:not([hidden]) {
+  margin: 0;
+  min-height: 44px;
+  width: auto;
+  flex: 0 1 auto;
+  padding: 8px 12px;
+  align-self: stretch;
+  font-size: 14px;
+  line-height: 1.35;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+body main .case-actions .contact-list,
+.case-actions form,
+.site-actions span {
+  order: 2;
+  flex: 1 0 100%;
+  min-width: 0;
+}
+body main .case-actions button[aria-expanded] {
+  background: #0968ad;
+  color: white;
+  border-color: #0968ad;
+}
+body main .case-actions button.publish-risk,
+body main .case-actions button.take-case {
+  background: #00766e;
+  color: white;
+  border-color: #00766e;
+}
+body main .case-actions button.skip-risk {
+  background: #fff5f6;
+  color: var(--danger);
+  border: 1px solid #e5bcc2;
+}
+body main article:has(.case-actions) > strong,
+body main .order-card > strong,
+body main #site-operations article > strong {
+  font-size: 18px;
+  line-height: 1.4;
+}
+.paged-grid {
+  margin-block: 12px;
+  scroll-margin-top: 96px;
+  container-type: inline-size;
+}
+.grid-items,
+.scope-grid {
+  display: grid;
+  gap: 12px;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.order-card .grid-items {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+}
+body main .grid-items :is(.recipient, details) {
+  border: 1px solid var(--line);
+  background: #f7fafb;
+  border-radius: 12px;
+  padding: 12px;
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+body main .grid-items .recipient {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 8px;
+}
+body main .grid-items .recipient p {
+  margin: 0;
+  font-size: 14px;
+}
+body main .grid-items .recipient strong {
+  display: inline;
+  font-size: 16px;
+  line-height: 1.4;
+}
+body main .grid-items .recipient button {
+  margin: auto 0 0;
+  font-size: 14px;
+}
+body main .grid-items .recipient input {
+  width: 100%;
+  min-width: 0;
+}
+body main .grid-items .recipient img {
+  max-height: 160px;
+  object-fit: contain;
+}
+.grid-pages {
+  font-size: 14px;
+}
+.report-compose {
+  container-type: inline-size;
+}
+.scope-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+body main .scope-grid label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  min-height: 44px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.scope-grid label:has(:checked) {
+  color: #075f59;
+  background: #edf9f7;
+}
+.scope-grid input {
+  flex: none;
+  margin: 0;
+}
+@container (max-width:840px) {
+  .order-card .grid-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .scope-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (max-width:550px) {
+  .grid-items,
+  .order-card .grid-items {
+    grid-template-columns: 1fr;
+  }
+  .scope-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:290px) {
+  .scope-grid {
+    grid-template-columns: 1fr;
+  }
+}
+body main .layer-panel h3,
+.location-heading h3 {
+  margin: 0;
+  font-size: 16px;
+}
+body main .layer-panel .layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 4px 0 0;
+}
+body main .layer-panel .layers label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 0;
+}
+body main .help-location {
+  margin: 0;
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  font: bold italic 20px Georgia;
+}
+.position-row,
+.location-row,
+.event-tools {
+  align-items: end;
+}
+body main :is(.position-row, .location-row, .event-tools) label {
+  flex: 1 1 220px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+body main :is(.position-row, .location-row, .event-tools) button:not([hidden]) {
+  align-self: flex-end;
+}
+body main .position-row label {
+  max-width: min(100%, 540px);
+}
+body main :is(.position-row, .location-row, .event-tools) :is(select, input) {
+  width: 100%;
+  margin-bottom: 0;
+  height: 44px;
+  min-width: 0;
+}
+body main .site-toolbar select {
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+body main .panel-heading:has(.site-toolbar) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+dialog.entry-modal {
+  width: min(640px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--ink);
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: 12px;
+  margin: auto;
+}
+dialog.entry-modal::backdrop {
+  background: rgb(11 37 56 / 55%);
+}
+dialog.entry-modal header {
+  margin-top: 0;
+  justify-content: space-between;
+}
+dialog.entry-modal header h2 {
+  margin: 0;
+  flex: 1 1 150px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+dialog.entry-modal header button {
+  margin: 0;
+  width: auto;
+  order: 1;
+}
+body:has(dialog.entry-modal[open]) {
+  overflow: hidden;
+}
+@media (max-width: 600px) {
+  body
+    main
+    :is(.case-actions, .site-actions, .site-toolbar, .location-row, .event-tools)
+    button:not([hidden]) {
+    flex: 1 1 120px;
+  }
+  body main :is(.location-row, .event-tools) label {
+    flex-basis: 100%;
+  }
+  body main .site-toolbar select {
+    width: 100%;
+  }
+  body main .grid-pages button:not([hidden]) {
+    padding: 8px;
+  }
+  .grid-pages span {
+    font-size: 13px;
+  }
+}

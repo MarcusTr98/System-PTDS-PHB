@@ -4,7 +4,7 @@ on:
   pull_request:
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16
@@ -45,7 +45,16 @@ jobs:
         run: |
           export PATH="$(pg_config --bindir):$PATH"
           npm run test:load
-      - run: npm run test:drill
+      - name: Restore backups with the same PostgreSQL major as the service
+        env:
+          PG_BIN: /usr/lib/postgresql/16/bin
+        run: |
+          if [ ! -x "$PG_BIN/pg_dump" ]; then
+            sudo apt-get update
+            sudo apt-get install -y postgresql-client-16
+          fi
+          "$PG_BIN/pg_dump" --version
+          npm run test:drill
       - run: npm run test:browser
       - run: npm run test:roles
       - run: CLEAN_INSTALL=1 npm run test:browser

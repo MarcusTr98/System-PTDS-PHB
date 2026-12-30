@@ -1,9 +1,14 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { runtime } from '../config/runtime.js';
-import { gzip } from 'node:zlib';
+import { gzip, brotliCompress, constants } from 'node:zlib';
 import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
-const compress = promisify(gzip);
+const gzipAsync = promisify(gzip);
+const brotli = promisify(brotliCompress);
+const encoders = {
+  br: (raw) => brotli(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 5 } }),
+  gzip: gzipAsync,
+};
 const assets = new Map();
 import { readFile } from 'node:fs/promises';
 const dist = new URL('../../../frontend/dist/', import.meta.url);
@@ -32,17 +37,44 @@ export function hasAsset(path) {
     register(path.slice(1));
   return files.has(path);
 }
+// Share pending reads and compression across concurrent clients. Retry after failures.
+function cached(map, key, load) {
+  if (!map.has(key)) {
+    const pending = load().catch((error) => {
+      map.delete(key);
+      throw error;
+    });
+    map.set(key, pending);
+  }
+  return map.get(key);
+}
+
+function preferredEncoding(header = '') {
+  const weights = new Map();
+  for (const part of header.toLowerCase().split(',')) {
+    const [name, quality] = part.trim().split(/\s*;\s*q\s*=\s*/);
+    weights.set(name, quality === undefined ? 1 : Number(quality));
+  }
+  const weight = (name) => weights.get(name) ?? weights.get('*') ?? 0;
+  const minimum = weights.get('identity') ?? 0;
+  return ['br', 'gzip']
+    .filter((name) => weight(name) > 0 && weight(name) >= minimum)
+    .sort((a, b) => weight(b) - weight(a))[0];
+}
+
 export async function serveAsset(req, res, path, preview) {
   if (files.has(path)) {
     const [name, type] = files.get(path);
-    let asset = assets.get(name);
-    if (!asset) {
+    const load = async () => {
       const raw = await readFile(new URL(name, dist));
-      const zipped =
-        raw.length > 1024 && /text|javascript|json|svg/.test(type) ? await compress(raw) : null;
-      asset = { raw, zipped, etag: 'W/"' + createHash('sha256').update(raw).digest('hex') + '"' };
-      if (runtime.cache) assets.set(name, asset);
-    }
+      return {
+        raw,
+        variants: new Map(),
+        etag: 'W/"' + createHash('sha256').update(raw).digest('hex') + '"',
+      };
+    };
+    const asset = await (runtime.cache ? cached(assets, name, load) : load());
+    res.setHeader('Vary', 'Accept-Encoding');
     if (!preview) {
       res.setHeader(
         'Cache-Control',
@@ -58,11 +90,15 @@ export async function serveAsset(req, res, path, preview) {
         return res.end();
       }
     }
-    res.setHeader('Vary', 'Accept-Encoding');
-    const zipped =
-      asset.zipped && req.headers['accept-encoding']?.split(',').some((v) => v.trim() === 'gzip');
-    if (zipped) res.setHeader('Content-Encoding', 'gzip');
-    res.writeHead(200, { 'Content-Type': type });
-    return res.end(zipped ? asset.zipped : asset.raw);
+    const encoding =
+      asset.raw.length > 1024 && /text|javascript|json|svg|wasm/.test(type)
+        ? preferredEncoding(req.headers['accept-encoding'])
+        : undefined;
+    const body = encoding
+      ? await cached(asset.variants, encoding, () => encoders[encoding](asset.raw))
+      : asset.raw;
+    if (encoding) res.setHeader('Content-Encoding', encoding);
+    res.writeHead(200, { 'Content-Type': type, 'Content-Length': body.length });
+    return res.end(body);
   }
 }

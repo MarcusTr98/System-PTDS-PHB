@@ -40,6 +40,15 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
     }
     const css=await fetch(base+'/style.css',{headers:{'Accept-Encoding':'gzip'}});
     assert.equal(css.headers.get('content-encoding'),'gzip');
+    const original = await css.text();
+    for (const [accepted, expected] of [
+      ['gzip, br', 'br'], ['gzip, br;q=0', 'gzip'], ['br;q=0.2, gzip;q=0.8','gzip'],
+      ['identity', null], ['br;q=0, gzip;q=0', null],
+    ]) {
+      const response = await fetch(base+'/style.css',{headers:{'Accept-Encoding':accepted}});
+      assert.equal(response.headers.get('content-encoding'),expected);
+      assert.equal(await response.text(),original);
+    }
     assert.match(css.headers.get('content-security-policy'),/frame-ancestors 'none'/);
     assert.equal(css.headers.get('strict-transport-security'),'max-age=31536000');
     assert.equal((await fetch(base+'/style.css',{headers:{'If-None-Match':css.headers.get('etag')}})).status,304);

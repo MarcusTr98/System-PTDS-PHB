@@ -34,7 +34,7 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
     <section class="profile-card" data-work="profile">
       <div class="profile-avatar" id="profile-avatar">{{ display.initials }}</div>
       <div>
-        <h2 id="profile-name">{{ profile?.user.name }}</h2>
+        <h2 id="profile-name">{{ display.staff?.name || profile?.user.name }}</h2>
         <span id="profile-role" v-if="profile?.role !== profile?.user.name">{{ profile?.role }}</span>
       </div>
       <dl id="profile-fields">
@@ -43,6 +43,7 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
           <dd>{{ value }}</dd>
         </div>
       </dl>
+      <h3 class="security-title">Bảo mật và thiết bị</h3>
       <DeviceSessions />
       <MfaSettings v-if="display.group === 'staff'" :enabled="display.mfa" staff /><UiDropdown
         ref="password-settings"

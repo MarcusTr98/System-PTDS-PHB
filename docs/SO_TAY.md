@@ -19,7 +19,7 @@ Tài liệu dành cho người dân, cán bộ tại tổ và Ban Chỉ huy. Đ�
 | Super Admin (admin) | Đăng nhập → Ban chỉ huy | IT cơ sở quản lý hồ sơ, tài khoản, danh mục, nhập CSV và sao lưu. Được thao tác lệnh như hai lãnh đạo |
 | Lực lượng tại chỗ | Cổng thông tin như người dân | Xem tin công khai và gửi tình hình |
 
-**Chạy thử hội thi trên máy đã cấu hình.** Dùng `npm run demo` với `.env.contest.local` trỏ tới PostgreSQL local riêng có hậu tố `_demo`. Ba tài khoản `admin`, `truongban`, `chihuypho` có cùng quyền. Người lập lệnh vẫn cần người khác duyệt. Tài khoản thư ký cũ bị vô hiệu hóa và hồ sơ được giữ để đối chiếu lịch sử. Mở **Cảnh báo và thông báo** để soạn tin. Trang chủ có bài báo lưu trữ và thông báo của BCH ở hai mục riêng. Bản đồ trên localhost ưu tiên nền đường đóng gói sẵn.
+**Chạy thử hội thi trên máy đã cấu hình.** Dùng `npm run demo` với `.env.contest.local` trỏ tới PostgreSQL local riêng có hậu tố `_demo`. Ba tài khoản `admin`, `truongban`, `chihuypho` có cùng quyền. Người lập lệnh vẫn cần người khác duyệt. Tài khoản thư ký cũ bị vô hiệu hóa và hồ sơ được giữ để đối chiếu lịch sử. Mở **Cảnh báo và thông báo** để soạn tin. Trang chủ có bài báo lưu trữ và thông báo của BCH ở hai mục riêng. Bản đồ mở trên nền đường phố, có đường dự phòng ngoại tuyến.
 
 **Nâng cấp nhánh hội thi.** Cấu hình `COMMANDER_PASSWORD` riêng, chạy `npm run db:migrate` để áp dụng migration 040 và 041, sau đó `npm run build`. Tài khoản `admin` giữ thông tin đăng nhập IT, hồ sơ Trưởng ban liên kết sang `truongban`. Đăng nhập lại sau nâng cấp. Mã vai trò cũ `THUONG_TRUC_DAN_SU` được giữ để tương thích, hiển thị là Tổ đội trưởng dân quân. Rà soát phân công thực tế trước khi dùng.
 
@@ -89,7 +89,7 @@ Ví dụ, điểm có 120 chỗ ghi 35 lượt đến và 3 lượt đi thì đa
 
 ### 7. Cuối ca và xử lý sự cố
 
-- Mở **Báo cáo sơ bộ**, chọn sự kiện và phạm vi một hoặc nhiều tổ. Kiểm tra số liệu gốc, bổ sung số lượt và ghi lý do điều chỉnh trong nhận xét. Chọn **Xem trước**, sau đó **Chốt và lưu**. Mở kho phiên bản để in lại, lưu PDF qua hộp thoại in hoặc tải Word và Excel. Số lượt theo nhiệm vụ tách riêng khỏi kiểm đếm tại điểm trú. Trang tính điểm sơ tán chỉ có khi chọn toàn phường.
+- Mở **Báo cáo sơ bộ**, chọn sự kiện và phạm vi một hoặc nhiều tổ. Kiểm tra số liệu gốc, bổ sung số lượt và ghi lý do điều chỉnh trong nhận xét. Chọn **Xem trước**, sau đó **Chốt và lưu vào kho**. Mở kho phiên bản để in lại, lưu PDF qua hộp thoại in hoặc tải Word và Excel. Số lượt theo nhiệm vụ tách riêng khỏi kiểm đếm tại điểm trú. Trang tính điểm sơ tán chỉ có khi chọn toàn phường.
 - Trong **Cảnh báo và thông báo**, mở nguồn bản tin, nhập cảnh báo và xem trước. Mặc định diễn tập chỉ hiển thị tại chỗ. Chỉ bỏ chọn diễn tập khi có chủ đích công bố.
 - Mở **Báo cáo sơ bộ**, chọn đúng sự kiện. So sánh số người theo tổ, tin chờ, phiếu đang mở, phản hồi lệnh và sổ tại điểm. Lưu phiên bản hoặc chọn **Xuất báo cáo CSV** theo nhu cầu.
 - Khi đổi ca, chuyển danh sách việc còn mở cho người tiếp nhận. Chỉ chọn **Kết thúc sự kiện** tại **Tổng quan** khi đợt thực sự kết thúc. Nếu hệ thống báo còn việc, quay lại phân hệ liên quan để xử lý.
@@ -314,7 +314,7 @@ Bản thử dùng một tiến trình. Hạn mức gửi công khai tính theo I
 
 **Cập nhật giao diện hoặc backend** — xem mục 2. **Thay đổi database** — đọc mục 5 trước khi đẩy code. **Chuẩn bị trình diễn** — xem mục 7.
 
-Trạng thái bên dưới mô tả nhánh demo. Nhánh `codex/vue-modernization` chỉ kiểm thử cục bộ. Khi phát hành P2 được phê duyệt, build bằng `npm ci --include=dev && npm run build`, khởi động bằng `npm start`. Chạy migration đến 039 trước khi khởi động bản mới. Xem [quy trình kiểm thử và quay lui](#dev).
+Các mốc demo dưới đây là lịch sử. Kiểm thử hiện tại dùng `codex/hoi-thi-ptds`. Khi phát hành P2 được phê duyệt, build bằng `npm ci --include=dev && npm run build`, khởi động bằng `npm start`. Chạy migration đến 039 trước khi khởi động bản mới. Xem [quy trình kiểm thử và quay lui](#dev).
 
 ### 1. Hệ thống đang chạy ở đâu?
 
@@ -442,7 +442,7 @@ Render và Neon có thể tạm ngưng khi không có lưu lượng. Dự trù t
 
 ## Vẽ ERD từ PostgreSQL
 
-Mở [schema.dbml](../database/schema.dbml) trong dbdiagram.io hoặc xem [sơ đồ Mermaid](../database/release/ERD.md). Ở migration 036 có 42 bảng, 325 cột và 55 khóa ngoại. Khung nhìn `cabinet_directory` được mô tả riêng trong [từ điển dữ liệu](TU_DIEN_DU_LIEU.md).
+Mở [schema.dbml](../database/schema.dbml) trong dbdiagram.io hoặc xem [sơ đồ Mermaid](../database/release/ERD.md). Ở migration 042 có 43 bảng, 341 cột và 56 liên kết trong DBML. Khung nhìn `cabinet_directory` được mô tả riêng trong [từ điển dữ liệu](TU_DIEN_DU_LIEU.md).
 
 - Trong Mermaid, PK đánh dấu thành phần khóa chính, FK là khóa ngoại, UK là ràng buộc duy nhất trên một cột. Xem khối `indexes` trong DBML để đọc khóa ghép.
 - Nét liền khi khóa ngoại thuộc khóa chính của bảng con, nét đứt cho các quan hệ còn lại. Vòng tròn biểu thị số lượng tối thiểu bằng 0, vạch đứng là 1, chân quạ là nhiều.
@@ -466,3 +466,24 @@ Mở [schema.dbml](../database/schema.dbml) trong dbdiagram.io hoặc xem [sơ �
 Chạy npm run db:migrate bằng tài khoản quản trị trước khi cập nhật máy chủ. Cấu hình DUTY_PHONE bằng số đã được đơn vị xác minh và khởi động lại dịch vụ. Khi chưa mở sự kiện, người dân vẫn gửi được tin. Chỉ huy vào Tổng quan → Trực ban, chọn Tiếp nhận rồi xác nhận chuyển từng tin vào đúng sự kiện thực. Giờ gửi và người nhận được giữ nguyên. Tin ngoài đợt chưa kích hoạt push, cần trực màn hình. Khi mất mạng, chỉ coi là đã gửi khi có biên nhận máy chủ.
 
 Nghiệm thu tại địa bàn với 3–5 người, gồm tổ trưởng và người lớn tuổi, trên điện thoại qua 4G trong môi trường diễn tập riêng. Để mỗi người tự gửi, từ chối GPS, nhập mốc, tra cứu lại tin và tìm số trực ban. Ghi thời gian, số lần cần trợ giúp và mã lỗi, không ghi thông tin cá nhân. Đạt khi tất cả tự gửi và đối chiếu đúng tin trên màn hình trực ban.
+
+<a id="ban-do-word"></a>
+## Bản đồ và biên tập báo cáo
+
+### Người dân và cán bộ
+
+1. Trên bản đồ chung, chọn **Vệ tinh** để xem ảnh Esri World Imagery, chọn **Đường phố** để quay lại OpenStreetMap. Ảnh có thể cũ, không dùng để kết luận tuyến đường đang an toàn. Khi ngoại tuyến chỉ dùng nền đường dự phòng. Nhà cung cấp ảnh nhận yêu cầu theo ô bản đồ đang xem.
+2. Tại điểm sơ tán, quét QR, nhập số người và gửi. Dùng lại cùng trình duyệt khi rời điểm. Cán bộ đối chiếu người thực tế trước khi ghi lượt. Không cộng tự khai QR vào số đang trú đã xác nhận.
+3. Người dân không có chức năng xuất CSV địa bàn. Dữ liệu công khai cần cho bản đồ vẫn hiển thị. Số gọi lại chỉ phục vụ xác minh theo quyền.
+
+### Ban Chỉ huy
+
+- Chọn **Địa bàn và cứu hộ**, mở tổ dân phố, điểm sơ tán hoặc tủ cứu hộ. Khi tạo mới, bấm bản đồ hoặc kéo ghim rồi kiểm tra tọa độ trước khi lưu. Trên bản đồ chung, dải biểu tượng nằm trong **Ghim, đường và vùng nguy hiểm**. Kiểm tra tên gợi ý và quyền công khai.
+- Từ lệnh, mở **Xem báo cáo sơ bộ sự kiện**. Kiểm tra sự kiện, tổ và thời điểm chốt. Dùng bộ lọc tổ và trạng thái khi đối soát tin. Tin hoàn thành ở cuối danh sách.
+- Chọn **Cập nhật tình hình thiệt hại** trong quá trình xử lý. Chỉ chọn báo cáo tổng hợp đánh giá khi kết thúc khắc phục. Ghi nguồn, đơn vị, thời điểm và mức xác minh. Thiếu dữ liệu không có nghĩa là thiệt hại bằng 0.
+- Trong bản xem trước, **Sửa báo cáo** cập nhật dự thảo. **Chốt và lưu vào kho** ghi báo cáo vào kho. **Tải Word** tải bản sinh từ dữ liệu ứng dụng. **Sửa bản sao Word** mở bản sao riêng để chỉnh bố cục, bảng và chữ. Có thể mở DOCX tin cậy tối đa 10 MB. Chọn **Tải bản sửa** trước khi đóng. Không tự đồng bộ bản sửa vào kho. Không có đồng biên tập thời gian thực.
+- Trước khi ký, xác minh đơn vị ban hành, số, ngày, người nhận, thẩm quyền ký, phụ lục chuyên ngành và cách ngắt trang trên máy in. Đối chiếu Điều 16–18 [Nghị định 200/2025/NĐ-CP](https://datafiles.chinhphu.vn/cpp/files/vbpq/2025/7/200-ndcp.signed.pdf) và Phụ lục I [Nghị định 30/2020/NĐ-CP](https://datafiles.chinhphu.vn/cpp/files/vbpq/2020/03/30.signed.pdf). Chưa có xác nhận mẫu chuyên ngành riêng của địa phương.
+
+### Quản trị
+
+Cập nhật tên thật trong hồ sơ. Nếu tài khoản admin còn tên mặc định IT cơ sở thì có thể đặt ADMIN_DISPLAY_NAME trong môi trường máy chủ và khởi động lại. Không ghi thông tin cá nhân thật vào tệp mẫu. Trình DOCX dùng @docx-editor.dev/vue và WebAssembly tải từ cùng máy chủ. Kiểm tra trình duyệt, phông chữ và chính sách sử dụng ảnh nền trước khi vận hành.

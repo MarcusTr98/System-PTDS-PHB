@@ -43,3 +43,30 @@ test('Tệp Office giữ ký tự đặc biệt, không biến tiêu đề nhi�
   assert.doesNotMatch(xml, /<f>/);
   assert.match(strFromU8(unzipSync(word(data))['word/document.xml']), /Mưa &lt;lớn&gt;/);
 });
+test('Báo cáo đánh giá cuối đợt tách số liệu thiệt hại khỏi lượt hỗ trợ', () => {
+  const doc = prepare(
+    report,
+    {
+      ...form,
+      stage: 'final',
+      damage: 'Thiệt hại chưa xác minh',
+      recovery: 'Kiểm tra lại',
+      recipient: 'Đơn vị thử',
+    },
+    'Diễn biến'
+  );
+  const files = unzipSync(word(doc));
+  const xml = strFromU8(files['word/document.xml']);
+  for (const line of [
+    'Tổng hợp đánh giá thiệt hại',
+    'Thiệt hại chưa xác minh',
+    'Kiểm tra lại',
+    'Kính gửi: Đơn vị thử',
+    'Nơi nhận:',
+    'TRƯỞNG BAN',
+    'w:titlePg',
+  ])
+    assert.ok(xml.includes(line));
+  assert.match(strFromU8(files['word/header1.xml']), /PAGE/);
+  assert.match(prepare(report, form, '').intro[6], /Tình hình thiệt hại/);
+});

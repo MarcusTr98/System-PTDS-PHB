@@ -1,4 +1,5 @@
 <script setup>
+import CatalogPin from './CatalogPin.vue';
 import UiAreaSelect from './UiAreaSelect.vue';
 import { computed, shallowRef, ref } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
@@ -94,7 +95,11 @@ const fields = computed(() => {
 });
 </script>
 <template>
-  <template v-if="record">
+  <template v-if="record"
+    ><CatalogPin
+      v-if="!record.locked && ['areas', 'sites', 'cabinets'].includes(record.table)"
+      :key="record.version"
+    />
     <label
       v-for="field in fields"
       :class="{ 'raw-geometry': field.name === 'geometry' }"

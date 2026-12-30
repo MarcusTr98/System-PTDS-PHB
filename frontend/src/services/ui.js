@@ -67,7 +67,7 @@ export function initUI(session) {
   if (session.staff) {
     const person = document.createElement('strong');
     person.className = 'data-value';
-    person.textContent = session.staff.name;
+    person.textContent = session.staff.personalName || session.staff.name;
     greeting.replaceChildren('Xin chào, Đồng chí ', person);
   } else greeting.textContent = 'Xin chào bạn';
 

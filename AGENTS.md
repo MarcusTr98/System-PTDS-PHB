@@ -68,3 +68,21 @@ Dùng thuộc tính data-tone cho cả nút Vue, nút tạo bằng JavaScript v�
 - Báo cáo mobile có bốn mục Tổng quan, Lập báo cáo, Đối soát và Kho báo cáo. Đổi mục không hủy biểu mẫu, không mất sự kiện đã chọn. Kiểm thử giữ nội dung, số liệu chỉnh tay, xem trước, lưu và xuất tệp bằng dữ liệu thử.
 - Kính lúp nằm trong ô tìm kiếm, không tạo thêm nút mở tìm kiếm. Ô chọn tổ hỗ trợ gõ trực tiếp và điều hướng bàn phím. Dùng lịch lớn khi bấm vào trường ngày.
 - Chỉ cho phép xuất dữ liệu địa bàn theo quyền trên máy chủ. Tách lượt tự khai QR khỏi số người cán bộ đã xác nhận. Khi mở báo cáo từ lệnh, đối chiếu đúng ID sự kiện.
+
+## Bản đồ và báo cáo trên laptop
+
+- Chỉ hiển thị dải biểu tượng trong công cụ vẽ. Tên gợi ý mô tả mục đích thực địa. Giữ tên đã nhập khi đổi biểu tượng. Kiểm tra ghim, kéo ghim và nhập số ở cả ba danh mục địa bàn. Không cho người thiếu quyền sửa tọa độ.
+- Khi đổi nền đường phố và vệ tinh, giữ tâm, độ phóng, ghim, lớp đang bật và bản vẽ. Giữ ghi nguồn, không tải trước ảnh vệ tinh. Mất mạng vẫn phải dùng được đường dự phòng.
+- Đặt tìm kiếm, tổ và trạng thái cùng hàng khi đủ rộng. Đẩy tin hoàn thành xuống cuối trước khi chia trang. Danh sách đối soát tin dùng bốn thẻ mỗi trang, hai cột trên laptop.
+- Tên tài khoản lấy từ hồ sơ. Không tự suy tên từ chức vụ. Phân nhóm thông tin cá nhân và bảo mật.
+- Tách kiểu chữ tài liệu hành chính khỏi kiểu tiêu đề thẻ. Kiểm thử cả bản in, DOCX và Excel. Báo cáo cập nhật khác báo cáo tổng hợp sau khắc phục. Không suy số thiệt hại từ lượt hỗ trợ.
+- Trình sửa DOCX tải theo yêu cầu, làm việc trên bản sao trong trình duyệt. Không gửi tệp tới dịch vụ bên ngoài, không ghi đè dữ liệu đã chốt, cảnh báo trước khi đóng hoặc thay bản. Thử xuất và mở lại tệp bằng dữ liệu giả.
+- Kiểm tra liên kết tài liệu sau khi dọn tệp. Giữ lịch sử migration, bản sao lưu, mẫu nhập và bản PPTX cho đến khi có yêu cầu thay thế.
+
+## Phân khối và biểu tượng thao tác
+
+- Mỗi màn có một h1. Mỗi nhóm công việc có tiêu đề h2 hoặc h3 mô tả nội dung và khung riêng, khoảng cách 16–24 px. Tách bộ lọc, kết quả, thao tác ghi, kho và đối soát. Không đặt thẻ lồng nhiều lớp hoặc thêm viền trang trí. Ẩn cả khung nếu tab con đang ẩn.
+- Dùng lucide-vue-next cho điều khiển. Nhập từng icon theo tên, nét 2, màu currentColor, cỡ 18 px và cách chữ 6 px. Icon bổ trợ đặt trước nhãn, aria-hidden=true. Nút chỉ có hình cần aria-label, title, focus rõ và vùng chạm tối thiểu 44 px. Giữ ký hiệu nghiệp vụ trên bản đồ.
+- Dùng Search cho tìm, Plus cho thêm, PencilLine cho sửa dữ liệu, FilePenLine cho sửa bản sao Word, Archive cho chốt vào kho, FileDown cho tải Word, Sheet cho Excel, Printer cho in hoặc PDF, Eye cho xem, X cho đóng, Trash2 cho xóa. Nhãn nêu động từ và đối tượng. Không dùng tên định dạng tệp làm nhãn duy nhất.
+- Bản đồ dùng MapPin, Route, Pentagon, Radius, Undo2 cho ghim, vẽ đường, khoanh vùng, bán kính và lùi điểm. Sáu biểu tượng chọn ghim nằm cùng hàng, chỉ cho cuộn trong dải khi màn hình hẹp.
+- Lời chào, menu và Cá nhân lấy cùng hồ sơ liên kết tài khoản. Nếu chưa có họ tên thì dùng tên đăng nhập, không suy đoán từ chức vụ.

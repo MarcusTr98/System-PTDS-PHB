@@ -217,7 +217,7 @@ function navigation(key, mobile = false) {
           <UiDropdown id="account-menu" :class="{ 'new-alerts': fresh.length }" :hidden="!display.staff">
             <summary :aria-label="'Menu tài khoản · ' + fresh.length + ' tin chưa đọc'">
               <UiBadge id="account-avatar">{{ display.initials }}</UiBadge><span id="account-name">{{
-                display.staff?.name
+                display.staff?.personalName || display.staff?.name
               }}</span
               ><ChevronDown :size="15" aria-hidden="true" />
             </summary>

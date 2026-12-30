@@ -64,7 +64,8 @@ function shell() {
         this.addWatchFile('frontend/' + name);
       const entry = Object.values(bundle).find((item) => item.isEntry);
       const urls = Object.keys(bundle).map((file) => '/' + file);
-      const styles = urls
+      const appUrls = urls.filter((u) => !u.includes('/WordCopy-'));
+      const styles = appUrls
         .filter((u) => u.endsWith('.css'))
         .map((url) => '<link rel="stylesheet" href="' + url + '">')
         .join('\n');
@@ -87,7 +88,7 @@ function shell() {
         'clusters.js': 'node_modules/leaflet.markercluster/dist/leaflet.markercluster-global.js',
         'clusters.css': 'node_modules/leaflet.markercluster/dist/MarkerCluster.Default.css',
       };
-      const shell = ['/', ...Object.keys(stable).map((name) => '/' + name), ...urls];
+      const shell = ['/', ...Object.keys(stable).map((name) => '/' + name), ...appUrls];
       const worker = read('sw.js');
       const versionHash = createHash('sha256');
       for (const [fileName, path] of Object.entries(stable)) {

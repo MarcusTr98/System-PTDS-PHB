@@ -41,13 +41,16 @@ function pack(main, files, types) {
   return zipSync(Object.fromEntries(Object.entries(files).map(([path, xml]) => [path, strToU8(xml)])));
 }
 export function word({ intro, rows, total, lines }) {
-  const para = (text, bold = false, align = 'left') =>
-    '<w:p><w:pPr><w:jc w:val="' +
+  const para = (text, bold = false, align = 'both', style = '', size = 26) =>
+    '<w:p><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/><w:jc w:val="' +
     align +
     '"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"/>' +
     (bold ? '<w:b/>' : '') +
-    '<w:sz w:val="25"/></w:rPr><w:t xml:space="preserve">' +
-    escape(text) +
+    style +
+    '<w:sz w:val="' +
+    size +
+    '"/></w:rPr><w:t xml:space="preserve">' +
+    escape(text).replaceAll('\n', '</w:t><w:br/><w:t xml:space="preserve">') +
     '</w:t></w:r></w:p>';
   const widths = [3000, 950, 950, 950, 1500, 1500];
   const table =
@@ -79,36 +82,57 @@ export function word({ intro, rows, total, lines }) {
       .join('') +
     '</w:tbl>';
   const headingCell = (width, values) =>
-    '<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="' +
-    width +
-    '"/></w:tcPr>' +
-    values.map((x) => para(x, true, 'center')).join('') +
-    '</w:tc>';
+    '<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="' + width + '"/></w:tcPr>' + values.join('') + '</w:tc>';
   const body =
     '<w:tbl><w:tblGrid><w:gridCol w:w="3600"/><w:gridCol w:w="5700"/></w:tblGrid><w:tr>' +
-    headingCell(3600, [intro[0], intro[3]]) +
-    headingCell(5700, [intro[1], intro[2], intro[4]]) +
+    headingCell(3600, [
+      para(intro[0].split('\n')[0], false, 'center', '', 24),
+      para(intro[0].split('\n')[1], true, 'center', '<w:u w:val="single"/>', 24),
+      para(intro[3], false, 'center'),
+    ]) +
+    headingCell(5700, [
+      para(intro[1], true, 'center', '', 24),
+      para(intro[2], true, 'center', '<w:u w:val="single"/>'),
+      para(intro[4], false, 'center', '<w:i/>'),
+    ]) +
     '</w:tr></w:tbl>' +
     intro
       .slice(5)
-      .map((x) => para(x, true, 'center'))
+      .map((x, i) => para(x, i < 2, 'center', '', i === 0 ? 28 : 26))
       .join('') +
     table +
     lines
       .flatMap((x) => x.split('\n'))
-      .map((x) => para(x))
-      .join('');
+      .map((x) => para(x, /^I+\. /.test(x)))
+      .join('') +
+    '<w:tbl><w:tblGrid><w:gridCol w:w="4650"/><w:gridCol w:w="4650"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' +
+    headingCell(4650, [
+      para('Nơi nhận:', true, 'left', '<w:i/>', 24),
+      para('- Như trên;\n- Lưu: VT, …', false, 'left', '', 22),
+    ]) +
+    headingCell(4650, [para('TRƯỞNG BAN', true, 'center'), para('\n\n\n…', true, 'center')]) +
+    '</w:tr></w:tbl><w:p/>';
   return pack(
     'word/document.xml',
     {
+      'word/_rels/document.xml.rels': links([['header', 'header1.xml']]),
+      'word/header1.xml':
+        '<w:hdr xmlns:w="' +
+        ns +
+        'wordprocessingml/2006/main"><w:p><w:pPr><w:jc w:val="center"/></w:pPr><w:fldSimple w:instr="PAGE"><w:r><w:rPr><w:rFonts w:ascii="Times New Roman"/><w:sz w:val="26"/></w:rPr><w:t>2</w:t></w:r></w:fldSimple></w:p></w:hdr>',
       'word/document.xml':
         '<w:document xmlns:w="' +
         ns +
         'wordprocessingml/2006/main"><w:body>' +
         body +
-        '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:bottom="1134" w:left="1417" w:right="1134" w:header="500" w:footer="500" w:gutter="0"/></w:sectPr></w:body></w:document>',
+        '<w:sectPr xmlns:r="' +
+        rel +
+        '"><w:headerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:bottom="1134" w:left="1701" w:right="850" w:header="500" w:footer="500" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>',
     },
-    { 'word/document.xml': 'wordprocessingml.document.main' }
+    {
+      'word/header1.xml': 'wordprocessingml.header',
+      'word/document.xml': 'wordprocessingml.document.main',
+    }
   );
 }
 const sheetNS = ns + 'spreadsheetml/2006/main';

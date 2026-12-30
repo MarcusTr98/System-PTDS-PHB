@@ -1,8 +1,8 @@
-# Phát hành PostgreSQL • 001–036
+# Phát hành PostgreSQL • 001–042
 
-Có 26 migration, đánh số không liên tục theo backend/src/db/migrations.js. Chọn một luồng sau.
+Có 32 migration, đánh số không liên tục theo backend/src/db/migrations.js. Chọn một luồng sau.
 
-* Cài sạch trên DB trống bằng `psql -X -v ON_ERROR_STOP=1 -d hb_new -f database/release/install.sql` sau khi tạo hb_new. File gồm DDL, view, trigger, dữ liệu trong migration, lịch sử checksum. Đối chiếu initial-counts.txt (8 vai trò, 3 tài khoản chỉ huy, 26 dòng lịch sử). Đặt bí mật khởi tạo riêng theo .env.example và đổi ngay. Không có địa bàn, hồ sơ hay sự kiện từ máy nguồn.
+* Cài sạch trên DB trống bằng `psql -X -v ON_ERROR_STOP=1 -d hb_new -f database/release/install.sql` sau khi tạo hb_new. File gồm DDL, view, trigger, dữ liệu trong migration, lịch sử checksum. Đối chiếu initial-counts.txt (9 vai trò, 4 tài khoản gồm tài khoản thư ký đã vô hiệu hóa, 32 dòng lịch sử). Đặt bí mật khởi tạo riêng theo .env.example và đổi ngay. Có một hồ sơ IT khởi tạo. Không có địa bàn hay sự kiện từ máy nguồn.
 * DB đã dùng thì sao lưu trước, kiểm tra DATABASE_URL rồi chạy `npm run db:migrate`. Không chạy install.sql hay tự đánh dấu baseline. Nếu thiếu lịch sử hãy đối chiếu cấu trúc và dữ liệu trên bản sao trước.
 * Diễn tập riêng dùng `npm run db:setup:dev` trên DB thử trống. Dữ liệu mẫu nằm trong mã seed. Không đưa dữ liệu này vào vận hành. Nhập danh mục đã duyệt theo docs/bieu_mau, kiểm tra tổ, điểm, tuyến, phân công, tài khoản rồi mới mở sự kiện.
 * Muốn đủ dữ liệu đang có thì phục hồi cặp SQL riêng vào DB trống theo hướng dẫn dưới. Không cài SQL tổng trước khi restore.
@@ -49,7 +49,7 @@ Baseline ghi nhận các phiên bản đến mốc đã chọn và chạy phần
 
 - `npm test` kiểm tra các trường hợp nền. `npm run test:handover` cần Playwright và Chromium đã cài, PostgreSQL cục bộ có quyền tạo DB, các cổng 3199, 3291, 3292 và 3297 trống. Có thể chỉ định PLAYWRIGHT_MODULE và PLAYWRIGHT_BROWSERS_PATH. Trên macOS/Linux, chạy `QA_LOAD=1 npm run test:handover` để thêm thử tải.
 - Kiểm tra production chạy trên DB riêng, thêm tổ có tọa độ rồi khởi động lại, chặn ghim mẫu và ghim chưa duyệt, từ chối tọa độ xác nhận sai. Bộ nghiệp vụ, trình duyệt và phân quyền mỗi bộ dùng DB mới từ install.sql, tự tạo hồ sơ thử bằng API và khởi động lại trước khi kiểm tra. Chạy thêm `npm run test:drill`, `npm run test:browser`, `npm run test:roles` không bật CLEAN_INSTALL để kiểm tra dữ liệu mẫu.
-- Kết quả cục bộ gồm 102 lượt kiểm tra API đọc, 138 lượt mở trang ở 360, 820 và 1440 px cho sáu vai trò. Đã kiểm tra PIN, xác thực bổ sung, khóa và đổi tổ, thu hồi phiên, quyền nhập và xóa, phân công cứu hộ, duyệt và phát lệnh, phản hồi, đồng bộ lại, giới hạn chỗ và QR, báo cáo, khôi phục 42 bảng, lỗi sai cặp và lỗi thay tệp. Lượt thử tải riêng với 12 phiên của ba tài khoản chỉ huy có 720 lượt đọc tình hình, p95 20 ms. Đây là phép đo localhost ngắn hạn.
+- Kết quả lịch sử trước 042 gồm 102 lượt kiểm tra API đọc, 138 lượt mở trang ở 360, 820 và 1440 px cho sáu vai trò. Đã kiểm tra PIN, xác thực bổ sung, khóa và đổi tổ, thu hồi phiên, quyền nhập và xóa, phân công cứu hộ, duyệt và phát lệnh, phản hồi, đồng bộ lại, giới hạn chỗ và QR, báo cáo, khôi phục 42 bảng, lỗi sai cặp và lỗi thay tệp. Lượt thử tải riêng với 12 phiên của ba tài khoản chỉ huy có 720 lượt đọc tình hình, p95 20 ms. Đây là phép đo localhost ngắn hạn.
 - Chưa kiểm thử từng tổ hợp CRUD và tệp CSV trên từng thiết bị. Chromium giả lập kích thước và chặn dịch vụ ngoài. Bài kiểm thử tải lại ngoại tuyến dùng Service Worker thật, tách khỏi các bài giao diện còn lại.
 
 ## Cài mới và xác minh ghim dành cho đội kỹ thuật

@@ -18,7 +18,7 @@ Nhánh local `codex/hoi-thi-ptds`. Ưu tiên số liệu thật, dùng dữ li�
 ### Kiểm thử local
 
 - [x] Kiểm thử Chromium các màn dọc 320, 360, 390, 430 và 768 px, xem trước, chốt, tải Word và Excel, lưu PDF qua hộp thoại in. Đã kiểm tra quyền và sao lưu, khôi phục trên PostgreSQL tạm.
-- [x] Bộ mẫu trong [bieu_mau](bieu_mau) dùng 38 TDP, 6 tổ được giao việc, 72 lượt hỗ trợ, 45 lượt sơ tán. Đây là số liệu giả định. Biểu mẫu còn chờ BCH đối chiếu.
+- [x] Giữ mẫu CSV tại [bieu_mau](bieu_mau). Tạo Word, Excel và PDF từ sự kiện diễn tập hiện tại khi tổng duyệt.
 - [ ] Tổng duyệt trên điện thoại thật, máy chiếu và máy in tại hội thi. Xác nhận tọa độ, sức chứa và dữ liệu cán bộ.
 - Xem hướng dẫn nâng cấp nhánh hội thi trong [sổ tay](SO_TAY.md). Tài khoản IT giữ tên đăng nhập `admin`. Tài khoản Trưởng ban dùng `truongban` và biến mật khẩu riêng `COMMANDER_PASSWORD`.
 - Nhật ký hệ thống ghi thao tác với ghim. Các điểm có ràng buộc dữ liệu có thể bị chặn xóa. Gỡ cảnh báo sự kiện vẫn giữ bản ghi để đối chiếu.

@@ -8,6 +8,30 @@ export async function checkContest({ ctx, base }) {
     route.request().url().startsWith(base) ? route.continue() : route.abort()
   );
   try {
+    await p.route('https://server.arcgisonline.com/**', (route) =>
+      route.fulfill({
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+          'base64'
+        ),
+      })
+    );
+    await p.goto(base + '/#page/map');
+    await p.locator('#map').getByText('Vệ tinh', { exact: true }).click();
+    await p.locator('#map img[src*="World_Imagery"]').first().waitFor({ state: 'attached' });
+    await p.locator('#map').getByText('Đường phố', { exact: true }).click();
+    for (const width of [1024, 1440]) {
+      await p.setViewportSize({ width, height: 900 });
+      const strip = p.locator('#map-editor .symbol-picker');
+      await strip.waitFor();
+      const [count, rows, overflow] = await strip.evaluate((el) => [
+        el.children.length,
+        new Set([...el.children].map((b) => b.offsetTop)).size,
+        el.scrollWidth - el.clientWidth,
+      ]);
+      assert.deepEqual([count, rows, overflow], [6, 1, 0]);
+    }
     await p.goto(base + '/#page/reports');
     const form = p.locator('.report-compose');
     await form.waitFor();
@@ -35,23 +59,35 @@ export async function checkContest({ ctx, base }) {
     await form.locator('details > summary').nth(1).click();
     await form.locator('details details summary').first().click();
     await form.locator('input[type=number]').first().fill('17');
-    await form.locator('textarea').fill('Kiểm tra & in <Hồng Bàng>');
+    await form.locator('textarea').first().fill('Kiểm tra & in <Hồng Bàng>');
     await p.locator('.report-switch').getByText('Kho báo cáo').click();
     await p.locator('.report-switch').getByText('Tổng quan').click();
     await p.locator('.report-switch').getByText('Lập báo cáo').click();
-    assert.equal(await form.locator('textarea').inputValue(), 'Kiểm tra & in <Hồng Bàng>');
+    assert.equal(await form.locator('textarea').first().inputValue(), 'Kiểm tra & in <Hồng Bàng>');
     await form.getByText(/Xem trước báo cáo chi tiết/).click();
+    await p.locator('.report-actions').getByText('Sửa báo cáo').click();
+    await p.locator('.paper textarea').nth(1).fill('Đang xác minh thiệt hại');
+    await p.locator('.report-actions').getByText('Xem bản in').click();
+    await p.locator('.paper').getByText('Đang xác minh thiệt hại').waitFor();
     await p.locator('.paper').getByText('Tổng', { exact: true }).waitFor();
     assert.equal(await p.locator('.paper tbody tr').last().locator('td').nth(4).textContent(), '17');
+    await p.getByText('Sửa bản sao Word', { exact: true }).click();
+    const copy = p.locator('dialog.word-copy');
+    const downloaded = p.waitForEvent('download', { timeout: 20000 });
+    await copy.getByText('Tải bản sửa', { exact: true }).click({ timeout: 15000 });
+    const savedBytes = await readFile(await (await downloaded).path());
+    assert.match(strFromU8(unzipSync(savedBytes)['word/document.xml']), /Đang xác minh thiệt hại/);
+    p.once('dialog', (d) => d.accept());
+    await copy.locator('header').first().getByText('Đóng', { exact: true }).click();
     const save = p.waitForResponse(
       (resp) => resp.url().endsWith('/api/kho') && resp.request().method() === 'POST'
     );
-    await p.getByText('Chốt và lưu', { exact: true }).click();
+    await p.getByText('Chốt và lưu vào kho', { exact: true }).click();
     const result = await save;
     assert.equal(result.status(), 200, await result.text());
     for (const [label, ext, file] of [
-      ['Word', 'docx', 'word/document.xml'],
-      ['Excel thống kê', 'xlsx', 'xl/worksheets/sheet1.xml'],
+      ['Tải Word', 'docx', 'word/document.xml'],
+      ['Tải Excel', 'xlsx', 'xl/worksheets/sheet1.xml'],
     ]) {
       const [download] = await Promise.all([
         p.waitForEvent('download'),

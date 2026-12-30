@@ -29,3 +29,10 @@
 - Nếu kết nối không ổn định, dừng phiên Internet và chuyển sang trình diễn trực tiếp trên máy thử. Chưa xem kết quả demo là cam kết vận hành 24/7.
 
 **Cần chốt trước khi mở** — Tên miền sẵn có và quyền DNS, máy chạy thử, danh sách email khách mời, thời gian mở và người trực kỹ thuật. Đội triển khai chịu trách nhiệm cấu hình, bảo trì và thu hồi quyền. Khách chỉ đăng nhập và thao tác nghiệp vụ.
+
+## Kiểm tra bổ sung trước khi mở thử
+
+- Dùng Node.js 24, npm ci và npm run build. Khởi động lại máy chủ sau khi build. Kiểm tra tệp .wasm trả về application/wasm, CSP giữ hạn chế thực thi script và cho phép WebAssembly.
+- Kiểm tra số trực ban, chuỗi proxy, giới hạn kết nối, tài khoản quản trị, sao lưu và khôi phục. Không dùng dữ liệu thật để thử cảnh báo.
+- Đối chiếu điều khoản và ghi nguồn Esri World Imagery, OpenStreetMap. Kiểm tra mất mạng và đường dự phòng. Mở bản sao Word, sửa và tải về bằng máy dự kiến dùng để in.
+- Xem [sổ tay](docs/SO_TAY.md#ban-do-word) và [hướng dẫn cơ sở dữ liệu 042](database/release/README.md).

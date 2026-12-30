@@ -35,6 +35,7 @@
     "test:ux": "node tests/ux-drill.js"
   },
   "dependencies": {
+    "@docx-editor.dev/vue": "2.46.0",
     "fflate": "^0.8.4",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^2.0.0",

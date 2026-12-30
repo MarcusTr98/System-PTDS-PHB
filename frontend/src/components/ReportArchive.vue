@@ -74,23 +74,25 @@ function total(rows, key) {
       :drafts="drafts"
       @saved="versions = $event"
     />
-    <h3 class="summary-heading">Tổng hợp theo người</h3>
-    <div class="report-charts">
-      <div class="chart-block" v-for="chart in charts" :key="chart.title">
-        <h4>{{ chart.title }}</h4>
-        <div class="field-chart">
-          <template v-for="([label, n], i) in chart.rows" :key="i"
-            ><span>{{ label }}</span
-            ><progress
-              :aria-label="label"
-              :max="chart.max"
-              :value="n"
-              :class="{ 'pending-bar': label === 'Còn cần hỗ trợ' }"
-            ></progress
-            ><b>{{ n }}</b></template
-          >
+    <div class="report-frame report-totals">
+      <h3 class="summary-heading">Tổng hợp theo người</h3>
+      <div class="report-charts">
+        <div class="chart-block" v-for="chart in charts" :key="chart.title">
+          <h4>{{ chart.title }}</h4>
+          <div class="field-chart">
+            <template v-for="([label, n], i) in chart.rows" :key="i"
+              ><span>{{ label }}</span
+              ><progress
+                :aria-label="label"
+                :max="chart.max"
+                :value="n"
+                :class="{ 'pending-bar': label === 'Còn cần hỗ trợ' }"
+              ></progress
+              ><b>{{ n }}</b></template
+            >
+          </div>
+          <p v-if="!chart.rows.length">Chưa có điểm sơ tán.</p>
         </div>
-        <p v-if="!chart.rows.length">Chưa có điểm sơ tán.</p>
       </div>
     </div>
     <details class="event-notes">
@@ -113,44 +115,46 @@ function total(rows, key) {
       </button>
       <p role="status">{{ message }}</p>
     </details>
-    <h3 class="archive-heading">Kho phiên bản · {{ versions.length }}</h3>
-    <p class="mobile-only" v-if="!versions.length">
-      {{ busy ? 'Đang tải kho…' : 'Chưa có phiên bản đã lưu.' }}
-    </p>
-    <div class="saved-reports">
-      <details v-for="version in versions" :key="version.id || version.created_at">
-        <summary>
-          {{ version.snapshot.incident.name }} ·
-          {{ new Date(version.created_at).toLocaleString('vi-VN') }} · {{ version.author }}
-        </summary>
-        <ReportDocument
-          v-if="version.snapshot.form"
-          :report="version.snapshot"
-          :saved="version.content"
-        />
-        <p>{{ version.content }}</p>
-        <template v-if="!version.snapshot.form">
-          <p>
-            An toàn {{ version.snapshot.totals.an_toan }} · Còn cần hỗ trợ
-            {{ version.snapshot.totals.can_ho_tro }} · Đã hỗ trợ {{ version.snapshot.totals.done }}
-          </p>
-          <p>
-            {{
-              version.snapshot.sites
-                .map((s) => s.name + ' ' + (s.arrivals - s.departures) + ' người')
-                .join(' · ')
-            }}
-          </p>
-          <p>
-            Tin người dân · {{ total(version.snapshot.areas, 'tickets') }} · Thiếu tọa độ
-            {{ total(version.snapshot.areas, 'noLocation') }}
-          </p>
-          <p>Tin ghi hộ {{ total(version.snapshot.reports, 'count') }}</p>
-          <button data-tone="edit" class="secondary" @click="restore(version.content)">
-            Soạn từ bản này
-          </button></template
-        >
-      </details>
+    <div class="report-frame report-history">
+      <h3 class="archive-heading">Kho phiên bản · {{ versions.length }}</h3>
+      <p v-if="!versions.length">
+        {{ busy ? 'Đang tải kho…' : 'Chưa có phiên bản đã lưu.' }}
+      </p>
+      <div class="saved-reports">
+        <details v-for="version in versions" :key="version.id || version.created_at">
+          <summary>
+            {{ version.snapshot.incident.name }} ·
+            {{ new Date(version.created_at).toLocaleString('vi-VN') }} · {{ version.author }}
+          </summary>
+          <ReportDocument
+            v-if="version.snapshot.form"
+            :report="version.snapshot"
+            :saved="version.content"
+          />
+          <p>{{ version.content }}</p>
+          <template v-if="!version.snapshot.form">
+            <p>
+              An toàn {{ version.snapshot.totals.an_toan }} · Còn cần hỗ trợ
+              {{ version.snapshot.totals.can_ho_tro }} · Đã hỗ trợ {{ version.snapshot.totals.done }}
+            </p>
+            <p>
+              {{
+                version.snapshot.sites
+                  .map((s) => s.name + ' ' + (s.arrivals - s.departures) + ' người')
+                  .join(' · ')
+              }}
+            </p>
+            <p>
+              Tin người dân · {{ total(version.snapshot.areas, 'tickets') }} · Thiếu tọa độ
+              {{ total(version.snapshot.areas, 'noLocation') }}
+            </p>
+            <p>Tin ghi hộ {{ total(version.snapshot.reports, 'count') }}</p>
+            <button data-tone="edit" class="secondary" @click="restore(version.content)">
+              Soạn từ bản này
+            </button></template
+          >
+        </details>
+      </div>
     </div>
   </div>
 </template>

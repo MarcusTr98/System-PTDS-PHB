@@ -11,6 +11,7 @@ if (!existsSync(new URL('index.html', dist))) throw Error('Cần chạy npm run 
 const types = {
   html: 'text/html; charset=utf-8',
   css: 'text/css',
+  wasm: 'application/wasm',
   js: 'text/javascript',
   png: 'image/png',
   jpg: 'image/jpeg',

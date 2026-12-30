@@ -81,6 +81,45 @@ export function mountMap(host) {
     attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a>',
     maxZoom: 19,
   });
+  const street = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const imagery =
+    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+  const osmCredit = tiles.options.attribution;
+  const imageryCredit =
+    '<a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri World Imagery · Maxar, Earthstar Geographics, GIS User Community</a>';
+  const baseControl = L.control({ position: 'topleft' });
+  const toggle = document.createElement('button');
+  toggle.type = 'button';
+  toggle.dataset.tone = 'secondary';
+  toggle.textContent = 'Vệ tinh';
+  toggle.title = 'Đổi nền bản đồ · ảnh tham khảo, không theo thời gian thực';
+  const labels = L.tileLayer(
+    'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+    { maxZoom: 19, maxNativeZoom: 16, attribution: 'Esri · HERE · Garmin', zIndex: 3 }
+  );
+  tiles.on('remove', () => labels.remove());
+  let satellite = false;
+  tiles.on('add', () => {
+    if (satellite) labels.addTo(map);
+  });
+  function selectBase(next) {
+    satellite = next;
+    toggle.textContent = next ? 'Đường phố' : 'Vệ tinh';
+    tiles.remove();
+    tiles.options.attribution = next ? imageryCredit : osmCredit;
+    tiles.setUrl(next ? imagery : street, true);
+    if (navigator.onLine) {
+      clearRoads();
+      display.tileWarning = '';
+      tiles.addTo(map);
+    }
+  }
+  baseControl.onAdd = () => {
+    L.DomEvent.disableClickPropagation(toggle);
+    return toggle;
+  };
+  baseControl.addTo(map);
+  listen(toggle, 'click', () => selectBase(!satellite));
   const missing = 'Nền bản đồ tải chậm hoặc thiếu một số vùng.';
   let tileTimer,
     failed = false,
@@ -160,6 +199,11 @@ export function mountMap(host) {
         // Leaflet still reads the map after firing load. Detach only once it returns.
         queueMicrotask(() => {
           if (signal.aborted || !map.hasLayer(tiles) || tiles.isLoading()) return;
+          if (satellite) {
+            selectBase(false);
+            display.tileWarning = 'Không tải được ảnh vệ tinh. Đã chuyển về đường phố.';
+            return;
+          }
           failed = true;
           void offlineRoads();
         });

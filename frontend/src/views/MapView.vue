@@ -1,4 +1,5 @@
 <script setup>
+import { MapPin, Route, Pentagon, Radius, Undo2, X } from 'lucide-vue-next';
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
 import UiSearchInput from '../components/UiSearchInput.vue';
@@ -67,7 +68,14 @@ import MapLegend from '../components/MapLegend.vue';
 function suggestName(event) {
   const title = event.target.form.querySelector('#feature-name');
   if (!title.value || title.value === title.dataset.suggested) {
-    title.value = event.target.selectedOptions[0].textContent;
+    title.value = {
+      flag: 'Điểm tập kết lực lượng',
+      person: 'Vị trí người cần hỗ trợ',
+      pin: 'Điểm cần kiểm tra',
+      tree: 'Cây có nguy cơ gãy đổ',
+      slide: 'Khu vực có nguy cơ sạt lở',
+      flood: 'Điểm ngập úng',
+    }[event.target.value];
     title.dataset.suggested = title.value;
   }
 }
@@ -179,10 +187,18 @@ function jumpToSites() {
       <div class="map-actions-block">
         <div id="map-draw-toolbar" class="map-tools" hidden>
           <div class="map-tool-actions">
-            <UiButton type="button" id="draw-point">Ghim điểm</UiButton>
-            <UiButton type="button" id="draw-line">Vẽ đường</UiButton>
-            <UiButton type="button" id="draw-zone">Khoanh vùng</UiButton>
-            <UiButton type="button" id="draw-radius">Bán kính</UiButton>
+            <UiButton type="button" id="draw-point"
+              ><MapPin :size="18" aria-hidden="true" />Ghim điểm</UiButton
+            >
+            <UiButton type="button" id="draw-line"
+              ><Route :size="18" aria-hidden="true" />Vẽ đường</UiButton
+            >
+            <UiButton type="button" id="draw-zone"
+              ><Pentagon :size="18" aria-hidden="true" />Khoanh vùng</UiButton
+            >
+            <UiButton type="button" id="draw-radius"
+              ><Radius :size="18" aria-hidden="true" />Bán kính</UiButton
+            >
             <div hidden id="radius-presets" class="choice-bar"></div>
             <label id="radius-box" hidden
               >Bán kính (m)
@@ -197,9 +213,11 @@ function jumpToSites() {
                 disabled
             /></label>
             <UiButton data-tone="neutral" type="button" id="draw-undo" class="secondary"
-              >Lùi một điểm</UiButton
+              ><Undo2 :size="18" aria-hidden="true" />Lùi một điểm</UiButton
             >
-            <UiButton data-tone="neutral" type="button" id="draw-cancel" class="secondary">Hủy</UiButton>
+            <UiButton data-tone="neutral" type="button" id="draw-cancel" class="secondary"
+              ><X :size="18" aria-hidden="true" />Hủy</UiButton
+            >
           </div>
           <p id="draw-hint" role="status" class="muted">
             Chọn công cụ rồi bấm trực tiếp trên bản đồ bên dưới.

@@ -3493,17 +3493,22 @@ body dialog.large-date {
 body:not([data-page='map']) .symbol-picker {
   display: none;
 }
-body #map .symbol-picker:not([hidden]) {
-  display: flex;
+body #map-editor #map-feature-form .symbol-picker:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  grid-column: 1/-1;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   gap: 4px;
-  flex-wrap: wrap;
-  max-width: calc(100vw - 80px);
-  background: white;
-  padding: 5px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
+  overflow-x: auto;
+  justify-items: center;
 }
-body #map .symbol-picker button {
+#map-feature-form {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+body #map-editor .symbol-picker button {
   display: grid;
   place-items: center;
   width: 44px;
@@ -3513,23 +3518,18 @@ body #map .symbol-picker button {
   background: white;
   border: 2px solid transparent;
 }
-body #map .symbol-picker button[aria-pressed='true'] {
+body #map-editor .symbol-picker button[aria-pressed='true'] {
   border-color: #00766e;
   background: #eff8f8;
 }
-#map .symbol-picker .map-symbol {
+#map-editor .symbol-picker .map-symbol {
   position: static !important;
   transform: none !important;
   margin: 0 !important;
 }
-#map .symbol-picker svg {
+#map-editor .symbol-picker svg {
   width: 30px;
   height: 30px;
-}
-@media (max-width: 415px) {
-  body #map .symbol-picker:not([hidden]) {
-    max-width: 156px;
-  }
 }
 body main .phone-intake summary {
   display: list-item;
@@ -3670,5 +3670,122 @@ body main .citizen-report summary {
   }
   body main .citizen-report button {
     justify-self: start;
+  }
+}
+.citizen-filters {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 8px;
+}
+@media (min-width: 769px) {
+  body main .citizen-filters {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(152px, 1fr);
+    align-items: center;
+  }
+  body main .citizen-grid .grid-items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  body main .citizen-grid article.citizen-report {
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    border-radius: 12px;
+  }
+  .citizen-grid article button {
+    justify-self: start;
+  }
+  body main .profile-card {
+    padding: 24px;
+    gap: 16px;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  body main #profile-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    border: 0;
+    padding: 0;
+  }
+  #profile-fields > div {
+    background: #f1f7fa;
+    border-radius: 10px;
+    padding: 12px 16px;
+    overflow-wrap: anywhere;
+  }
+  #profile-fields dd {
+    color: var(--data-color);
+    font-weight: 600;
+  }
+  #profile-name {
+    font-size: 24px;
+  }
+}
+.profile-card .security-title {
+  grid-column: 1/-1;
+  margin: 12px 0 0;
+  font-size: 18px;
+}
+
+body main [data-view]:not([data-view='overview']) > section:not(.report-workspace) {
+  margin-block: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  padding: clamp(12px, 1.5vw, 20px);
+}
+body main [data-view] > section > h2:first-child,
+body main #report-content h3:first-child,
+body main .report-frame > h2 {
+  font-size: 19px;
+  line-height: 1.4;
+  margin: 0 0 16px;
+  color: var(--ink);
+}
+body main section.report-workspace {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+body main #report-content,
+body main #report-archive {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  overflow: visible;
+}
+body main .report-workspace :is(.report-frame, .report-compose, .event-snapshot) {
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(12px, 1.5vw, 20px);
+  margin: 0;
+}
+body main .report-frame > details + details {
+  margin-top: 12px;
+}
+body main .report-frame > details[open] summary {
+  margin-bottom: 12px;
+}
+body main .report-workspace .report-totals {
+  order: -1;
+}
+body main .report-workspace .report-frame .citizen-filters {
+  margin-block: 20px 12px;
+}
+#map-draw-toolbar button svg {
+  flex: none;
+  margin-inline-end: 4px;
+}
+@media (max-width: 768px) {
+  #report-content:not([data-report-tab='summary']) .report-totals,
+  #report-content:not([data-report-tab='archive']) .report-history {
+    display: none;
+  }
+  body main #report-content #report-archive {
+    display: contents;
   }
 }

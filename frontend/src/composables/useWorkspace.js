@@ -29,6 +29,7 @@ export async function loadWorkspace() {
     command: session.group === 'command',
     role: roles.data.find((r) => r.code === user.role)?.name || 'Ban chỉ huy',
     fields: [
+      ['Họ và tên', user.personalName || 'Chưa cập nhật'],
       [
         'Địa bàn',
         info.areas.find((a) => a.id === user.area)?.name ||

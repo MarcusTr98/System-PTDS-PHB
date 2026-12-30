@@ -57,6 +57,7 @@ const items = shallowRef([]),
   selected = ref(''),
   status = ref(''),
   data = shallowRef(null);
+const areaFilter = ref('');
 const search = ref(''),
   filter = ref('Tất cả');
 const groups = computed(() => sections(data.value).filter((group) => group[2].length));
@@ -74,8 +75,11 @@ const citizens = computed(() => {
     ])
     .filter(
       (row) =>
-        (filter.value === 'Tất cả' || row[0] === filter.value) && normalize(row.join(' ')).includes(term)
-    );
+        (!areaFilter.value || (row[2] || 'Chưa rõ tổ') === areaFilter.value) &&
+        (filter.value === 'Tất cả' || row[0] === filter.value) &&
+        normalize(row.join(' ')).includes(term)
+    )
+    .sort((a, b) => Number(a[0] === 'Đã hoàn thành') - Number(b[0] === 'Đã hoàn thành'));
 });
 let generation = 0,
   lastIncident = '';
@@ -117,6 +121,7 @@ async function load() {
     const response = await report(selected.value);
     if (current !== generation) return;
     if (lastIncident !== selected.value) {
+      areaFilter.value = '';
       search.value = '';
       filter.value = 'Tất cả';
     }
@@ -158,72 +163,72 @@ onUnmounted(() => {
 });
 </script>
 <template>
-  <section>
-    <details>
-      <summary>Lọc theo ngày bắt đầu sự kiện</summary>
-      <div class="map-tool-actions">
-        <UiButton
-          type="button"
-          data-tone="secondary"
-          v-for="[days, title] in [
-            [1, 'Hôm nay'],
-            [7, '7 ngày'],
-            [30, '30 ngày'],
-            [0, 'Bỏ lọc ngày'],
-          ]"
-          :key="days"
-          @click="period(days)"
-          >{{ title }}</UiButton
-        >
-      </div>
-      <UiDatePicker label="Từ ngày" v-model="from" @change="changePeriod" /><UiDatePicker
-        label="Đến ngày"
-        v-model="until"
-        @change="changePeriod"
-      />
-    </details>
-    <UiSearchInput
-      v-if="items.length > 1"
-      v-model="eventQuery"
-      aria-label="Tìm sự kiện"
-      placeholder="Tìm tên sự kiện"
-    />
-    <p role="status" v-if="eventQuery">{{ matchingEvents.length }} sự kiện phù hợp</p>
-    <div class="event-tools">
-      <label class="search-label"
-        >Sự kiện
-        <select id="report-incident" v-model="selected" @change="load">
-          <option
-            v-if="selected && !matchingEvents.some((e) => e.id === selected)"
-            :value="selected"
-            disabled
+  <section class="report-workspace">
+    <div class="report-frame">
+      <h2>Chọn sự kiện và thời gian</h2>
+      <details>
+        <summary>Lọc theo ngày bắt đầu sự kiện</summary>
+        <div class="map-tool-actions">
+          <UiButton
+            type="button"
+            data-tone="secondary"
+            v-for="[days, title] in [
+              [1, 'Hôm nay'],
+              [7, '7 ngày'],
+              [30, '30 ngày'],
+              [0, 'Bỏ lọc ngày'],
+            ]"
+            :key="days"
+            @click="period(days)"
+            >{{ title }}</UiButton
           >
-            Đang xem · {{ inPeriod.find((e) => e.id === selected)?.name }}
-          </option>
-          <option v-for="item in matchingEvents" :key="item.id" :value="item.id">
-            {{ item.mode === 'dien_tap' ? 'Diễn tập · ' : '' }}{{ item.name }} ·
-            {{ new Date(item.starts_at).toLocaleString('vi-VN') }} ·
-            {{ item.status === 'dang_dien_ra' ? 'Đang mở' : 'Đã kết thúc' }}
-          </option>
-        </select></label
-      >
-      <div class="map-tool-actions">
-        <UiButton data-tone="secondary" id="refresh-report" type="button" @click="refresh"
-          >Cập nhật báo cáo</UiButton
+        </div>
+        <UiDatePicker label="Từ ngày" v-model="from" @change="changePeriod" /><UiDatePicker
+          label="Đến ngày"
+          v-model="until"
+          @change="changePeriod"
+        />
+      </details>
+      <div class="event-tools">
+        <div v-if="items.length > 1">
+          <UiSearchInput v-model="eventQuery" aria-label="Tìm sự kiện" placeholder="Tìm tên sự kiện" />
+          <p role="status" v-if="eventQuery">{{ matchingEvents.length }} sự kiện phù hợp</p>
+        </div>
+        <label class="search-label"
+          >Sự kiện
+          <select id="report-incident" v-model="selected" @change="load">
+            <option
+              v-if="selected && !matchingEvents.some((e) => e.id === selected)"
+              :value="selected"
+              disabled
+            >
+              Đang xem · {{ inPeriod.find((e) => e.id === selected)?.name }}
+            </option>
+            <option v-for="item in matchingEvents" :key="item.id" :value="item.id">
+              {{ item.mode === 'dien_tap' ? 'Diễn tập · ' : '' }}{{ item.name }} ·
+              {{ new Date(item.starts_at).toLocaleString('vi-VN') }} ·
+              {{ item.status === 'dang_dien_ra' ? 'Đang mở' : 'Đã kết thúc' }}
+            </option>
+          </select></label
         >
-        <UiButton
-          data-tone="export"
-          id="export-report"
-          type="button"
-          class="secondary"
-          :disabled="!data"
-          @click="download(data).catch((error) => (status = error.message))"
-          >Dữ liệu gốc CSV</UiButton
-        >
+        <div class="map-tool-actions">
+          <UiButton data-tone="secondary" id="refresh-report" type="button" @click="refresh"
+            >Cập nhật báo cáo</UiButton
+          >
+          <UiButton
+            data-tone="export"
+            id="export-report"
+            type="button"
+            class="secondary"
+            :disabled="!data"
+            @click="download(data).catch((error) => (status = error.message))"
+            >Dữ liệu gốc CSV</UiButton
+          >
+        </div>
       </div>
+      <p id="report-status" role="status" class="muted">{{ status }}</p>
+      <UiSkeleton v-if="loading && !data" />
     </div>
-    <p id="report-status" role="status" class="muted">{{ status }}</p>
-    <UiSkeleton v-if="loading && !data" />
     <nav v-if="mobile && data" class="report-switch" aria-label="Mục báo cáo">
       <UiButton
         v-for="[key, label] in tabs"
@@ -244,58 +249,77 @@ onUnmounted(() => {
           @edit-notes="tab = 'write'"
         />
         <div class="review-content">
-          <h3>Đối soát theo sự kiện</h3>
-          <p class="report-note">{{ caution }}</p>
-          <UiDropdown v-for="[title, headers, rows] in groups" :key="title" open>
-            <summary>{{ title }} · {{ rows.length }}</summary>
-            <div class="report-scroll"><ReportTable :headers="headers" :rows="rows" /></div
-          ></UiDropdown>
+          <div class="report-frame">
+            <h3>Đối soát theo sự kiện</h3>
+            <p class="report-note">{{ caution }}</p>
+            <UiDropdown v-for="[title, headers, rows] in groups" :key="title" open>
+              <summary>{{ title }} · {{ rows.length }}</summary>
+              <div class="report-scroll"><ReportTable :headers="headers" :rows="rows" /></div
+            ></UiDropdown>
+          </div>
+          <div class="report-frame">
+            <h3>Tình hình theo tin người dân gửi</h3>
 
-          <h3>Tình hình theo tin người dân gửi</h3>
-
-          <ReportTable :headers="['Theo tin khai báo', 'Số người']" :rows="summary(data)" />
-          <UiSearchInput
-            v-model="search"
-            aria-label="Tìm mã tin, tổ, mốc vị trí, nội dung"
-            placeholder="Tìm mã tin, tổ, mốc vị trí, nội dung"
-          />
-          <select v-model="filter" aria-label="Lọc tình trạng">
-            <option v-for="label in ['Tất cả', 'An toàn', 'Cần hỗ trợ', 'Đã hoàn thành']" :key="label">
-              {{ label }}
-            </option>
-          </select>
-          <p role="status">{{ citizens.length }} tin phù hợp</p>
-          <PagedGrid
-            v-if="citizens.length"
-            :items="citizens"
-            :size="6"
-            :key="filter + search"
-            label="Tin người dân"
-            v-slot="{ rows }"
-          >
-            <article class="citizen-report" v-for="row in rows" :key="row[6]">
-              <div>
-                <strong :class="{ 'needs-help': row[0] === 'Cần hỗ trợ' }">{{ row[0] }}</strong> ·
-                <strong class="data-value">{{ row[1] }} người</strong>
-                <p>
-                  {{ row[2] || 'Chưa rõ tổ' }}{{ row[3] && row[3] !== row[2] ? ' · ' + row[3] : '' }}
-                </p>
-                <p v-if="row[4]">{{ row[4] }}</p>
-                <details>
-                  <summary>Mã tin và tọa độ</summary>
-                  <p>{{ row[6] }}</p>
-                  <p>{{ row[5] || 'Chưa có tọa độ' }}</p>
-                </details>
-              </div>
-              <UiButton
-                type="button"
-                data-tone="navigate"
-                v-if="row[0] === 'Cần hỗ trợ' && data.incident.status === 'dang_dien_ra'"
-                @click="openTicket(row[6])"
-                >Xem tin</UiButton
-              >
-            </article></PagedGrid
-          >
+            <ReportTable :headers="['Theo tin khai báo', 'Số người']" :rows="summary(data)" />
+            <div class="citizen-filters">
+              <UiSearchInput
+                v-model="search"
+                aria-label="Tìm mã tin, tổ, mốc vị trí, nội dung"
+                placeholder="Tìm mã tin, tổ, mốc vị trí, nội dung"
+              />
+              <select aria-label="Lọc theo tổ" v-model="areaFilter">
+                <option value="">Tất cả tổ</option>
+                <option
+                  v-for="area in [...new Set(data.citizens.map((r) => r.area || 'Chưa rõ tổ'))].sort(
+                    (a, b) => a.localeCompare(b, 'vi')
+                  )"
+                  :key="area"
+                >
+                  {{ area }}
+                </option></select
+              ><select v-model="filter" aria-label="Lọc tình trạng">
+                <option
+                  v-for="label in ['Tất cả', 'An toàn', 'Cần hỗ trợ', 'Đã hoàn thành']"
+                  :key="label"
+                >
+                  {{ label }}
+                </option>
+              </select>
+            </div>
+            <p role="status">{{ citizens.length }} tin phù hợp</p>
+            <PagedGrid
+              v-if="citizens.length"
+              :items="citizens"
+              class="citizen-grid"
+              :size="4"
+              :key="JSON.stringify([filter, search, areaFilter])"
+              label="Tin người dân"
+              v-slot="{ rows }"
+            >
+              <article class="citizen-report" v-for="row in rows" :key="row[6]">
+                <div>
+                  <strong :class="{ 'needs-help': row[0] === 'Cần hỗ trợ' }">{{ row[0] }}</strong> ·
+                  <strong class="data-value">{{ row[1] }} người</strong>
+                  <p>
+                    {{ row[2] || 'Chưa rõ tổ' }}{{ row[3] && row[3] !== row[2] ? ' · ' + row[3] : '' }}
+                  </p>
+                  <p v-if="row[4]">{{ row[4] }}</p>
+                  <details>
+                    <summary>Mã tin và tọa độ</summary>
+                    <p>{{ row[6] }}</p>
+                    <p>{{ row[5] || 'Chưa có tọa độ' }}</p>
+                  </details>
+                </div>
+                <UiButton
+                  type="button"
+                  data-tone="navigate"
+                  v-if="row[0] === 'Cần hỗ trợ' && data.incident.status === 'dang_dien_ra'"
+                  @click="openTicket(row[6])"
+                  >Xem tin</UiButton
+                >
+              </article></PagedGrid
+            >
+          </div>
         </div>
       </template>
     </div>

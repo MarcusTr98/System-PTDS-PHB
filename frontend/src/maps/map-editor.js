@@ -27,16 +27,7 @@ const colors = {
 function markerIcon() {
   return mapSymbol(types.value, colors[types.value]);
 }
-onMapReady((instance) => {
-  if (document.body.dataset.group !== 'command') return;
-  const control = L.control({ position: 'bottomright' });
-  control.onAdd = () => {
-    L.DomEvent.disableClickPropagation(choices);
-    L.DomEvent.disableScrollPropagation(choices);
-    return choices;
-  };
-  control.addTo(instance);
-});
+types.closest('label').before(choices);
 types.closest('label').classList.add('symbol-select');
 for (const option of types.options) {
   const button = document.createElement('button');

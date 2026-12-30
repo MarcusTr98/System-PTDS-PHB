@@ -1,6 +1,6 @@
-# Từ điển dữ liệu PostgreSQL 039
+# Từ điển dữ liệu PostgreSQL 042
 
-43 bảng, 338 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
+43 bảng, 341 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
 
 ## Cách đọc
 
@@ -19,7 +19,7 @@
 6. [Lịch sử nhập, xuất và kiểm kê](#cabinet_log) (`cabinet_log`, 11 cột)
 7. [Phản ánh về tủ cứu hộ](#cabinet_reports) (`cabinet_reports`, 8 cột)
 8. [Tủ cứu hộ tại cầu](#cabinets) (`cabinets`, 10 cột)
-9. [Tin tình trạng người dân](#citizen_status_reports) (`citizen_status_reports`, 18 cột)
+9. [Tin tình trạng người dân](#citizen_status_reports) (`citizen_status_reports`, 24 cột)
 10. [Nguy cơ tại hiện trường](#field_hazards) (`field_hazards`, 10 cột)
 11. [Hộ dân cần theo dõi](#households) (`households`, 8 cột)
 12. [Sự kiện điều hành và diễn tập](#incidents) (`incidents`, 8 cột)

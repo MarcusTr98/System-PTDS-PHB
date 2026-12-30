@@ -127,6 +127,10 @@ export const reportContent = z.object({
           .strict()
       ),
       author: text(100),
+      stage: z.enum(['update', 'final']).optional(),
+      recipient: z.string().trim().max(300).optional(),
+      damage: z.string().trim().max(4000).optional(),
+      recovery: z.string().trim().max(4000).optional(),
     })
     .strict()
     .optional(),

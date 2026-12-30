@@ -32,7 +32,7 @@ export function setHeaders(res, path) {
   monitor(res, path);
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src https://www.google.com/maps https://www.google.com/maps/ https://maps.google.com/maps; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://api.open-meteo.com; worker-src 'self' blob:"
+    "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; frame-src https://www.google.com/maps https://www.google.com/maps/ https://maps.google.com/maps; form-action 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://api.open-meteo.com; worker-src 'self' blob:"
   );
   if (process.env.APP_PUBLIC_URL?.startsWith('https://'))
     res.setHeader('Strict-Transport-Security', 'max-age=31536000');

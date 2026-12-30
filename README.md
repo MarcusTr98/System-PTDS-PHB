@@ -6,17 +6,12 @@ Người dân báo tình trạng, cán bộ tổ nhận việc, Ban Chỉ huy th
 
 [Đọc sổ tay](docs/SO_TAY.md#use) · [Chạy bản diễn tập](docs/SO_TAY.md#local) · [Xem ERD](database/release/ERD.md) · [Tải DBML](database/schema.dbml)
 
-![Tổng quan địa bàn Hồng Bàng trong một ca diễn tập](docs/images/overview.png)
+## Bản đồ và báo cáo
 
-<details>
-<summary>Cùng một ca trực trên máy tính bảng và điện thoại</summary>
-
-<p align="center">
-  <img src="docs/images/tablet.png" width="55%" alt="Tổng quan trên máy tính bảng">
-  <img src="docs/images/mobile.png" width="33%" alt="Tổng quan trên điện thoại">
-</p>
-
-</details>
+- Bấm **Vệ tinh** trên bản đồ chung để xem ảnh Esri. Bấm **Đường phố** để quay lại OpenStreetMap. Ảnh chỉ dùng tham khảo.
+- Địa bàn có ghim cho tổ, điểm sơ tán và tủ cứu hộ. Chỉ công cụ vẽ đối tượng hiển thị dải biểu tượng.
+- Trong **Báo cáo**, chọn sự kiện và tổ. **Sửa báo cáo** cập nhật bản dự thảo. **Sửa bản sao Word** tạo bản sao chỉnh sửa ngay trong trình duyệt. [Đọc hướng dẫn và giới hạn](docs/SO_TAY.md#ban-do-word).
+- [Quy tắc giao diện](AGENTS.md) · [Kế hoạch thử](KE_HOACH_DEPLOY_THU.md) · [Mẫu nhập CSV](docs/bieu_mau). Tệp PPTX là bản trình bày cũ.
 
 ## Chạy tại máy
 

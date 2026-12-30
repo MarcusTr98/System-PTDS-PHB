@@ -37,30 +37,35 @@ export function prepare(data, form, notes) {
     ])
   );
   const title =
-    groups.length === 1
-      ? 'BÁO CÁO CHI TIẾT · ' + groups[0].name
-      : 'BÁO CÁO TỔNG HỢP · ' + groups.length + ' TỔ DÂN PHỐ';
+    form.stage === 'final'
+      ? 'Tổng hợp đánh giá thiệt hại sau khi kết thúc khắc phục hậu quả'
+      : 'Tình hình thiệt hại và công tác ứng phó';
   const date = new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
   const intro = [
-    'BAN CHỈ HUY PHÒNG THỦ DÂN SỰ PHƯỜNG HỒNG BÀNG',
+    'UBND PHƯỜNG HỒNG BÀNG\nBAN CHỈ HUY PHÒNG THỦ DÂN SỰ',
     'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
     'Độc lập - Tự do - Hạnh phúc',
     'Số: …/BC-BCH',
     'Hồng Bàng, ngày … tháng … năm …',
+    'BÁO CÁO',
     title,
-    'Kính gửi: …',
     (data.incident.mode === 'dien_tap' ? 'DIỄN TẬP · ' : '') +
       data.incident.name +
       ' · Số liệu đến ' +
       date,
+    'Kính gửi: ' + (form.recipient?.trim() || '…'),
+    'Phạm vi báo cáo gồm ' + groups.length + '/' + data.districts.length + ' tổ dân phố.',
   ];
   const lines = [
     ...(groups.length === 1 ? detail.map((r) => r.slice(1, 5).filter(Boolean).join(' · ')) : []),
     'Số liệu tính theo lượt, không dùng để đếm người duy nhất. Nhiệm vụ chưa nhập số liệu không cộng vào tổng.',
-    'Tình hình, thiệt hại và kiến nghị',
+    'I. Diễn biến, nguyên nhân và nhận xét',
     notes,
+    'II. Thống kê và đánh giá thiệt hại',
+    form.damage?.trim() || 'Chưa cập nhật số liệu thiệt hại.',
+    'III. Công tác ứng phó, khắc phục và kiến nghị',
+    form.recovery?.trim() || 'Chưa cập nhật.',
     'Người lập: ' + form.author,
-    'ĐẠI DIỆN BAN CHỈ HUY (ký, ghi rõ họ tên)',
   ];
   const sheets = {
     'Tổng hợp': [
@@ -69,7 +74,7 @@ export function prepare(data, form, notes) {
       total,
       [],
       ...intro.map((x) => [x]),
-      ...lines.slice(-4).map((x) => [x]),
+      ...lines.slice(-7).map((x) => [x]),
     ],
     'Nhiệm vụ': [
       [

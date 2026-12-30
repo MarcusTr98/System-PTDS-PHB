@@ -2,7 +2,14 @@
 
 Nhánh `codex/hoi-thi-ptds`, mốc đầu `d582131`. Các phép thử dùng PostgreSQL riêng, dữ liệu giả và Chromium headless. Chưa triển khai lên hệ thống công cộng.
 
-## Kết quả tại máy phát triển
+## Kiểm tra bổ sung sau cập nhật giao diện và tài liệu
+
+- Cài lại thư viện từ package-lock.json, build Vite, ESLint và Prettier đạt. Bộ kiểm thử ghi nhận 39 ca đơn vị, một ca tích hợp nghiệp vụ và 132 lượt kiểm tra quyền. Khôi phục thử và đối chiếu 43 bảng.
+- Chromium trên cơ sở dữ liệu thử riêng kiểm tra chọn ghim ở ba danh mục, chuyển nền vệ tinh và đường phố bằng ảnh giả lập, sửa nội dung dự thảo, mở và xuất lại bản DOCX, đối chiếu nội dung trong XML. Không dùng kết quả này để xác nhận ảnh thực địa, máy in, thiết bị vật lý hoặc tính hợp lệ khi phát hành văn bản.
+- Bộ soạn DOCX tải riêng khi cần. Vite cảnh báo tệp JavaScript lớn. Kiểm tra thời gian lần mở đầu trên mạng triển khai.
+- [Hướng dẫn sử dụng](SO_TAY.md#ban-do-word). PPTX giữ nguyên phiên bản cũ.
+
+## Kết quả lịch sử tại máy phát triển
 
 | Phạm vi | Kết quả |
 |---|---|

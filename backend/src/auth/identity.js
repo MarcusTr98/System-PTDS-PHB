@@ -30,13 +30,21 @@ const accountSql = `SELECT u.id,u.password_hash,u.activation_until,u.auth_versio
   WHERE u.enabled AND (u.access_group<>'command' OR u.username IN ('admin','truongban','chihuypho')) AND (u.staff_id IS NULL OR (s.active AND NOT s.is_example))`;
 function profile(user) {
   if (!user) return { active: false, staff: null, group: 'public' };
+  const linkedName = user.name?.trim();
+  const personalName =
+    (user.username === 'admin' && ['IT cơ sở', 'Super Admin · IT cơ sở'].includes(linkedName)
+      ? ''
+      : linkedName) ||
+    (user.username === 'admin' ? process.env.ADMIN_DISPLAY_NAME?.trim() : '') ||
+    null;
   return {
     mfa: !!user.totp_secret,
     active: user.access_group === 'command',
     group: user.access_group,
     staff: {
       id: user.staff_id,
-      name: user.username === 'admin' ? 'Super Admin · IT cơ sở' : user.name || user.username,
+      personalName,
+      name: personalName || user.username,
       role: user.role,
       area: user.area_id,
       phone: user.login_phone,

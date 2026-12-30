@@ -65,6 +65,12 @@ export async function checkCatalog(page) {
       fields.split(' '),
       table
     );
+    if (fields.includes('latitude')) {
+      await page.locator('#edit-catalog .leaflet-container').click();
+      await page.locator('#edit-catalog .map-symbol svg').waitFor();
+      for (const key of ['latitude', 'longitude'])
+        assert.ok(await page.inputValue('#edit-catalog [name=' + key + ']'));
+    }
     assert.equal(await page.isDisabled('#delete-record'), true);
     const values = {
       sites: { code: 'P2-S', capacity: '25', low: '15', high: '30', upperLow: '10', upperHigh: '20' },

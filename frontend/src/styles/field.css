@@ -67,7 +67,7 @@ body:not([data-page='map']) #open-map-editor {
   cursor: pointer;
   border-radius: 8px;
 }
-#clusters input {
+#clusters input[type='checkbox'] {
   width: 18px;
   height: 18px;
   accent-color: #07665b;

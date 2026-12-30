@@ -125,12 +125,20 @@ try{
           if(!aligned)throw Error('Thẻ tủ cứu hộ lệch hàng ở chiều rộng '+width);
         }
         if(width===360&&process.env.CLEAN_INSTALL!=='1'){
-          if(v==='public')await p.locator('#public-sites').evaluate(el=>el.open=true);
+          if(v==='public'){await p.waitForSelector('.weather-press h2');await p.waitForSelector('#public-sites h2');}
           const root=({'public':'#public-site-list','areas/sites':'#site-operations','areas/cabinets':'#stock-list'})[v];
           if(root){
             const frame=p.locator(root+' iframe.school-map').first();
             await frame.scrollIntoViewIfNeeded();
             await frame.contentFrame().getByText('Map loaded').waitFor();
+            if(v==='public'){
+              await p.goto(base+'/#page/map');
+              await p.getByText('Ghim vị trí',{exact:true}).first().waitFor({state:'attached'});
+              await p.evaluate(()=>window.dispatchEvent(new CustomEvent('located',{detail:[20.86,106.64]})));
+              await p.goto(base+'/#page/public');
+              await p.waitForSelector('#public-site-list .route-distance:visible');
+              assert(await p.locator('#public-site-list .route-distance').first().evaluate(el=>el.textContent.includes('km đường chim bay') && el.getBoundingClientRect().bottom<=el.nextElementSibling.querySelector('button').getBoundingClientRect().top));
+            }
             if(v==='areas/cabinets'){
               await p.locator(root).getByText('Xem bản đồ',{exact:true}).first().waitFor();
               if(await p.locator(root+' article').count()!==await p.locator(root+' iframe').count())throw Error('Thiếu bản đồ tủ');
@@ -161,6 +169,11 @@ try{
         }
         await p.waitForTimeout(130);
         if(role==='admin'){
+          if(v==='orders'){
+            const box=await p.locator('#clusters input[type=search]').boundingBox();
+            assert(box.width>180 && box.height>=44);
+            if(width===1440)assert(box.x>(await p.locator('#order-title').boundingBox()).x);
+          }
           if(v==='orders'||v==='rescue'){
             const key=v==='orders'?'order':'rescue';
             const status=p.locator('#'+key+'-filter-status');
@@ -168,7 +181,7 @@ try{
             await p.locator('[data-view="'+v+'"] .filter-heading button').click();
             if(await status.inputValue()!=='')throw Error('Không đặt lại được bộ lọc '+v);
           }
-          if(process.env.FORM_PREVIEW&&width===1440&&['overview','orders','rescue','reports'].includes(v)){
+          if(process.env.FORM_PREVIEW&&width===1440&&['overview','orders','rescue','reports','warnings'].includes(v)){
             await p.evaluate(()=>window.scrollTo(0,0));
             await p.screenshot({path:process.env.FORM_PREVIEW+v+'.png'});
           }

@@ -1,4 +1,5 @@
 <script setup>
+import EventSnapshot from './EventSnapshot.vue';
 import UiSearchInput from '../components/UiSearchInput.vue';
 import ReportArchive from './ReportArchive.vue';
 const drafts = new Map();
@@ -198,7 +199,11 @@ onUnmounted(() => {
     <UiSkeleton v-if="loading && !data" />
     <div id="report-content">
       <template v-if="data">
-        <ReportArchive :key="data.incident.id" :report="data" :drafts="drafts" />
+        <EventSnapshot :report="data" /><ReportArchive
+          :key="data.incident.id"
+          :report="data"
+          :drafts="drafts"
+        />
         <h3>Đối soát theo sự kiện</h3>
         <p class="report-note">{{ caution }}</p>
         <UiDropdown v-for="[title, headers, rows] in groups" :key="title" open>

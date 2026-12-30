@@ -3,7 +3,7 @@ import PagedGrid from '../components/PagedGrid.vue';
 import IncidentContact from './IncidentContact.vue';
 import UiButton from './UiButton.vue';
 import ReportContext from './ReportContext.vue';
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import {
   pending,
   selectedTicket,
@@ -15,6 +15,9 @@ import {
 import { display, areaOptions } from '../composables/useDisplay.js';
 const areas = reactive({});
 const comparison = ref(null);
+watch(selectedTicket, (id) => {
+  if (id) comparison.value = null;
+});
 const similar = computed(() => {
   const groups = new Map(),
     result = new Map();

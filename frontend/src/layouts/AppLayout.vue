@@ -1,4 +1,5 @@
 <script setup>
+import AlertBell from '../components/AlertBell.vue';
 import { logout } from '../services/admin.js';
 import { useApplication } from '../composables/useApplication.js';
 useApplication();
@@ -212,6 +213,7 @@ function navigation(key, mobile = false) {
         </div>
         <div id="weather"><b>Hải Phòng · Đang cập nhật…</b><small>Open-Meteo</small></div>
         <div class="top-actions">
+          <AlertBell v-if="display.command" />
           <UiDropdown id="account-menu" :class="{ 'new-alerts': fresh.length }" :hidden="!display.staff">
             <summary :aria-label="'Menu tài khoản · ' + fresh.length + ' tin chưa đọc'">
               <UiBadge id="account-avatar">{{ display.initials }}</UiBadge><span id="account-name">{{

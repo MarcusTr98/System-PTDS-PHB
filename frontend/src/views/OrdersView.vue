@@ -36,22 +36,25 @@ const results = computed(() =>
         "
         class="stack-form"
       >
-        <UiField
-          label="Tiêu đề"
-          id="order-title"
-          v-model="draft['order-title']"
-          :limit="200"
-          placeholder="Nhập tiêu đề lệnh"
-          required
-        />
-        <UiField
-          label="Nội dung"
-          id="order-summary"
-          v-model="draft['order-summary']"
-          :limit="2000"
-          multiline
-          required
-        />
+        <div class="order-copy">
+          <UiField
+            label="Tiêu đề"
+            id="order-title"
+            v-model="draft['order-title']"
+            :limit="200"
+            placeholder="Nhập tiêu đề lệnh"
+            required
+          />
+          <UiField
+            label="Nội dung"
+            id="order-summary"
+            v-model="draft['order-summary']"
+            placeholder="Nhập nhiệm vụ, thời hạn và yêu cầu báo cáo"
+            :limit="2000"
+            multiline
+            required
+          />
+        </div>
         <select hidden id="order-areas" multiple>
           <option
             v-for="area in areas"
@@ -97,8 +100,6 @@ const results = computed(() =>
               >
             </div>
           </UiDropdown>
-        </div>
-        <div class="form-buttons">
           <UiButton
             data-tone="secondary"
             type="button"
@@ -109,6 +110,8 @@ const results = computed(() =>
             @click="toggle(areas, !all)"
             >{{ all ? 'Bỏ chọn tất cả' : 'Chọn tất cả tổ' }}</UiButton
           >
+        </div>
+        <div class="form-buttons">
           <UiButton data-tone="primary" type="submit" :busy="busy">Lưu lệnh nháp</UiButton>
         </div>
       </form>

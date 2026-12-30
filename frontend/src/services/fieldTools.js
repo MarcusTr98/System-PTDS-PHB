@@ -44,6 +44,14 @@ export function focusPoint(coords, name) {
 let origin;
 export function setOrigin(value) {
   origin = value;
+  document.querySelectorAll('.route-distance').forEach(updateDistance);
+}
+function updateDistance(label) {
+  label.hidden = !origin;
+  label.textContent = origin
+    ? (L.latLng(origin).distanceTo(label.dataset.point.split(',').map(Number)) / 1000).toFixed(2) +
+      ' km đường chim bay'
+    : '';
 }
 function destinationMap(item, name, dest, destination, popup = false) {
   if (!popup && dest.every(Number.isFinite)) {
@@ -59,10 +67,10 @@ function destinationMap(item, name, dest, destination, popup = false) {
   }
   const actions = node('div', null, 'map-tool-actions');
   if (!popup) actions.append(button('Xem bản đồ', () => focusPoint(dest, name)));
-  if (origin)
-    actions.append(
-      node('span', (L.latLng(origin).distanceTo(dest) / 1000).toFixed(2) + ' km đường chim bay')
-    );
+  const distance = node('div', null, 'route-distance');
+  distance.dataset.point = dest.join(',');
+  updateDistance(distance);
+  item.append(distance);
   actions.append(
     button('Chỉ đường Google Maps ↗', () => {
       const params = new URLSearchParams({ api: 1, destination });

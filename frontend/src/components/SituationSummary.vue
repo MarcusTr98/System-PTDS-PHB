@@ -64,8 +64,11 @@ function focus(code) {
   <section id="unclaimed" :hidden="!data?.waiting.length">
     <a href="#page/rescue">{{ data?.waiting.length }} tin chưa tiếp nhận →</a>
     <div v-for="r in data?.waiting.slice(0, 3)" :key="r.id">
-      {{ r.urgent ? 'Khẩn cấp · ' : '' }}{{ r.area || 'Chưa rõ tổ' }} · {{ r.people_count }} người ·
-      {{ new Date(r.created_at).toLocaleTimeString('vi-VN') }}
+      <div class="waiting-info">
+        <strong>{{ r.area || 'Chưa rõ tổ' }}</strong> <span v-if="r.urgent">Khẩn cấp</span>
+      </div>
+      <span>{{ r.people_count }} người</span>
+      <time :datetime="r.created_at">{{ new Date(r.created_at).toLocaleTimeString('vi-VN') }}</time>
       <UiButton type="button" data-tone="navigate" @click="openTicket(r.id)">{{
         r.area ? 'Xử lý tin' : 'Gán tổ'
       }}</UiButton>

@@ -9,6 +9,10 @@ const people = ref([]),
   status = ref(''),
   areaName = ref('');
 const contacts = computed(() => people.value.filter((p) => p.area === areaName.value));
+function dial(phone) {
+  const number = String(phone).replace(/[\s().-]/g, '');
+  return /^\+?\d{9,12}$/.test(number) ? number : '';
+}
 async function toggle() {
   opened.value = !opened.value;
   if (!opened.value) return;
@@ -48,12 +52,19 @@ async function toggle() {
         >
         <p v-if="!people.length">Chưa có cán bộ địa bàn kèm số liên hệ.</p>
         <p v-else-if="areaName && !contacts.length">Chưa có số liên hệ của tổ này.</p>
-        <p v-for="p in contacts" :key="p.id">
-          {{ p.role_name }} · <strong class="data-value">{{ p.name }}</strong> ·
-          <a v-if="/^\+?\d{9,12}$/.test(p.phone)" class="data-value" :href="'tel:' + p.phone">{{
-            p.phone
-          }}</a><strong v-else class="data-value">{{ p.phone }}</strong>
-        </p>
+        <div v-for="p in contacts" :key="p.id" class="local-person">
+          <div>
+            <small>{{ p.role_name }}</small><strong class="data-value">{{ p.name }}</strong>
+          </div>
+          <a
+            v-if="dial(p.phone)"
+            data-tone="navigate"
+            :aria-label="'Gọi ' + p.name + ' ' + p.phone"
+            :href="'tel:' + dial(p.phone)"
+            ><Phone :size="16" aria-hidden="true" />{{ p.phone }}</a
+          >
+          <strong v-else class="data-value">{{ p.phone }}</strong>
+        </div>
       </template>
     </div>
   </div>

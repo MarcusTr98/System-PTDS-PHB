@@ -4,10 +4,12 @@ import { useWindowEvent } from './useWindowEvent.js';
 import { useNotices } from './useNotices.js';
 function directory(path) {
   const data = shallowRef([]),
-    status = ref('');
+    status = ref(''),
+    failed = ref(false);
   let generation = 0;
   async function load() {
     const current = ++generation;
+    failed.value = false;
     status.value = 'Đang tải danh mục…';
     try {
       const response = await getData(path);
@@ -17,11 +19,12 @@ function directory(path) {
       data.value = rows;
       status.value = '';
     } catch {
-      if (current === generation)
-        status.value = 'Chưa tải được danh sách. Kiểm tra kết nối rồi mở lại mục này.';
+      if (current !== generation) return;
+      failed.value = true;
+      status.value = 'Chưa tải được danh sách. Kiểm tra kết nối rồi thử lại.';
     }
   }
-  return { data, status, load };
+  return { data, status, failed, load };
 }
 export function usePublicDirectory(check) {
   const areas = directory('/api/to-dan-pho'),
@@ -38,8 +41,7 @@ export function usePublicDirectory(check) {
       void areas.load();
       return;
     }
-    const target = panels[id].value.$el;
-    if (target.tagName === 'DETAILS') target.open = true;
+    const target = panels[id].value;
     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   let stream,
@@ -52,7 +54,7 @@ export function usePublicDirectory(check) {
     if (topics.includes('notices') || topics.includes('directory')) void reload();
     if (topics.includes('incident')) void check();
     if (topics.includes('directory')) {
-      if (panels['public-sites'].value.$el.open) void sites.load();
+      void sites.load();
       if (panels['public-areas'].value.open) void areas.load();
       if (!citizenForm.value.querySelector(':focus'))
         void import('../services/directory.js').then((m) => m.refresh());
@@ -114,6 +116,7 @@ export function usePublicDirectory(check) {
     if (group === 'command') return;
     if (group === 'staff') void check();
     if (group === 'public') {
+      void sites.load();
       connect();
       window.addEventListener('online', connect);
       window.addEventListener('offline', disconnect);
@@ -138,6 +141,7 @@ export function usePublicDirectory(check) {
     areaStatus: areas.status,
     siteRows: sites.data,
     siteStatus: sites.status,
+    siteFailed: sites.failed,
     loadAreas: areas.load,
     loadSites: sites.load,
   };

@@ -54,7 +54,8 @@ const {
   locate,
   send,
 } = useCitizen();
-const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePublicDirectory(check);
+const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites } =
+  usePublicDirectory(check);
 </script>
 <template>
   <section id="public-home" class="public-home" data-view="public" :hidden="display.page !== 'public'">
@@ -290,10 +291,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
       <h2>Thông báo của phường</h2>
       <PublicNotices />
     </section>
-    <details class="press-archive">
-      <summary>Xem tin báo chí về thời tiết</summary>
-      <WeatherPress />
-    </details>
+    <WeatherPress />
     <dialog ref="public-areas" id="public-areas" class="entry-modal" aria-labelledby="area-title">
       <header>
         <h2 id="area-title">Danh sách tổ dân phố</h2>
@@ -324,18 +322,16 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
         @move="page = $event"
       />
     </dialog>
-    <UiDropdown
-      ref="public-sites"
-      id="public-sites"
-      @toggle="$event.target.open && loadSites()"
-      class="public-directory"
-    >
-      <summary>Danh mục điểm sơ tán</summary>
+    <section ref="public-sites" id="public-sites" class="public-directory">
+      <h2>Danh mục điểm sơ tán</h2>
+      <UiButton v-if="siteFailed" type="button" data-tone="secondary" @click="loadSites"
+        >Thử lại</UiButton
+      >
       <p class="public-data-note">Xác nhận điểm đang tiếp nhận trước khi di chuyển.</p>
       <ul id="public-site-list" class="list">
         <li v-if="siteStatus">{{ siteStatus }}</li>
         <PublicSite v-for="site in siteRows" v-else :key="site.code" :site="site" />
       </ul>
-    </UiDropdown>
+    </section>
   </section>
 </template>

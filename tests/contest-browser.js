@@ -11,6 +11,11 @@ export async function checkContest({ ctx, base }) {
     await p.goto(base + '/#page/reports');
     const form = p.locator('.report-compose');
     await form.waitFor();
+    await p.waitForSelector('.event-snapshot .task-ring');
+    await p.click('.alert-bell');
+    await p.waitForSelector('.intake-inbox[open]');
+    await p.keyboard.press('Escape');
+    assert.equal(await p.locator('.intake-inbox').isVisible(), false);
     for (const width of [320, 360, 390, 430, 768]) {
       await p.setViewportSize({ width, height: 960 });
       const layout = await p
@@ -66,6 +71,13 @@ export async function checkContest({ ctx, base }) {
     assert.ok((await p.locator('.paper tbody tr').count()) > 2);
     await p.locator('.report-overlay').getByText('Đóng', { exact: true }).click();
     await p.goto(base + '/#page/warnings');
+    await p.setViewportSize({ width: 1366, height: 768 });
+    await p.waitForSelector('.reference-press .weather-press');
+    await p.locator('.month-days button').first().click();
+    assert.ok(await p.locator('.notice-times input').first().inputValue());
+    await p.getByText('Chọn ngày hết hạn', { exact: true }).click();
+    await p.locator('.month-days button').last().click();
+    assert.ok(await p.locator('.notice-times input').last().inputValue());
     await p.fill('#notice-title', 'Cảnh báo thử');
     await p.fill('#notice-body', 'Không đăng lên cổng công khai');
     await p.click('#public-notice-form button[type=submit]');

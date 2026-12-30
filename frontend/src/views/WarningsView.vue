@@ -1,7 +1,8 @@
 <script setup>
+import NoticeCalendar from '../components/NoticeCalendar.vue';
 import { ask } from '../services/ui.js';
 import RecordActions from '../components/RecordActions.vue';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import { display } from '../composables/useDisplay.js';
 import UiInput from '../components/UiInput.vue';
 import UiButton from '../components/UiButton.vue';
@@ -29,6 +30,13 @@ function compose(form) {
 }
 const publishing = ref(false),
   noticeStatus = ref('');
+watch(
+  [issued, expires],
+  () => {
+    if (!publishing.value) preview.value = noticeStatus.value = '';
+  },
+  { flush: 'sync' }
+);
 async function publish(event) {
   if (publishing.value) return;
   const form = event.currentTarget;
@@ -95,23 +103,62 @@ useWindowEvent('pagechanged', (e) => {
         >
         · <a href="/?guest=1#page/public" target="_blank" rel="noopener">Xem giao diện người dân ↗</a>
       </p>
-      <form id="public-notice-form" @submit.prevent="publish" class="stack-form">
-        <label>Tiêu đề <UiInput id="notice-title" required maxlength="200" /></label>
-        <label>Nội dung <textarea id="notice-body" required maxlength="3000"></textarea></label>
-        <label
-          >Đường dẫn nguồn tin<input
-            type="url"
-            v-model.trim="source"
-            placeholder="https://nchmf.gov.vn/"
-        /></label>
-        <label>Phạm vi cảnh báo<input v-model.trim="scope" maxlength="150" /></label>
-        <label>Giờ phát bản tin<input type="datetime-local" v-model="issued" /></label>
-        <label>Hiệu lực đến<input type="datetime-local" v-model="expires" /></label>
-        <label><input type="checkbox" v-model="exercise" /> Diễn tập · không đăng công khai</label>
-        <div class="form-buttons">
-          <UiButton type="submit" :busy="publishing">{{
-            exercise ? 'Xem trước diễn tập' : 'Xem trước và công bố'
-          }}</UiButton>
+      <form
+        id="public-notice-form"
+        @submit.prevent="publish"
+        class="stack-form"
+        @input="preview = noticeStatus = ''"
+      >
+        <div class="notice-copy">
+          <label
+            >Tiêu đề
+            <UiInput
+              placeholder="Ví dụ: Cảnh báo ngập tại khu vực ven sông"
+              id="notice-title"
+              required
+              maxlength="200"
+          /></label>
+          <label
+            >Nội dung
+            <textarea
+              rows="6"
+              placeholder="Mô tả nguy cơ, việc cần làm và nơi liên hệ…"
+              id="notice-body"
+              required
+              maxlength="3000"
+            ></textarea>
+          </label>
+          <label
+            >Đường dẫn nguồn tin<input
+              type="url"
+              v-model.trim="source"
+              placeholder="https://nchmf.gov.vn/"
+          /></label>
+          <label
+            >Khu vực ảnh hưởng (phạm vi cảnh báo)<input
+              v-model.trim="scope"
+              maxlength="150"
+              list="scope-options"
+              aria-describedby="scope-help"
+              placeholder="Ví dụ: các tuyến đường ven sông Tam Bạc"
+          /></label>
+          <datalist id="scope-options">
+            <option value="Toàn phường" />
+            <option value="Khu vực ven sông Tam Bạc" />
+          </datalist>
+          <small id="scope-help"
+            >Ghi tổ dân phố, tuyến đường hoặc khu vực có nguy cơ. Mọi người trên cổng đều thấy tin khi
+            công bố. Mục này không lọc người nhận.</small
+          >
+        </div>
+        <NoticeCalendar v-model:issued="issued" v-model:expires="expires" />
+        <div class="notice-footer">
+          <label><input type="checkbox" v-model="exercise" /> Diễn tập · không đăng công khai</label>
+          <div class="form-buttons">
+            <UiButton data-tone="primary" type="submit" :busy="publishing">{{
+              exercise ? 'Xem trước diễn tập' : 'Xem trước và công bố'
+            }}</UiButton>
+          </div>
         </div>
         <p v-if="preview" style="white-space: pre-wrap; overflow-wrap: anywhere">{{ preview }}</p>
       </form>
@@ -129,9 +176,9 @@ useWindowEvent('pagechanged', (e) => {
         <RecordActions :record="item" />
       </article>
     </section>
-    <details class="reference-press" v-if="display.page === 'warnings'">
-      <summary>Tin báo chí tham khảo</summary>
+    <section class="reference-press" v-if="display.page === 'warnings'">
+      <h2>Tin báo chí tham khảo</h2>
       <WeatherPress />
-    </details>
+    </section>
   </div>
 </template>

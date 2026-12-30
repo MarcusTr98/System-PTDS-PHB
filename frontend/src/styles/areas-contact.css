@@ -9,7 +9,7 @@
   font-weight: 500;
   min-height: 44px;
 }
-#clusters input {
+#clusters input[type='checkbox'] {
   margin: 0;
   flex: none;
 }

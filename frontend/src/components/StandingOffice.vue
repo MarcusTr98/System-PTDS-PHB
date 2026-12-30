@@ -2,13 +2,13 @@
 import { MapPin, Route } from 'lucide-vue-next';
 import { ref } from 'vue';
 const visible = ref(false);
-const address = '856 Tôn Đức Thắng, Hồng Bàng, Hải Phòng, Việt Nam';
+import { officeAddress as address, officeName } from '../services/officeLocation.js';
 const query = encodeURIComponent(address);
 </script>
 <template>
   <details class="office-map" @toggle="visible = $event.target.open">
     <summary><MapPin :size="18" aria-hidden="true" /> Cơ quan thường trực phòng thủ dân sự</summary>
-    <strong class="data-value">Ban chỉ huy quân sự phường Hồng Bàng</strong>
+    <strong class="data-value">{{ officeName }}</strong>
     <p>{{ address }}</p>
     <iframe
       v-if="visible"

@@ -46,7 +46,7 @@ const orderedTasks = computed(() => [
       <div class="profile-avatar" id="profile-avatar">{{ display.initials }}</div>
       <div>
         <h2 id="profile-name">{{ display.staff?.name || profile?.user.name }}</h2>
-        <span id="profile-role" v-if="profile?.role !== profile?.user.name">{{ profile?.role }}</span>
+        <span id="profile-role" v-if="profile?.role">{{ profile?.role }}</span>
       </div>
       <dl id="profile-fields">
         <div v-for="[label, value] in profile?.fields" :key="label">

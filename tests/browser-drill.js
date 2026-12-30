@@ -99,6 +99,11 @@ try{
   await page.waitForSelector('#citizen-status-panel[open]');
   await page.keyboard.press('Escape');
   await page.goto(base+'/#page/map');
+  const office=page.locator('#shared-map .office-map');
+  await office.locator('summary').click();
+  const mapUrl=new URL(await office.locator('iframe').getAttribute('src'));
+  if(!mapUrl.searchParams.get('q').startsWith('856 Tôn Đức Thắng'))throw Error('Sai địa chỉ thường trực');
+  await office.locator('summary').click();
   await page.click('.receipt-panel summary');
   await page.waitForSelector('.receipt-panel input[name=code]');
   await page.click('.receipt-panel summary');
@@ -348,12 +353,14 @@ try{
   await checkProfile(page);
   await page.click('#password-settings summary');
   for(const key of ['current','next','repeat'])await checkEye(page,'#password-form [name='+key+']');
+  await page.locator('#profile-role').filter({hasText:'Cán bộ thường trực phòng thủ dân sự'}).waitFor();
+  await page.goto(base+'/#page/map');
+  await page.locator('#map-feature-list [data-office=standing]').waitFor({state:'attached'});
+  assert.equal(await page.locator('.office-map').count(),0);
   await page.goto(base+'/#page/staff');
-  const office=page.locator('[data-view=staff] .office-map');
-  await office.locator('summary').click();
-  const mapUrl=new URL(await office.locator('iframe').getAttribute('src'));
-  if(!mapUrl.searchParams.get('q').startsWith('856 Tôn Đức Thắng'))throw Error('Sai địa chỉ thường trực');
-  await office.locator('summary').click();
+  assert.equal(await page.locator('.office-map').count(),0);
+  for(const title of ['Trưởng ban chỉ huy phòng thủ dân sự phường Hồng Bàng','Phó trưởng ban chỉ huy phòng thủ dân sự phường Hồng Bàng'])
+    await page.locator('#org-tree').getByText(title,{exact:true}).first().waitFor({state:'attached'});
   await page.locator('#org-tree').getByText('Cán bộ thường trực phòng thủ dân sự',{exact:true}).first().waitFor({state:'attached'});
 
   await page.click('.directory-list summary');
@@ -413,7 +420,20 @@ try{
   await page.fill('#site-capacity','1.5');
   await page.click('#site-form [type=submit]');
   await checkInlineError('số nguyên');
+  await page.route('**/api/nguy-co',route=>route.fulfill({json:{data:[{id:randomUUID(),kind:'Cây đổ',note:'Điểm thử',lat:20.86,lng:106.65,created_at:new Date().toISOString(),approved:false}]}}));
   await page.goto(base+'/?admin#page/rescue');
+  const risk=page.locator('.hazard-feed article').first();
+  await risk.waitFor();
+  assert.ok(await risk.locator('.publish-risk').isDisabled());
+  await risk.locator('.verify-risk').click();
+  assert.ok(await risk.locator('.publish-risk').isEnabled());
+  for(const width of [320,360,390,768,1024,1440]){
+    await page.setViewportSize({width,height:850});
+    await check();
+    assert.ok(await risk.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && el.querySelector('.risk-decision').getBoundingClientRect().top>el.querySelector('.risk-tools').getBoundingClientRect().bottom));
+  }
+  await page.setViewportSize({width:1024,height:768});
+  await page.unroute('**/api/nguy-co');
   await checkHeaderAlert();
   await page.waitForSelector('#rescue-list',{state:'attached'});
   await page.waitForSelector('#triage button');

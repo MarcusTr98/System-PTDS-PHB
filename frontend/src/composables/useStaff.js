@@ -1,3 +1,4 @@
+import { roleTitle } from '../services/roleTitle.js';
 import { computed, shallowRef, ref } from 'vue';
 import { getData } from '../services/api.js';
 const staff = shallowRef([]),
@@ -12,7 +13,7 @@ export async function loadStaffDirectory() {
   ]);
   if (token !== generation) return;
   admin.value = ['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator);
-  staff.value = people.data;
+  staff.value = people.data.map((p) => ({ ...p, role_name: roleTitle(p.role_code, p.role_name) }));
   areas.value = districts.data;
 }
 const normalize = (s) =>

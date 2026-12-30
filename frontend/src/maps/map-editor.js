@@ -1,3 +1,4 @@
+import { officeFeature, officeName, officeAddress } from '../services/officeLocation.js';
 import { ask } from '../services/ui.js';
 import { map, mapLayer, onMapReady } from './leaflet.js';
 const featureLayer = mapLayer(L.layerGroup(), () => document.getElementById('layer-features').checked);
@@ -229,13 +230,27 @@ export async function loadMapFeatures() {
     if (request !== featureRequest) return;
     featureLayer.clearLayers();
     list.replaceChildren();
+    if (!isPublic) data.unshift(officeFeature);
     for (const feature of data) {
+      const office = feature === officeFeature;
+      // Replace only the original unmodified demo pin in this layer.
+      if (
+        !isPublic &&
+        feature.name === 'Cơ quan thường trực · BCH quân sự phường Hồng Bàng' &&
+        feature.symbol === 'flag' &&
+        !feature.published &&
+        feature.geometry.coordinates?.join(',') === '106.675,20.864'
+      )
+        continue;
       const label = document.createElement('span');
-      label.textContent = feature.name;
+      label.textContent = office
+        ? officeFeature.name + ' · ' + officeName + ' · ' + officeAddress
+        : feature.name;
       if (risks.some((input) => input.dataset.risk === feature.symbol && !input.checked)) continue;
       const color =
-        { flood: '#1263b5', slide: '#b34a13', tree: '#41751a' }[feature.symbol] ||
-        (feature.hazard ? '#bc1c2a' : feature.published ? '#176b62' : '#b36a18');
+        { flag: office ? '#0968ad' : undefined, flood: '#1263b5', slide: '#b34a13', tree: '#41751a' }[
+          feature.symbol
+        ] || (feature.hazard ? '#bc1c2a' : feature.published ? '#176b62' : '#b36a18');
       const g = feature.geometry;
       const zone = g.type === 'Polygon' || g.radius;
       const style = {
@@ -258,6 +273,7 @@ export async function loadMapFeatures() {
       })
         .bindTooltip(label, { direction: 'top' })
         .addTo(featureLayer);
+      if (office) layer.bindPopup(label.cloneNode(true));
       if (!isPublic && !feature.hazard) {
         const row = document.createElement('p');
         const description = document.createElement('span');
@@ -283,6 +299,12 @@ export async function loadMapFeatures() {
           map.openPopup(label.cloneNode(true), layer.getBounds().getCenter(), { autoPan: false });
         };
         row.append(description, badge, view);
+        if (office) {
+          badge.textContent = 'Trụ sở';
+          row.dataset.office = 'standing';
+          list.append(row);
+          continue;
+        }
         const publish = document.createElement('button');
         publish.type = 'button';
         publish.textContent = feature.published ? 'Ẩn công khai' : 'Công khai';

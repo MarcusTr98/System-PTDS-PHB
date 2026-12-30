@@ -274,7 +274,7 @@ function jumpToSites() {
 
     <MapLegend />
     <p id="map-note" class="muted">{{ display.mapNote }}</p>
-    <StandingOffice />
+    <StandingOffice v-if="display.group === 'public' && display.page === 'map'" />
     <div class="map-tools my-position">
       <div class="location-heading">
         <h3>Vị trí của tôi</h3>

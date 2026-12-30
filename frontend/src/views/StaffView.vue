@@ -1,5 +1,4 @@
 <script setup>
-import StandingOffice from '../components/StandingOffice.vue';
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
 import UiSearchInput from '../components/UiSearchInput.vue';
@@ -53,7 +52,6 @@ async function show(person) {
         @click="compact = !compact"
         >{{ compact ? 'Xem sơ đồ' : 'Xem danh sách gọn' }}</UiButton
       >
-      <StandingOffice />
       <div id="org-tree" v-show="!mobile || !compact">
         <UiButton
           v-for="p in organization.leaders"

@@ -1,3 +1,4 @@
+import { roleTitle } from '../services/roleTitle.js';
 import { syncAccount } from './useDisplay.js';
 import { useTemplateRef, computed, shallowRef, ref } from 'vue';
 import { getData } from '../services/api.js';
@@ -29,7 +30,7 @@ export async function loadWorkspace() {
     active: session.active,
     local,
     command: session.group === 'command',
-    role: roles.data.find((r) => r.code === user.role)?.name || 'Ban chỉ huy',
+    role: roleTitle(user.role, roles.data.find((r) => r.code === user.role)?.name || 'Ban chỉ huy'),
     fields: [
       ['Họ và tên', user.personalName || 'Chưa cập nhật'],
       [

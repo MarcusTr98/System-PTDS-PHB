@@ -225,19 +225,6 @@ function jumpToSites() {
             Chọn công cụ rồi bấm trực tiếp trên bản đồ bên dưới.
           </p>
         </div>
-        <div class="map-tools" id="position-tools" hidden>
-          <details>
-            <summary>Đổi vị trí địa điểm cố định</summary>
-            <div class="position-row">
-              <label>Địa điểm cố định<select id="fixed-place"></select></label>
-              <UiButton data-tone="edit" type="button" id="move-place">Chọn lại vị trí</UiButton>
-              <UiButton data-tone="neutral" type="button" class="secondary" id="cancel-place" hidden
-                >Hủy</UiButton
-              >
-            </div>
-            <p role="status" id="position-status"></p>
-          </details>
-        </div>
       </div>
       <div class="map-tools" id="map-editor" hidden>
         <h3>Thông tin đối tượng</h3>
@@ -275,6 +262,19 @@ function jumpToSites() {
     <MapLegend />
     <p id="map-note" class="muted">{{ display.mapNote }}</p>
     <StandingOffice v-if="display.group === 'public' && display.page === 'map'" />
+    <div class="map-tools" id="position-tools" hidden>
+      <details>
+        <summary>Đổi vị trí địa điểm cố định</summary>
+        <div class="position-row">
+          <label>Địa điểm cố định<select id="fixed-place"></select></label>
+          <UiButton data-tone="edit" type="button" id="move-place">Chọn lại vị trí</UiButton>
+          <UiButton data-tone="neutral" type="button" class="secondary" id="cancel-place" hidden
+            >Hủy</UiButton
+          >
+        </div>
+        <p role="status" id="position-status"></p>
+      </details>
+    </div>
     <div class="map-tools my-position">
       <div class="location-heading">
         <h3>Vị trí của tôi</h3>

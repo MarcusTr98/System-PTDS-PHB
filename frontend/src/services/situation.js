@@ -210,7 +210,8 @@ export function startSituation() {
   let running = false;
   display.pendingHidden = true;
   async function sync(topics = []) {
-    if (topics.includes('orders') || topics.includes('incident')) window.dispatchEvent(new Event('orderchange'));
+    if (topics.includes('orders') || topics.includes('incident'))
+      window.dispatchEvent(new Event('orderchange'));
     if (topics.includes('intake')) window.dispatchEvent(new Event('dutychange'));
     for (const t of topics) changes.add(t);
     if (!changes.size || running || document.hidden) return;

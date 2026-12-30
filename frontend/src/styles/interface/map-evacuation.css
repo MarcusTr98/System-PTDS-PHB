@@ -89,9 +89,6 @@ body main .map-actions-block {
   gap: 8px;
   margin-bottom: 8px;
 }
-body main .map-actions-block:has(#map-draw-toolbar[hidden]):has(#position-tools[hidden]) {
-  display: none;
-}
 body main .map-actions-block .map-tools {
   margin: 0;
   padding-block: 4px;
@@ -106,8 +103,13 @@ body main .map-actions-block .map-tool-actions {
 body main #position-tools summary {
   padding-right: 34px;
 }
-body main #position-tools:has(details[open]) {
-  flex-basis: 100%;
+body main #shared-map > #position-tools {
+  margin-block: 12px;
+  max-width: 100%;
+}
+#position-tools > details {
+  width: 100%;
+  min-width: 0;
 }
 body main .map-actions-block #draw-hint {
   margin: 4px 0;

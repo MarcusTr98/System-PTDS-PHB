@@ -1,4 +1,5 @@
 <script setup>
+import StandingOffice from '../components/StandingOffice.vue';
 import { MapPin, Route, Pentagon, Radius, Undo2, X } from 'lucide-vue-next';
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
@@ -273,6 +274,7 @@ function jumpToSites() {
 
     <MapLegend />
     <p id="map-note" class="muted">{{ display.mapNote }}</p>
+    <StandingOffice />
     <div class="map-tools my-position">
       <div class="location-heading">
         <h3>Vị trí của tôi</h3>

@@ -1,3 +1,4 @@
+import { roleLabels } from './role-labels.js';
 import { pool } from '../db/database.js';
 import { HttpError } from '../shared/http-errors.js';
 import { id as recordId } from '../shared/schemas.js';
@@ -29,7 +30,7 @@ export async function readCatalog() {
   const data = {};
   for (const [key, sql] of Object.entries(catalogs)) data[key] = (await pool.query(sql)).rows;
   data.roles = (
-    await pool.query("SELECT code,name FROM work_roles WHERE code<>'THU_KY' ORDER BY name")
+    await pool.query(`SELECT code,name FROM ${roleLabels} roles WHERE code<>'THU_KY' ORDER BY name`)
   ).rows;
   return data;
 }
@@ -367,7 +368,7 @@ export async function writeCatalog(req, table, rows, body) {
     if (table === 'staff' && req.method !== 'DELETE') {
       const duplicate = await client.query(
         `SELECT r.name AS role,a.name AS area
-        FROM staff s JOIN work_roles r ON r.code=s.role
+        FROM staff s JOIN ${roleLabels} r ON r.code=s.role
         LEFT JOIN staff_assignments x ON x.staff_id=s.id AND x.ends_at IS NULL
         LEFT JOIN areas a ON a.id=x.area_id
         WHERE s.active AND NOT s.is_example AND s.role IN ('TO_TRUONG','THUONG_TRUC_DAN_SU','CHI_HUY_TRUONG','CHI_HUY_PHO','THU_KY')

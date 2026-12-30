@@ -1,4 +1,5 @@
 <script setup>
+import { useOrderTarget } from '../composables/useOrderBell.js';
 import { computed, ref } from 'vue';
 import {
   CheckCheck,
@@ -99,9 +100,10 @@ async function send(event) {
     saving.value = false;
   }
 }
+useOrderTarget(props);
 </script>
 <template>
-  <article class="task" :aria-labelledby="'order-' + order.id">
+  <article tabindex="-1" :data-order-id="order.id" class="task" :aria-labelledby="'order-' + order.id">
     <div class="task-top">
       <span
         class="stage"

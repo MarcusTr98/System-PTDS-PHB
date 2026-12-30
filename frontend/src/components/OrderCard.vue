@@ -1,4 +1,5 @@
 <script setup>
+import { useOrderTarget } from '../composables/useOrderBell.js';
 import { CheckCheck, Send, Eye, X, FileText, Clock3, CircleCheck, Trash2 } from 'lucide-vue-next';
 import UiSearchInput from './UiSearchInput.vue';
 import PagedGrid from './PagedGrid.vue';
@@ -67,9 +68,10 @@ async function act(action, areaId) {
     busy.value = false;
   }
 }
+useOrderTarget(props, showReport);
 </script>
 <template>
-  <article class="rescue-card order-card">
+  <article tabindex="-1" :data-order-id="order.id" class="rescue-card order-card">
     <div class="order-head">
       <span class="tag">{{ labels[order.status] || order.status }}</span>
       <span v-if="order.published_at">Phát lúc {{ time(order.published_at) }}</span>
@@ -113,8 +115,7 @@ async function act(action, areaId) {
           :key="name"
         >
           <div class="meter-label">
-            <strong>{{ name }}</strong
-            ><strong class="data-value"
+            <strong>{{ name }}</strong><strong class="data-value"
               >{{ value }}/{{ total }} tổ · {{ Math.round((value * 100) / total) }}%</strong
             >
           </div>
@@ -224,17 +225,36 @@ async function act(action, areaId) {
         /></UiButton>
       </div>
       <template v-if="selected">
-        <strong class="data-value">{{ selected.areaName }}</strong>
-        <p>{{ order.title }}</p>
-        <p>
-          {{ selected.proxyReport ? 'Báo cáo hộ' : 'Tổ báo cáo' }} ·
-          <strong class="data-value">{{ selected.reportBy }}</strong>
-          <template v-if="selected.reportedAt"> · {{ time(selected.reportedAt) }}</template>
-        </p>
+        <div class="report-intro">
+          <strong class="data-value">{{ selected.areaName }}</strong>
+          <p>{{ order.title }}</p>
+        </div>
+        <dl>
+          <div>
+            <dt>{{ selected.proxyReport ? 'Báo cáo hộ' : 'Người báo cáo' }}</dt>
+            <dd>
+              <strong class="data-value">{{ selected.reportBy || 'Chưa có thông tin' }}</strong>
+            </dd>
+          </div>
+          <div v-if="selected.acknowledgedAt">
+            <dt>Nhận lệnh</dt>
+            <dd>{{ time(selected.acknowledgedAt) }}</dd>
+          </div>
+          <div v-if="selected.reportedAt">
+            <dt>Hoàn thành</dt>
+            <dd>{{ time(selected.reportedAt) }}</dd>
+          </div>
+          <div v-if="selected.result?.location">
+            <dt>Vị trí</dt>
+            <dd>
+              <strong class="data-value">{{ selected.result.location }}</strong>
+            </dd>
+          </div>
+        </dl>
         <h4>Kết quả thực hiện</h4>
         <p class="instructions">{{ selected.report }}</p>
         <template v-if="selected.result">
-          <div class="meters">
+          <div class="report-totals">
             <p>
               Hỗ trợ <strong class="data-value">{{ selected.result.people }}</strong> lượt
             </p>
@@ -242,9 +262,6 @@ async function act(action, areaId) {
               Sơ tán <strong class="data-value">{{ selected.result.evacuated }}</strong> lượt
             </p>
           </div>
-          <p v-if="selected.result.location">
-            Vị trí · <strong class="data-value">{{ selected.result.location }}</strong>
-          </p>
           <img
             v-if="selected.result.photo"
             :src="selected.result.photo"
@@ -374,5 +391,68 @@ async function act(action, areaId) {
   .area-report .order-head h3 {
     flex: 1;
   }
+}
+
+#order-list .area-report {
+  color: #153b54;
+  background: white;
+  width: min(600px, calc(100vw - 24px));
+  font-size: 15px;
+}
+#order-list .area-report strong.data-value {
+  display: inline;
+  font-size: inherit;
+  margin: 0;
+  line-height: inherit;
+}
+#order-list .area-report .report-intro strong {
+  font-size: 19px;
+}
+.area-report .order-head {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+  color: #153b54;
+}
+.report-intro {
+  margin-block: 16px;
+}
+#order-list .area-report p {
+  margin: 4px 0;
+  line-height: 1.55;
+}
+.area-report dl {
+  display: grid;
+  gap: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.area-report dl div {
+  display: grid;
+  grid-template-columns: minmax(90px, 30%) 1fr;
+  gap: 8px;
+}
+.area-report dt {
+  color: var(--muted);
+}
+.area-report dd {
+  margin: 0;
+}
+.report-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: 8px;
+  margin: 16px 0 0;
+}
+.report-totals p {
+  background: #eff8f8;
+  padding: 12px;
+  border-radius: 8px;
+}
+#order-list .area-report .report-totals strong {
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.area-report img {
+  margin-top: 12px;
 }
 </style>

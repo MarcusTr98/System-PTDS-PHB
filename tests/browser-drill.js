@@ -253,6 +253,10 @@ try{
   await post(chief,orderPath,{action:'phat',incidentId});
   const task=page.locator('#staff-order-list article').filter({hasText:'Lệnh thử'}).first();
   await task.getByText('Chờ nhận lệnh').waitFor();
+  await page.locator('.alert-bell[data-tone=danger]').waitFor({timeout:10000});
+  await page.click('.alert-bell');
+  await page.locator('.order-event').filter({hasText:'Lệnh thử'}).first().click();
+  await page.locator('#bell-panel').waitFor({state:'hidden'});
   await task.getByRole('button',{name:'Xác nhận đã nhận lệnh'}).press('Enter');
   await task.getByLabel('Kết quả thực hiện').fill('Đã thực hiện');
   await task.getByRole('button',{name:'Tăng Số lượt người hỗ trợ'}).click();
@@ -294,7 +298,7 @@ try{
   if((await get('tinh-hinh')).rows.length!==1)throw Error('sync failed');
   async function checkHeaderAlert(){
     await page.locator('header .alert-bell[data-tone=danger] span').filter({hasText:/^1$/}).waitFor({timeout:18000});
-    if(await page.locator('.help-alert[open],.intake-inbox[open]').count())throw Error('Cảnh báo tự mở hộp thoại');
+    if(await page.locator('.help-alert[open],.intake-inbox:popover-open').count())throw Error('Cảnh báo tự mở hộp thoại');
     const size=page.viewportSize();
     for(const width of [320,360,390,768,1024,1440]){
       await page.setViewportSize({width,height:850});
@@ -305,7 +309,7 @@ try{
   }
   await checkHeaderAlert();
   await page.click('.alert-bell');
-  await page.locator('.intake-inbox[open]').waitFor();
+  await page.locator('.intake-inbox:popover-open').waitFor();
   await page.keyboard.press('Escape');
   console.log('offline delivery once');
   const logout=async()=>{
@@ -345,6 +349,13 @@ try{
   await page.click('#password-settings summary');
   for(const key of ['current','next','repeat'])await checkEye(page,'#password-form [name='+key+']');
   await page.goto(base+'/#page/staff');
+  const office=page.locator('[data-view=staff] .office-map');
+  await office.locator('summary').click();
+  const mapUrl=new URL(await office.locator('iframe').getAttribute('src'));
+  if(!mapUrl.searchParams.get('q').startsWith('856 Tôn Đức Thắng'))throw Error('Sai địa chỉ thường trực');
+  await office.locator('summary').click();
+  await page.locator('#org-tree').getByText('Cán bộ thường trực phòng thủ dân sự',{exact:true}).first().waitFor({state:'attached'});
+
   await page.click('.directory-list summary');
   await page.waitForSelector('#staff [data-op=pin]');
   for(const width of [320,360,768,1024,1440]){

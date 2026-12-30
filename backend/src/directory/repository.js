@@ -1,9 +1,10 @@
+import { roleLabels } from './role-labels.js';
 const queries = new Map([
   [
     '/api/danh-sach-can-bo',
     `SELECT s.id,s.login_phone AS phone,r.code AS role_code,s.active,u.enabled,u.id AS user_id,(u.password_hash IS NOT NULL) AS has_pin,u.access_group,u.last_login_at,CASE WHEN u.access_group='command' THEN u.username ELSE s.login_phone END AS login,s.name, r.name AS role_name,a.name AS area,a.code AS area_code
     FROM staff s JOIN staff_work_roles sr ON sr.staff_id = s.id
-    JOIN work_roles r ON r.code = sr.role_code
+    JOIN ${roleLabels} r ON r.code = sr.role_code
     LEFT JOIN users u ON u.staff_id=s.id
     LEFT JOIN staff_assignments sa ON sa.staff_id=s.id AND sa.role=r.code AND sa.ends_at IS NULL
     LEFT JOIN areas a ON a.id=sa.area_id
@@ -39,7 +40,7 @@ export function directoryRepository(pool) {
 
 export function catalogRepository(pool) {
   const lists = {
-    roles: "SELECT code,name,description FROM work_roles WHERE code<>'THU_KY' ORDER BY name",
+    roles: `SELECT code,name,description FROM ${roleLabels} roles WHERE code<>'THU_KY' ORDER BY name`,
     sites: 'SELECT code,name,address,capacity FROM sites WHERE is_example=false ORDER BY code',
     teams: 'SELECT id,name FROM teams WHERE is_example=false ORDER BY name',
   };

@@ -4,9 +4,10 @@ export function listOrders(incident, staff, command, area) {
     `SELECT o.id,o.incident_id AS "incidentId", EXISTS(SELECT FROM audit_events e WHERE e.entity_type='orders' AND e.entity_id=o.id AND e.action='tao_nhap' AND e.actor_id<>$2) AS independent, o.title, o.summary, o.status, o.published_at, o.created_at,
       COALESCE(json_agg(json_build_object('areaId', a.id, 'areaName', a.name,
       'acknowledgedAt', x.acknowledged_at, 'reportedAt', x.reported_at, 'report', x.report,'result', x.result_data,
-      'ackBy',COALESCE(au.username,'Hồ sơ cũ '||left(x.ack_staff::text,8)),'reportBy',COALESCE(ru.username,'Hồ sơ cũ '||left(x.report_staff::text,8)),'proxyAck',au.access_group='command','proxyReport',ru.access_group='command') ORDER BY a.code)
+      'ackBy',COALESCE(ack.name,au.username),'reportBy',COALESCE(reporter.name,ru.username),'proxyAck',au.access_group='command','proxyReport',ru.access_group='command') ORDER BY a.code)
       FILTER (WHERE a.id IS NOT NULL), '[]') AS recipients
       FROM orders o LEFT JOIN order_recipients x ON x.order_id=o.id
+      LEFT JOIN staff ack ON ack.id=x.ack_staff LEFT JOIN staff reporter ON reporter.id=x.report_staff
       LEFT JOIN users au ON au.id=x.acknowledged_by LEFT JOIN users ru ON ru.id=x.reported_by
       LEFT JOIN areas a ON a.id=x.area_id WHERE o.incident_id=$1
       AND ($3::boolean OR (x.area_id=$4 AND o.status IN ('da_phat','da_dong')))

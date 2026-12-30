@@ -318,11 +318,13 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal(staffRows.length,2);
     assert.ok(staffRows.every(row=>!row.callback_phone));
     const orders='/api/dieu-hanh/lenh';
+    const bell=orders+'?bell=1';
     const draft={title:'Lệnh hai tổ',summary:'Kiểm thử',areaIds:[areaId,otherArea]};
     cookie=chief;
     const pathOrder=orders+'/'+(await request(orders,draft)).id;
     cookie=staffCookie;
     assert.equal((await request(orders)).data.length,0);
+    assert.deepEqual((await request(bell)).data,[]);
     await request(orders,draft,403);
     await request(pathOrder,{action:'duyet'},403);
     cookie=deputy.headers.get('set-cookie').split(';')[0];
@@ -331,11 +333,13 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     await request(pathOrder,{action:'phat'});
     cookie=staffCookie;
     assert.equal((await request(orders)).data[0].recipients.length,1);
+    assert.deepEqual((await request(bell)).data.map(x=>[x.kind,x.areaId]),[['sent',areaId]]);
     await request(pathOrder,{action:'xac_nhan',areaId:otherArea},403);
     await request(pathOrder,{action:'xac_nhan',areaId});
     await request(pathOrder,{action:'xac_nhan',areaId},409);
     await request(pathOrder,{action:'bao_cao',areaId,report:'Đã nhận',result:{people:8,evacuated:3,location:'Cầu'}});
     cookie=chief;
+    assert.deepEqual((await request(bell)).data.map(x=>[x.kind,x.areaId]),[['completed',areaId],['received',areaId]]);
     await request(pathOrder,{action:'xac_nhan',areaId:otherArea});
     await request(pathOrder,{action:'bao_cao',areaId:otherArea,report:'Ghi hộ'});
     assert.deepEqual((await request(orders)).data[0].recipients.map(r=>r.proxyReport).sort(),[false,true]);

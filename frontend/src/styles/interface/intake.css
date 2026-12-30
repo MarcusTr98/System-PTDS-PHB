@@ -1,8 +1,13 @@
-body dialog.intake-inbox {
-  margin: auto;
-  inset: 0;
-  width: min(480px, calc(100vw - 24px));
-  max-height: 80dvh;
+body #bell-panel {
+  position: fixed;
+  box-shadow: 0 6px 24px #153b5426;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  font: 15px/1.5 system-ui;
+  margin: 0;
+  inset: auto;
+  width: min(420px, calc(100vw - 24px));
+  max-height: min(560px, calc(100dvh - 100px));
   overflow: auto;
   padding: 16px;
   border: 1px solid var(--line);
@@ -11,8 +16,42 @@ body dialog.intake-inbox {
   color: #153b54;
   white-space: normal;
 }
-.intake-inbox::backdrop {
-  background: rgb(21 59 84 / 35%);
+#bell-panel nav {
+  display: flex;
+  gap: 8px;
+  margin-block: 8px;
+  flex-wrap: wrap;
+}
+#bell-panel nav button {
+  flex: 1;
+  min-width: 0;
+  white-space: normal;
+}
+#bell-panel h2 {
+  font-size: 18px;
+  margin: 0;
+}
+#bell-panel p {
+  font-size: 14px;
+  margin: 8px 0;
+  color: var(--muted);
+}
+#bell-panel button strong {
+  display: inline;
+  font-size: inherit;
+}
+#bell-panel button small {
+  font-size: 13px;
+  line-height: 1.5;
+}
+#bell-panel button {
+  line-height: 1.45;
+}
+#bell-panel .bell-head {
+  position: sticky;
+  top: -16px;
+  background: white;
+  padding-block: 4px;
 }
 .intake-inbox > div,
 .month-nav,

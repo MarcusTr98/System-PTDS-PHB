@@ -18,6 +18,23 @@ export async function handleOrders(req, path, json, res) {
   const local = req.user.access_group === 'staff';
   const base = '/api/dieu-hanh/lenh';
   if (path === base && req.method === 'GET') {
+    if (new URL(req.url, 'http://localhost').searchParams.get('bell') === '1') {
+      // Read committed milestones, without transferring reports or photos to the header.
+      const { rows } = await pool.query(
+        `SELECT x.id, o.id AS "orderId", o.title, a.name AS area, x.area_id AS "areaId",
+          e.kind, e.at AS time
+         FROM orders o JOIN order_recipients x ON x.order_id=o.id
+         JOIN areas a ON a.id=x.area_id
+         CROSS JOIN LATERAL (VALUES ('sent',o.published_at),('received',x.acknowledged_at),
+           ('completed',x.reported_at)) e(kind,at)
+         WHERE o.incident_id=$1 AND o.status IN ('da_phat','da_dong') AND e.at IS NOT NULL
+           AND CASE WHEN $2::boolean THEN x.area_id=$3 AND e.kind='sent'
+                    ELSE e.kind<>'sent' END
+         ORDER BY e.at DESC,x.id,e.kind LIMIT 100`,
+        [incident, local, req.user.area_id]
+      );
+      return json(res, 200, { data: rows });
+    }
     const r = await listOrders(incident, req.user.staff_id, !local, req.user.area_id);
     return json(res, 200, { data: r.rows, incidentId: incident });
   }

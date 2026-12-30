@@ -82,9 +82,19 @@ export async function checkContest({ ctx, base }) {
     await form.waitFor();
     await p.waitForSelector('.event-snapshot .task-ring');
     await p.click('.alert-bell');
-    await p.waitForSelector('.intake-inbox[open]');
+    await p.waitForSelector('.intake-inbox:popover-open');
+    await p.locator('#bell-panel nav button').last().click();
+    await p.locator('.order-event').filter({hasText:'Đã nhận lệnh'}).first().waitFor();
+    await p.locator('.order-event').filter({hasText:'Đã báo cáo hoàn thành'}).first().waitFor();
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('.intake-inbox').isVisible(), false);
+    await p.click('.alert-bell');
+    await p.locator('#bell-panel nav button').last().click();
+    await p.locator('.order-event').filter({hasText:'Đã báo cáo hoàn thành'}).first().click();
+    await p.locator('.area-report[open]').getByText('Đã thực hiện',{exact:true}).waitFor();
+    await p.keyboard.press('Escape');
+    await p.goto(base+'/#page/reports');
+    await form.waitFor();
     for (const width of [320, 360, 390, 430, 768]) {
       await p.setViewportSize({ width, height: 960 });
       await p.locator('.report-switch').getByText('Đối soát', { exact: true }).click();

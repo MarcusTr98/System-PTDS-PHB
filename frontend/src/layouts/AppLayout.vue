@@ -124,21 +124,28 @@ function navigation(key, mobile = false) {
           <small id="unit-name">phường Hồng Bàng</small></span
         >
       </a>
-      <div class="nav-caption">ĐIỀU HƯỚNG</div>
-      <nav class="side-nav">
+      <div v-if="!display.command" class="nav-caption">ĐIỀU HƯỚNG</div>
+      <nav class="side-nav" :class="{ 'command-nav': display.command }">
         <a href="#page/overview" data-nav="overview" v-bind="navigation('overview')"
           ><LayoutDashboard aria-hidden="true" />Tổng quan</a
         >
-        <small v-if="display.command" class="nav-group">Điều hành</small>
+        <small v-if="display.command" class="nav-group">Trực ban</small>
         <a href="#page/rescue" data-nav="rescue" v-bind="navigation('rescue')"
           ><Siren aria-hidden="true" />Tiếp nhận cầu cứu</a
-        >
-        <a href="#page/orders" data-nav="orders" v-bind="navigation('orders', false)"
-          ><ClipboardList aria-hidden="true" />Lệnh điều hành</a
         >
         <a href="#page/map" data-nav="map" v-bind="navigation('map')"
           ><Map aria-hidden="true" />Bản đồ chung</a
         >
+        <small v-if="display.command" class="nav-group">Điều hành</small>
+        <a href="#page/orders" data-nav="orders" v-bind="navigation('orders', false)"
+          ><ClipboardList aria-hidden="true" />Lệnh điều hành</a
+        >
+        <a href="#page/warnings" data-nav="warnings" v-bind="navigation('warnings')"
+          ><Bell aria-hidden="true" />Cảnh báo và thông báo</a
+        ><a href="#page/reports" data-nav="reports" v-bind="navigation('reports')"
+          ><ChartNoAxesCombined aria-hidden="true" />Báo cáo</a
+        >
+        <small v-if="display.command" class="nav-group">Địa bàn và lực lượng</small>
         <UiDropdown
           class="area-menu"
           :open="display.directory"
@@ -170,13 +177,6 @@ function navigation(key, mobile = false) {
             >
           </UiTabs>
         </UiDropdown>
-        <small v-if="display.command" class="nav-group">Truyền thông và thống kê</small>
-        <a href="#page/warnings" data-nav="warnings" v-bind="navigation('warnings')"
-          ><Bell aria-hidden="true" />Cảnh báo và thông báo</a
-        ><a href="#page/reports" data-nav="reports" v-bind="navigation('reports')"
-          ><ChartNoAxesCombined aria-hidden="true" />Báo cáo</a
-        >
-        <small v-if="display.command" class="nav-group">Quản lý</small>
         <a href="#page/staff" data-nav="staff" v-bind="navigation('staff')"
           ><UsersRound aria-hidden="true" />Cán bộ</a
         >
@@ -346,3 +346,45 @@ function navigation(key, mobile = false) {
   </nav>
   <ConfirmDialog />
 </template>
+
+<style scoped>
+#sidebar .command-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding-block: 8px;
+}
+#sidebar .command-nav > * {
+  flex-shrink: 0;
+}
+#sidebar .command-nav .nav-group {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  font-weight: 650;
+  margin: 12px 8px 4px;
+  color: var(--muted);
+  opacity: 1;
+}
+#sidebar .command-nav > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 8px;
+  border-radius: 8px;
+}
+#sidebar .command-nav > a[aria-current] {
+  background: #0968ad;
+  color: white;
+}
+#sidebar .command-nav > a:not([aria-current]):hover {
+  background: #eff8f8;
+  color: #006861;
+}
+#sidebar .command-nav > a:last-child {
+  margin-top: 12px;
+}
+</style>

@@ -1,4 +1,5 @@
 <script setup>
+import StandingOffice from '../components/StandingOffice.vue';
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
 import UiSearchInput from '../components/UiSearchInput.vue';
@@ -52,6 +53,7 @@ async function show(person) {
         @click="compact = !compact"
         >{{ compact ? 'Xem sơ đồ' : 'Xem danh sách gọn' }}</UiButton
       >
+      <StandingOffice />
       <div id="org-tree" v-show="!mobile || !compact">
         <UiButton
           v-for="p in organization.leaders"
@@ -140,7 +142,7 @@ async function show(person) {
       <template v-if="contact"
         ><h2 id="person-info-name">{{ contact.name }}</h2>
         <p id="info-role">
-          {{ contact.role_name }} · {{ contact.area ? 'TDP ' + contact.area : 'Ban chỉ huy phường' }}
+          {{ contact.role_name }}<template v-if="contact.area"> · TDP {{ contact.area }}</template>
         </p>
         <div id="info-phone">
           <a v-if="contact.phone" :href="'tel:' + contact.phone"

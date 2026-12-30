@@ -50,10 +50,17 @@ try{
   assert.equal(await page.isChecked('#citizen-urgent'),false);
   assert.equal(await page.isVisible('#citizen-urgent'),false);
   await page.keyboard.press('Escape');
-  await page.goto(base+'/#page/map');
+  await page.goto(origin+'/#page/map');
   await page.click('.receipt-panel summary');
   await page.waitForSelector('.receipt-panel input[name=code]');
-  for(const width of [320,360,430,768,1440]){
+  const widths=[320,360,390,430,768,1024,1440];
+  for(const width of widths){
+    await page.setViewportSize({width,height:850});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0,'Bản đồ '+width);
+  }
+  await page.goto(origin+'/#page/public');
+  await page.waitForSelector('.public-brand h1');
+  for(const width of widths){
     await page.setViewportSize({width,height:850});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
     if(width<600){
@@ -62,5 +69,5 @@ try{
     }
   }
   assert.deepEqual(errors,[]);
-  console.log('OK · Chromium online, nút gọi, số mẫu, hai trạng thái, số người, tra cứu và 5 kích thước.');
+  console.log('OK · Chromium online, nút gọi, số mẫu, hai trạng thái, số người, tra cứu và 7 kích thước.');
 }finally{await browser.close();}

@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { source } from '../auth/source.js';
 import { pool } from '../db/database.js';
 import { randomUUID } from 'node:crypto';
 const instance = randomUUID();
@@ -58,13 +59,28 @@ function topic(path) {
 const shared = new Set(['incident', 'directory', 'map', 'notices']);
 export function watchChanges(req, res, path) {
   if (['/api/updates', '/api/public-updates'].includes(path) && req.method === 'GET') {
+    const peer = path === '/api/public-updates' ? source(req) : null;
+    if (peer) {
+      let total = 0,
+        local = 0;
+      for (const entry of streams.values())
+        if (entry.peer) {
+          total++;
+          if (entry.peer === peer) local++;
+        }
+      if (total >= 1500 || local >= 400) {
+        res.writeHead(503, { 'Retry-After': '15', 'Cache-Control': 'no-store' });
+        res.end();
+        return true;
+      }
+    }
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-store, no-transform',
       'X-Accel-Buffering': 'no',
     });
     res.write('retry: ' + (2500 + Math.floor(Math.random() * 7500)) + '\n\n');
-    streams.set(res, { group: req.user?.access_group || 'public', device: req.device });
+    streams.set(res, { peer, group: req.user?.access_group || 'public', device: req.device });
     const heartbeat = setInterval(() => res.write(': ping\n\n'), 15000);
     const expiry = setTimeout(() => res.end(), 240000 + Math.random() * 120000);
     res.once('close', () => {

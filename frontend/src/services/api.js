@@ -16,12 +16,15 @@ export async function apiRequest(path, options = {}) {
   }
   return body;
 }
-// Share only concurrent reads in the same task. A later SSE event must read fresh data.
+// Share in-flight directory reads. Restrict all other deduplication to one microtask.
 const reads = new Map();
 export function getData(path) {
   if (!reads.has(path)) {
     reads.set(path, apiRequest(path));
-    queueMicrotask(() => reads.delete(path));
+    if (['/api/to-dan-pho', '/api/diem-so-tan', '/api/tong-quan'].includes(path)) {
+      const release = () => reads.delete(path);
+      reads.get(path).then(release, release);
+    } else queueMicrotask(() => reads.delete(path));
   }
   return reads.get(path);
 }

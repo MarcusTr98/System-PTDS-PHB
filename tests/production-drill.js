@@ -12,7 +12,7 @@ assert.ok(['localhost','127.0.0.1','[::1]'].includes(url.hostname));
 const name='hb_delivery_'+randomUUID().replaceAll('-','');
 url.pathname='/'+name;
 const password=randomUUID();
-const env={...process.env,NODE_ENV:'production',DUTY_PHONE:'',TRUST_PROXY_HOPS:'1',MFA_KEY:randomUUID().replaceAll('-','').repeat(2),DATABASE_URL:url.href,SUPER_ADMIN_PASSWORD:password,DEPUTY_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3297'};
+const env={...process.env,NODE_ENV:'production',DUTY_PHONE:'0000000000',DUTY_PHONE_VERIFIED:'1',TRUST_PROXY_HOPS:'1',MFA_KEY:randomUUID().replaceAll('-','').repeat(2),DATABASE_URL:url.href,SUPER_ADMIN_PASSWORD:password,DEPUTY_PASSWORD:password,APP_PUBLIC_URL:'',PORT:'3297'};
 const db=new pg.Client({connectionString:url.href});
 async function start(expectBlocked,work){
   const child=spawn(process.execPath,['backend/src/server.js'],{env,stdio:['ignore','pipe','pipe']});
@@ -22,7 +22,7 @@ async function start(expectBlocked,work){
   try{
     const running=await Promise.race([once(child.stdout,'data').then(()=>true),end.then(()=>false)]);
     assert.equal(running,!expectBlocked);
-    if(expectBlocked)assert.match(err,/Không dùng cơ sở dữ liệu diễn tập/);
+    if(expectBlocked)assert.match(err,expectBlocked===true?/Không dùng cơ sở dữ liệu diễn tập/:expectBlocked);
     if(work)await work();
   }finally{child.kill();await end;}
 }
@@ -30,6 +30,16 @@ await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
 try{
   await db.connect();
   await db.query(readFileSync('database/release/install.sql','utf8'));
+  await start(/APP_PUBLIC_URL/);
+  env.APP_PUBLIC_URL='https://qa.example';
+  env.DUTY_PHONE_VERIFIED='0';
+  await start(/DUTY_PHONE/);
+  env.DUTY_PHONE_VERIFIED='1';
+  delete env.TRUST_PROXY_HOPS;
+  await start(/TRUST_PROXY_HOPS/);
+  env.TRUST_PROXY_HOPS='9';
+  await start(/TRUST_PROXY_HOPS/);
+  env.TRUST_PROXY_HOPS='1';
   let saved;
   await start(false,async()=>{
     const send=(path,body,Cookie='')=>fetch('http://127.0.0.1:3297/api/admin/'+path,{method:'POST',headers:{Cookie,'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -47,7 +57,7 @@ try{
     await db.query("UPDATE login_limits SET until_at=now()-interval '1 second' WHERE attempts=7");
     const intake=await fetch('http://127.0.0.1:3297/api/cong-dan/trang-thai').then(r=>r.json());
     assert.equal(intake.data.exercise,false);
-    assert.equal(intake.data.duty,null);
+    assert.equal(intake.data.duty,env.DUTY_PHONE);
     const auth=await send('login',{username:'admin',password});
     let cookie=auth.headers.get('set-cookie').split(';')[0];
     assert.equal((await auth.json()).setup,'password');
@@ -83,7 +93,7 @@ try{
     await db.query('UPDATE login_sessions SET expires=0');
     assert.equal((await session()).active,false);
   });
-  if(process.env.PLAYWRIGHT_MODULE){
+  {
     const {commandSetup}=await import('./command-browser.js');
     await start(false,()=>commandSetup(password));
   }

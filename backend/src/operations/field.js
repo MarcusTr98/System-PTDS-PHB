@@ -73,12 +73,31 @@ export async function field(req, path, json, res) {
     return send(true);
   }
   if (path === '/api/nhan-tin' && post) {
-    const { id, incidentId } = validate(
+    const { id, incidentId, assignArea } = validate(
       reportClaim,
       await readJson(req, 512),
       'Kiểm tra lại tin và sự kiện.',
       409
     );
+    if (assignArea) {
+      if (req.user?.access_group !== 'command') throw new HttpError(403, 'Chỉ BCH được gán tổ.');
+      const updated = await withIncidentTransaction(pool, incidentId, async (c) => {
+        const report = await c.query(
+          "UPDATE citizen_status_reports SET area_id=$2 WHERE id=$1 AND incident_id=$3 AND area_id IS NULL AND completed_at IS NULL AND status='can_ho_tro' AND EXISTS(SELECT FROM areas WHERE id=$2 AND NOT is_example) RETURNING id",
+          [id, assignArea, incidentId]
+        );
+        if (report.rowCount)
+          await c.query(
+            'UPDATE sos_reports SET area_id=$2 WHERE citizen_report_id=$1 AND area_id IS NULL',
+            [id, assignArea]
+          );
+        return report;
+      });
+      if (!updated.rowCount)
+        throw new HttpError(409, 'Tin đã thay đổi hoặc tổ không khả dụng. Hãy tải lại.');
+      req.auditTarget = 'Gán tổ · ' + id + ' · ' + assignArea;
+      return send(true);
+    }
     const result = await withIncidentTransaction(pool, (await currentIncident())?.id, async (c) => {
       const accepted = await c.query(
         `UPDATE citizen_status_reports SET accepted_at=now(),accepted_by=$2 WHERE id::text=$1 AND incident_id::text=$3

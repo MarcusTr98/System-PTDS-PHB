@@ -49,7 +49,7 @@ try{
     }
     if(role==='guest'){
       const code=randomUUID();
-      const body={incidentId,areaId,requestId:randomUUID(),status:'can_ho_tro',peopleCount:2,code};
+      const body={incidentId,areaId,requestId:randomUUID(),landmark:'Cổng trường QA',status:'can_ho_tro',peopleCount:2,code};
       await post(req,'cong-dan/trang-thai',body);
       await post(req,'cong-dan/trang-thai',body);
       const result=await req.post(base+'/api/tra-cuu',{data:{code}});
@@ -69,6 +69,16 @@ try{
     assert.equal(!!changed.rows.find(r=>r.id===id).completed_at,command);
     assert.equal(!!changed.rows.find(r=>r.id===id).accepted_at,command);
     assert.equal(changed.rows.find(r=>r.id===move).incident_id,command?incidentId:null);
+    const sample=randomUUID();
+    await db.query("INSERT INTO citizen_status_reports(id,request_id,incident_id,status,people_count,callback_phone) VALUES($1,$2,$3,'can_ho_tro',1,'0123456789')",[sample,randomUUID(),incidentId]);
+    const assigned=await req.post(base+'/api/nhan-tin',{data:{id:sample,incidentId,assignArea:areaId},headers:{'X-Incident-Id':incidentId}});
+    checks.push([role,'assign area',assigned.status(),expected]);
+    const scoped=(await req.get(base+'/api/tinh-hinh'));
+    if(scoped.ok()){
+      const reports=(await scoped.json()).rows;
+      assert.equal(reports.some(r=>r.id===sample && r.callback_phone==='0123456789'),command);
+    }
+    await db.query('DELETE FROM citizen_status_reports WHERE id=$1',[sample]);
     const paths=['tong-quan','diem-so-tan','to-dan-pho','thong-bao-cong-khai','ban-do/cong-khai','cong-dan/trang-thai','tinh-hinh','dieu-hanh/lenh','dieu-hanh/diem','danh-muc/vai-tro','su-kien/hien-tai','danh-sach-can-bo','admin/catalog','bao-cao/su-kien','nhat-ky','dieu-hanh/cau-cuu','admin/users'];
     for(const [k,path] of paths.entries()){
       const expected=k<6||(k<11&&i)||command?200:403;

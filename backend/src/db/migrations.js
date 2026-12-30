@@ -33,11 +33,23 @@ export const migrationFiles = Object.freeze([
   '039_trusted_devices.sql',
   '040_contest.sql',
   '041_command_team.sql',
+  '042_callback.sql',
 ]);
 export function migrationSql(source) {
   // Các tệp cũ có BEGIN/COMMIT riêng. Runner quản lý giao dịch và lịch sử.
   return source.replace(/^\s*(BEGIN|COMMIT);\s*$/gm, '');
 }
+// Permit only the exact old/new pair for the two redacted demo fixtures.
+const redactedHistory = {
+  '025_ten_chi_huy_truong.sql': [
+    '4ab84f1c4de87b7aa8f79a6b9956c529a08c56eb24565590d3864462f85fe4b9',
+    'f2557aad529985941244229907bee8678014aaa31513cdb0067a54acdd60a7a4',
+  ],
+  '040_contest.sql': [
+    '22989cc0cf19ad1fbbb21a35663876201d60fcd9cef5d3bce97761a8922e2f9f',
+    '4b8ee3ca4d83dacac626bbc6c365dc43c0bafb3d30bae102a353fd0417aad438',
+  ],
+};
 export async function runMigrations(pool, { baseline } = {}) {
   const sources = await Promise.all(
     migrationFiles.map(async (file) => {
@@ -62,7 +74,11 @@ export async function runMigrations(pool, { baseline } = {}) {
     const applied = new Map(history.rows.map((r) => [r.filename, r.checksum]));
     for (const [file, checksum] of applied) {
       const source = sources.find((s) => s.file === file);
-      if (!source || source.checksum !== checksum)
+      const pair = redactedHistory[file];
+      if (
+        !source ||
+        (source.checksum !== checksum && !(pair?.[0] === checksum && pair[1] === source.checksum))
+      )
         throw new Error('Lịch sử migration không khớp: ' + file);
     }
     const existing = await client.query("SELECT to_regclass('public.areas') AS areas");

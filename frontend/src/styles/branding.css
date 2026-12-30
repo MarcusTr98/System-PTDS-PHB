@@ -19,7 +19,7 @@
   overflow: hidden;
 }
 .header-title time {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .header-title #current-page {
@@ -179,7 +179,7 @@ input[readonly] {
     font-size: 13px;
   }
   .header-title time {
-    font-size: 11px;
+    font-size: 13px;
   }
   .risk-heading button {
     width: 100%;
@@ -230,7 +230,7 @@ input[readonly] {
   justify-content: space-between;
   gap: 6px 18px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: 13px;
 }
 .site-footer small b {
   color: white;
@@ -259,7 +259,7 @@ input[readonly] {
 }
 #weather small {
   color: #44616a;
-  font-size: 11px;
+  font-size: 13px;
 }
 #weather + .top-actions {
   margin-left: 0;
@@ -281,7 +281,7 @@ input[readonly] {
     align-items: center;
     gap: 2px 10px;
     padding: 4px 6px;
-    font-size: 12px;
+    font-size: 13px;
   }
   #weather + .top-actions {
     margin-left: auto;

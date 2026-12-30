@@ -29,6 +29,8 @@ import { usePublicDirectory } from '../composables/usePublicDirectory.js';
 import PublicSite from '../components/PublicSite.vue';
 const {
   draft,
+  receipt,
+  retry,
   feedback,
   visible,
   open,
@@ -242,6 +244,26 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
               placeholder="Ví dụ: Cổng chợ, số nhà, tên đường"
             />
           </label>
+          <template v-if="condition === 'can_ho_tro'">
+            <label
+              >Số gọi lại (khuyến khích)
+              <input
+                id="citizen-callback"
+                type="tel"
+                autocomplete="tel"
+                maxlength="16"
+                v-model.trim="draft.callback"
+                pattern="(?:0|\+84)[1-9][0-9]{8,9}"
+                title="Nhập số liền nhau, bắt đầu bằng 0 hoặc +84"
+              />
+              <small>Chỉ Ban Chỉ huy xử lý tin được xem số này.</small>
+            </label>
+            <label v-if="!attached && !draft.callback && !draft['citizen-landmark'].trim()">
+              <input type="checkbox" required v-model="draft.unknownLocation" />
+              Tôi không thể cung cấp vị trí, mốc hoặc số gọi lại. Vẫn gửi để báo nguy dù lực lượng có thể
+              không tìm được tôi.
+            </label>
+          </template>
           <UiDropdown ref="extra" id="citizen-extra">
             <summary>Thêm lời nhắn (nếu cần)</summary>
             <textarea
@@ -267,7 +289,26 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
             }}</UiButton
           >
         </form>
-        <p id="citizen-status-result" role="status" aria-live="polite">{{ result }}</p>
+        <p
+          id="citizen-status-result"
+          :class="{ 'pending-result': receipt && !receipt.sent }"
+          role="status"
+          aria-live="polite"
+        >
+          {{ result }}
+        </p>
+        <section v-if="receipt" class="send-receipt" aria-live="polite">
+          <strong v-if="!receipt.sent" role="alert">Tin chưa được máy chủ xác nhận</strong>
+          <p>
+            Giữ kín mã tra cứu <strong class="data-value">{{ receipt.code }}</strong>
+          </p>
+          <template v-if="!receipt.sent">
+            <UiButton type="button" data-tone="primary" :busy="sending" @click="retry"
+              >Thử gửi lại</UiButton
+            >
+            <a data-tone="navigate" :href="'tel:' + (duty || '112')">Gọi {{ duty || '112' }}</a>
+          </template>
+        </section>
         <p class="public-data-note">
           BCH và cán bộ phụ trách nhận tin cùng vị trí nếu có. Không ghi số giấy tờ cá nhân.
         </p>
@@ -288,7 +329,10 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
       <h2>Thông báo của phường</h2>
       <PublicNotices />
     </section>
-    <WeatherPress />
+    <details class="press-archive">
+      <summary>Xem tin báo chí về thời tiết</summary>
+      <WeatherPress />
+    </details>
     <dialog ref="public-areas" id="public-areas" class="entry-modal" aria-labelledby="area-title">
       <header>
         <h2 id="area-title">Danh sách tổ dân phố</h2>
@@ -310,6 +354,9 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
       <p v-if="!areaStatus" role="status">{{ matches.length }} tổ dân phố</p>
       <ol id="public-area-list" :start="(page - 1) * 12 + 1">
         <li v-if="areaStatus">{{ areaStatus }}</li>
+        <li v-else-if="!matches.length">
+          {{ query ? 'Không tìm thấy tổ phù hợp.' : 'Chưa có tổ dân phố.' }}
+        </li>
         <li v-for="row in matches.slice((page - 1) * 12, page * 12)" v-else :key="row.code">
           {{ row.name }}
         </li>
@@ -334,7 +381,5 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
         <PublicSite v-for="site in siteRows" v-else :key="site.code" :site="site" />
       </ul>
     </UiDropdown>
-
-    <a class="public-login" href="#page/login">Đăng nhập cán bộ</a>
   </section>
 </template>

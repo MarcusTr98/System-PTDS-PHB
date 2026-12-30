@@ -1,3 +1,4 @@
+import { dutyPhone } from './shared/schemas.js';
 import { retainCitizenData } from './maintenance/citizen-data.js';
 import { audit } from './realtime/activity.js';
 import { wakeHelp } from './realtime/notifications.js';
@@ -75,6 +76,15 @@ if (process.env.NODE_ENV === 'production') {
     OR EXISTS(SELECT FROM sites WHERE code LIKE 'DEMO-%')
     OR EXISTS(SELECT FROM map_features WHERE marker_origin <> 'catalog') AS demo`);
   if (preview && !rows[0].demo) throw Error('Bản thử chỉ dùng dữ liệu diễn tập.');
+  if (!preview) {
+    const origin = process.env.APP_PUBLIC_URL;
+    if (!origin?.startsWith('https://') || !URL.canParse(origin) || new URL(origin).origin !== origin)
+      throw Error('APP_PUBLIC_URL phải là origin HTTPS của đơn vị, không kèm đường dẫn.');
+    if (!dutyPhone.safeParse(process.env.DUTY_PHONE).success || process.env.DUTY_PHONE_VERIFIED !== '1')
+      throw Error('Xác minh DUTY_PHONE của đơn vị rồi đặt DUTY_PHONE_VERIFIED=1.');
+    if (!/^[0-8]$/.test(process.env.TRUST_PROXY_HOPS ?? ''))
+      throw Error('Đặt TRUST_PROXY_HOPS theo số proxy tin cậy, 0 nếu kết nối trực tiếp.');
+  }
   if (!preview && rows[0].demo) throw Error('Không dùng cơ sở dữ liệu diễn tập cho vận hành.');
 }
 // The runtime role must never need DDL privileges.
@@ -83,13 +93,14 @@ const schema = await pool.query(`SELECT
     AND has_table_privilege(to_regclass(name),'INSERT')
     AND has_table_privilege(to_regclass(name),'UPDATE')
     AND has_table_privilege(to_regclass(name),'DELETE'),false))
+  AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='citizen_status_reports' AND column_name='callback_phone')
   AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='sites' AND column_name='qr_enabled')
   AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='citizen_status_reports' AND column_name='submission_hash')
   AS ready FROM unnest(ARRAY['public.trusted_devices','public.login_limits','public.login_sessions','public.help_jobs']) AS tables(name)`);
 if (!schema.rows[0].ready) {
   await pool.end();
   throw Error(
-    'Kiểm tra migration 039 và quyền đọc, ghi trên trusted_devices, login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.'
+    'Kiểm tra migration 042 và quyền đọc, ghi trên trusted_devices, login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.'
   );
 }
 if (process.env.PG_LOG_STATS === '1') setInterval(() => console.info('pg', poolStats()), 30000).unref();

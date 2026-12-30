@@ -253,11 +253,6 @@ article {
   margin: 10px 0;
 }
 
-.public-login {
-  display: inline-block;
-  margin-top: 14px;
-  font-weight: 650;
-}
 body[data-group='public'] .connection-strip,
 body[data-group='public'] #status {
   display: none;

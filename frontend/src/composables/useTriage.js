@@ -72,12 +72,14 @@ export async function viewReport(row) {
   });
 }
 export const busy = ref(false);
-export async function processReport(row, ticket = false) {
+export async function processReport(row, ticket = false, assignArea = null) {
   if (busy.value) return;
   busy.value = true;
   try {
     const body = { id: row.id, incidentId: intake.value.incident.id };
-    if (ticket) {
+    if (assignArea) {
+      await postRescue('/api/nhan-tin', { ...body, assignArea });
+    } else if (ticket) {
       const { id } = row.ticket_id
         ? { id: row.ticket_id }
         : await postRescue('/api/dieu-hanh/phieu-tu-tin', body);

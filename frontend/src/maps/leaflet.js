@@ -90,17 +90,30 @@ export function mountMap(host) {
     tiles.remove();
     if (roads) return;
     display.tileWarning = missing;
-    const { default: lines } = await import('./roads.json');
+    const { default: lines } = await import('virtual:roads');
     if (signal.aborted || roads || (!failed && navigator.onLine)) return;
     const renderer = L.canvas();
     roads = L.layerGroup(
       lines.map((paths, i) =>
-        L.polyline(paths, {
-          renderer,
-          interactive: false,
-          color: i ? '#af7536' : '#819198',
-          weight: i ? 3 : 1,
-        })
+        L.polyline(
+          paths.map((deltas) => {
+            const points = [];
+            let lat = 0,
+              lng = 0;
+            for (let j = 0; j < deltas.length; j += 2) {
+              lat += deltas[j];
+              lng += deltas[j + 1];
+              points.push([lat / 1e5, lng / 1e5]);
+            }
+            return points;
+          }),
+          {
+            renderer,
+            interactive: false,
+            color: i ? '#af7536' : '#819198',
+            weight: i ? 3 : 1,
+          }
+        )
       )
     ).addTo(map);
     map.attributionControl.addAttribution(

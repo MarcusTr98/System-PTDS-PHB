@@ -32,7 +32,7 @@ export async function handleCitizenStatus(req, path, json, res) {
   const body = validate(
     citizenDraft,
     await readJson(req, 6000),
-    'Kiểm tra mã gửi, trạng thái, số người và vị trí.'
+    'Kiểm tra mã gửi, trạng thái, số người, số gọi lại và vị trí. Nếu chưa biết vị trí, hãy xác nhận gửi ngoại lệ.'
   );
   const urgent = body.urgent ?? false;
   if (
@@ -64,13 +64,14 @@ export async function handleCitizenStatus(req, path, json, res) {
       body.longitude ?? null,
       body.landmark?.trim() || null,
       body.details?.trim() || null,
+      ...(body.callback ? [body.callback] : []),
     ])
   );
   const save = async (client) => {
     const saved = await client.query(
       `INSERT INTO citizen_status_reports
-    (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details,receipt_hash,urgent,submission_hash)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+    (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details,receipt_hash,urgent,submission_hash,callback_phone)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
     ON CONFLICT DO NOTHING RETURNING id,created_at`,
       [
         duty ? null : incident.id,
@@ -85,6 +86,7 @@ export async function handleCitizenStatus(req, path, json, res) {
         receipt,
         urgent,
         fingerprint,
+        body.callback ?? null,
       ]
     );
     if (saved.rowCount && body.status === 'can_ho_tro')
@@ -121,7 +123,7 @@ export async function handleCitizenStatus(req, path, json, res) {
     `SELECT id,created_at,incident_id,transferred_at,status,people_count FROM citizen_status_reports
     WHERE request_id=$1 AND (submission_hash IS NULL OR incident_id IS NOT NULL) AND urgent=$8 AND receipt_hash IS NOT DISTINCT FROM $2 AND area_id IS NOT DISTINCT FROM $3
     AND latitude IS NOT DISTINCT FROM $4 AND longitude IS NOT DISTINCT FROM $5
-    AND landmark IS NOT DISTINCT FROM $6 AND details IS NOT DISTINCT FROM $7`,
+    AND landmark IS NOT DISTINCT FROM $6 AND details IS NOT DISTINCT FROM $7 AND callback_phone IS NOT DISTINCT FROM $9`,
     [
       requestId,
       receipt,
@@ -131,6 +133,7 @@ export async function handleCitizenStatus(req, path, json, res) {
       body.landmark?.trim() || null,
       body.details?.trim() || null,
       urgent,
+      body.callback ?? null,
     ]
   );
   if (

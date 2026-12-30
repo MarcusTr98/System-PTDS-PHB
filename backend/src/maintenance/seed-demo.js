@@ -149,8 +149,8 @@ async function addStaff(name, role, code = '', area = null) {
 }
 try {
   await db.query('BEGIN');
-  await addStaff('Nguyễn Hoàng Việt', 'CHI_HUY_TRUONG');
-  await addStaff('Trần Quang Bằng', 'CHI_HUY_PHO');
+  await addStaff('Cán bộ mẫu A', 'CHI_HUY_TRUONG');
+  await addStaff('Cán bộ mẫu B', 'CHI_HUY_PHO');
   for (const [label, symbol, longitude, latitude] of [
     ['Cơ quan thường trực · BCH quân sự phường Hồng Bàng', 'flag', 106.675, 20.864],
     ['Điểm thường xuyên ngập úng', 'flood', 106.682, 20.861],

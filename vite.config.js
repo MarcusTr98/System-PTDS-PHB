@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { transform } from 'lightningcss';
 import vue from '@vitejs/plugin-vue';
 import tailwind from '@tailwindcss/vite';
 import { readFileSync } from 'node:fs';
@@ -32,6 +33,32 @@ const stylesheets = [
 function shell() {
   return {
     name: 'offline-shell',
+    // Store integer deltas at source precision, independently per road.
+    resolveId(id) {
+      if (id === 'virtual:roads') return '\0roads.js';
+    },
+    load(id) {
+      if (id !== '\0roads.js') return;
+      this.addWatchFile('frontend/src/maps/roads.json');
+      const groups = JSON.parse(read('src/maps/roads.json'));
+      const packed = groups.map((paths) =>
+        paths.map((path) => {
+          let lat = 0,
+            lng = 0;
+          const deltas = [];
+          for (const [y, x] of path) {
+            const a = Math.round(y * 1e5),
+              b = Math.round(x * 1e5);
+            if (a / 1e5 !== y || b / 1e5 !== x) throw Error('Kiểm tra độ chính xác dữ liệu đường');
+            deltas.push(a - lat, b - lng);
+            lat = a;
+            lng = b;
+          }
+          return deltas;
+        })
+      );
+      return 'export default ' + JSON.stringify(packed);
+    },
     generateBundle(_, bundle) {
       for (const name of ['index.html', 'sw.js', 'src/services/outbox.js'])
         this.addWatchFile('frontend/' + name);
@@ -71,8 +98,12 @@ function shell() {
             return readFileSync(file);
           })
         );
-        versionHash.update(source);
-        this.emitFile({ type: 'asset', fileName, source });
+        const output =
+          fileName === 'style.css'
+            ? transform({ filename: fileName, code: source, minify: true }).code
+            : source;
+        versionHash.update(output);
+        this.emitFile({ type: 'asset', fileName, source: output });
       }
       const version = versionHash
         .update(JSON.stringify(shell))

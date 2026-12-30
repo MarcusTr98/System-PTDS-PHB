@@ -140,6 +140,7 @@ Table citizen_status_reports {
   duty_transferred_by "text"
   duty_accepted_by "text"
   submission_hash "text"
+  callback_phone "character varying(16)"
   indexes {
     id [pk]
     receipt_hash [unique]

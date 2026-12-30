@@ -23,6 +23,7 @@ export async function sendCitizen(body) {
           x.body.incidentId === body.incidentId &&
           [
             'urgent',
+            'callback',
             'areaId',
             'landmark',
             'status',
@@ -58,11 +59,5 @@ export async function sendCitizen(body) {
     navigator.serviceWorker?.ready.then((r) => r.sync?.register('citizen-send')).catch(() => {});
   }
   window.dispatchEvent(new Event('outboxchange'));
-  return (
-    (sent
-      ? 'Máy chủ đã nhận tin. Cán bộ chưa xác nhận tiếp nhận.'
-      : 'Đã lưu trên máy, chưa xác nhận gửi thành công. Xem hàng chờ bên dưới.') +
-    ' Giữ kín mã tra cứu ' +
-    item.code
-  );
+  return { sent, code: item.code };
 }

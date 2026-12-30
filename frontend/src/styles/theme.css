@@ -46,7 +46,6 @@ body,
 .mobile-nav a.active,
 .area-menu a[aria-current],
 .header-login,
-.public-login,
 .hero,
 .login-panel form button,
 #citizen-status-open,
@@ -84,10 +83,6 @@ body
 }
 .hero-kicker span {
   background: #9cf2e7;
-}
-.public-login {
-  padding: 11px 18px;
-  border-radius: 11px;
 }
 main button.secondary,
 dialog button.secondary,

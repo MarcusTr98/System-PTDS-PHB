@@ -142,12 +142,14 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal(combined.id,incidentId);
     assert.equal(combined.type,incident.type+' + Ngập');
     const statusPath = '/api/cong-dan/trang-thai';
-    const citizen = { incidentId, requestId:randomUUID(), areaId, status:'can_ho_tro', peopleCount:3 };
+    const citizen = { incidentId, requestId:randomUUID(), areaId, landmark:'Cổng trường QA',status:'can_ho_tro', peopleCount:3 };
     const receipt=randomUUID();
     await request(statusPath,{...citizen,incidentId:undefined},409);
     await request(statusPath,{...citizen,requestId:''},400);
     await request(statusPath,{...citizen,urgent:'yes'},400);
-    const submission={...citizen,code:receipt,urgent:true};
+    await request(statusPath,{...citizen,landmark:' ',peopleCount:1000,urgent:true},400);
+    await request(statusPath,{...citizen,callback:'123'},400);
+    const submission={...citizen,areaId:null,code:receipt,urgent:true,callback:'0123456789'};
     assert.equal((await fetch(base+'/api/updates')).status,403);
     const updates=await fetch(base+'/api/updates',{headers:{Cookie:cookie},signal:AbortSignal.timeout(4000)});
     assert.match(updates.headers.get('content-type'),/event-stream/);
@@ -168,6 +170,11 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const help=concurrent[0].data;
     assert.ok(concurrent.every(r=>r.data.id===help.id));
     assert.equal((await request('/api/tinh-hinh')).rows[0].urgent,true);
+    assert.equal((await request('/api/tinh-hinh')).rows[0].callback_phone,submission.callback);
+    assert.ok(!JSON.stringify(await request('/api/tra-cuu',{code:receipt})).includes(submission.callback));
+    await request('/api/nhan-tin',{id:help.id,incidentId,assignArea:areaId});
+    await request('/api/nhan-tin',{id:help.id,incidentId,assignArea:areaId},409);
+    await request(statusPath,{...submission,callback:'0123456788'},409);
     await request(statusPath,{...submission,urgent:false},409);
     await request(statusPath,{...submission,latitude:20.87,longitude:106.66},409);
     await request(statusPath,{...submission,landmark:'Địa điểm khác'},409);
@@ -183,7 +190,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal((await request('/api/push',{check:true,endpoint:'https://fcm.googleapis.com/test'})).data.registered,false);
     assert.ok((await request('/api/push')).data);
     assert.ok((await request('/api/nhat-ky')).data.length);
-    await request(statusPath,{...citizen,code:receipt});
+    await request(statusPath,{...citizen,code:receipt,callback:submission.callback});
     const deputy=await fetch(base+'/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({username:'chihuypho',password})});
     const accepts=await Promise.all([cookie,deputy.headers.get('set-cookie').split(';')[0]].map(Cookie=>
@@ -307,7 +314,9 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     const other=await fetch(base+'/api/da-doc',{method:'POST',headers:{Cookie:staffCookie,'Content-Type':'application/json'},body:JSON.stringify({id:noArea.id})});
     assert.equal(other.status,404);
     assert.equal((await request('/api/tinh-hinh')).rows.length,3);
-    assert.equal((await (await readAsStaff('/api/tinh-hinh')).json()).rows.length,2);
+    const staffRows=(await (await readAsStaff('/api/tinh-hinh')).json()).rows;
+    assert.equal(staffRows.length,2);
+    assert.ok(staffRows.every(row=>!row.callback_phone));
     const orders='/api/dieu-hanh/lenh';
     const draft={title:'Lệnh hai tổ',summary:'Kiểm thử',areaIds:[areaId,otherArea]};
     cookie=chief;

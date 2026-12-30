@@ -40,11 +40,15 @@ test('Tin ngoài đợt và vị trí phải nhất quán', () => {
   const draft = {
     requestId: randomUUID(),
     duty: true,
-    status: 'can_ho_tro',
+    landmark:'Cổng trường QA',status: 'can_ho_tro',
     peopleCount: 1,
     urgent: true,
   };
   assert.ok(citizenDraft.safeParse(draft).success);
+  const missing={...draft,landmark:'  ',areaId:randomUUID()};
+  assert.equal(citizenDraft.safeParse(missing).success,false);
+  for(const patch of [{unknownLocation:true},{callback:'+84123456789'},{latitude:20,longitude:106}])
+    assert.ok(citizenDraft.safeParse({...missing,...patch}).success);
   for (const patch of [
     { incidentId: randomUUID() },
     { peopleCount: 0 },

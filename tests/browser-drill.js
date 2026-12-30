@@ -101,9 +101,22 @@ try{
   await page.click('.receipt-panel summary');
   await page.waitForSelector('.receipt-panel input[name=code]');
   await page.click('.receipt-panel summary');
+  await page.setViewportSize({width:360,height:740});
+  await page.waitForSelector('#map.leaflet-container');
+  await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+  const rect=await page.locator('#map').boundingBox();
+  console.log('Map 360x740',rect);
+  if(Math.min(740,rect.y+rect.height)-Math.max(0,rect.y)<370)throw Error('Thiếu diện tích bản đồ');
+  if(await page.locator('#layer-areas').isVisible())throw Error('Lớp bản đồ chưa thu gọn');
+  await page.click('.layers-toggle');
+  await page.waitForSelector('#layer-areas');
+  await page.click('.layers-toggle');
   await page.click('.report-entry');
   await page.check('#citizen-status-form [value=can_ho_tro]');
   await page.check('#citizen-urgent');
+  if(!await page.locator('#citizen-status-form input[type=checkbox]:invalid').count())throw Error('Thiếu địa điểm');
+  await page.fill('#citizen-callback','0123456789');
+  if(!await page.locator('#citizen-status-form').evaluate(form=>form.checkValidity()))throw Error('Số gọi lại hợp lệ '+await page.locator('#citizen-status-form :invalid').evaluateAll(els=>els.map(el=>el.id+' '+el.validationMessage)));
   if(process.env.FORM_PREVIEW){
     await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
     await page.screenshot({path:process.env.FORM_PREVIEW+'home.png'});
@@ -253,7 +266,7 @@ try{
   await check();
   await page.setViewportSize({width:430,height:810});await check();
   await page.setViewportSize({width:810,height:430});await check();
-  const item={code:randomUUID(),time:Date.now(),body:{incidentId,areaId,requestId:randomUUID(),peopleCount:2,status:'can_ho_tro'}};
+  const item={code:randomUUID(),time:Date.now(),body:{incidentId,areaId,requestId:randomUUID(),peopleCount:2,landmark:'Cổng trường QA',status:'can_ho_tro'}};
   item.body.code=item.code;
   await page.context().setOffline(true);
   await page.evaluate(async item=>{await citizenBox.put(item);if(await citizenBox.flush())throw Error('offline');},item);
@@ -280,7 +293,7 @@ try{
   await page.fill('#login-ui [name=password]',password);
   await Promise.all([page.waitForEvent('load'),page.click('#login-ui button:not([type=button])')]);
   await page.goto(base+'/#page/workspaces');
-  await post(api,'cong-dan/trang-thai',{duty:true,requestId:randomUUID(),code:randomUUID(),status:'can_ho_tro',peopleCount:2,details:'QA trực ban'});
+  await post(api,'cong-dan/trang-thai',{duty:true,requestId:randomUUID(),code:randomUUID(),landmark:'Cổng trường QA',status:'can_ho_tro',peopleCount:2,details:'QA trực ban'});
   await page.goto(base+'/#page/overview');
   await page.reload();
   await page.click('.dispatch-links a[href="#page/rescue"]');
@@ -395,6 +408,23 @@ try{
   if(!visible)throw Error('Không hiển thị thông báo khi đóng tab');
   await context.close();
   console.log('Duty notification after tab close OK (synthetic push)');
+  const mobile=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await mobile.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+  const guest=await mobile.newPage();
+  guest.setDefaultTimeout(6000);
+  await guest.goto(base+'/#page/public');
+  await guest.tap('#citizen-status-open');
+  await guest.check('#citizen-status-form [value=can_ho_tro]');
+  await guest.fill('#citizen-callback','0123456789');
+  await mobile.setOffline(true);
+  await guest.tap('#citizen-submit');
+  await guest.waitForSelector('.send-receipt [role=alert]');
+  await guest.waitForSelector('.send-receipt a[href^="tel:"]');
+  await mobile.setOffline(false);
+  await guest.locator('#citizen-status-result').filter({hasText:'Máy chủ đã nhận tin'}).waitFor();
+  if(!await guest.evaluate(async()=>{const rows=await citizenBox.list();return rows.length===1 && rows[0].sent && !rows[0].body;}))throw Error('Không thu gọn biên nhận');
+  await mobile.close();
+  console.log('Mobile offline, reconnect and callback cleanup OK');
 } finally{
  await browser?.close();
  child?.kill();

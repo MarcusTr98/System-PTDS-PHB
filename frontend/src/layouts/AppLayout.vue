@@ -179,9 +179,6 @@ function navigation(key, mobile = false) {
         <a href="#page/staff" data-nav="staff" v-bind="navigation('staff')"
           ><UsersRound aria-hidden="true" />Cán bộ</a
         >
-        <a href="#page/login" data-nav="login" v-bind="navigation('login')"
-          ><LogIn aria-hidden="true" />Đăng nhập</a
-        >
         <a href="#page/public" data-nav="public" v-bind="navigation('public')"
           ><Landmark aria-hidden="true" />Cổng thông tin</a
         >
@@ -264,7 +261,15 @@ function navigation(key, mobile = false) {
             <summary id="pending-summary">Tin chờ gửi</summary>
             <div id="pending-list"></div>
           </UiDropdown>
-          <p id="status" class="load-status" role="status" aria-live="polite">{{ display.status }}</p>
+          <p
+            id="status"
+            :hidden="display.live === 'true' && display.status?.startsWith('Cập nhật lúc ')"
+            class="load-status"
+            role="status"
+            aria-live="polite"
+          >
+            {{ display.status }}
+          </p>
           <div id="live-state" :data-live="display.live" role="status">{{ display.liveMessage }}</div>
         </div>
         <UiButton
@@ -294,14 +299,9 @@ function navigation(key, mobile = false) {
       </main>
       <footer class="site-footer">
         <div><strong>Hệ thống đang phát triển</strong></div>
-        <small
-          ><span id="copyright"></span
-          ><span
-            ><b>Marcus Trần</b> · <a href="tel:0907640098">0907.640.098</a> ·
-            <a id="developer-email" href="mailto:marcus.tran2202@gmail.com"
-              >marcus.tran2202@gmail.com</a
-            ></span
-          ></small
+        <small id="copyright"></small>
+        <a v-if="display.dutyPhone" data-tone="navigate" :href="'tel:' + display.dutyPhone"
+          >Gọi trực ban {{ display.dutyPhone }}</a
         >
       </footer>
     </div>
@@ -322,7 +322,7 @@ function navigation(key, mobile = false) {
       ><Landmark aria-hidden="true" />Cổng tin</a
     >
     <UiButton
-      data-tone="primary"
+      data-tone="neutral"
       id="mobile-more"
       @click="display.openDrawer?.()"
       type="button"

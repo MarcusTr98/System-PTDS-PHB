@@ -129,13 +129,13 @@ svg {
 .side-footer small {
   display: block;
   color: #afc8ce;
-  font-size: 12px;
+  font-size: 13px;
   margin-top: 3px;
 }
 .nav-caption,
 .eyebrow,
 .hero-kicker {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 750;
   letter-spacing: 0.13em;
 }
@@ -230,7 +230,7 @@ svg {
   background: #eaf5ef;
   color: #28634d;
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   padding: 5px 10px;
 }
@@ -262,18 +262,18 @@ main {
   align-items: center;
   gap: 10px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .text-button {
   padding: 0;
   color: var(--teal);
   background: transparent;
-  font-size: 12px;
+  font-size: 13px;
   text-decoration: underline;
 }
 .load-status {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
   margin: 3px 0 16px;
 }
 .hero {
@@ -451,7 +451,7 @@ article strong {
   flex-wrap: wrap;
   margin: 13px 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
 }
 .layers label {
   display: flex;
@@ -475,7 +475,7 @@ input[type='checkbox'] {
   z-index: 0;
 }
 #map-note {
-  font-size: 12px;
+  font-size: 13px;
   margin-top: 9px;
 }
 .activity-panel {
@@ -722,7 +722,7 @@ textarea {
     color: var(--muted);
     border-radius: 9px;
     padding: 5px 2px;
-    font-size: 11px;
+    font-size: 13px;
     font-weight: 650;
   }
   .mobile-nav a.active {
@@ -768,7 +768,7 @@ textarea {
 @media (max-width: 520px) {
   .mode-pill {
     padding: 4px 7px;
-    font-size: 11px;
+    font-size: 13px;
   }
   .top-actions {
     gap: 6px;
@@ -810,7 +810,7 @@ textarea {
     margin-bottom: 6px;
   }
   .primary-metrics article span:not(.metric-icon) {
-    font-size: 11px;
+    font-size: 13px;
   }
   .primary-metrics article strong {
     font-size: 23px;

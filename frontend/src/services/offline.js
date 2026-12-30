@@ -31,6 +31,7 @@ async function updateConnection() {
   const pending = await ownPending();
   document.getElementById('sync-pending').hidden = !operator || !pending.length;
   const banner = document.getElementById('connection-status');
+  banner.hidden = navigator.onLine && !pending.length && document.body.dataset.group !== 'public';
   banner.textContent =
     (navigator.onLine ? 'Có kết nối mạng' : 'Đang ngoại tuyến') +
     ' · ' +

@@ -1,4 +1,5 @@
 <script setup>
+import ReportContext from './ReportContext.vue';
 import PageNumbers from './PageNumbers.vue';
 import IncidentContact from './IncidentContact.vue';
 import { ref, onUnmounted } from 'vue';
@@ -8,6 +9,7 @@ import { dutyCount } from '../composables/useDispatch.js';
 import { ask } from '../services/ui.js';
 const props = defineProps({ incident: Object });
 const rows = ref([]),
+  loading = ref(false),
   error = ref(''),
   busy = ref(false),
   now = ref(Date.now()),
@@ -28,6 +30,7 @@ let version = 0;
 async function load() {
   if (document.body.dataset.group !== 'command' || document.hidden) return;
   const id = ++version;
+  loading.value = true;
   try {
     const result = await getData(`/api/truc-ban?filter=${filter.value}&page=${page.value}`);
     if (id !== version) return;
@@ -41,6 +44,8 @@ async function load() {
     error.value = '';
   } catch (e) {
     if (id === version) error.value = e.message;
+  } finally {
+    if (id === version) loading.value = false;
   }
 }
 async function save(row, target, result) {
@@ -102,6 +107,15 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
       ký nhận tin.
     </p>
     <p v-if="error" role="alert">{{ error }}</p>
+    <p v-else-if="!rows.length" role="status">
+      {{
+        loading
+          ? 'Đang tải tin trực ban…'
+          : filter === 'active'
+            ? 'Không có tin chờ xử lý.'
+            : 'Không có tin phù hợp với bộ lọc.'
+      }}
+    </p>
     <article v-for="row in rows" :key="row.id">
       <strong
         >{{ row.urgent ? 'KHẨN · ' : '' }}{{ row.status === 'an_toan' ? 'An toàn' : 'Cần hỗ trợ' }} ·
@@ -111,6 +125,11 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
         <strong v-if="row.area" class="data-value">{{ row.area }} · </strong
         ><strong v-if="row.landmark" class="data-value">{{ row.landmark }} · </strong>{{ row.details }}
       </p>
+      <ReportContext
+        v-if="row.status === 'can_ho_tro' && !row.completed_at && !row.transferred_at"
+        :row="row"
+        :show-wait="false"
+      />
       <IncidentContact :area="row.area" :lat="row.latitude" :lng="row.longitude" :label="row.landmark" />
       <p v-if="row.push_failed" class="late">Chưa có xác nhận hiển thị thông báo</p>
       <p v-if="row.accepted_at && (!row.transferred_at || row.duty_accepted_by)">

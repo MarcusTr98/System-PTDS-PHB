@@ -14,7 +14,7 @@ body {
   line-height: 1.35;
 }
 #sidebar .nav-caption {
-  font-size: 10px;
+  font-size: 13px;
   letter-spacing: 0.16em;
   margin: 25px 12px 12px;
 }
@@ -50,14 +50,11 @@ body .topbar {
   box-shadow: none;
   border-bottom: 1px solid var(--line);
 }
-body .header-login,
-.public-home .public-login {
+body .header-login {
   gap: 8px;
   box-shadow: none;
   border-radius: 7px;
   font-weight: 600;
-}
-body .header-login {
   align-items: center;
   justify-content: center;
 }
@@ -89,7 +86,7 @@ body dialog h2 {
 }
 body main .eyebrow {
   color: var(--teal);
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.12em;
   margin-bottom: 6px;
 }
@@ -302,7 +299,7 @@ body main .login-panel .info-tip {
   gap: 10px;
 }
 #public-home .portal-label {
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.135em;
   text-transform: uppercase;
   font-weight: 750;
@@ -486,9 +483,6 @@ body main .login-panel .info-tip {
 #public-home .public-cards :is(button, a):hover {
   text-decoration: underline;
 }
-#public-home .public-login {
-  justify-self: start;
-}
 @media (max-width: 1150px) {
   #public-home .urgent-calls a[href^='tel:']:not(#duty-call) {
     flex-direction: column;
@@ -539,7 +533,7 @@ body main .login-panel .info-tip {
     gap: 5px;
   }
   #public-home .urgent-calls a[href^='tel:']:not(#duty-call) {
-    font-size: 12px;
+    font-size: 13px;
     min-height: 66px;
   }
   #public-home .urgent-calls a:not(#duty-call) b {
@@ -905,7 +899,7 @@ dialog > button.dialog-close:is(:hover, :focus-visible) {
 .side-nav .nav-group {
   display: block;
   margin: 12px 12px 3px;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.075em;
   text-transform: uppercase;
   font-weight: 700;
@@ -2282,5 +2276,129 @@ body main .visit-summary.near-limit b {
     opacity: 1 !important;
     filter: none !important;
     border-color: transparent !important;
+  }
+}
+
+body main .layers-toggle {
+  display: none;
+}
+body main .report-context,
+body main .send-receipt {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-block: 8px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+body main .send-receipt {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.send-receipt [role='alert'],
+.report-context > strong {
+  color: var(--danger);
+}
+body main .report-context a,
+body main .send-receipt a,
+.site-footer a[data-tone] {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 8px 12px;
+  color: white;
+  background: #0968ad;
+  border-radius: 8px;
+  font-weight: 600;
+}
+body main .press-archive summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--teal);
+}
+body main .press-archive summary::before {
+  content: '▸';
+  margin-right: 8px;
+}
+body main .press-archive[open] summary::before {
+  content: '▾';
+}
+body main [data-view='overview'] .hero {
+  min-height: 0;
+  padding-block: 16px;
+}
+body main .live-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+body main .live-strip :is(.connection-strip, #status, #live-state),
+body .nav-caption,
+body .hero-kicker,
+body .eyebrow,
+body .site-footer small {
+  font-size: 14px;
+}
+body main .hint-host button.info-tip,
+body main #public-home .info-tip {
+  min-width: 44px;
+  min-height: 44px;
+}
+body .mobile-nav #mobile-more {
+  background: #f1f5f9;
+  color: #475569;
+}
+@media (max-width: 800px) {
+  body main input,
+  body main textarea,
+  body main select {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  body[data-page='map'] main #shared-map:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+  }
+  body[data-page='map'] #shared-map .map-surface {
+    order: -3;
+    min-width: 0;
+  }
+  body[data-page='map'] #shared-map .guest-map-actions {
+    order: -2;
+  }
+  body[data-page='map'] #shared-map .layer-panel {
+    order: -1;
+    padding: 0;
+    margin: 0;
+  }
+  body[data-page='map'] #shared-map .layers-toggle {
+    display: inline-flex;
+    min-height: 44px;
+  }
+  body[data-page='map'] #shared-map .layer-panel h3,
+  body[data-page='map'] #shared-map .layer-panel:not(.layers-open) #map-layers {
+    display: none;
+  }
+  body[data-page='map'] main #shared-map #map {
+    height: clamp(280px, 61dvh, 620px);
+  }
+  body[data-page='map'] main .page-heading[data-view='map'] {
+    margin: 0;
+    padding-block: 4px;
+  }
+  body[data-page='map'] .page-heading .eyebrow {
+    display: none;
+  }
+  body main .case-actions select {
+    min-width: 0;
+    max-width: 100%;
   }
 }

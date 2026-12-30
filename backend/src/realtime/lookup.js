@@ -8,6 +8,7 @@ import { wakeHelp } from './notifications.js';
 const receipt = z.object({ code: z.guid() });
 const change = receipt.extend({
   status: z.enum(['an_toan', 'can_ho_tro']),
+  unknownLocation: z.boolean().optional(),
   count: z.number().int().min(1).max(1000),
 });
 export async function lookup(req, b, send) {
@@ -15,7 +16,7 @@ export async function lookup(req, b, send) {
   validate(receipt, b, 'Kiểm tra mã tra cứu.');
   const row = (
     await pool.query(
-      `SELECT r.id,r.incident_id,r.status,r.people_count,r.created_at,r.updated_at,r.accepted_at,r.completed_at,
+      `SELECT (r.latitude IS NULL AND nullif(trim(r.landmark),'') IS NULL AND r.callback_phone IS NULL) AS needs_location,r.id,r.incident_id,r.status,r.people_count,r.created_at,r.updated_at,r.accepted_at,r.completed_at,
     coalesce(i.name,'Hàng chờ trực ban') AS name,(i.status='dang_dien_ra' OR r.incident_id IS NULL) AS active FROM citizen_status_reports r LEFT JOIN incidents i ON i.id=r.incident_id
     WHERE receipt_hash=$1`,
       [hashCode(b.code)]
@@ -25,6 +26,11 @@ export async function lookup(req, b, send) {
   req.auditTarget = row.id;
   if ('status' in b) {
     validate(change, b, 'Kiểm tra số người và tình trạng.');
+    if (b.status === 'can_ho_tro' && row.needs_location && !b.unknownLocation)
+      throw new HttpError(
+        400,
+        'Tin thiếu vị trí và số gọi lại. Xác nhận báo nguy khi chưa xác định được vị trí.'
+      );
     const update = async (c) => {
       const result = await c.query(
         `UPDATE citizen_status_reports

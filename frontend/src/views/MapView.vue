@@ -5,6 +5,7 @@ import CitizenReceipts from '../components/CitizenReceipts.vue';
 import { LocateFixed, RadioTower, Download } from 'lucide-vue-next';
 import MapReporting from '../components/MapReporting.vue';
 import { watch, ref } from 'vue';
+const layersOpen = ref(false);
 const help = ref(null);
 watch(
   () => display.mapVisible,
@@ -78,7 +79,7 @@ function jumpToSites() {
   >
     <div class="guest-map-actions" :hidden="display.page !== 'map' || display.command">
       <div id="guest-locate"></div>
-      <button class="report-entry" type="button" @click="startReport">
+      <button data-tone="primary" class="report-entry" type="button" @click="startReport">
         <RadioTower :size="18" aria-hidden="true" />
         {{ display.group === 'staff' ? 'Báo hộ người dân' : 'Báo tình trạng' }}
       </button>
@@ -94,9 +95,18 @@ function jumpToSites() {
         >Tìm điểm và xem số chỗ ↓</UiButton
       >
     </div>
-    <div class="map-data layer-panel">
+    <div class="map-data layer-panel" :class="{ 'layers-open': layersOpen }">
+      <UiButton
+        class="layers-toggle"
+        data-tone="secondary"
+        type="button"
+        aria-controls="map-layers"
+        :aria-expanded="layersOpen"
+        @click="layersOpen = !layersOpen"
+        >{{ layersOpen ? 'Đóng lớp' : 'Lớp bản đồ' }}</UiButton
+      >
       <h3>Lớp bản đồ và loại nguy cơ</h3>
-      <div class="layers">
+      <div id="map-layers" class="layers">
         <label><UiInput type="checkbox" id="layer-areas" checked /> Tổ dân phố</label
         ><label><UiInput type="checkbox" id="layer-sites" checked /> Điểm sơ tán</label
         ><label><UiInput type="checkbox" id="layer-features" checked /> Ghim và đường</label
@@ -134,7 +144,7 @@ function jumpToSites() {
       <li v-if="addresses?.length === 0">Chưa có điểm sơ tán được công bố.</li>
       <li v-for="entry in addresses" :key="entry.code">{{ entry.label }}</li>
     </ul>
-    <div :class="{ 'field-map': display.command }">
+    <div class="map-surface" :class="{ 'field-map': display.command }">
       <LeafletCanvas :active="!!display.mapVisible" />
       <div class="map-actions-block">
         <div id="map-draw-toolbar" class="map-tools" hidden>

@@ -45,6 +45,7 @@ export function usePublicDirectory(check) {
   let stream,
     timer,
     fallback,
+    batchTimer,
     started = false;
   function update(topics) {
     if (document.hidden) return;
@@ -58,11 +59,25 @@ export function usePublicDirectory(check) {
     }
     if (topics.includes('map')) void import('../maps/map-editor.js').then((m) => m.loadMapFeatures());
   }
+  const changes = new Set();
+  function schedule(event) {
+    for (const topic of event.data.split(' ').slice(1)) changes.add(topic);
+    if (batchTimer) return;
+    batchTimer = setTimeout(() => {
+      batchTimer = null;
+      const topics = [...changes];
+      changes.clear();
+      update(topics);
+    }, Math.random() * 500);
+  }
   const initial = ['notices', 'incident', 'map'];
   function disconnect() {
     stream?.close();
     stream = null;
     clearInterval(timer);
+    clearTimeout(batchTimer);
+    batchTimer = null;
+    changes.clear();
     clearTimeout(fallback);
   }
   function connect() {
@@ -72,9 +87,12 @@ export function usePublicDirectory(check) {
       update(initial);
       return;
     }
-    timer = setInterval(() => {
-      if (stream?.readyState !== 1) update(initial);
-    }, 30000);
+    timer = setInterval(
+      () => {
+        if (stream?.readyState !== 1) update(initial);
+      },
+      30000 + Math.random() * 5000
+    );
     if (!window.EventSource) {
       update(initial);
       return;
@@ -82,7 +100,7 @@ export function usePublicDirectory(check) {
     // Read once after subscribing. A slow SSE handshake must not block the form.
     fallback = setTimeout(() => update(initial), 1000);
     stream = new EventSource('/api/public-updates');
-    stream.onmessage = (e) => update(e.data.split(' ').slice(1));
+    stream.onmessage = schedule;
     stream.onopen = () => {
       clearTimeout(fallback);
       update(initial);

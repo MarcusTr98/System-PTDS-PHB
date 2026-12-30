@@ -1,7 +1,7 @@
 import { pool } from '../db/database.js';
 export function situation(incident, user) {
   return pool.query(
-    `SELECT r.id,r.urgent,r.status,r.people_count,
+    `SELECT CASE WHEN r.completed_at IS NULL AND r.status='can_ho_tro' AND $2::boolean THEN r.callback_phone END AS callback_phone,r.id,r.urgent,r.status,r.people_count,
         (r.status='can_ho_tro' AND r.accepted_at IS NULL AND r.completed_at IS NULL AND
          now()>=coalesce(r.updated_at,r.created_at)+CASE WHEN r.urgent THEN interval '1 minute' ELSE interval '3 minutes' END) AS overdue,r.completed_at, (SELECT id FROM sos_reports WHERE citizen_report_id=r.id) AS ticket_id,r.latitude,r.longitude,
         EXISTS(SELECT FROM report_reads WHERE report_id=r.id AND user_id=$4) AS seen,r.updated_at,r.landmark,r.details,r.accepted_at,r.created_at,a.name AS area FROM citizen_status_reports r

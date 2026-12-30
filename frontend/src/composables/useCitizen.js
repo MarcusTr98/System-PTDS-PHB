@@ -1,9 +1,12 @@
+import { sendCitizen } from '../services/citizenDelivery.js';
 import { display } from './useDisplay.js';
 import { watch, reactive, useTemplateRef, nextTick, ref, onUnmounted } from 'vue';
 import { useWindowEvent } from './useWindowEvent.js';
 import { getData } from '../services/api.js';
 export function useCitizen() {
   const draft = reactive({
+    callback: '',
+    unknownLocation: false,
     'citizen-urgent': false,
     'citizen-area': '',
     'citizen-landmark': '',
@@ -18,6 +21,36 @@ export function useCitizen() {
     exercise = ref(false),
     condition = ref(''),
     people = ref(1);
+  const receipt = ref(null);
+  async function retry() {
+    if (sending.value || !receipt.value) return;
+    sending.value = true;
+    try {
+      const item = (await citizenBox.list()).find((x) => x.code === receipt.value.code);
+      if (!item) throw Error('Không còn tin trên máy. Hãy tra cứu mã trước khi gửi tin khác.');
+      const sent = item.sent || (await citizenBox.deliver(item));
+      receipt.value.sent = !!sent;
+      result.value = sent
+        ? 'Máy chủ đã nhận tin.'
+        : 'Chưa xác nhận gửi thành công. Hãy kiểm tra kết nối.';
+      window.dispatchEvent(new Event('outboxchange'));
+    } catch (e) {
+      result.value = e.message;
+    } finally {
+      sending.value = false;
+    }
+  }
+  async function reconcile() {
+    const current = receipt.value;
+    if (!current || current.sent) return;
+    const items = await citizenBox.list().catch(() => []);
+    if (receipt.value === current && items.some((item) => item.code === current.code && item.sent)) {
+      current.sent = true;
+      result.value = 'Máy chủ đã nhận tin.';
+    }
+  }
+  useWindowEvent('outboxchange', reconcile);
+  useWindowEvent('receiptsupdated', reconcile);
   const attached = ref(false);
   let point = null,
     locationRequest = 0,
@@ -30,10 +63,10 @@ export function useCitizen() {
     try {
       const { data } = await getData('/api/cong-dan/trang-thai');
       if (token !== version) return;
-      duty.value = data.duty || '';
+      display.dutyPhone = duty.value = data.duty || '';
       exercise.value = data.exercise;
       if (data.incident) {
-        if (!incident.value && !sending.value) result.value = '';
+        if (!incident.value && !sending.value && !receipt.value) result.value = '';
         incident.value = data.incident.id;
         intake.value = 'Đang tiếp nhận · ' + data.incident.name;
         try {
@@ -57,7 +90,8 @@ export function useCitizen() {
       intake.value = cached
         ? 'Mất kết nối · lưu tin chờ gửi theo sự kiện gần nhất'
         : 'Chưa kiểm tra được kết nối';
-      if (!cached) result.value = 'Tin sẽ được lưu trên máy để gửi trực ban khi có mạng.';
+      if (!cached && !receipt.value && !sending.value)
+        result.value = 'Tin sẽ được lưu trên máy để gửi trực ban khi có mạng.';
     }
   }
   const container = useTemplateRef('panel'),
@@ -142,7 +176,7 @@ export function useCitizen() {
       },
       () => {
         if (token === locationRequest)
-          feedback.value = 'Chưa lấy được vị trí. Bạn vẫn có thể gửi tổ dân phố hoặc mốc gần đó.';
+          feedback.value = 'Chưa lấy được vị trí. Hãy nhập mốc gần đó hoặc số gọi lại.';
       },
       { timeout: 12000, maximumAge: 30000 }
     );
@@ -151,7 +185,15 @@ export function useCitizen() {
     if (sending.value) return;
     const form = event.currentTarget;
     const status = condition.value;
+    const callback = status === 'can_ho_tro' ? draft.callback.replace(/[ .-]/g, '') : '';
     const payload = {
+      callback: callback || undefined,
+      unknownLocation:
+        status === 'can_ho_tro' &&
+        !point &&
+        !callback &&
+        !draft['citizen-landmark'].trim() &&
+        draft.unknownLocation,
       incidentId: incident.value || null,
       duty: !incident.value,
       requestId: crypto.randomUUID(),
@@ -165,15 +207,21 @@ export function useCitizen() {
       details: draft['citizen-details'],
     };
     sending.value = true;
+    receipt.value = null;
     result.value = 'Đang gửi…';
     try {
-      const { sendCitizen } = await import('../services/citizenDelivery.js');
-      result.value = await sendCitizen(payload);
+      receipt.value = await sendCitizen(payload);
+      result.value = receipt.value.sent
+        ? 'Máy chủ đã nhận tin.' + (status === 'can_ho_tro' ? ' Đang chờ cán bộ tiếp nhận.' : '')
+        : 'Đã lưu trên máy. Chưa xác nhận gửi thành công.';
       clear();
+      await nextTick();
+      container.value?.querySelector('.send-receipt')?.scrollIntoView({ block: 'nearest' });
       form.reset();
       people.value = 1;
       condition.value = '';
-      for (const key in draft) draft[key] = key === 'citizen-urgent' ? false : '';
+      for (const key in draft)
+        draft[key] = ['citizen-urgent', 'unknownLocation'].includes(key) ? false : '';
       extra.value.$el.open = false;
       window.dispatchEvent(new Event('statussent'));
       feedback.value = '';
@@ -185,6 +233,8 @@ export function useCitizen() {
   }
   return {
     draft,
+    receipt,
+    retry,
     feedback,
     visible,
     attached,

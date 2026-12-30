@@ -1,4 +1,6 @@
 <script setup>
+import { openTicket } from '../composables/useTriage.js';
+import UiButton from './UiButton.vue';
 import { ref, watch } from 'vue';
 import { snapshotData as data, timestamp, selectMetric, useHours } from '../composables/useDashboard.js';
 const { hours, range } = useHours();
@@ -64,6 +66,9 @@ function focus(code) {
     <div v-for="r in data?.waiting.slice(0, 3)" :key="r.id">
       {{ r.urgent ? 'Khẩn cấp · ' : '' }}{{ r.area || 'Chưa rõ tổ' }} · {{ r.people_count }} người ·
       {{ new Date(r.created_at).toLocaleTimeString('vi-VN') }}
+      <UiButton type="button" data-tone="navigate" @click="openTicket(r.id)">{{
+        r.area ? 'Xử lý tin' : 'Gán tổ'
+      }}</UiButton>
     </div>
   </section>
   <section class="hour-panel">

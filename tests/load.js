@@ -83,7 +83,7 @@ try {
   const report = {
     duty: true,
     requestId: randomUUID(),
-    status: 'can_ho_tro',
+    unknownLocation:true, status: 'can_ho_tro',
     peopleCount: 2,
     code: randomUUID(),
   };
@@ -137,7 +137,8 @@ try {
   assert.deepEqual(replays.map((x) => x.status).sort(), [200, 201]);
   const id = replays[0].data.id;
   assert.equal((await call(status, { ...late, peopleCount: 9 })).status, 409);
-  const edit = { code: late.code, status: 'can_ho_tro', count: 4 };
+  const edit = { code: late.code, unknownLocation:true, status: 'can_ho_tro', count: 4 };
+  assert.equal((await call('/api/tra-cuu',{...edit,unknownLocation:false})).status,400);
   assert.equal((await call('/api/tra-cuu', edit)).data.people_count, 4);
   assert.equal((await call(status, late)).data.id, id);
   assert.equal((await call(queue, { id, result: 'Xong' })).status, 409);
@@ -202,7 +203,7 @@ try {
   const items = Array.from({ length: 300 }, (_, i) => ({
     requestId: randomUUID(),
     incidentId,
-    status: i % 2 ? 'an_toan' : 'can_ho_tro',
+    landmark:"Cổng trường QA",status: i % 2 ? 'an_toan' : 'can_ho_tro',
     peopleCount: 1,
   }));
   async function send(body, i) {

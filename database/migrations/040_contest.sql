@@ -6,8 +6,8 @@ UPDATE users SET staff_id=(SELECT staff_id FROM previous) WHERE username='truong
 UPDATE work_roles SET name='Trưởng ban BCH' WHERE code='CHI_HUY_TRUONG';
 UPDATE work_roles SET name='Phó Trưởng ban BCH' WHERE code='CHI_HUY_PHO';
 UPDATE work_roles SET name='Tổ đội trưởng dân quân' WHERE code='THUONG_TRUC_DAN_SU';
-UPDATE staff SET name='Nguyễn Hoàng Việt' WHERE demo_key='CHI_HUY_TRUONG' AND name='Trần Quang Bằng';
-UPDATE staff SET name='Trần Quang Bằng' WHERE demo_key='CHI_HUY_PHO' AND name='Ngô Văn B';
+UPDATE staff SET name='Cán bộ mẫu A' WHERE demo_key='CHI_HUY_TRUONG' AND name='Cán bộ mẫu A';
+UPDATE staff SET name='Cán bộ mẫu B' WHERE demo_key='CHI_HUY_PHO' AND name='Ngô Văn B';
 ALTER TABLE public_notices ADD COLUMN expires_at timestamptz;
 ALTER TABLE order_recipients ADD COLUMN result_data jsonb;
 CREATE OR REPLACE FUNCTION sync_staff_user() RETURNS trigger LANGUAGE plpgsql AS $$

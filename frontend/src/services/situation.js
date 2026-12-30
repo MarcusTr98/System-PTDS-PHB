@@ -21,7 +21,17 @@ export function startSituation() {
   const controller = new AbortController();
   const listen = (target, type, fn) => target.addEventListener(type, fn, { signal: controller.signal });
   const timers = new Set();
-  const poll = (fn, ms) => timers.add(setInterval(fn, ms));
+  let failures = 0;
+  function poll(fn, ms) {
+    const interval = Math.min(60000, ms * 2 ** failures);
+    delay(
+      () => {
+        if (!document.hidden && navigator.onLine) fn();
+        poll(fn, ms);
+      },
+      interval + Math.random() * 1200
+    );
+  }
   const delay = (fn, ms) => {
     if (controller.signal.aborted) return;
     const id = setTimeout(() => {
@@ -127,12 +137,14 @@ export function startSituation() {
         render();
       }
       lastSync = new Date().toLocaleTimeString('vi-VN');
+      failures = 0;
       stale = false;
       updateBadge();
       display.situationTime = data.incident
         ? data.incident.name + ' · ' + new Date().toLocaleTimeString('vi-VN')
         : 'Chưa mở sự kiện';
     } catch (error) {
+      failures = Math.min(3, failures + 1);
       stale = true;
       updateBadge();
       if (error.status === 403) {
@@ -277,7 +289,7 @@ export function startSituation() {
           document.querySelector('dialog[open],.report-overlay,main form[data-editing]')
         )
           void load();
-        void sync(topics);
+        delay(() => void sync(topics), Math.random() * 450);
       };
     }
     updateBadge();

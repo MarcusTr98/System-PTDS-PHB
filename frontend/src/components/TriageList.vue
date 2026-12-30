@@ -1,7 +1,9 @@
 <script setup>
 import PagedGrid from '../components/PagedGrid.vue';
 import IncidentContact from './IncidentContact.vue';
-import { computed } from 'vue';
+import UiButton from './UiButton.vue';
+import ReportContext from './ReportContext.vue';
+import { computed, reactive, ref } from 'vue';
 import {
   pending,
   selectedTicket,
@@ -10,13 +12,49 @@ import {
   mark,
   processReport,
 } from '../composables/useTriage.js';
-import { display } from '../composables/useDisplay.js';
-const filtered = computed(() =>
-  selectedTicket.value ? pending.value.filter((r) => r.id === selectedTicket.value) : pending.value
-);
+import { display, areaOptions } from '../composables/useDisplay.js';
+const areas = reactive({});
+const comparison = ref(null);
+const similar = computed(() => {
+  const groups = new Map(),
+    result = new Map();
+  for (const r of [...pending.value].sort(
+    (a, b) => Date.parse(a.created_at) - Date.parse(b.created_at)
+  )) {
+    const key =
+      r.landmark?.trim().toLowerCase() ||
+      (r.latitude != null ? Number(r.latitude).toFixed(4) + ',' + Number(r.longitude).toFixed(4) : null);
+    if (!key) continue;
+    const other = groups.get(key);
+    if (other && Math.abs(Date.parse(other.created_at) - Date.parse(r.created_at)) <= 600000) {
+      const group = result.get(other.id) || new Set([other.id]);
+      group.add(r.id);
+      result.set(other.id, group);
+      result.set(r.id, group);
+    }
+    groups.set(key, r);
+  }
+  return result;
+});
+const filtered = computed(() => {
+  const group = similar.value.get(comparison.value);
+  if (group) return pending.value.filter((r) => group.has(r.id));
+  return selectedTicket.value
+    ? pending.value.filter((r) => r.id === selectedTicket.value)
+    : pending.value;
+});
 </script>
 <template>
-  <button v-if="selectedTicket" type="button" class="secondary" @click="selectedTicket = null">
+  <button
+    v-if="selectedTicket || comparison"
+    data-tone="secondary"
+    type="button"
+    class="secondary"
+    @click="
+      selectedTicket = null;
+      comparison = null;
+    "
+  >
     Tất cả tin chờ ({{ pending.length }})
   </button>
   <p v-if="!filtered.length">
@@ -29,7 +67,7 @@ const filtered = computed(() =>
           >{{ r.people_count }} người</strong
         ><span>{{ r.accepted_at ? 'Đã tiếp nhận' : 'Chờ nhận' }}</span
         ><strong class="late-case" v-if="r.urgent || r.overdue">{{
-          r.urgent ? 'KHẨN' : 'Quá hạn tiếp nhận'
+          [r.urgent ? 'KHẨN' : '', r.overdue ? 'Quá hạn tiếp nhận' : ''].filter(Boolean).join(' · ')
         }}</strong>
       </div>
       <p class="case-detail">
@@ -44,6 +82,26 @@ const filtered = computed(() =>
         }}
       </p>
 
+      <ReportContext :row="r" />
+      <UiButton
+        v-if="similar.has(r.id) && !similar.has(comparison)"
+        type="button"
+        data-tone="secondary"
+        @click="comparison = r.id"
+        >Đối chiếu <strong class="data-value">{{ similar.get(r.id).size }}</strong> tin có thể
+        trùng</UiButton
+      >
+      <form
+        v-if="display.command && !r.area"
+        class="case-actions"
+        @submit.prevent="processReport(r, false, areas[r.id])"
+      >
+        <select required aria-label="Chọn tổ phụ trách" v-model="areas[r.id]">
+          <option :value="undefined" disabled>Chọn tổ phụ trách</option>
+          <option v-for="area in areaOptions" :key="area.id" :value="area.id">{{ area.name }}</option>
+        </select>
+        <UiButton type="submit" data-tone="edit" :busy="busy" :disabled="!areas[r.id]">Gán tổ</UiButton>
+      </form>
       <div class="case-actions">
         <IncidentContact :area="r.area" v-if="display.command" />
         <button

@@ -104,7 +104,7 @@
   color: #536974;
 }
 #activity-log time {
-  font-size: 12px;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
 #activity-log .actor {
@@ -116,7 +116,7 @@
   color: #146049;
   border-radius: 6px;
   padding: 3px 8px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 #activity-log .failed .outcome {

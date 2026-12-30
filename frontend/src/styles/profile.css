@@ -12,7 +12,7 @@
   min-width: 0;
 }
 .header-title small {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
 }
 .header-title strong {
@@ -152,7 +152,7 @@ body[data-page='login'] .header-login {
   #profile-link span {
     display: block;
     max-width: calc(100vw - 260px);
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 @media (max-width: 800px) {
@@ -169,6 +169,6 @@ body[data-page='login'] .header-login {
 @media (max-width: 360px) {
   .mobile-nav a,
   .mobile-nav button {
-    font-size: 10px;
+    font-size: 13px;
   }
 }

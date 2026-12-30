@@ -130,10 +130,13 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
         /></label>
       </div>
       <p id="rescue-filter-count" class="muted tabular-nums" role="status">
-        <template v-if="ready">{{ visible.length }} / {{ rows.length }} tin</template>
+        <template v-if="ready">{{ visible.length }} / {{ rows.length }} tin</template
+        ><template v-else>Đang tải phiếu cứu hộ…</template>
       </p>
       <div id="rescue-list">
-        <p class="empty-state" v-if="ready && !visible.length">Chưa có tin phù hợp.</p>
+        <p class="empty-state" v-if="ready && !visible.length">
+          {{ filtered ? 'Không có phiếu phù hợp với bộ lọc.' : 'Chưa có phiếu cứu hộ.' }}
+        </p>
         <RescueCard
           :ref="(card) => (card ? tickets.set(item.id, card) : tickets.delete(item.id))"
           v-for="item in visible"

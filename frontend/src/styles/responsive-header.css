@@ -90,14 +90,14 @@ main .page-heading.hint-host > button.info-tip:not(.text-button) {
   #weather .weather-compact {
     display: block;
     text-align: center;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     white-space: nowrap;
   }
   .weather-compact:after {
     content: attr(data-detail);
     display: block;
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 500;
   }
   #account-menu summary {
@@ -201,7 +201,7 @@ main .page-heading.hint-host > button.info-tip:not(.text-button) {
   }
   .mobile-nav a,
   .mobile-nav button {
-    font-size: 12px;
+    font-size: 13px;
   }
   .workspace main .hint-host > button.info-tip:not(.text-button) {
     width: 30px;
@@ -219,10 +219,10 @@ main .page-heading.hint-host > button.info-tip:not(.text-button) {
     display: none;
   }
   #weather .weather-compact {
-    font-size: 11px;
+    font-size: 13px;
   }
   .header-title b {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 @media (max-width: 800px) {

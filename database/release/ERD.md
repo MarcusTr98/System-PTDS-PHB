@@ -115,6 +115,7 @@ erDiagram
     text duty_transferred_by
     text duty_accepted_by
     text submission_hash
+    character_varying_16_ callback_phone
   }
   users |o..o{ citizen_status_reports : accepted_by
   areas |o..o{ citizen_status_reports : area_id

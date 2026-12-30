@@ -73,6 +73,8 @@ function message(field) {
     return 'Nhập tối đa ' + field.maxLength + ' ký tự.';
   if (field.minLength > 0 && v.length < field.minLength)
     return 'Nhập ít nhất ' + field.minLength + ' ký tự.';
+  if (field.id === 'citizen-callback')
+    return state.patternMismatch ? 'Nhập số liền nhau, bắt đầu bằng 0 hoặc +84.' : '';
   if (type === 'tel' && !/^0\d{9}$/.test(v.replace(/[ .-]/g, '').replace(/^\+84/, '0')))
     return 'Nhập số điện thoại 10 chữ số bắt đầu bằng 0 hoặc dùng đầu số +84.';
   if (type === 'url') {

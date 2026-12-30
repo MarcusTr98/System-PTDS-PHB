@@ -39,7 +39,16 @@ globalThis.citizenBox = (() => {
       response = await fetch('/api/cong-dan/trang-thai', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(item.body),
+        // Old queued requests predate the explicit unknown-location checkbox.
+        body: JSON.stringify(
+          item.body.status === 'can_ho_tro' &&
+            !('unknownLocation' in item.body) &&
+            item.body.latitude == null &&
+            !item.body.landmark?.trim() &&
+            !item.body.callback
+            ? { ...item.body, unknownLocation: true }
+            : item.body
+        ),
         signal: AbortSignal.timeout?.(15000),
       });
       data = await response.json();

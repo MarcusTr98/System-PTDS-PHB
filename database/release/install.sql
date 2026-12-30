@@ -708,11 +708,11 @@ INSERT INTO schema_migrations(filename,checksum) VALUES ('024_users.sql','9179c1
 
 -- 025_ten_chi_huy_truong.sql
 -- Chỉ thay tên mẫu của tài khoản chỉ huy trưởng, giữ nguyên hồ sơ đã chỉnh sửa.
-UPDATE staff s SET name='Trần Quang Bằng'
+UPDATE staff s SET name='Cán bộ mẫu A'
 FROM users u WHERE u.staff_id=s.id AND u.username='admin'
 AND s.role='CHI_HUY_TRUONG' AND s.name='Trần Văn A';
 
-INSERT INTO schema_migrations(filename,checksum) VALUES ('025_ten_chi_huy_truong.sql','4ab84f1c4de87b7aa8f79a6b9956c529a08c56eb24565590d3864462f85fe4b9');
+INSERT INTO schema_migrations(filename,checksum) VALUES ('025_ten_chi_huy_truong.sql','f2557aad529985941244229907bee8678014aaa31513cdb0067a54acdd60a7a4');
 
 -- 026_password.sql
 ALTER TABLE users ADD COLUMN password_hash text;
@@ -904,8 +904,8 @@ UPDATE users SET staff_id=(SELECT staff_id FROM previous) WHERE username='truong
 UPDATE work_roles SET name='Trưởng ban BCH' WHERE code='CHI_HUY_TRUONG';
 UPDATE work_roles SET name='Phó Trưởng ban BCH' WHERE code='CHI_HUY_PHO';
 UPDATE work_roles SET name='Tổ đội trưởng dân quân' WHERE code='THUONG_TRUC_DAN_SU';
-UPDATE staff SET name='Nguyễn Hoàng Việt' WHERE demo_key='CHI_HUY_TRUONG' AND name='Trần Quang Bằng';
-UPDATE staff SET name='Trần Quang Bằng' WHERE demo_key='CHI_HUY_PHO' AND name='Ngô Văn B';
+UPDATE staff SET name='Cán bộ mẫu A' WHERE demo_key='CHI_HUY_TRUONG' AND name='Cán bộ mẫu A';
+UPDATE staff SET name='Cán bộ mẫu B' WHERE demo_key='CHI_HUY_PHO' AND name='Ngô Văn B';
 ALTER TABLE public_notices ADD COLUMN expires_at timestamptz;
 ALTER TABLE order_recipients ADD COLUMN result_data jsonb;
 CREATE OR REPLACE FUNCTION sync_staff_user() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -920,7 +920,7 @@ BEGIN
   RETURN NEW;
 END $$;
 
-INSERT INTO schema_migrations(filename,checksum) VALUES ('040_contest.sql','22989cc0cf19ad1fbbb21a35663876201d60fcd9cef5d3bce97761a8922e2f9f');
+INSERT INTO schema_migrations(filename,checksum) VALUES ('040_contest.sql','4b8ee3ca4d83dacac626bbc6c365dc43c0bafb3d30bae102a353fd0417aad438');
 
 -- 041_command_team.sql
 -- Keep historical authors and approvals intact while retiring secretary access.
@@ -940,4 +940,10 @@ BEGIN
 END $$;
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('041_command_team.sql','17af703d221d770dbc1c936979ee80465307ce4a68cb5402089a3d57035e85e5');
+
+-- 042_callback.sql
+ALTER TABLE citizen_status_reports ADD COLUMN callback_phone varchar(16)
+ CHECK (callback_phone ~ '^(0[1-9][0-9]{8,9}|[+]84[1-9][0-9]{8,9})$');
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('042_callback.sql','412a095121d7c5ba095b12b7772691b8a1c7ac53ad8d7c85bd5e8c8ffcf9f781');
 COMMIT;

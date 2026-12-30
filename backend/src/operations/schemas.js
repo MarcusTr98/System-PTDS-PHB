@@ -30,6 +30,12 @@ export const citizenDraft = z
     requestId: text(100),
     incidentId: id.nullish(),
     duty: z.boolean().optional(),
+    callback: z
+      .string()
+      .trim()
+      .regex(/^(0[1-9]\d{8,9}|\+84[1-9]\d{8,9})$/)
+      .optional(),
+    unknownLocation: z.boolean().optional(),
     code: z.uuid().nullish(),
     status: z.enum(['an_toan', 'can_ho_tro']),
     peopleCount: z.number().int().min(1).max(1000),
@@ -44,7 +50,10 @@ export const citizenDraft = z
     (r) =>
       (r.latitude == null) === (r.longitude == null) &&
       (!r.urgent || r.status === 'can_ho_tro') &&
-      !(r.duty && r.incidentId)
+      !(r.duty && r.incidentId) &&
+      (r.status === 'an_toan'
+        ? !r.callback
+        : !!(r.latitude != null || r.landmark?.trim() || r.callback || r.unknownLocation))
   );
 export const stockChange = z
   .object({
@@ -90,7 +99,7 @@ export const hazardDraft = z.object({
   incident: id,
 });
 export const hazardDecision = z.object({ id, approved: z.boolean() });
-export const reportClaim = z.object({ id, incidentId: id });
+export const reportClaim = z.object({ id, incidentId: id, assignArea: id.optional() });
 
 export const siteVisit = z.object({
   direction: z.enum(['den', 'di']),

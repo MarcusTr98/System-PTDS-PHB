@@ -38,13 +38,13 @@ jobs:
       - run: npm test
       - run: npm run db:seed:demo
       - run: npm run test:business
+      - run: npx playwright install --with-deps chromium
       - run: node tests/production-drill.js
       - name: Test recovery and 300 simultaneous clients
         run: |
           export PATH="$(pg_config --bindir):$PATH"
           npm run test:load
-      - run: npm install --no-save --package-lock=false playwright@1.66.1
-      - run: npx playwright install --with-deps chromium
+      - run: npm run test:drill
       - run: npm run test:browser
       - run: npm run test:roles
       - run: CLEAN_INSTALL=1 npm run test:browser

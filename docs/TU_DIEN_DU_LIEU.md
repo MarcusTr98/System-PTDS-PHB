@@ -217,6 +217,7 @@ Khóa chính id.
 | `duty_transferred_by` | text | Có | — | Tài khoản chuyển |
 | `duty_accepted_by` | text | Có | — | Tài khoản nhận |
 | `submission_hash` | text | Có | — | Dấu kiểm tra nội dung gửi ban đầu |
+| `callback_phone` | varchar(16) | Có | — | Số gọi lại, chỉ BCH xem khi đang xử lý |
 
 <a id="field_hazards"></a>
 ## Nguy cơ tại hiện trường — `field_hazards`

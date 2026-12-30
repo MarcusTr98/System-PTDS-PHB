@@ -12,14 +12,28 @@ const rows = ref([]),
   status = ref(''),
   count = ref(1),
   panel = ref(null);
+const progress = ref(0),
+  needsLocation = ref(false),
+  unknownLocation = ref(false);
+async function copy(key) {
+  try {
+    await navigator.clipboard.writeText(key);
+    message.value = 'Đã sao chép mã. Giữ kín mã này.';
+  } catch {
+    message.value = 'Chọn và sao chép mã thủ công.';
+  }
+}
 let version = 0;
 async function lookup(key, payload = {}) {
+  progress.value = 0;
+  message.value = 'Đang tra cứu…';
   code.value = key;
   editable.value = false;
   const current = ++version;
   try {
     const { data: r } = await postRescue('/api/tra-cuu', { code: key, ...payload });
     if (current !== version || key !== code.value.trim()) return;
+    progress.value = r.status === 'an_toan' ? 0 : r.completed_at ? 3 : r.accepted_at ? 2 : 1;
     const state = r.completed_at
       ? 'Đã hoàn thành'
       : r.accepted_at
@@ -37,6 +51,8 @@ async function lookup(key, payload = {}) {
       .filter(Boolean)
       .join(' · ');
 
+    needsLocation.value = r.needs_location;
+    unknownLocation.value = false;
     status.value = r.status;
     count.value = r.people_count;
     editable.value = r.active && !r.completed_at && !r.accepted_at;
@@ -46,10 +62,15 @@ async function lookup(key, payload = {}) {
 }
 async function change() {
   if (await ask('Cập nhật tin đã gửi? Khi báo an toàn, tin sẽ rời hàng chờ hỗ trợ.'))
-    await lookup(code.value.trim(), { status: status.value, count: Number(count.value) });
+    await lookup(code.value.trim(), {
+      status: status.value,
+      count: Number(count.value),
+      unknownLocation: unknownLocation.value,
+    });
 }
 async function refresh() {
   const items = await citizenBox.list().catch(() => []);
+  window.dispatchEvent(new Event('receiptsupdated'));
   rows.value = items.sort((a, b) => b.time - a.time);
   if (panel.value && items.some((item) => !item.sent)) panel.value.open = true;
 }
@@ -110,7 +131,10 @@ onUnmounted(() => {
       <article v-for="item in rows" :key="item.code" class="rescue-card">
         <strong>{{ item.sent ? 'Đã gửi' : item.error || 'Chờ gửi · chưa xác nhận' }}</strong>
         <small>{{ new Date(item.time).toLocaleString('vi-VN') }}</small>
-        <p>{{ item.code }}</p>
+        <p>
+          <strong class="data-value">{{ item.code }}</strong>
+        </p>
+        <button type="button" data-tone="secondary" @click="copy(item.code)">Sao chép mã</button>
         <p v-if="item.body">
           {{ item.body.status === 'an_toan' ? 'Báo an toàn' : 'Cần hỗ trợ' }} ·
           {{ item.body.peopleCount }} người
@@ -134,6 +158,7 @@ onUnmounted(() => {
           required
           autocomplete="off"
           @input="
+            progress = 0;
             editable = false;
             message = '';
             version++;
@@ -141,6 +166,15 @@ onUnmounted(() => {
       ><button data-tone="navigate">Tra cứu</button>
     </form>
     <p role="status">{{ message }}</p>
+    <ol v-if="progress" aria-label="Tiến trình cứu hộ">
+      <li
+        v-for="(step, i) in ['Máy chủ nhận tin', 'Cán bộ tiếp nhận', 'Hoàn thành']"
+        :key="step"
+        :aria-current="progress === i + 1 ? 'step' : undefined"
+      >
+        {{ i < progress ? '✓' : 'Chờ' }} {{ step }}
+      </li>
+    </ol>
     <form class="stack-form" :hidden="!editable" @submit.prevent="change">
       <label
         >Tình trạng<select name="status" v-model="status">
@@ -149,7 +183,11 @@ onUnmounted(() => {
         </select></label
       ><label
         >Số người<input type="number" min="1" max="1000" required name="count" v-model="count" /></label
-      ><button data-tone="secondary">Cập nhật tin</button>
+      ><label v-if="needsLocation && status === 'can_ho_tro'"
+        ><input type="checkbox" required v-model="unknownLocation" />Chưa có vị trí hoặc số gọi lại. Tôi
+        vẫn cần báo nguy.</label
+      >
+      <button data-tone="secondary">Cập nhật tin</button>
     </form>
   </details>
 </template>

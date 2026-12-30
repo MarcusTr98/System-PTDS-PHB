@@ -381,10 +381,20 @@ body .top-actions .alert-bell {
   flex: none;
   border-radius: 50%;
 }
-.alert-bell :is(span, i) {
+.alert-bell b {
+  display: none;
+}
+body .top-actions .alert-bell[data-tone='danger'] {
+  background: var(--danger);
+  color: white;
+  border-color: var(--danger);
+  padding: 0;
+}
+.alert-bell span {
   position: absolute;
-  right: -3px;
-  top: -3px;
+  right: -5px;
+  top: -5px;
+  border: 2px solid white;
   background: var(--danger);
   color: white;
   border-radius: 14px;
@@ -393,10 +403,23 @@ body .top-actions .alert-bell {
   line-height: 20px;
   min-width: 20px;
 }
-.alert-bell i {
-  min-width: 10px;
-  height: 10px;
-  top: 4px;
-  right: 4px;
-  background: #0968ad;
+@media (min-width: 1440px) {
+  body .top-actions .alert-bell[data-tone='danger'] {
+    width: auto;
+    padding: 0 12px;
+    gap: 6px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+  .alert-bell b {
+    display: inline;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .alert-bell span {
+    position: static;
+    background: white;
+    color: var(--danger);
+    border: 0;
+  }
 }

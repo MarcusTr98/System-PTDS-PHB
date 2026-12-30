@@ -1,8 +1,8 @@
 <script setup>
-import { Bell, X } from 'lucide-vue-next';
+import { Bell, BellRing, X } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import { display } from '../composables/useDisplay.js';
-import { pending, fresh, mark, openTicket, viewReport } from '../composables/useTriage.js';
+import { pending, fresh, overdue, mark, openTicket, viewReport } from '../composables/useTriage.js';
 import { onUnmounted } from 'vue';
 const clock = ref(Date.now());
 const timer = setInterval(() => (clock.value = Date.now()), 30000);
@@ -10,10 +10,17 @@ onUnmounted(() => clearInterval(timer));
 const dialog = ref(null);
 const unread = computed(() => new Set(fresh.value.map((r) => r.id)));
 const urgent = computed(() => pending.value.filter((r) => r.urgent).length);
+const badge = computed(() => urgent.value || overdue.value.length || fresh.value.length);
+const label = computed(() => (urgent.value ? 'Khẩn cấp' : overdue.value.length ? 'Quá hạn' : 'Tin mới'));
+const summary = computed(
+  () =>
+    `Tin cầu cứu · ${urgent.value} khẩn cấp · ${overdue.value.length} quá hạn · ${fresh.value.length} chưa đọc`
+);
 const rows = computed(() =>
   [...pending.value].sort(
     (a, b) =>
       Number(!!b.urgent) - Number(!!a.urgent) ||
+      Number(!!b.overdue) - Number(!!a.overdue) ||
       Number(unread.value.has(b.id)) - Number(unread.value.has(a.id)) ||
       Date.parse(a.created_at) - Date.parse(b.created_at)
   )
@@ -29,14 +36,17 @@ function read(row) {
   <button
     class="alert-bell"
     type="button"
-    data-tone="neutral"
-    title="Mở tin cầu cứu"
+    :data-tone="badge ? 'danger' : 'neutral'"
+    :title="summary"
     aria-haspopup="dialog"
-    :aria-label="'Tin cầu cứu · ' + urgent + ' khẩn cấp · ' + fresh.length + ' chưa đọc'"
+    :aria-label="summary"
     @click="dialog.showModal()"
   >
-    <Bell :size="20" aria-hidden="true" /><span v-if="urgent">{{ urgent }}</span
-    ><i v-else-if="fresh.length"></i>
+    <component :is="badge ? BellRing : Bell" :size="20" aria-hidden="true" />
+    <template v-if="badge">
+      <b aria-hidden="true">{{ label }}</b>
+      <span aria-hidden="true">{{ badge > 99 ? '99+' : badge }}</span>
+    </template>
   </button>
   <dialog ref="dialog" class="intake-inbox" aria-labelledby="inbox-title">
     <div>
@@ -46,7 +56,8 @@ function read(row) {
       </button>
     </div>
     <p aria-live="polite">
-      {{ urgent }} khẩn cấp · {{ fresh.length }} chưa đọc · {{ rows.length }} chưa hoàn tất
+      {{ urgent }} khẩn cấp · {{ overdue.length }} quá hạn · {{ fresh.length }} chưa đọc ·
+      {{ rows.length }} chưa hoàn tất
     </p>
     <p v-if="!rows.length">Không có tin cầu cứu đang chờ xử lý.</p>
     <button v-for="r in rows" :key="r.id" type="button" data-tone="secondary" @click="read(r)">

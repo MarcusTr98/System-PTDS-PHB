@@ -1,5 +1,4 @@
 <script setup>
-import HelpAlert from '../components/HelpAlert.vue';
 import AlertBell from '../components/AlertBell.vue';
 import { logout } from '../services/admin.js';
 import { useApplication } from '../composables/useApplication.js';
@@ -250,7 +249,6 @@ function navigation(key, mobile = false) {
           <a class="header-login" href="#page/login"><LogIn :size="16" aria-hidden="true" />Đăng nhập</a>
         </div>
       </header>
-      <HelpAlert v-if="display.command || display.group === 'staff'" />
       <main>
         <div class="live-strip">
           <div class="connection-strip">

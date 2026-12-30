@@ -1,10 +1,11 @@
 <script setup>
+import HelpAlert from '../components/HelpAlert.vue';
 import AlertBell from '../components/AlertBell.vue';
 import { logout } from '../services/admin.js';
 import { useApplication } from '../composables/useApplication.js';
 useApplication();
 
-import { useTriage, overdue, fresh, viewReport } from '../composables/useTriage.js';
+import { useTriage, fresh } from '../composables/useTriage.js';
 useTriage();
 import ShelterCheckIn from '../components/ShelterCheckIn.vue';
 import { display } from '../composables/useDisplay.js';
@@ -220,7 +221,7 @@ function navigation(key, mobile = false) {
         </div>
         <div id="weather"><b>Hải Phòng · Đang cập nhật…</b><small>Open-Meteo</small></div>
         <div class="top-actions">
-          <AlertBell v-if="display.command" />
+          <AlertBell v-if="display.command || display.group === 'staff'" />
           <UiDropdown id="account-menu" :class="{ 'new-alerts': fresh.length }" :hidden="!display.staff">
             <summary :aria-label="'Menu tài khoản · ' + fresh.length + ' tin chưa đọc'">
               <UiBadge id="account-avatar">{{ display.initials }}</UiBadge><span id="account-name">{{
@@ -249,19 +250,7 @@ function navigation(key, mobile = false) {
           <a class="header-login" href="#page/login"><LogIn :size="16" aria-hidden="true" />Đăng nhập</a>
         </div>
       </header>
-      <button
-        v-if="fresh.length || overdue.length"
-        class="help-banner"
-        role="alert"
-        @click="viewReport(overdue[0] || fresh[0])"
-      >
-        {{
-          overdue.length
-            ? overdue.length + ' tin quá hạn tiếp nhận'
-            : '● ' + fresh.length + ' tin cần hỗ trợ'
-        }}
-        · <strong class="urgent-area">{{ (overdue[0] || fresh[0]).area || 'Chưa rõ tổ' }}</strong> →
-      </button>
+      <HelpAlert v-if="display.command || display.group === 'staff'" />
       <main>
         <div class="live-strip">
           <div class="connection-strip">

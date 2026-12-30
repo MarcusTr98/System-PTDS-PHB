@@ -1,7 +1,8 @@
 <script setup>
 import { Bell, X } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
-import { pending, fresh, mark, openTicket } from '../composables/useTriage.js';
+import { display } from '../composables/useDisplay.js';
+import { pending, fresh, mark, openTicket, viewReport } from '../composables/useTriage.js';
 import { onUnmounted } from 'vue';
 const clock = ref(Date.now());
 const timer = setInterval(() => (clock.value = Date.now()), 30000);
@@ -19,6 +20,7 @@ const rows = computed(() =>
 );
 function read(row) {
   dialog.value.close();
+  if (!display.command) return viewReport(row);
   if (unread.value.has(row.id)) void mark(row);
   openTicket(row.id);
 }
@@ -28,11 +30,12 @@ function read(row) {
     class="alert-bell"
     type="button"
     data-tone="neutral"
+    title="Mở tin cầu cứu"
     aria-haspopup="dialog"
     :aria-label="'Tin cầu cứu · ' + urgent + ' khẩn cấp · ' + fresh.length + ' chưa đọc'"
     @click="dialog.showModal()"
   >
-    <Bell :size="20" /><span v-if="urgent">{{ urgent }}</span
+    <Bell :size="20" aria-hidden="true" /><span v-if="urgent">{{ urgent }}</span
     ><i v-else-if="fresh.length"></i>
   </button>
   <dialog ref="dialog" class="intake-inbox" aria-labelledby="inbox-title">
@@ -48,8 +51,8 @@ function read(row) {
     <p v-if="!rows.length">Không có tin cầu cứu đang chờ xử lý.</p>
     <button v-for="r in rows" :key="r.id" type="button" data-tone="secondary" @click="read(r)">
       <span
-        ><b v-if="r.urgent">Khẩn cấp · </b>{{ r.area || 'Chưa rõ tổ' }} ·
-        {{ r.people_count }} người</span
+        ><b v-if="r.urgent">Khẩn cấp · </b><b v-if="r.overdue">Quá hạn · </b
+        >{{ r.area || 'Chưa rõ tổ' }} · {{ r.people_count }} người</span
       >
       <small
         >{{ new Date(r.created_at).toLocaleString('vi-VN') }} ·

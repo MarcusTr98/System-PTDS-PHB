@@ -1,11 +1,18 @@
 <script setup>
 import UiDatePicker from '../components/UiDatePicker.vue';
-import { useMobile } from '../composables/useMobile.js';
-const mobile = useMobile();
+
 import UiField from '../components/UiField.vue';
 import UiAreaSelect from '../components/UiAreaSelect.vue';
 import { display } from '../composables/useDisplay.js';
-import { ListFilter, RotateCcw } from 'lucide-vue-next';
+import {
+  ListFilter,
+  RotateCcw,
+  ClipboardList,
+  FilePenLine,
+  UsersRound,
+  Save,
+  ListChecks,
+} from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 
 import UiSearchInput from '../components/UiSearchInput.vue';
@@ -18,7 +25,13 @@ import UiDropdown from '../components/UiDropdown.vue';
 const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, busy } = useOrderForm();
 const query = ref(''),
   onlySelected = ref(false);
-const reviewing = computed(() => mobile.value && onlySelected.value);
+const reviewing = onlySelected;
+const tracking = ref();
+const composing = ref();
+function jump(el) {
+  el.focus({ preventScroll: true });
+  el.scrollIntoView({ block: 'start' });
+}
 const clean = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
 const results = computed(() =>
   areas.value.filter(
@@ -35,7 +48,17 @@ const results = computed(() =>
       <h1>Lệnh điều hành</h1>
     </div>
     <section>
-      <h2>Soạn lệnh</h2>
+      <div class="dispatch-heading">
+        <h2 ref="composing" tabindex="-1"><FilePenLine aria-hidden="true" :size="18" />Soạn lệnh</h2>
+        <UiButton data-tone="navigate" type="button" @click="jump(tracking)"
+          ><ListChecks aria-hidden="true" :size="18" />Theo dõi tiến độ</UiButton
+        >
+      </div>
+      <ol class="dispatch-steps" aria-label="Quy trình phát lệnh">
+        <li>Lưu bản nháp</li>
+        <li>Chỉ huy khác duyệt</li>
+        <li>Phát lệnh đến các tổ</li>
+      </ol>
       <form
         id="order-form"
         @submit.prevent="submit"
@@ -47,6 +70,7 @@ const results = computed(() =>
         class="stack-form"
       >
         <div class="order-copy">
+          <h3><ClipboardList aria-hidden="true" :size="18" />Nhiệm vụ</h3>
           <UiField
             label="Tiêu đề"
             id="order-title"
@@ -77,9 +101,11 @@ const results = computed(() =>
         </select>
         <div id="clusters">
           <div class="recipient-heading">
-            <strong>Tổ nhận lệnh · {{ selected.size }}/{{ areas.length }}</strong
+            <strong
+              ><UsersRound aria-hidden="true" :size="18" />Tổ nhận lệnh · {{ selected.size }}/{{
+                areas.length
+              }}</strong
             ><UiButton
-              v-if="mobile"
               data-tone="secondary"
               type="button"
               :aria-pressed="onlySelected"
@@ -138,13 +164,23 @@ const results = computed(() =>
           >
         </div>
         <div class="form-buttons">
-          <UiButton data-tone="primary" type="submit" :busy="busy">Lưu lệnh nháp</UiButton>
+          <span
+            >Đã chọn <strong class="data-value">{{ selected.size }}</strong> tổ nhận lệnh</span
+          >
+          <UiButton data-tone="primary" type="submit" :busy="busy"
+            ><Save :size="18" aria-hidden="true" />Lưu lệnh nháp</UiButton
+          >
         </div>
       </form>
       <p id="order-status" role="status">{{ feedback }}</p>
     </section>
     <section>
-      <h2>Theo dõi lệnh</h2>
+      <div class="dispatch-heading">
+        <h2 ref="tracking" tabindex="-1"><ListChecks aria-hidden="true" :size="18" />Theo dõi lệnh</h2>
+        <UiButton type="button" data-tone="secondary" @click="jump(composing)"
+          ><FilePenLine aria-hidden="true" :size="18" />Soạn lệnh mới</UiButton
+        >
+      </div>
       <div class="filter-heading">
         <span><ListFilter :size="16" aria-hidden="true" /> Bộ lọc</span>
         <UiButton
@@ -182,3 +218,75 @@ const results = computed(() =>
     </section>
   </div>
 </template>
+
+<style scoped>
+.dispatch-heading,
+.dispatch-heading h2,
+.order-copy h3,
+.recipient-heading strong,
+.dispatch-steps,
+.dispatch-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dispatch-heading,
+.dispatch-steps {
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.dispatch-heading {
+  justify-content: space-between;
+}
+.dispatch-heading h2,
+.order-copy h3 {
+  margin: 0;
+  scroll-margin-top: 96px;
+}
+.order-copy h3 {
+  font-size: 18px;
+}
+.dispatch-steps {
+  list-style: none;
+  counter-reset: step;
+  padding: 12px;
+  background: #eff8f8;
+  border-radius: 8px;
+  color: #006861;
+  font-size: 15px;
+  font-weight: 600;
+}
+.dispatch-steps li {
+  flex: 1 1 180px;
+  counter-increment: step;
+}
+.dispatch-steps li::before {
+  content: counter(step);
+  background: #00766e;
+  color: white;
+  display: grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+#order-list {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+#order-form .form-buttons {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+@media (min-width: 769px) {
+  #order-form #clusters .recipient-scroll {
+    display: grid;
+    gap: 8px;
+    max-height: 300px;
+    overflow: auto;
+  }
+}
+</style>

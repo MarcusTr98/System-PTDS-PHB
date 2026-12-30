@@ -1,4 +1,6 @@
 <script setup>
+import { CheckCheck, Send, Eye, X, FileText, Clock3, CircleCheck, Trash2 } from 'lucide-vue-next';
+import UiSearchInput from './UiSearchInput.vue';
 import PagedGrid from './PagedGrid.vue';
 import { ref, reactive, computed } from 'vue';
 import { postRescue, el } from '../services/api.js';
@@ -11,9 +13,33 @@ function quickReport() {
   location.hash = 'page/reports';
 }
 const filter = ref('all');
+const query = ref('');
+const clean = (text) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+const time = (value) =>
+  new Date(value).toLocaleString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+const reportDialog = ref();
+const area = ref();
+const selected = computed(() => props.order.recipients.find((r) => r.areaId === area.value));
+function showReport(row) {
+  area.value = row.areaId;
+  reportDialog.value.showModal();
+}
+const total = computed(() => props.order.recipients.length);
+const issued = computed(() => ['da_phat', 'da_dong'].includes(props.order.status));
+const errorMessage = ref('');
 const stage = (r) => (r.report ? 'done' : r.acknowledgedAt ? 'ack' : 'waiting');
 const recipients = computed(() =>
-  props.order.recipients.filter((r) => filter.value === 'all' || filter.value === stage(r))
+  props.order.recipients.filter(
+    (r) =>
+      (filter.value === 'all' || filter.value === stage(r)) &&
+      clean(r.areaName).includes(clean(query.value.trim()))
+  )
 );
 const count = (key) => props.order.recipients.filter((r) => stage(r) === key).length;
 const labels = { nhap: 'Bản nháp', da_duyet: 'Đã duyệt', da_phat: 'Đã phát', da_dong: 'Đã đóng' };
@@ -23,9 +49,12 @@ const busy = ref(false),
   drafts = reactive({});
 async function act(action, areaId) {
   if (action === 'huy_nhap' && !(await ask(['Hủy bản nháp ', props.order.title, '?']))) return;
+  if (busy.value) return;
+  errorMessage.value = '';
   busy.value = true;
   try {
     await postRescue('/api/dieu-hanh/lenh/' + props.order.id, {
+      incidentId: props.order.incidentId,
       action,
       areaId,
       report: action === 'bao_cao' ? (drafts[areaId] ?? '') : undefined,
@@ -33,7 +62,7 @@ async function act(action, areaId) {
     el('order-status').textContent = 'Đã cập nhật lệnh.';
     await loadOrders();
   } catch (error) {
-    el('order-status').textContent = error.message;
+    errorMessage.value = error.message;
   } finally {
     busy.value = false;
   }
@@ -41,58 +70,68 @@ async function act(action, areaId) {
 </script>
 <template>
   <article class="rescue-card order-card">
-    <strong>{{ order.title }} · {{ labels[order.status] || order.status }}</strong>
-    <p>{{ order.summary }}</p>
+    <div class="order-head">
+      <span class="tag">{{ labels[order.status] || order.status }}</span>
+      <span v-if="order.published_at">Phát lúc {{ time(order.published_at) }}</span>
+      <span v-else-if="order.created_at">Tạo lúc {{ time(order.created_at) }}</span>
+      <span
+        ><strong class="data-value">{{ total }}</strong> tổ nhận lệnh</span
+      >
+    </div>
+    <h3>{{ order.title }}</h3>
+    <p class="instructions">{{ order.summary }}</p>
+    <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
     <template v-if="order.status === 'nhap'">
       <UiButton
         data-tone="primary"
         v-if="order.independent && approver"
-        :disabled="busy"
+        :busy="busy"
         type="button"
         @click="act('duyet')"
-        >Duyệt lệnh</UiButton
+        ><CheckCheck :size="18" aria-hidden="true" />Duyệt lệnh</UiButton
       >
       <template v-else>Chờ chỉ huy khác duyệt lệnh. </template>
-      <UiButton
-        data-tone="danger"
-        type="button"
-        class="secondary"
-        :disabled="busy"
-        @click="act('huy_nhap')"
-        >Hủy bản nháp</UiButton
+      <UiButton data-tone="danger" type="button" class="secondary" :busy="busy" @click="act('huy_nhap')"
+        ><Trash2 :size="18" aria-hidden="true" />Hủy bản nháp</UiButton
       >
     </template>
     <UiButton
       data-tone="primary"
       v-if="order.status === 'da_duyet' && approver"
       type="button"
-      :disabled="busy"
+      :busy="busy"
       @click="act('phat')"
-      >Phát lệnh</UiButton
+      ><Send :size="18" aria-hidden="true" />Phát lệnh</UiButton
     >
-    <div
-      v-if="['da_phat', 'da_dong'].includes(order.status) && order.recipients.length"
-      class="order-progress"
-    >
-      <strong
-        >{{ count('done') }} / {{ order.recipients.length }} tổ đã báo cáo ·
-        {{ Math.round((100 * count('done')) / order.recipients.length) }}%</strong
-      >
-      <progress
-        aria-label="Tổ đã báo cáo"
-        :max="order.recipients.length"
-        :value="count('done')"
-      ></progress>
+    <div v-if="issued && total" class="order-progress">
+      <div class="meters">
+        <div
+          v-for="[name, value] in [
+            ['Đã nhận lệnh', total - count('waiting')],
+            ['Đã báo cáo', count('done')],
+          ]"
+          :key="name"
+        >
+          <div class="meter-label">
+            <strong>{{ name }}</strong
+            ><strong class="data-value"
+              >{{ value }}/{{ total }} tổ · {{ Math.round((value * 100) / total) }}%</strong
+            >
+          </div>
+          <progress :aria-label="name" :max="total" :value="value"></progress>
+        </div>
+      </div>
       <UiButton type="button" v-if="order.incidentId" data-tone="navigate" @click="quickReport"
-        >Xem báo cáo sơ bộ sự kiện</UiButton
+        ><FileText :size="18" aria-hidden="true" />Xem báo cáo sơ bộ sự kiện</UiButton
       >
+      <UiSearchInput v-model="query" aria-label="Tìm tổ trong lệnh" placeholder="Tìm theo tên tổ" />
       <div class="choice-bar">
         <button
           data-tone="secondary"
           v-for="(name, key) in {
             all: 'Tất cả',
             waiting: 'Chưa tiếp nhận',
-            ack: 'Đã xác nhận',
+            ack: 'Đang thực hiện',
             done: 'Đã báo cáo',
           }"
           :key="key"
@@ -104,40 +143,38 @@ async function act(action, areaId) {
           {{ name }} ({{ key === 'all' ? order.recipients.length : count(key) }})
         </button>
       </div>
-      <p v-if="!recipients.length">Không có tổ ở trạng thái này.</p>
+      <p v-if="!recipients.length">Không có tổ phù hợp với bộ lọc.</p>
     </div>
-    <PagedGrid :items="recipients" :size="9" label="Tổ nhận lệnh" v-slot="{ rows }">
+    <PagedGrid :items="recipients" :size="6" label="Tổ nhận lệnh" v-slot="{ rows }">
       <div v-for="r in rows" :key="r.areaId" class="recipient">
-        <p>
-          <strong class="data-value">{{ r.areaName }}</strong> ·
-          {{ r.report ? 'Đã báo cáo' : r.acknowledgedAt ? 'Đã xác nhận' : 'Chưa xác nhận' }}
-          <template v-if="r.ackBy">
-            · {{ r.proxyAck ? 'Xác nhận hộ' : 'Tổ xác nhận' }} (<strong class="data-value">{{
-              r.ackBy
-            }}</strong
-            >)</template
-          >
-          <template v-if="r.reportBy">
-            · {{ r.proxyReport ? 'Báo cáo hộ' : 'Tổ báo cáo' }} (<strong class="data-value">{{
-              r.reportBy
-            }}</strong
-            >)</template
-          >
-          <template v-if="r.report"> · {{ r.report }}</template>
-        </p>
-        <template v-if="r.result"
-          ><p>
-            <strong class="data-value">{{ r.result.location }}</strong> · Hỗ trợ {{ r.result.people }} ·
-            Sơ tán {{ r.result.evacuated }}
+        <strong class="data-value">{{ r.areaName }}</strong>
+        <template v-if="issued">
+          <span class="tag" :class="stage(r)"
+            ><component
+              :is="r.report ? CircleCheck : r.acknowledgedAt ? CheckCheck : Clock3"
+              :size="18"
+              aria-hidden="true"
+            />
+            {{ r.report ? 'Đã báo cáo' : r.acknowledgedAt ? 'Đang thực hiện' : 'Chờ nhận lệnh' }}
+          </span>
+          <p v-if="r.acknowledgedAt">
+            {{ r.proxyAck ? 'Xác nhận hộ' : 'Đã nhận' }} · {{ time(r.acknowledgedAt) }}
+            <strong v-if="r.ackBy" class="data-value">{{ r.ackBy }}</strong>
           </p>
-          <img v-if="r.result.photo" :src="r.result.photo" alt="Ảnh kết quả" style="max-width: 100%"
-        /></template>
+          <p v-if="r.report">
+            {{ r.proxyReport ? 'Báo cáo hộ' : 'Tổ báo cáo' }}
+            <strong v-if="r.reportBy" class="data-value">{{ r.reportBy }}</strong>
+          </p>
+          <UiButton v-if="r.report" type="button" data-tone="navigate" @click="showReport(r)"
+            ><Eye :size="18" aria-hidden="true" />Xem báo cáo</UiButton
+          >
+        </template>
         <template v-if="order.status === 'da_phat'">
           <UiButton
             data-tone="primary"
             v-if="!r.acknowledgedAt"
             type="button"
-            :disabled="busy"
+            :busy="busy"
             @click="act('xac_nhan', r.areaId)"
             >Ghi nhận hộ tổ</UiButton
           >
@@ -159,7 +196,7 @@ async function act(action, areaId) {
               maxlength="2000"
               aria-label="Nội dung báo cáo"
               placeholder="Nội dung báo cáo"
-            /><UiButton data-tone="primary" :disabled="busy" @click="act('bao_cao', r.areaId)"
+            /><UiButton data-tone="primary" :busy="busy" @click="act('bao_cao', r.areaId)"
               >Ghi báo cáo hộ tổ</UiButton
             ></template
           >
@@ -169,9 +206,173 @@ async function act(action, areaId) {
     <UiButton
       v-if="order.status === 'da_phat' && order.recipients.every((r) => r.report)"
       type="button"
-      :disabled="busy"
+      :busy="busy"
+      data-tone="primary"
       @click="act('dong')"
       >Đóng lệnh</UiButton
     >
+    <dialog ref="reportDialog" class="area-report" aria-label="Báo cáo hoàn thành nhiệm vụ">
+      <div class="order-head">
+        <h3>Báo cáo hoàn thành</h3>
+        <UiButton
+          type="button"
+          data-tone="neutral"
+          aria-label="Đóng báo cáo"
+          title="Đóng báo cáo"
+          @click="reportDialog.close()"
+          ><X :size="18" aria-hidden="true"
+        /></UiButton>
+      </div>
+      <template v-if="selected">
+        <strong class="data-value">{{ selected.areaName }}</strong>
+        <p>{{ order.title }}</p>
+        <p>
+          {{ selected.proxyReport ? 'Báo cáo hộ' : 'Tổ báo cáo' }} ·
+          <strong class="data-value">{{ selected.reportBy }}</strong>
+          <template v-if="selected.reportedAt"> · {{ time(selected.reportedAt) }}</template>
+        </p>
+        <h4>Kết quả thực hiện</h4>
+        <p class="instructions">{{ selected.report }}</p>
+        <template v-if="selected.result">
+          <div class="meters">
+            <p>
+              Hỗ trợ <strong class="data-value">{{ selected.result.people }}</strong> lượt
+            </p>
+            <p>
+              Sơ tán <strong class="data-value">{{ selected.result.evacuated }}</strong> lượt
+            </p>
+          </div>
+          <p v-if="selected.result.location">
+            Vị trí · <strong class="data-value">{{ selected.result.location }}</strong>
+          </p>
+          <img
+            v-if="selected.result.photo"
+            :src="selected.result.photo"
+            alt="Ảnh hiện trường kèm báo cáo"
+          />
+        </template>
+      </template>
+    </dialog>
   </article>
 </template>
+
+<style scoped>
+#order-list .order-card {
+  display: block;
+  padding: 16px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-head,
+.meter-label,
+.tag {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.order-head {
+  color: var(--muted);
+  font-size: 14px;
+  gap: 12px;
+}
+.tag {
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: #eaf5ff;
+  color: #0968ad;
+  font-weight: 600;
+  font-size: 14px;
+}
+.tag.waiting {
+  background: #fff4d6;
+  color: #855500;
+}
+.tag.done {
+  background: #eff8f8;
+  color: #006861;
+}
+.order-card h3,
+.order-card h4 {
+  font-size: 18px;
+  line-height: 1.45;
+  margin: 12px 0 8px;
+}
+.instructions {
+  white-space: pre-wrap;
+  line-height: 1.55;
+  margin: 8px 0 16px;
+}
+.order-progress {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 16px 0;
+}
+.order-progress > button {
+  justify-self: start;
+}
+.meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+  background: #f1f7fa;
+  padding: 12px;
+  border-radius: 8px;
+}
+.meter-label,
+.area-report .order-head {
+  justify-content: space-between;
+}
+.meters progress {
+  height: 12px;
+  display: block;
+  margin-top: 8px;
+}
+.meters > div:first-child progress {
+  accent-color: #0968ad;
+}
+.order-card :deep(.grid-items) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.order-card .recipient {
+  min-width: 0;
+}
+.order-card [role='alert'] {
+  color: var(--danger);
+}
+.area-report {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(560px, calc(100vw - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.area-report::backdrop {
+  background: rgb(10 34 49 / 55%);
+}
+.area-report img {
+  width: 100%;
+  border-radius: 8px;
+}
+@media (max-width: 768px) {
+  #order-list .order-card {
+    padding: 12px;
+  }
+  .area-report .order-head h3 {
+    flex: 1;
+  }
+}
+</style>

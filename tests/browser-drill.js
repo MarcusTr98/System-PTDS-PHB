@@ -292,6 +292,18 @@ try{
   await page.context().setOffline(false);
   await page.evaluate(async()=>{await Promise.all([citizenBox.flush(),citizenBox.flush()]);});
   if((await get('tinh-hinh')).rows.length!==1)throw Error('sync failed');
+  async function acknowledgeAlert(){
+    const popup=page.locator('.help-alert[open]');
+    await popup.getByText('Khẩn cấp',{exact:false}).first().waitFor({timeout:18000});
+    await page.keyboard.press('Escape');
+    if(!await popup.isVisible())throw Error('Esc đã bỏ qua cảnh báo');
+    await popup.getByRole('button',{name:'Đã xem cảnh báo'}).click();
+    await popup.waitFor({state:'hidden'});
+  }
+  await acknowledgeAlert();
+  await page.click('.alert-bell');
+  await page.locator('.intake-inbox[open]').waitFor();
+  await page.keyboard.press('Escape');
   console.log('offline delivery once');
   const logout=async()=>{
     const old=(await page.context().cookies()).find(c=>c.name==='hb_admin');
@@ -315,6 +327,7 @@ try{
   await post(api,'cong-dan/trang-thai',{duty:true,requestId:randomUUID(),code:randomUUID(),landmark:'Cổng trường QA',status:'can_ho_tro',peopleCount:2,details:'QA trực ban'});
   await page.goto(base+'/#page/overview');
   await page.reload();
+  await acknowledgeAlert();
   await page.click('.dispatch-links a[href="#page/rescue"]');
   const duty=page.locator('.duty-queue');
   const ticket=duty.locator('article').filter({hasText:'QA trực ban'});
@@ -387,6 +400,7 @@ try{
   await page.click('#site-form [type=submit]');
   await checkInlineError('số nguyên');
   await page.goto(base+'/?admin#page/rescue');
+  await acknowledgeAlert();
   await page.waitForSelector('#rescue-list',{state:'attached'});
   await page.waitForSelector('#triage button');
   await check();

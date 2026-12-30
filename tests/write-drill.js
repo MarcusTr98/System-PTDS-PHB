@@ -4,6 +4,19 @@ import { randomUUID } from 'node:crypto';
 export async function checkWrites({ page, browser, base, deputy, incidentId, get }) {
   const title = 'Lệnh ' + randomUUID();
   await page.goto(base + '/#page/orders');
+  const previous=page.viewportSize();
+  const completed=page.locator('#order-list article').filter({hasText:'Lệnh thử'}).first();
+  await completed.getByRole('button',{name:'Xem báo cáo',exact:true}).first().click();
+  const report=completed.locator('dialog[open]');
+  await report.getByText('Đã thực hiện',{exact:true}).waitFor();
+  await report.getByText('Hỗ trợ 1 lượt').waitFor();
+  for(const width of [320,360,390,768,1024,1440]){
+    await page.setViewportSize({width,height:850});
+    assert.ok(await report.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth),'Tràn trang lệnh ở '+width);
+  }
+  await page.keyboard.press('Escape');
+  await report.waitFor({state:'hidden'});
+  await page.setViewportSize(previous);
   await page.fill('#order-title', title);
   await page.fill('#order-summary', 'Kiểm tra luồng phê duyệt');
   await page.click('#select-all-areas');

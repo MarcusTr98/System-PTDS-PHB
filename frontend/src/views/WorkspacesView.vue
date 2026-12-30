@@ -12,9 +12,16 @@ import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import { useWorkspace } from '../composables/useWorkspace.js';
-import { defineAsyncComponent } from 'vue';
+import { Map, House, UserRoundPlus } from 'lucide-vue-next';
+import { computed, defineAsyncComponent } from 'vue';
 const LocalOrder = defineAsyncComponent(() => import('../components/LocalOrder.vue'));
 const { profile, summary, links, orders, passwordStatus, saving, changePassword } = useWorkspace();
+const needsAction = (order) => order.status === 'da_phat' && !order.recipients[0]?.report;
+const pendingOrders = computed(() => orders.value?.data.filter(needsAction) ?? []);
+const orderedTasks = computed(() => [
+  ...pendingOrders.value,
+  ...(orders.value?.data.filter((order) => !needsAction(order)) ?? []),
+]);
 </script>
 <template>
   <div data-view="workspaces" :hidden="display.page !== 'workspaces'">
@@ -90,27 +97,50 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
         </form>
       </UiDropdown>
     </section>
-    <section data-work="jobs" :hidden="display.workspaceTab !== 'jobs'">
-      <h2 id="role-workspace-title">Công việc của tôi</h2>
-      <div id="workspace-summary" class="workspace-summary" aria-live="polite">{{ summary }}</div>
-      <div id="staff-intake" v-if="display.group === 'staff'">
-        <a href="#page/map/report" class="citizen-status-cta">Báo hộ người dân ↗</a>
-      </div>
-      <div id="role-workspace-links" class="role-links">
-        <a v-for="[path, label] in links" :key="path" :href="'#page/' + path">{{ label }}</a>
-      </div>
-    </section>
     <section id="staff-orders" :hidden="!profile?.local || display.workspaceTab !== 'jobs'">
-      <h2>Lệnh gửi đến tổ</h2>
+      <div class="orders-heading">
+        <h2>Lệnh gửi đến tổ</h2>
+        <span v-if="pendingOrders.length"
+          ><strong class="data-value">{{ pendingOrders.length }}</strong> lệnh cần xử lý</span
+        >
+      </div>
+      <p v-if="profile?.local" class="order-summary" aria-live="polite">{{ summary }}</p>
       <div id="staff-order-list">
         <template v-if="orders && !orders.data.length"
           >Không có lệnh gửi đến tổ trong sự kiện này.</template
         ><LocalOrder
-          v-for="order in orders?.data"
+          v-for="order in orderedTasks"
           :key="order.id"
           :order="order"
           :incident-id="orders.incidentId"
         />
+      </div>
+    </section>
+    <section
+      :class="{ 'local-jobs': profile?.local }"
+      data-work="jobs"
+      :hidden="display.workspaceTab !== 'jobs'"
+    >
+      <h2 id="role-workspace-title">{{ profile?.local ? 'Công cụ hỗ trợ' : 'Công việc của tôi' }}</h2>
+      <div v-if="!profile?.local" id="workspace-summary" class="workspace-summary" aria-live="polite">
+        {{ summary }}
+      </div>
+      <div class="job-links">
+        <div id="staff-intake" v-if="display.group === 'staff'">
+          <a href="#page/map/report" class="citizen-status-cta" data-tone="navigate"
+            ><UserRoundPlus :size="18" aria-hidden="true" /> Báo hộ người dân</a
+          >
+        </div>
+        <div id="role-workspace-links" class="role-links">
+          <a v-for="[path, label] in links" :key="path" :href="'#page/' + path"
+            ><component
+              v-if="profile?.local"
+              :is="path === 'map' ? Map : House"
+              :size="18"
+              aria-hidden="true"
+            />{{ label }}</a
+          >
+        </div>
       </div>
     </section>
     <section data-work="inbox" :hidden="display.workspaceTab !== 'inbox'">
@@ -127,3 +157,60 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
     </section>
   </div>
 </template>
+
+<style scoped>
+.local-jobs .job-links,
+.local-jobs #role-workspace-links,
+.orders-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.local-jobs #staff-intake {
+  margin: 0;
+}
+.local-jobs #staff-intake a,
+.local-jobs #role-workspace-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px;
+  margin: 0;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.orders-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+#staff-orders .order-summary {
+  margin: 0 0 16px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.orders-heading h2 {
+  margin: 0;
+}
+#staff-order-list {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 768px) {
+  .local-jobs #role-workspace-links {
+    display: contents;
+  }
+  .local-jobs .job-links > div:first-child,
+  .local-jobs #role-workspace-links a {
+    flex: 1 1 145px;
+  }
+  .local-jobs #staff-intake a {
+    width: 100%;
+  }
+}
+</style>

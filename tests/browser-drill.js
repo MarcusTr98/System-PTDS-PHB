@@ -251,10 +251,27 @@ try{
   const ctx=await browser.newContext({serviceWorkers:'block'});const chief=ctx.request;await post(chief,'admin/login',{username:'truongban',password});const orderPath='dieu-hanh/lenh/'+(await(await chief.post(base+'/api/dieu-hanh/lenh',{data:{incidentId,title:'Lệnh thử',summary:'Diễn tập',areaIds:[areaId]},headers:{'X-Incident-Id':incidentId}})).json()).id;
   await post(deputy,orderPath,{action:'duyet',incidentId});
   await post(chief,orderPath,{action:'phat',incidentId});
-  await page.click('#staff-order-list button');
-  await page.fill('#staff-order-list textarea','Đã thực hiện');
-  await page.click('#staff-order-list button');
-  await page.getByText('Đã báo cáo · Đã thực hiện').waitFor();
+  const task=page.locator('#staff-order-list article').filter({hasText:'Lệnh thử'}).first();
+  await task.getByText('Chờ nhận lệnh').waitFor();
+  await task.getByRole('button',{name:'Xác nhận đã nhận lệnh'}).press('Enter');
+  await task.getByLabel('Kết quả thực hiện').fill('Đã thực hiện');
+  await task.getByRole('button',{name:'Tăng Số lượt người hỗ trợ'}).click();
+  await task.locator('input[type=file]').setInputFiles('frontend/assets/icon-192.png');
+  await task.getByRole('img',{name:'Ảnh sẽ gửi kèm báo cáo'}).waitFor();
+  await task.getByRole('button',{name:'Bỏ ảnh'}).click();
+  await task.locator('input[maxlength="160"]').fill('Cổng nhà văn hóa');
+  const beforeReport=page.viewportSize();
+  for(const width of [320,360,390,768,1024,1440]){
+    await page.setViewportSize({width,height:850});
+    await check();
+    if(await task.evaluate(el=>el.scrollWidth>el.clientWidth+1))throw Error('Tràn thẻ lệnh '+width);
+  }
+  await page.setViewportSize(beforeReport);
+  await task.getByRole('button',{name:'Gửi báo cáo hoàn thành'}).click();
+  await task.getByText('Đã báo cáo',{exact:true}).waitFor();
+  await task.getByText('Đã thực hiện',{exact:true}).waitFor();
+  await task.getByText('Hỗ trợ 1 lượt').waitFor();
+  await task.getByText('Cổng nhà văn hóa').waitFor();
   console.log('staff order ok');await checkContest({ctx,base});
   await page.goto(base+'/#page/map');
   if(await page.locator('#jump-map').count())throw Error('Nút đến bản đồ còn hiển thị');

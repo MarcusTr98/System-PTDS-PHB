@@ -40,6 +40,13 @@ try{
   env.TRUST_PROXY_HOPS='9';
   await start(/TRUST_PROXY_HOPS/);
   env.TRUST_PROXY_HOPS='1';
+  // Recreate the pre-042 state only in this disposable delivery database.
+  await db.query(`ALTER TABLE citizen_status_reports DROP COLUMN callback_phone;
+    DELETE FROM schema_migrations WHERE filename='042_callback.sql'`);
+  await start(/citizen_status_reports\.callback_phone .*migration 042/);
+  for(let pass=0;pass<2;pass++)
+    execFileSync(process.execPath,['backend/src/maintenance/migrate.js'],{env,stdio:'inherit'});
+  assert.equal((await db.query("SELECT FROM schema_migrations WHERE filename='042_callback.sql'")).rowCount,1);
   let saved;
   await start(false,async()=>{
     const send=(path,body,Cookie='')=>fetch('http://127.0.0.1:3297/api/admin/'+path,{method:'POST',headers:{Cookie,'Content-Type':'application/json'},body:JSON.stringify(body)});

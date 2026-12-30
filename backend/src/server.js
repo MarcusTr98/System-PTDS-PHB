@@ -88,19 +88,31 @@ if (process.env.NODE_ENV === 'production') {
   if (!preview && rows[0].demo) throw Error('Không dùng cơ sở dữ liệu diễn tập cho vận hành.');
 }
 // The runtime role must never need DDL privileges.
-const schema = await pool.query(`SELECT
-  bool_and(coalesce(has_table_privilege(to_regclass(name),'SELECT')
-    AND has_table_privilege(to_regclass(name),'INSERT')
-    AND has_table_privilege(to_regclass(name),'UPDATE')
-    AND has_table_privilege(to_regclass(name),'DELETE'),false))
-  AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='citizen_status_reports' AND column_name='callback_phone')
-  AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='sites' AND column_name='qr_enabled')
-  AND EXISTS(SELECT FROM information_schema.columns WHERE table_schema='public' AND table_name='citizen_status_reports' AND column_name='submission_hash')
-  AS ready FROM unnest(ARRAY['public.trusted_devices','public.login_limits','public.login_sessions','public.help_jobs']) AS tables(name)`);
-if (!schema.rows[0].ready) {
+const schema = await pool.query(`
+  WITH required_tables AS (
+    SELECT name, to_regclass('public.' || name) AS oid
+    FROM unnest(ARRAY['trusted_devices','login_limits','login_sessions','help_jobs']) AS t(name)
+  ), required_columns(table_name,column_name) AS (
+    VALUES ('citizen_status_reports','callback_phone'), ('sites','qr_enabled'),
+           ('citizen_status_reports','submission_hash')
+  )
+  SELECT 'Thiếu bảng ' || name AS issue FROM required_tables WHERE oid IS NULL
+  UNION ALL
+  SELECT 'Thiếu quyền ' || op || ' trên ' || name
+  FROM required_tables CROSS JOIN unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE']) AS p(op)
+  WHERE oid IS NOT NULL AND NOT has_table_privilege(oid, op)
+  UNION ALL
+  SELECT 'Không thấy cột ' || r.table_name || '.' || r.column_name ||
+    CASE WHEN r.column_name='callback_phone' THEN ' (migration 042)' ELSE '' END
+  FROM required_columns r WHERE NOT EXISTS (
+    SELECT FROM information_schema.columns c WHERE c.table_schema='public'
+      AND c.table_name=r.table_name AND c.column_name=r.column_name
+  )`);
+if (schema.rowCount) {
   await pool.end();
   throw Error(
-    'Kiểm tra migration 042 và quyền đọc, ghi trên trusted_devices, login_limits, login_sessions, help_jobs. Dùng tài khoản quản trị riêng để chạy npm run db:migrate.'
+    schema.rows.map(({ issue }) => issue).join('. ') +
+      '. Kiểm tra quyền ứng dụng. Nếu thiếu migration, dùng tài khoản quản trị riêng chạy npm run db:migrate.'
   );
 }
 if (process.env.PG_LOG_STATS === '1') setInterval(() => console.info('pg', poolStats()), 30000).unref();

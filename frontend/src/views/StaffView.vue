@@ -152,8 +152,9 @@ async function show(person) {
     <UiDialog id="staff-dialog" aria-labelledby="person-title"
       ><div class="panel-heading">
         <h2 id="person-title"></h2>
-        <UiButton data-tone="neutral" class="secondary" id="cancel-person">Hủy</UiButton>
-      </div></UiDialog
+      </div>
+      <p class="muted">Kiểm tra thông tin đăng nhập, chức danh và địa bàn phụ trách trước khi lưu.</p>
+      <UiButton data-tone="neutral" type="button" id="cancel-person">Hủy</UiButton></UiDialog
     >
   </div>
 </template>

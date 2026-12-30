@@ -32,6 +32,51 @@ export async function checkContest({ ctx, base }) {
       ]);
       assert.deepEqual([count, rows, overflow], [6, 1, 0]);
     }
+    const height = async () => (await p.locator('#draw-point').boundingBox()).height;
+    const before = await height();
+    await p.click('#draw-radius');
+    assert.equal(await height(), before);
+    await p.click('#draw-point');
+    await p.locator('#map').click({ position: { x: 120, y: 160 } });
+    await p.waitForSelector('#map .draft-pin-label');
+    await p.click('#draw-cancel');
+    for (const [mode, count] of [
+      ['line', 2],
+      ['zone', 3],
+      ['radius', 1],
+    ]) {
+      await p.click('#draw-' + mode);
+      const pins = p.locator('#map .draft-' + mode);
+      for (let i = 0; i < count; i++) {
+        await p.locator('#map').click({
+          position: [
+            { x: 120, y: 160 },
+            { x: 240, y: 220 },
+            { x: 140, y: 300 },
+          ][i],
+        });
+        await pins.nth(i).waitFor({ state: 'visible' });
+        assert.equal(await pins.nth(i).textContent(), mode === 'radius' ? '⊕' : String(i + 1));
+        await p.waitForFunction(() => document.querySelectorAll('#map .draft-pin-label').length === 1);
+        assert.equal(await p.locator('#map .draft-pin-label').isVisible(), true);
+      }
+      assert.ok(
+        await p
+          .locator('#map .leaflet-overlay-pane > svg')
+          .evaluateAll((nodes) =>
+            nodes.some(
+              (svg) =>
+                svg.clientWidth > 300 &&
+                svg.clientHeight > 200 &&
+                svg.querySelector('path[stroke-dasharray]')
+            )
+          )
+      );
+      await p.click('#draw-undo');
+      assert.equal(await pins.count(), count - 1);
+      await p.click('#draw-cancel');
+      assert.equal(await pins.count(), 0);
+    }
     await p.goto(base + '/#page/reports');
     const form = p.locator('.report-compose');
     await form.waitFor();

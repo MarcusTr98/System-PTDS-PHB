@@ -103,7 +103,7 @@ const { draft, incident, busy, message, change } = useIncident();
         <UiButton data-tone="primary" type="submit" :disabled="busy">Mở sự kiện</UiButton>
       </form>
       <UiDropdown ref="compound" id="compound" :hidden="!incident"
-        ><summary>+ Thêm thiên tai đồng thời</summary>
+        ><summary>Bổ sung thiên tai trong cùng sự kiện</summary>
         <form
           id="compound-form"
           @submit.prevent="change('bo-sung', $event.currentTarget)"

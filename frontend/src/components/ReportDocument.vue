@@ -127,7 +127,10 @@ function print() {
       open = true;
     "
   >
-    <h3>Lập báo cáo · {{ selected.length }} tổ</h3>
+    <h3>Lập báo cáo</h3>
+    <p class="muted">
+      Sự kiện đang chọn · <strong class="data-value">{{ data.incident.name }}</strong>
+    </p>
     <button v-if="selected.length" type="submit" class="mobile-only" data-tone="navigate">
       Xem trước
     </button>
@@ -142,7 +145,7 @@ function print() {
       </div>
     </div>
     <details>
-      <summary>Chọn phạm vi báo cáo</summary>
+      <summary>1. Chọn tổ dân phố · {{ selected.length }}/{{ data.districts.length }} tổ</summary>
       <div class="scope-actions">
         <button
           data-tone="secondary"
@@ -163,6 +166,8 @@ function print() {
       </div>
     </details>
     <template v-if="selected.length">
+      <h4>2. Kiểm tra số liệu từ các tổ</h4>
+      <p class="muted">Chỉ cộng lượt từ nhiệm vụ đã báo cáo. Mở từng tổ bên dưới nếu cần điều chỉnh.</p>
       <div class="report-totals">
         <div v-for="(n, i) in doc.total.slice(1)" :key="i">
           <strong>{{ n }}</strong>{{ headers[i + 1] }}
@@ -209,6 +214,7 @@ function print() {
           </details></PagedGrid
         >
       </details>
+      <h4>3. Hoàn thiện nội dung báo cáo</h4>
       <label>Người lập<input v-model.trim="state.author" required maxlength="100" /></label>
       <label
         >Loại báo cáo<select v-model="state.stage">
@@ -240,6 +246,9 @@ function print() {
           placeholder="Biện pháp, kết quả, nhu cầu hỗ trợ và đề xuất"
         />
       </label>
+      <p class="muted">
+        Xem trước để kiểm tra bản in. Chọn “Chốt và lưu vào kho” khi đã đối chiếu xong.
+      </p>
       <button data-tone="navigate">
         Xem trước {{ selected.length === 1 ? 'báo cáo chi tiết' : 'báo cáo tổng hợp' }}
       </button>

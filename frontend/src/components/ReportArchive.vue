@@ -74,7 +74,7 @@ function total(rows, key) {
       :drafts="drafts"
       @saved="versions = $event"
     />
-    <div class="report-frame report-totals">
+    <div class="report-frame people-summary">
       <h3 class="summary-heading">Tổng hợp theo người</h3>
       <div class="report-charts">
         <div class="chart-block" v-for="chart in charts" :key="chart.title">

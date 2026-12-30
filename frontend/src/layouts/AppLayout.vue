@@ -205,7 +205,14 @@ function navigation(key, mobile = false) {
     <div class="workspace">
       <header class="topbar">
         <div class="header-title">
-          <b id="greeting"></b><LocalClock /><span class="page-path"
+          <b id="greeting"
+            ><template v-if="display.staff"
+              >Xin chào, Đồng chí
+              <strong class="data-value">{{
+                display.staff.personalName || display.staff.name
+              }}</strong></template
+            ><template v-else>Xin chào bạn</template></b
+          ><LocalClock /><span class="page-path"
             ><ChevronRight :size="15" aria-hidden="true" /><strong id="current-page">{{
               display.title
             }}</strong></span
@@ -222,12 +229,8 @@ function navigation(key, mobile = false) {
               ><ChevronDown :size="15" aria-hidden="true" />
             </summary>
             <div class="account-options">
-              <a class="account-tool mobile-only" href="#page/jobs"
-                ><ClipboardList :size="18" />Công việc</a
-              >
-              <a class="account-tool mobile-only" href="#page/notifications"
-                ><Bell :size="18" />Hộp tin</a
-              >
+              <a class="account-tool" href="#page/jobs"><ClipboardList :size="18" />Công việc</a>
+              <a class="account-tool" href="#page/notifications"><Bell :size="18" />Hộp tin</a>
               <a class="account-tool" href="#page/profile"><UserRound :size="18" />Cá nhân</a>
               <a class="account-tool" href="#page/system" data-nav="system" v-bind="navigation('system')"
                 ><Settings :size="18" />Quản trị hệ thống</a

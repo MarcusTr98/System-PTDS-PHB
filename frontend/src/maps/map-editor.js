@@ -68,6 +68,7 @@ for (const meters of [100, 250, 500, 1000]) {
 }
 function setMode(mode) {
   drawMode = mode;
+  document.getElementById('map').classList.toggle('drawing-active', !!mode);
   document.getElementById('radius-presets').hidden = mode !== 'radius';
   radius.disabled = document.getElementById('radius-box').hidden = mode !== 'radius';
   choices.hidden = ['zone', 'radius', 'line'].includes(mode);
@@ -90,10 +91,41 @@ function redrawDraft() {
     ? 'Đã chọn ' + vertices.length + ' điểm · ' + last.map((n) => n.toFixed(6)).join(', ')
     : 'Chưa chọn điểm';
   drawingLayer.clearLayers();
-  for (const point of vertices) {
-    if (drawMode === 'point')
-      L.marker(point, { icon: markerIcon(), interactive: false }).addTo(drawingLayer);
-    else L.circleMarker(point, { radius: 6 }).addTo(drawingLayer);
+  if (map && !map.hasLayer(drawingLayer)) drawingLayer.addTo(map);
+  for (const [index, point] of vertices.entries()) {
+    const latest = index === vertices.length - 1;
+    const center = drawMode === 'radius';
+    const single = drawMode === 'point';
+    const badge = document.createElement('span');
+    badge.textContent = center ? '⊕' : String(index + 1);
+    const icon = single
+      ? markerIcon()
+      : L.divIcon({
+          className: 'draft-vertex draft-' + drawMode,
+          html: badge,
+          iconSize: [32, 32],
+          iconAnchor: [16, 39],
+        });
+    const marker = L.marker(point, {
+      icon,
+      zIndexOffset: latest ? 6000 : 5000,
+      interactive: false,
+      keyboard: false,
+    });
+    if (latest) {
+      const label = single
+        ? 'Ghim nháp'
+        : center
+          ? 'Tâm vùng tròn'
+          : (drawMode === 'line' ? 'Điểm đường ' : 'Đỉnh vùng ') + (index + 1);
+      marker.bindTooltip(label + ' · Chưa lưu', {
+        permanent: true,
+        direction: 'top',
+        offset: [0, single ? -27 : -39],
+        className: 'draft-pin-label',
+      });
+    }
+    marker.addTo(drawingLayer);
   }
   if (drawMode === 'radius' && last && radius.validity.valid)
     L.circle(last, {
@@ -105,7 +137,7 @@ function redrawDraft() {
   if (drawMode === 'zone' && vertices.length >= 3)
     L.polygon(vertices, { color: '#bb263a', dashArray: '6 5', interactive: false }).addTo(drawingLayer);
   else if (vertices.length > 1)
-    L.polyline(vertices, { color: '#176b62', dashArray: '6 5' }).addTo(drawingLayer);
+    L.polyline(vertices, { color: '#176b62', interactive: false, dashArray: '6 5' }).addTo(drawingLayer);
 }
 function clearDrawing() {
   delete editor.dataset.editId;

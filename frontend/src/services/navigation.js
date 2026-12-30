@@ -61,8 +61,7 @@ export function showPage() {
     history.replaceState(null, '', location.hash.replace('#page/', '#page/areas/'));
   const jobs = location.hash === '#page/jobs' && currentGroup !== 'public';
   const profile = location.hash === '#page/profile' && currentGroup !== 'public';
-  display.explicitProfile = profile;
-  display.workspaceTab = notices ? 'inbox' : jobs ? 'jobs' : 'profile';
+  display.workspaceTab = notices ? 'inbox' : profile ? 'profile' : 'jobs';
   const requested = report
     ? 'map'
     : jobs || profile || notices
@@ -78,9 +77,12 @@ export function showPage() {
       : access.home;
   const directory = ['areas', 'sites', 'cabinets'].includes(key);
   const parent = directory ? 'areas' : key;
-  Object.assign(display, { directory, parent, page: key, title: pageTitles[key] });
-  if (jobs || profile || report || notices || key !== requested)
-    history.replaceState(null, '', '#page/' + key);
+  const title =
+    key === 'workspaces'
+      ? { jobs: 'Công việc', inbox: 'Hộp tin', profile: 'Cá nhân' }[display.workspaceTab]
+      : pageTitles[key];
+  Object.assign(display, { directory, parent, page: key, title });
+  if (report || key !== requested) history.replaceState(null, '', '#page/' + key);
   const mapPages = ['map', 'sites', 'areas'];
   display.mapVisible = mapPages.includes(key);
   if (document.body.dataset.page !== key) {
@@ -97,8 +99,7 @@ export function showPage() {
   window.dispatchEvent(new CustomEvent('pagechanged', { detail: key }));
   updateMapGroup();
 
-  document.title =
-    document.querySelector('meta[name=application-name]').content + ' · ' + pageTitles[key];
+  document.title = document.querySelector('meta[name=application-name]').content + ' · ' + title;
   closeDrawer();
   window.scrollTo({ top: 0, behavior: 'instant' });
   if (report) requestAnimationFrame(() => window.dispatchEvent(new Event('openintake')));

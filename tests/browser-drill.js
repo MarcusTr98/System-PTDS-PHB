@@ -1,3 +1,4 @@
+import assert from 'node:assert/strict';
 import {checkContest} from './contest-browser.js';
 import {checkCatalog} from './catalog-drill.js';
 import {checkWrites} from './write-drill.js';
@@ -227,10 +228,11 @@ try{
   await page.setViewportSize(previousSize);
   await page.goto(base+'/#page/workspaces');
   await page.waitForSelector('[data-work=jobs]');
-  await page.waitForSelector('[data-work=profile]');
+  await checkProfile(page);
   await page.click('#mfa-panel summary');
   await checkEye(page,'#mfa-form [name=current]');
   await page.click('#mfa-panel summary');
+  await page.goto(base+'/#page/jobs');
   await page.waitForSelector('[data-work=jobs]');
   const other=(await browser.newContext()).request;
   const replay=await other.post(base+'/api/admin/phone',{data:{phone:account.login,pin:activationCode}});
@@ -306,7 +308,7 @@ try{
   await duty.locator('select').selectOption('history');
   await ticket.getByText(/Đã kiểm tra tại chỗ/).waitFor();
   await page.goto(base+'/#page/workspaces');
-  await page.waitForSelector('[data-work=profile]');
+  await checkProfile(page);
   await page.click('#password-settings summary');
   for(const key of ['current','next','repeat'])await checkEye(page,'#password-form [name='+key+']');
   await page.goto(base+'/#page/staff');
@@ -445,4 +447,12 @@ try{
  if(child&&child.exitCode===null)await new Promise(r=>child.once('exit',r));
  await pool.query('DROP DATABASE '+name);
  await pool.end();
+}
+
+async function checkProfile(page){
+  await page.goto(base+'/#page/profile');
+  await page.waitForSelector('[data-work=profile]');
+  assert.equal(await page.locator('[data-work=jobs]').isVisible(),false);
+  const expectedName=(await (await page.request.get(base+'/api/admin/session')).json()).staff.name;
+  for(const selector of ['#greeting','#account-name','#profile-name'])assert.ok((await page.locator(selector).textContent()).includes(expectedName));
 }

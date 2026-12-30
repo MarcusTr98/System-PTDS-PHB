@@ -1,6 +1,6 @@
 import { siteInfo } from '../services/fieldTools.js';
 import { initUI } from '../services/ui.js';
-import { display } from './useDisplay.js';
+import { display, syncAccount } from './useDisplay.js';
 import { onMounted, onUnmounted } from 'vue';
 export function useApplication() {
   const lifecycle = new AbortController();
@@ -21,15 +21,7 @@ export function useApplication() {
       }
     } catch {}
     document.body.dataset.group = session.group;
-    display.staff = session.staff;
-    display.mfa = session.mfa;
-    display.initials = session.staff?.name
-      .trim()
-      .split(/\s+/)
-      .slice(-2)
-      .map((word) => word[0])
-      .join('')
-      .toUpperCase();
+    syncAccount(session);
     if (session.staff) {
       // Only deliberate activity can renew an idle session. Background polls never do.
       let nextCheck = 0;
@@ -45,6 +37,7 @@ export function useApplication() {
             const current = await response.json();
             if (current.staff?.login !== session.staff.login || current.group !== session.group)
               location.reload();
+            else syncAccount(current);
           }
         } catch {
           nextCheck = Date.now() + 30000;

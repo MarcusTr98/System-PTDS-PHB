@@ -1,3 +1,4 @@
+import { syncAccount } from './useDisplay.js';
 import { useTemplateRef, computed, shallowRef, ref } from 'vue';
 import { getData } from '../services/api.js';
 import { useWindowEvent } from './useWindowEvent.js';
@@ -20,6 +21,7 @@ export async function loadWorkspace() {
     getData('/api/tong-quan'),
   ]);
   if (!session.staff || current !== generation) return;
+  syncAccount(session);
   const user = session.staff;
   const local = session.group === 'staff' && !!user.area;
   profile.value = {

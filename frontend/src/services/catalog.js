@@ -1,3 +1,4 @@
+import { display, syncAccount } from '../composables/useDisplay.js';
 import { changePin } from './pin.js';
 import { ask } from './ui.js';
 import { el } from './api.js';
@@ -322,6 +323,14 @@ form.onsubmit = async (event) => {
     await reloadDirectory(result.id, result.message);
     if (modal.open && modal.dataset.mode !== 'browse') modal.close();
     if (dialog.open) {
+      if (body.table === 'staff' && body.id && body.id === display.staff?.id) {
+        const row = catalog.staff.find((r) => r.id === body.id);
+        if (row?.name)
+          syncAccount({
+            staff: { ...display.staff, name: row.name, personalName: row.name },
+            mfa: display.mfa,
+          });
+      }
       el('staff-feedback').textContent = 'Đã lưu hồ sơ ' + body.name + '.';
       dialog.close();
     }
@@ -386,7 +395,7 @@ export async function personAction(person, op) {
     selectRecord(person?.id);
     if (!person) el('new-record').click();
     el('person-title').textContent = person ? 'Sửa hồ sơ · ' + person.name : 'Thêm cán bộ';
-    dialog.append(form, status);
+    dialog.append(form, status, el('cancel-person'));
     await Promise.resolve();
     dialog.showModal();
     form.elements.namedItem('name')?.focus({ preventScroll: true });

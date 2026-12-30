@@ -76,11 +76,14 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
               <option value="khan_cap">Khẩn cấp</option>
             </select></label
           >
-          <UiButton data-tone="secondary" type="button" id="rescue-locate" @click="locate"
-            >Dùng GPS của tôi nếu có mặt tại hiện trường</UiButton
-          >
+          <div class="phone-actions">
+            <UiButton data-tone="secondary" type="button" id="rescue-locate" @click="locate"
+              >Dùng GPS của tôi nếu có mặt tại hiện trường</UiButton
+            >
+
+            <UiButton data-tone="primary" type="submit" :busy="busy">Ghi nhận tin</UiButton>
+          </div>
           <p id="rescue-location-status" role="status">{{ locationStatus }}</p>
-          <UiButton data-tone="primary" type="submit" :busy="busy">Ghi nhận tin</UiButton>
         </form>
         <p id="rescue-status" role="status">{{ feedback }}</p></UiDropdown
       >

@@ -63,14 +63,6 @@ export function initUI(session) {
   startWeather();
   document.getElementById('copyright').textContent =
     '© ' + new Date().getFullYear() + ' · Hệ thống phòng thủ dân sự phường Hồng Bàng';
-  const greeting = document.getElementById('greeting');
-  if (session.staff) {
-    const person = document.createElement('strong');
-    person.className = 'data-value';
-    person.textContent = session.staff.personalName || session.staff.name;
-    greeting.replaceChildren('Xin chào, Đồng chí ', person);
-  } else greeting.textContent = 'Xin chào bạn';
-
   document.addEventListener('input', (e) => {
     const n = e.target;
     if (!n.form) return;

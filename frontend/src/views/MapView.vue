@@ -186,6 +186,7 @@ function jumpToSites() {
       <LeafletCanvas :active="!!display.mapVisible" />
       <div class="map-actions-block">
         <div id="map-draw-toolbar" class="map-tools" hidden>
+          <h3>Vẽ trên bản đồ</h3>
           <div class="map-tool-actions">
             <UiButton type="button" id="draw-point"
               ><MapPin :size="18" aria-hidden="true" />Ghim điểm</UiButton
@@ -238,8 +239,8 @@ function jumpToSites() {
         </div>
       </div>
       <div class="map-tools" id="map-editor" hidden>
-        <h3>Ghim, đường và vùng nguy hiểm</h3>
-        <p class="muted">Chọn công cụ rồi chạm bản đồ để vẽ.</p>
+        <h3>Thông tin đối tượng</h3>
+        <p class="muted">Chọn biểu tượng, đặt điểm trên bản đồ rồi lưu đối tượng.</p>
         <form id="map-feature-form" class="stack-form">
           <label>Tên đối tượng <UiInput id="feature-name" maxlength="200" required /></label>
           <label

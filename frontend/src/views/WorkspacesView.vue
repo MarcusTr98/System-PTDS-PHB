@@ -5,15 +5,6 @@ import DeviceSessions from '../components/DeviceSessions.vue';
 
 import PushSettings from '../components/PushSettings.vue';
 
-import { useWindowEvent } from '../composables/useWindowEvent.js';
-useWindowEvent('pagechanged', ({ detail }) => {
-  if (detail === 'workspaces' && (display.workspaceTab !== 'profile' || display.explicitProfile))
-    requestAnimationFrame(() =>
-      document
-        .querySelector('[data-work="' + display.workspaceTab + '"]')
-        ?.scrollIntoView({ block: 'start' })
-    );
-});
 import TriageList from '../components/TriageList.vue';
 import { display } from '../composables/useDisplay.js';
 import NotificationInbox from '../components/NotificationInbox.vue';
@@ -29,9 +20,22 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
   <div data-view="workspaces" :hidden="display.page !== 'workspaces'">
     <div class="page-heading">
       <p class="eyebrow">PHÒNG THỦ DÂN SỰ</p>
-      <h1>Hồ sơ và công việc</h1>
+      <h1>{{ { profile: 'Cá nhân', jobs: 'Công việc', inbox: 'Hộp tin' }[display.workspaceTab] }}</h1>
     </div>
-    <section class="profile-card" data-work="profile">
+    <nav class="personal-tabs" aria-label="Tài khoản và công việc">
+      <a
+        v-for="[key, path, label] in [
+          ['jobs', 'jobs', 'Công việc'],
+          ['inbox', 'notifications', 'Hộp tin'],
+          ['profile', 'profile', 'Cá nhân'],
+        ]"
+        :key="key"
+        :href="'#page/' + path"
+        :aria-current="display.workspaceTab === key ? 'page' : undefined"
+        >{{ label }}</a
+      >
+    </nav>
+    <section :hidden="display.workspaceTab !== 'profile'" class="profile-card" data-work="profile">
       <div class="profile-avatar" id="profile-avatar">{{ display.initials }}</div>
       <div>
         <h2 id="profile-name">{{ display.staff?.name || profile?.user.name }}</h2>
@@ -86,7 +90,7 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
         </form>
       </UiDropdown>
     </section>
-    <section data-work="jobs">
+    <section data-work="jobs" :hidden="display.workspaceTab !== 'jobs'">
       <h2 id="role-workspace-title">Công việc của tôi</h2>
       <div id="workspace-summary" class="workspace-summary" aria-live="polite">{{ summary }}</div>
       <div id="staff-intake" v-if="display.group === 'staff'">
@@ -96,7 +100,7 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
         <a v-for="[path, label] in links" :key="path" :href="'#page/' + path">{{ label }}</a>
       </div>
     </section>
-    <section id="staff-orders" :hidden="!profile?.local">
+    <section id="staff-orders" :hidden="!profile?.local || display.workspaceTab !== 'jobs'">
       <h2>Lệnh gửi đến tổ</h2>
       <div id="staff-order-list">
         <template v-if="orders && !orders.data.length"
@@ -109,7 +113,7 @@ const { profile, summary, links, orders, passwordStatus, saving, changePassword 
         />
       </div>
     </section>
-    <section data-work="inbox">
+    <section data-work="inbox" :hidden="display.workspaceTab !== 'inbox'">
       <h2>Hộp thông báo</h2>
       <template v-if="display.group === 'staff'"
         ><h3>Tin cần hỗ trợ tại địa bàn</h3>

@@ -63,7 +63,7 @@ const filtered = computed(() => {
   <p v-if="!filtered.length">
     {{ selectedTicket ? 'Tin này không còn trong danh sách chờ.' : 'Không có tin chờ xử lý.' }}
   </p>
-  <PagedGrid :items="filtered" :size="6" label="Tin cần hỗ trợ" class="triage-grid" v-slot="{ rows }">
+  <PagedGrid :items="filtered" :size="4" label="Tin cần hỗ trợ" class="triage-grid" v-slot="{ rows }">
     <article v-for="r in rows" tabindex="-1" :key="r.id" class="rescue-card">
       <div class="ticket-line">
         <strong class="data-value">{{ r.area || 'Chưa rõ tổ' }}</strong><strong

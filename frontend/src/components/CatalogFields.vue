@@ -45,7 +45,9 @@ const fields = computed(() => {
   const list = [];
   const add = (name, label, type = 'text', attrs = {}) => list.push({ name, label, type, attrs });
   if ('code' in data) add('code', 'Mã', 'text', { readonly: !adding, required: adding });
-  add('name', table === 'public_notices' ? 'Tiêu đề' : 'Tên', 'text', { required: true });
+  add('name', table === 'public_notices' ? 'Tiêu đề' : table === 'staff' ? 'Họ và tên' : 'Tên', 'text', {
+    required: true,
+  });
   if (table === 'public_notices') add('body', 'Nội dung công khai', 'textarea', { required: true });
   if (table === 'map_features') {
     add('geometry', 'Hình học GeoJSON nâng cao', 'textarea', { required: true });
@@ -104,7 +106,7 @@ const fields = computed(() => {
       v-for="field in fields"
       :class="{ 'raw-geometry': field.name === 'geometry' }"
       :key="record.version + field.name"
-      >{{ field.label }}<span v-if="field.attrs?.required" aria-hidden="true"> *</span>
+      >{{ field.label }}
       <select v-if="field.name === 'symbol'" name="symbol" :value="record.data.symbol || 'pin'">
         <option
           v-for="(label, key) in {
@@ -159,13 +161,16 @@ const fields = computed(() => {
           :readonly="!!record.data.login_phone"
           :required="local && !record.data.login_phone"
       /></label>
-      <label>Đang công tác<input v-model="active" type="checkbox" name="active" /></label>
+
       <label
         >Chức danh<select v-model="role" name="role" required @change="clearCommandArea">
           <option v-for="row in record.catalog.roles" :key="row.code" :value="row.id || row.code">
             {{ row.name }}
           </option>
         </select></label
+      >
+      <label class="employment-state"
+        ><input v-model="active" type="checkbox" name="active" />Đang công tác</label
       >
       <UiAreaSelect
         id="catalog-assigned-area"

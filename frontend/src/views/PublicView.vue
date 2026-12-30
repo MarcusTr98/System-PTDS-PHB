@@ -1,4 +1,8 @@
 <script setup>
+import UiField from '../components/UiField.vue';
+import UiAreaSelect from '../components/UiAreaSelect.vue';
+import UiNumberStepper from '../components/UiNumberStepper.vue';
+import UiSearchInput from '../components/UiSearchInput.vue';
 import { ref, computed, watch } from 'vue';
 import PageNumbers from '../components/PageNumbers.vue';
 const query = ref(''),
@@ -16,7 +20,7 @@ function directory() {
 
 import CitizenReceipts from '../components/CitizenReceipts.vue';
 
-import { areaOptions, display } from '../composables/useDisplay.js';
+import { display } from '../composables/useDisplay.js';
 import HarborScene from '../components/HarborScene.vue';
 import { RadioTower, ArrowRight, MapPin, Building2, PhoneCall } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
@@ -45,7 +49,7 @@ const {
   condition,
   people,
   check,
-  step,
+
   choose,
   locate,
   send,
@@ -156,37 +160,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
             />
             Có người đang gặp nguy hiểm đến tính mạng</label
           >
-          <div class="people-row">
-            <label for="citizen-people">Số người</label>
-            <div class="people-controls">
-              <UiButton
-                type="button"
-                id="people-less"
-                aria-label="Giảm một người"
-                :disabled="!(people > 1)"
-                @click="step(-1)"
-                >−</UiButton
-              >
-              <input
-                class="min-w-[0]"
-                id="citizen-people"
-                v-model="people"
-                type="number"
-                min="1"
-                max="1000"
-                required
-                inputmode="numeric"
-              />
-              <UiButton
-                type="button"
-                id="people-more"
-                :disabled="people >= 1000"
-                @click="step(1)"
-                aria-label="Thêm một người"
-                >+</UiButton
-              >
-            </div>
-          </div>
+          <UiNumberStepper id="citizen-people" prefix="people" label="Số người" v-model="people" />
           <div class="citizen-place">
             <UiButton
               data-tone="secondary"
@@ -220,45 +194,32 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
             >
             <p id="citizen-location-status" role="status">{{ feedback }}</p>
           </div>
-          <label
-            >Tổ dân phố (nếu biết)
-            <select id="citizen-area" v-model="draft['citizen-area']">
-              <option value="">Chưa rõ tổ</option>
-              <option
-                v-for="item in areaOptions"
-                :key="item.id"
-                :value="item.id"
-                :selected="display.staffArea === item.id"
-              >
-                {{ item.name }}
-              </option>
-            </select>
-          </label>
-          <label
-            >Địa chỉ hoặc mốc gần bạn
-            <input
-              class="min-w-[0]"
-              id="citizen-landmark"
-              v-model="draft['citizen-landmark']"
-              maxlength="200"
-              placeholder="Ví dụ: Cổng chợ, số nhà, tên đường"
-            />
-          </label>
+          <UiAreaSelect
+            id="citizen-area"
+            v-model="draft['citizen-area']"
+            label="Tổ dân phố (nếu biết)"
+            empty="Chưa rõ tổ"
+          />
+          <UiField
+            id="citizen-landmark"
+            label="Địa chỉ hoặc mốc gần bạn"
+            autocomplete="off"
+            v-model="draft['citizen-landmark']"
+            :limit="200"
+            placeholder="Ví dụ: Cổng chợ, số nhà, tên đường"
+          />
           <template v-if="condition === 'can_ho_tro'">
-            <label
-              >Số gọi lại (khuyến khích)
-              <input
-                id="citizen-callback"
-                type="tel"
-                autocomplete="tel"
-                maxlength="16"
-                v-model.trim="draft.callback"
-                pattern="(?:0|\+84)[1-9][0-9]{8,9}"
-                title="Nhập số liền nhau, bắt đầu bằng 0 hoặc +84"
-              />
-              <small>Chỉ Ban Chỉ huy xử lý tin được xem số này.</small>
-            </label>
-            <label v-if="!attached && !draft.callback && !draft['citizen-landmark'].trim()">
+            <UiField
+              label="Số gọi lại (khuyến khích)"
+              id="citizen-callback"
+              type="tel"
+              :autocomplete="display.group === 'public' ? 'tel' : 'off'"
+              :limit="20"
+              v-model="draft.callback"
+              hint="Chỉ Ban Chỉ huy xử lý tin được xem số này."
+              placeholder="Nhập số bắt đầu bằng 0 hoặc +84"
+            />
+            <label v-if="!attached && !draft.callback.trim() && !draft['citizen-landmark'].trim()">
               <input type="checkbox" required v-model="draft.unknownLocation" />
               Tôi không thể cung cấp vị trí, mốc hoặc số gọi lại. Vẫn gửi để báo nguy dù lực lượng có thể
               không tìm được tôi.
@@ -266,14 +227,14 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
           </template>
           <UiDropdown ref="extra" id="citizen-extra">
             <summary>Thêm lời nhắn (nếu cần)</summary>
-            <textarea
-              aria-label="Lời nhắn"
+            <UiField
+              label="Lời nhắn"
               id="citizen-details"
+              multiline
+              :limit="1000"
               v-model="draft['citizen-details']"
-              maxlength="1000"
               placeholder="Bạn cần hỗ trợ gì?"
-            ></textarea>
-          </UiDropdown>
+          /></UiDropdown>
           <UiButton
             type="submit"
             id="citizen-submit"
@@ -345,12 +306,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, loadSites } = usePubli
           Đóng
         </button>
       </header>
-      <input
-        type="search"
-        aria-label="Tìm tổ dân phố"
-        v-model="query"
-        placeholder="Tìm tên hoặc mã tổ"
-      />
+      <UiSearchInput aria-label="Tìm tổ dân phố" v-model="query" placeholder="Tìm tên hoặc mã tổ" />
       <p v-if="!areaStatus" role="status">{{ matches.length }} tổ dân phố</p>
       <ol id="public-area-list" :start="(page - 1) * 12 + 1">
         <li v-if="areaStatus">{{ areaStatus }}</li>

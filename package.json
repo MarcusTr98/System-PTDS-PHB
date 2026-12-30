@@ -31,7 +31,8 @@
     "lint": "eslint frontend backend tests vite.config.js eslint.config.js",
     "format:check": "prettier --check backend frontend vite.config.js",
     "test:load": "node tests/load.js",
-    "format": "prettier --write backend frontend vite.config.js"
+    "format": "prettier --write backend frontend vite.config.js",
+    "test:ux": "node tests/ux-drill.js"
   },
   "dependencies": {
     "fflate": "^0.8.4",

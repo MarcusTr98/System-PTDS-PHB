@@ -62,6 +62,10 @@ test('Các ID tĩnh của giao diện P0/P1 vẫn có trong template Vue', () =>
   const ids = (source) => Array.from(source.matchAll(/\sid="([^"]+)"/g), (match) => match[1]);
   const templates = globSync('frontend/src/**/*.vue').map(read);
   const available = new Set(templates.flatMap(ids));
+  for(const source of templates)for(const [,prefix] of source.matchAll(/<UiNumberStepper[^>]*prefix="([^"]+)"/g)){
+    available.add(prefix+'-less');
+    available.add(prefix+'-more');
+  }
   assert.deepEqual(JSON.parse(read('tests/ui-ids.json')).filter((id) => !available.has(id)), []);
 });
 

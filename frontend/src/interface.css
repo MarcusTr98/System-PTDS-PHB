@@ -2402,3 +2402,231 @@ body .mobile-nav #mobile-more {
     max-width: 100%;
   }
 }
+
+/* Nhập liệu dùng chung cho cổng tin và nghiệp vụ */
+body .field-error {
+  display: block;
+  grid-column: 1/-1;
+  color: var(--danger);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+body .field-error::before {
+  content: '⚠ ';
+}
+body :is(input, select, textarea).invalid-field {
+  outline: 2px solid var(--danger);
+  outline-offset: 1px;
+}
+body :is(input, select, textarea, button, summary, a):focus-visible {
+  outline: 3px solid #0968ad;
+  outline-offset: 2px;
+}
+body :is(input, select, textarea) {
+  scroll-margin-block: 88px;
+}
+body .stack-form :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea) {
+  min-height: 44px;
+  border-radius: 8px;
+}
+body .stack-form label:has(input:is([type='radio'], [type='checkbox'])),
+body .layers label {
+  min-height: 44px;
+  cursor: pointer;
+}
+body .field-count {
+  display: block;
+  text-align: end;
+  font-weight: 400;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+body .area-choice {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+body .area-select-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+}
+body .area-select-row select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+}
+body .area-select-row button,
+body .ui-search button {
+  padding: 0;
+  min-width: 44px;
+  min-height: 44px;
+  display: grid;
+  place-items: center;
+}
+body .ui-search {
+  display: block;
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+body .ui-search input[type='search'] {
+  padding-inline-end: 48px;
+  min-height: 46px;
+  width: 100%;
+  min-width: 0;
+}
+body .ui-search input::-webkit-search-cancel-button {
+  display: none;
+}
+body .ui-search button {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  width: 44px;
+}
+body .ui-search button svg {
+  position: static;
+  transform: none;
+}
+body dialog.area-picker {
+  max-width: min(94vw, 480px);
+  max-height: 80dvh;
+  overflow: auto;
+}
+body .area-options {
+  display: grid;
+  gap: 8px;
+}
+body .area-options button {
+  justify-content: space-between;
+  white-space: normal;
+  text-align: start;
+  min-height: 44px;
+}
+body .ui-stepper {
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+body .ui-stepper .people-controls {
+  min-width: 0;
+  max-width: 100%;
+}
+body .ui-stepper .people-controls input {
+  width: 7em;
+  max-width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+body .ui-stepper .people-controls button {
+  flex: 0 0 44px;
+  min-height: 44px;
+}
+body dialog.layer-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 640px;
+  max-height: 80dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px 12px 0 0;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
+  color: var(--ink);
+  background: white;
+}
+.layer-sheet::backdrop {
+  background: #153b5466;
+}
+.layer-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+body #mobile-layers .layers label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+body #mobile-layers input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+@media (max-width: 800px) {
+  body .stack-form :is(input:not([type='checkbox'], [type='radio'], [type='hidden']), select, textarea) {
+    min-height: 48px;
+    font-size: 16px;
+  }
+  body .stack-form .six-pin input {
+    min-height: 0;
+  }
+  body dialog.entry-modal {
+    max-height: 90dvh;
+    overscroll-behavior: contain;
+    scroll-padding-block: 12px;
+  }
+  body #citizen-status-form #citizen-submit {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+  }
+  body #citizen-status-form:focus-within #citizen-submit {
+    position: static;
+  }
+  body .area-choice {
+    width: 100%;
+  }
+}
+@media (max-width: 360px) {
+  body #mobile-layers .layers {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+body .ui-field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+body .ui-field label {
+  display: block;
+  cursor: text;
+}
+body .ui-field :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  line-height: 1.5;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #7894a6;
+}
+body .ui-field textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+body .ui-field small {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.5;
+}

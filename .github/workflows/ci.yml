@@ -38,7 +38,8 @@ jobs:
       - run: npm test
       - run: npm run db:seed:demo
       - run: npm run test:business
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:ux
       - run: node tests/production-drill.js
       - name: Test recovery and 300 simultaneous clients
         run: |

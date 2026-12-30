@@ -47,3 +47,12 @@ Dùng thuộc tính data-tone cho cả nút Vue, nút tạo bằng JavaScript v�
 
 - Rê chuột làm tối 8–10%, nhấn làm tối 15%. Đang chọn dùng màu chính và chữ trắng. Focus bàn phím có viền xanh. Khi xử lý dùng trạng thái busy của UiButton, hiện chỉ báo và ngăn bấm lặp.
 - Cùng nhóm căn đều chiều cao. Trên điện thoại ưu tiên hai nút một hàng nếu đủ chỗ. Biểu tượng 16–20 px trên web và 18–20 px trên điện thoại.
+
+## Nhập liệu trên mobile và web
+
+- Ưu tiên mở rộng UiInput và các component dùng chung. Giữ nhãn luôn thấy và liên kết đúng trường. Placeholder là ví dụ. Dùng ô có viền, dấu chọn, focus rõ, vùng chạm 44 × 44 px, chữ nhập 16 px trên mobile. Cho phép bấm cả nhãn radio và checkbox.
+- Chọn type, inputmode, enterkeyhint và autocomplete đúng dữ liệu. Chỉ gợi ý thông tin của chính người nhập. Báo hộ, vị trí gặp nạn và hồ sơ người khác không điền từ hồ sơ cá nhân. Không lưu mật khẩu, PIN, OTP vào bộ nhớ ứng dụng. Dùng một input thực cho mã, cho dán mã và không tự gửi.
+- Dùng kiểm tra chung trong services/validation.js. Báo lỗi tại trường sau khi rời ô hoặc gửi, cập nhật khi sửa. Liên kết aria-describedby, aria-invalid, mở phần thu gọn và focus lỗi đầu khi gửi. Giữ dữ liệu. Dành hộp thoại xác nhận cho thao tác nghiệp vụ. Giữ kiểm tra độc lập ở máy chủ.
+- Cho tìm tổ không dấu theo tên hoặc mã và lưu lựa chọn theo ID. Không tự chọn kết quả đầu tiên. Dùng stepper kèm nhập tay cho số lượng. Giữ bộ lọc và dữ liệu trong phiên khi có thể, không tự lưu biểu mẫu nhạy cảm. Hỗ trợ xóa nhanh từ khóa, trạng thái tải, trống, lỗi, mất mạng và gửi lại.
+- Chỉ dùng bảng trượt dưới cho công cụ ngắn như lớp bản đồ trên mobile. Hỗ trợ Esc, đóng, trả focus. Hộp thoại nghiệp vụ vẫn căn giữa. Đảm bảo bàn phím ảo không che trường đang nhập, hỗ trợ giảm chuyển động.
+- Kiểm tra thêm 360 px, zoom 200%, cảm ứng, bàn phím, dán mã, trình duyệt Chromium, Firefox, WebKit và thiết bị thật khi có. Phân biệt kết quả mô phỏng và thiết bị thật. Không phát cảnh báo hay gọi thử số khẩn cấp.

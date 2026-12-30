@@ -111,9 +111,6 @@ export function useCitizen() {
     panel.scrollTop = 0;
     panel.querySelector('input[name=condition]').focus({ preventScroll: true });
   }
-  function step(direction) {
-    people.value = Math.max(1, Math.min(1000, Number(people.value || 0) + direction));
-  }
   function choose(event) {
     if (event.target.name !== 'condition') return;
     condition.value = event.target.value;
@@ -249,7 +246,7 @@ export function useCitizen() {
     people,
     check,
     open,
-    step,
+
     choose,
     locate,
     send,

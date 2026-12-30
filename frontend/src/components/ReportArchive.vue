@@ -74,16 +74,19 @@ function total(rows, key) {
     </div>
     <details>
       <summary>Ghi chú sự kiện · {{ incident.name }}</summary>
-      <strong>Nội dung báo cáo *</strong>
+      <label for="report-body">Nội dung báo cáo *</label>
       <textarea
         ref="input"
+        id="report-body"
+        aria-describedby="report-length"
         v-model="draft"
         required
         maxlength="10000"
         rows="5"
         placeholder="Nhận xét, diễn biến và kiến nghị"
         aria-label="Nội dung báo cáo"
-      ></textarea>
+      ></textarea
+      ><small class="field-count" id="report-length">{{ draft.length }} / 10000 ký tự</small>
       <button data-tone="primary" class="secondary" :disabled="busy" @click="save">
         Lưu phiên bản báo cáo
       </button>

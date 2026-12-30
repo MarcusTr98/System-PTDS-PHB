@@ -28,7 +28,7 @@ function pinBoxes(input) {
   draw();
 }
 export function initUI(session) {
-  initValidation(ask);
+  initValidation();
   const clock = document.getElementById('local-clock');
   if (!clock.hasAttribute('data-vue-clock')) {
     const fmt = new Intl.DateTimeFormat('vi-VN', {

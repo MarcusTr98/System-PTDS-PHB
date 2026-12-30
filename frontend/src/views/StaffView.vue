@@ -1,9 +1,10 @@
 <script setup>
+import UiSearchInput from '../components/UiSearchInput.vue';
 import { display } from '../composables/useDisplay.js';
 import { Search } from 'lucide-vue-next';
 
 import UiButton from '../components/UiButton.vue';
-import UiInput from '../components/UiInput.vue';
+
 import UiTable from '../components/UiTable.vue';
 import UiDialog from '../components/UiDialog.vue';
 import UiDropdown from '../components/UiDropdown.vue';
@@ -29,10 +30,9 @@ async function show(person) {
         <h2>Sơ đồ tổ chức</h2>
         <div class="directory-search">
           <Search :size="17" aria-hidden="true" />
-          <UiInput
+          <UiSearchInput
             id="staff-search"
-            @input="query = $event.target.value"
-            type="search"
+            v-model="query"
             placeholder="Tìm tên, tổ, chức danh, số điện thoại"
             aria-label="Tìm cán bộ"
           />

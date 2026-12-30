@@ -1,10 +1,11 @@
 <script setup>
+import UiSearchInput from '../components/UiSearchInput.vue';
 import RecordActions from '../components/RecordActions.vue';
 import { focusPoint } from '../services/fieldTools.js';
 
 import { display } from '../composables/useDisplay.js';
 import { computed, ref, shallowRef } from 'vue';
-import UiInput from '../components/UiInput.vue';
+
 import UiButton from '../components/UiButton.vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 const areas = shallowRef([]),
@@ -44,14 +45,10 @@ async function locate(area) {
       <h2>Tổ dân phố</h2>
       <RecordActions />
       <div class="area-tools">
-        <label class="search-label"
-          >Tìm tổ
-          <UiInput
-            id="area-search"
-            type="search"
-            placeholder="Nhập tên hoặc mã tổ"
-            @input="query = $event.target.value"
-        /></label>
+        <div class="search-label">
+          <label for="area-search">Tìm tổ</label
+          ><UiSearchInput id="area-search" placeholder="Nhập tên hoặc mã tổ" v-model="query" />
+        </div>
       </div>
       <p id="area-total" role="status">
         <template v-if="ready">{{

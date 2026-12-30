@@ -138,7 +138,7 @@ try{
                 await p.locator('#stock-list button[data-id]').first().click();
                 await p.waitForSelector('#stock-panel[open]');
                 await p.fill('#stock-form [name=count]','4');
-                await p.click('#stock-form button');
+                await p.click('#stock-form button[type=submit]');
                 await p.click('dialog.question-box button[value=yes]');
                 await p.getByText('Đã ghi kiểm kê áo phao.',{exact:true}).waitFor();
                 await p.keyboard.press('Escape');

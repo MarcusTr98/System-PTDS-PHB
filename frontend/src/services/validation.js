@@ -1,7 +1,7 @@
 const controls = 'input,textarea,select';
 const forbidden = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u;
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const login = (form) => form?.matches('#phone-login,#login-ui');
+
 const limits = {
   name: 150,
   code: 40,
@@ -18,6 +18,21 @@ const limits = {
 };
 function configure(field) {
   if (!field.matches('input,textarea')) return;
+  if (field.form?.id === 'edit-catalog' || field.form?.id === 'site-form') field.autocomplete = 'off';
+  if (field.type === 'search') {
+    field.enterKeyHint = 'search';
+    field.autocomplete = 'off';
+  }
+  if (field.type === 'number')
+    field.inputMode = field.step === '1' || !field.step ? 'numeric' : 'decimal';
+  if (field.autocomplete === 'one-time-code' || field.name === 'pin') {
+    field.enterKeyHint = 'done';
+    field.spellcheck = false;
+    field.autocapitalize = 'none';
+  }
+  if (field.type === 'tel' && !field.autocomplete) field.autocomplete = 'off';
+  if (field.type === 'tel' && field.form?.id === 'phone-login') field.enterKeyHint = 'next';
+
   const { type, name, form } = field;
   if (type === 'date') {
     field.min = '0001-01-01';
@@ -60,8 +75,10 @@ function configureTree(root) {
 }
 function message(field) {
   const { value: v, type, name, validity: state, form } = field;
+  if (type === 'search') return state.valid ? '' : field.validationMessage;
   if (state.badInput)
     return type === 'number' ? 'Nhập một số hợp lệ.' : 'Kiểm tra lại định dạng dữ liệu.';
+  if (state.valueMissing && field.closest('.status-choices')) return 'Chọn cần hỗ trợ hoặc an toàn.';
   if (state.valueMissing)
     return field.matches('select') || ['radio', 'checkbox'].includes(type)
       ? 'Vui lòng chọn một giá trị.'
@@ -74,7 +91,9 @@ function message(field) {
   if (field.minLength > 0 && v.length < field.minLength)
     return 'Nhập ít nhất ' + field.minLength + ' ký tự.';
   if (field.id === 'citizen-callback')
-    return state.patternMismatch ? 'Nhập số liền nhau, bắt đầu bằng 0 hoặc +84.' : '';
+    return /^(?:0|\+84)[1-9]\d{8,9}$/.test(v.replace(/[ .-]/g, ''))
+      ? ''
+      : 'Nhập số gọi lại hợp lệ bắt đầu bằng 0 hoặc +84.';
   if (type === 'tel' && !/^0\d{9}$/.test(v.replace(/[ .-]/g, '').replace(/^\+84/, '0')))
     return 'Nhập số điện thoại 10 chữ số bắt đầu bằng 0 hoặc dùng đầu số +84.';
   if (type === 'url') {
@@ -150,33 +169,132 @@ function related(form) {
         ];
   }
 }
-export function initValidation(ask) {
-  let showing = false;
-  async function warn(field, text) {
-    if (showing) return;
-    showing = true;
+const errors = new WeakMap();
+let sequence = 0;
+function clearError(field) {
+  const note = errors.get(field);
+  if (!note) return;
+  const ids = (field.getAttribute('aria-describedby') || '')
+    .split(' ')
+    .filter((id) => id && id !== note.id);
+  if (ids.length) field.setAttribute('aria-describedby', ids.join(' '));
+  else field.removeAttribute('aria-describedby');
+  field.removeAttribute('aria-invalid');
+  field.classList.remove('invalid-field');
+  note.remove();
+  errors.delete(field);
+}
+export function inline(field, text) {
+  if (!text) {
+    clearError(field);
+    return;
+  }
+  let note = errors.get(field);
+  if (!note) {
+    const anchor =
+      field.closest('.status-choices,.secret-control,.people-row,.ui-stepper,.ui-field') ||
+      field.closest('label') ||
+      field;
+    note = document.createElement('span');
+    note.id = 'field-error-' + ++sequence;
+    note.className = 'field-error';
+    note.setAttribute('aria-live', 'polite');
+    anchor.after(note);
+    errors.set(field, note);
     field.classList.add('invalid-field');
     field.setAttribute('aria-invalid', 'true');
-    const label =
-      field.getAttribute('aria-label') ||
-      field.labels?.[0]?.firstChild?.textContent?.trim() ||
-      field.placeholder;
-    await ask(
-      (label && label.length < 80 ? label + '\n' : '') + text,
-      true,
-      login(field.form) ? 'Không thể đăng nhập' : 'Kiểm tra dữ liệu'
+    field.setAttribute(
+      'aria-describedby',
+      [field.getAttribute('aria-describedby'), note.id].filter(Boolean).join(' ')
     );
-    showing = false;
-    if (field.isConnected) {
-      const details = field.closest('details');
-      if (details) details.open = true;
-      field.focus();
-    }
   }
+  if (note.textContent !== text) note.textContent = text;
+}
+export function initValidation() {
+  let first = null;
+  function warn(field, text) {
+    if (field.type === 'radio' && field.form) {
+      field =
+        Array.from(field.form.elements).find((el) => el.type === 'radio' && el.name === field.name) ||
+        field;
+    }
+    inline(field, text);
+    if (first) return;
+    first = field;
+    requestAnimationFrame(() => {
+      first = null;
+      if (!field.isConnected || !errors.has(field)) return;
+      for (let p = field.parentElement; p; p = p.parentElement)
+        if (p.tagName === 'DETAILS') p.open = true;
+      field.focus({ preventScroll: true });
+      field.scrollIntoView({ block: 'center', behavior: 'instant' });
+    });
+  }
+  // Do not displace the next tap target between pointerdown and click.
+  let tapping = false;
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      tapping = true;
+    },
+    true
+  );
+  for (const event of ['pointerup', 'pointercancel'])
+    document.addEventListener(
+      event,
+      () => {
+        tapping = false;
+      },
+      true
+    );
+  document.addEventListener('focusout', ({ target }) => {
+    if (
+      !target.matches('input,textarea,select') ||
+      !target.willValidate ||
+      ['radio', 'checkbox', 'file'].includes(target.type)
+    )
+      return;
+    const check = () => {
+      if (
+        target.isConnected &&
+        target !== document.activeElement &&
+        target.getClientRects().length &&
+        !errors.has(target) &&
+        (target.value || target.validity.badInput)
+      )
+        inline(target, message(target));
+    };
+    if (tapping)
+      document.addEventListener('pointerup', () => setTimeout(check, 0), { once: true, capture: true });
+    else check();
+  });
+  document.addEventListener('paste', (event) => {
+    const field = event.target;
+    if (!field.matches('input[autocomplete="one-time-code"],input[name=pin]')) return;
+    const digits = event.clipboardData?.getData('text').replace(/[ -]/g, '');
+    if (!/^\d{6}$/.test(digits)) return;
+    event.preventDefault();
+    field.value = digits;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  window.visualViewport?.addEventListener('resize', () => {
+    const active = document.activeElement;
+    if (!active?.matches(controls)) return;
+    const rect = active.getBoundingClientRect(),
+      view = window.visualViewport;
+    if (rect.bottom > view.offsetTop + view.height - 12 || rect.top < view.offsetTop)
+      active.scrollIntoView({ block: 'center', behavior: 'instant' });
+  });
   configureTree(document);
   new MutationObserver((entries) => {
-    for (const entry of entries)
+    for (const entry of entries) {
       for (const node of entry.addedNodes) if (node.nodeType === 1) configureTree(node);
+      for (const node of entry.removedNodes) {
+        if (node.nodeType !== 1 || node.isConnected) continue;
+        if (errors.has(node)) clearError(node);
+        for (const field of node.querySelectorAll('.invalid-field')) clearError(field);
+      }
+    }
   }).observe(document.body, { subtree: true, childList: true });
   document.addEventListener(
     'invalid',
@@ -197,13 +315,19 @@ export function initValidation(ask) {
   );
   document.addEventListener('reset', ({ target }) => {
     for (const field of target.querySelectorAll('.invalid-field')) {
-      field.classList.remove('invalid-field');
-      field.removeAttribute('aria-invalid');
+      clearError(field);
     }
   });
   document.addEventListener('input', ({ target }) => {
-    target.classList.remove('invalid-field');
-    target.removeAttribute('aria-invalid');
+    if (!target.matches(controls)) return;
+    if (target.type === 'radio' && target.form) {
+      for (const el of target.form.elements)
+        if (el.type === 'radio' && el.name === target.name) clearError(el);
+    } else if (errors.has(target)) inline(target, message(target));
+    if (target.form && ['next', 'pin', 'current'].includes(target.name)) {
+      const repeat = target.form.elements.namedItem('repeat');
+      if (errors.has(repeat)) inline(repeat, message(repeat));
+    }
     if (target.matches('input[type=search]') && forbidden.test(target.value)) {
       target.value = [...target.value].filter((c) => !forbidden.test(c)).join('');
     }
@@ -219,10 +343,10 @@ export function initValidation(ask) {
         if (error) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          void warn(field, error);
-          return;
-        }
+          warn(field, error);
+        } else clearError(field);
       }
+      if (e.defaultPrevented) return;
       const error = related(form);
       if (error) {
         e.preventDefault();

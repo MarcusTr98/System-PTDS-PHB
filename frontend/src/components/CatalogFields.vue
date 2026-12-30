@@ -1,4 +1,5 @@
 <script setup>
+import UiAreaSelect from './UiAreaSelect.vue';
 import { computed, shallowRef, ref } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import UiButton from './UiButton.vue';
@@ -98,7 +99,7 @@ const fields = computed(() => {
       v-for="field in fields"
       :class="{ 'raw-geometry': field.name === 'geometry' }"
       :key="record.version + field.name"
-      >{{ field.label }}
+      >{{ field.label }}<span v-if="field.attrs?.required" aria-hidden="true"> *</span>
       <select v-if="field.name === 'symbol'" name="symbol" :value="record.data.symbol || 'pin'">
         <option
           v-for="(label, key) in {
@@ -161,14 +162,16 @@ const fields = computed(() => {
           </option>
         </select></label
       >
-      <label
-        >Tổ phụ trách<select v-model="area" name="area" :required="local" :disabled="command">
-          <option value="">Toàn phường</option>
-          <option v-for="row in record.catalog.areas" :key="row.id" :value="row.id || row.code">
-            {{ row.name }}
-          </option>
-        </select></label
-      >
+      <UiAreaSelect
+        id="catalog-assigned-area"
+        name="area"
+        label="Tổ phụ trách"
+        empty="Toàn phường"
+        v-model="area"
+        :options="record.catalog.areas"
+        :required="local"
+        :disabled="command"
+      />
     </template>
     <UiButton :data-action="record.adding ? 'create' : 'save'">{{
       record.adding ? 'Tạo bản ghi' : 'Lưu thay đổi'

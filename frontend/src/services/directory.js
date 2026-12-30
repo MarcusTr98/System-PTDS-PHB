@@ -213,7 +213,7 @@ export async function refresh() {
 
     renderMap(data);
 
-    areaOptions.value = data.areas.map(({ id, name }) => ({ id, name }));
+    areaOptions.value = data.areas.map(({ id, name, code }) => ({ id, name, code }));
     try {
       localStorage.setItem('hong-bang-areas', JSON.stringify(areaOptions.value));
     } catch {}

@@ -1,4 +1,7 @@
 <script setup>
+import UiField from '../components/UiField.vue';
+import UiAreaSelect from '../components/UiAreaSelect.vue';
+import UiNumberStepper from '../components/UiNumberStepper.vue';
 import DutyQueue from '../components/DutyQueue.vue';
 import { incident } from '../composables/useIncident.js';
 import HazardReview from '../components/HazardReview.vue';
@@ -6,7 +9,7 @@ import HazardReview from '../components/HazardReview.vue';
 import { tickets, triagePanel } from '../composables/useTriage.js';
 
 import TriageList from '../components/TriageList.vue';
-import { display, areaOptions } from '../composables/useDisplay.js';
+import { display } from '../composables/useDisplay.js';
 import { ListFilter, RotateCcw } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 
@@ -36,45 +39,33 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
         ><summary>Nhập hộ tin nhận qua điện thoại</summary>
         <p class="muted">Tình huống thật cần liên hệ lực lượng khẩn cấp tại địa phương.</p>
         <form id="rescue-form" @submit.prevent="submit" class="stack-form">
-          <label
-            >Tổ dân phố
-            <select id="rescue-area" v-model="draft['rescue-area']">
-              <option value="">Chưa xác định</option>
-              <option v-for="item in areaOptions" :key="item.id" :value="item.id">
-                {{ item.name }}
-              </option>
-            </select></label
-          >
-          <label
-            >Số người cần hỗ trợ
-            <input
-              class="min-w-[0]"
-              id="rescue-count"
-              v-model="draft['rescue-count']"
-              type="number"
-              min="1"
-              max="1000"
-              required
-          /></label>
-          <label
-            >Nội dung cầu cứu
-            <textarea
-              id="rescue-notes"
-              v-model="draft['rescue-notes']"
-              maxlength="1000"
-              required
-              placeholder="Mô tả tình huống và nhu cầu hỗ trợ"
-            ></textarea>
-          </label>
-          <label
-            >Mốc gần vị trí
-            <input
-              class="min-w-[0]"
-              id="rescue-landmark"
-              v-model="draft['rescue-landmark']"
-              maxlength="200"
-              placeholder="Ví dụ: gần cổng trường"
-          /></label>
+          <UiAreaSelect
+            id="rescue-area"
+            v-model="draft['rescue-area']"
+            label="Tổ dân phố"
+            empty="Chưa xác định"
+          />
+          <UiNumberStepper
+            id="rescue-count"
+            v-model="draft['rescue-count']"
+            label="Số người cần hỗ trợ"
+          /><UiField
+            label="Nội dung cầu cứu"
+            id="rescue-notes"
+            v-model="draft['rescue-notes']"
+            :limit="1000"
+            multiline
+            required
+            placeholder="Mô tả tình huống và nhu cầu hỗ trợ"
+          />
+          <UiField
+            label="Mốc gần vị trí"
+            id="rescue-landmark"
+            v-model="draft['rescue-landmark']"
+            :limit="200"
+            autocomplete="off"
+            placeholder="Ví dụ: gần cổng trường"
+          />
           <label
             >Mức ưu tiên
             <select id="rescue-priority" v-model="draft['rescue-priority']">
@@ -117,13 +108,7 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
             <option value="da_ket_thuc">Đã kết thúc</option>
           </select></label
         >
-        <label
-          >Địa bàn
-          <select id="rescue-filter-area" v-model="filters.area">
-            <option value="">Tất cả</option>
-            <option v-for="item in areaOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
-          </select></label
-        >
+        <UiAreaSelect id="rescue-filter-area" v-model="filters.area" label="Địa bàn" empty="Tất cả" />
         <label
           >Ngày tiếp nhận
           <input class="min-w-[0]" id="rescue-filter-date" v-model="filters.date" type="date"

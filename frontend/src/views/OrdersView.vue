@@ -1,15 +1,23 @@
 <script setup>
-import { display, areaOptions } from '../composables/useDisplay.js';
+import UiField from '../components/UiField.vue';
+import UiAreaSelect from '../components/UiAreaSelect.vue';
+import { display } from '../composables/useDisplay.js';
 import { ListFilter, RotateCcw } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 
-import { defineAsyncComponent } from 'vue';
+import UiSearchInput from '../components/UiSearchInput.vue';
+import { computed, ref, defineAsyncComponent } from 'vue';
 import { orders } from '../composables/useDispatch.js';
 const OrderCard = defineAsyncComponent(() => import('../components/OrderCard.vue'));
 const { rows, visible, ready, filters, filtered, clearFilters } = orders;
 import { useOrderForm } from '../composables/useOrderForm.js';
 import UiDropdown from '../components/UiDropdown.vue';
 const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, busy } = useOrderForm();
+const query = ref('');
+const clean = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replaceAll('đ', 'd');
+const results = computed(() =>
+  areas.value.filter((a) => clean(a.name + ' ' + a.code).includes(clean(query.value.trim())))
+);
 </script>
 <template>
   <div data-view="orders" :hidden="display.page !== 'orders'">
@@ -19,25 +27,31 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
     </div>
     <section>
       <h2>Soạn lệnh</h2>
-      <form id="order-form" @submit.prevent="submit" @reset="reset" class="stack-form">
-        <label
-          >Tiêu đề
-          <input
-            class="min-w-[0]"
-            id="order-title"
-            v-model="draft['order-title']"
-            maxlength="200"
-            required
-        /></label>
-        <label
-          >Nội dung
-          <textarea
-            id="order-summary"
-            v-model="draft['order-summary']"
-            maxlength="2000"
-            required
-          ></textarea>
-        </label>
+      <form
+        id="order-form"
+        @submit.prevent="submit"
+        @reset="
+          reset();
+          query = '';
+        "
+        class="stack-form"
+      >
+        <UiField
+          label="Tiêu đề"
+          id="order-title"
+          v-model="draft['order-title']"
+          :limit="200"
+          placeholder="Nhập tiêu đề lệnh"
+          required
+        />
+        <UiField
+          label="Nội dung"
+          id="order-summary"
+          v-model="draft['order-summary']"
+          :limit="2000"
+          multiline
+          required
+        />
         <select hidden id="order-areas" multiple>
           <option
             v-for="area in areas"
@@ -50,7 +64,19 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
         </select>
         <div id="clusters">
           <strong>Tổ nhận lệnh · {{ selected.size }}/{{ areas.length }}</strong>
-          <UiDropdown v-for="group in groups" :key="group.label">
+          <UiSearchInput
+            aria-label="Tìm tổ nhận lệnh"
+            placeholder="Tìm theo tên hoặc mã tổ"
+            v-model="query"
+            @keydown.enter.prevent
+          />
+          <div v-if="query.trim()" class="recipient-results">
+            <p role="status">{{ results.length }} tổ phù hợp</p>
+            <label v-for="area in results" :key="area.id"
+              ><input v-model="selected" type="checkbox" :value="area.id" />{{ area.name }}</label
+            >
+          </div>
+          <UiDropdown v-show="!query.trim()" v-for="group in groups" :key="group.label">
             <summary>{{ group.label }} ({{ group.rows.length }})</summary>
             <label
               ><input
@@ -77,6 +103,7 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
             data-tone="secondary"
             type="button"
             id="select-all-areas"
+            v-show="!query.trim()"
             class="secondary"
             :aria-pressed="all"
             @click="toggle(areas, !all)"
@@ -111,13 +138,7 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
             <option value="da_dong">Đã đóng</option>
           </select></label
         >
-        <label
-          >Địa bàn
-          <select id="order-filter-area" v-model="filters.area">
-            <option value="">Tất cả</option>
-            <option v-for="item in areaOptions" :key="item.id" :value="item.id">{{ item.name }}</option>
-          </select></label
-        >
+        <UiAreaSelect id="order-filter-area" v-model="filters.area" label="Địa bàn" empty="Tất cả" />
         <label
           >Ngày tạo <input class="min-w-[0]" id="order-filter-date" v-model="filters.date" type="date"
         /></label>
@@ -126,7 +147,9 @@ const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, bu
         <template v-if="ready">{{ visible.length }} / {{ rows.length }} lệnh</template>
       </p>
       <div id="order-list">
-        <p class="empty-state" v-if="ready && !visible.length">Chưa có lệnh phù hợp.</p>
+        <p class="empty-state" v-if="ready && !visible.length">
+          {{ filtered ? 'Không có lệnh phù hợp với bộ lọc.' : 'Chưa có lệnh điều hành.' }}
+        </p>
         <OrderCard v-for="item in visible" :key="item.id" :order="item" />
       </div>
     </section>

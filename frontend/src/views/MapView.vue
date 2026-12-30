@@ -1,11 +1,24 @@
 <script setup>
+import UiSearchInput from '../components/UiSearchInput.vue';
 import PagedGrid from '../components/PagedGrid.vue';
 import RecordActions from '../components/RecordActions.vue';
 import CitizenReceipts from '../components/CitizenReceipts.vue';
 import { LocateFixed, RadioTower, Download } from 'lucide-vue-next';
 import MapReporting from '../components/MapReporting.vue';
 import { watch, ref } from 'vue';
-const layersOpen = ref(false);
+const layersOpen = ref(false),
+  layerSheet = ref(null);
+function openLayers() {
+  layerSheet.value.showModal();
+  layersOpen.value = true;
+}
+watch(
+  () => display.page,
+  () => layerSheet.value?.close()
+);
+useWindowEvent('resize', () => {
+  if (innerWidth > 800) layerSheet.value?.close();
+});
 const help = ref(null);
 watch(
   () => display.mapVisible,
@@ -102,26 +115,41 @@ function jumpToSites() {
         type="button"
         aria-controls="map-layers"
         :aria-expanded="layersOpen"
-        @click="layersOpen = !layersOpen"
-        >{{ layersOpen ? 'Đóng lớp' : 'Lớp bản đồ' }}</UiButton
+        @click="openLayers"
+        aria-haspopup="dialog"
+        >Lớp bản đồ</UiButton
       >
       <h3>Lớp bản đồ và loại nguy cơ</h3>
-      <div id="map-layers" class="layers">
-        <label><UiInput type="checkbox" id="layer-areas" checked /> Tổ dân phố</label
-        ><label><UiInput type="checkbox" id="layer-sites" checked /> Điểm sơ tán</label
-        ><label><UiInput type="checkbox" id="layer-features" checked /> Ghim và đường</label
-        ><label
-          v-for="[key, label] in [
-            ['flood', 'Ngập úng'],
-            ['slide', 'Sạt lở'],
-            ['tree', 'Cây nguy hiểm'],
-          ]"
-          :key="key"
-          ><input type="checkbox" checked :data-risk="key" />{{ label }}</label
-        ><label id="cabinet-layer-label"
-          ><UiInput type="checkbox" id="layer-cabinets" checked /> Tủ cứu hộ</label
-        >
-      </div>
+      <dialog
+        ref="layerSheet"
+        class="layer-sheet"
+        aria-labelledby="layer-title"
+        @close="layersOpen = false"
+      >
+        <header>
+          <h2 id="layer-title">Lớp bản đồ</h2>
+          <button type="button" data-tone="neutral" @click="layerSheet.close()">Đóng</button>
+        </header>
+        <div id="mobile-layers"></div>
+      </dialog>
+      <Teleport defer to="#mobile-layers" :disabled="!layersOpen"
+        ><div id="map-layers" class="layers">
+          <label><UiInput type="checkbox" id="layer-areas" checked /> Tổ dân phố</label
+          ><label><UiInput type="checkbox" id="layer-sites" checked /> Điểm sơ tán</label
+          ><label><UiInput type="checkbox" id="layer-features" checked /> Ghim và đường</label
+          ><label
+            v-for="[key, label] in [
+              ['flood', 'Ngập úng'],
+              ['slide', 'Sạt lở'],
+              ['tree', 'Cây nguy hiểm'],
+            ]"
+            :key="key"
+            ><input type="checkbox" checked :data-risk="key" />{{ label }}</label
+          ><label id="cabinet-layer-label"
+            ><UiInput type="checkbox" id="layer-cabinets" checked /> Tủ cứu hộ</label
+          >
+        </div>
+      </Teleport>
     </div>
     <div id="tile-warning" role="status" :hidden="!display.tileWarning">
       <span>{{ display.tileWarning }}</span>
@@ -315,12 +343,11 @@ function jumpToSites() {
           <option value="safe">An toàn</option>
           <option value="done">Đã hỗ trợ</option>
         </select>
-        <UiInput
-          type="search"
+        <UiSearchInput
           id="situation-query"
-          :value="display.query"
-          @input="
-            display.query = $event.target.value;
+          :model-value="display.query"
+          @update:model-value="
+            display.query = $event;
             display.renderSituation();
           "
           placeholder="Tìm theo tổ, mốc hoặc mã tin"

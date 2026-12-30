@@ -42,7 +42,7 @@ import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import { nextTick, reactive, ref } from 'vue';
 import OtpField from '../components/OtpField.vue';
-import { ask } from '../services/ui.js';
+import { inline } from '../services/validation.js';
 const message = ref('');
 const challenges = reactive(new Set());
 async function requestOtp(form) {
@@ -79,8 +79,9 @@ async function submit(event) {
     location.reload();
   } catch (error) {
     message.value = '';
-    await ask(error.message || 'Kiểm tra lại thông tin đăng nhập.', true, 'Không thể đăng nhập');
+
     const field = form.elements.otp || form.elements.pin || form.elements.password;
+    inline(field, error.message || 'Kiểm tra lại thông tin đăng nhập.');
     field.focus();
     field.select();
   } finally {

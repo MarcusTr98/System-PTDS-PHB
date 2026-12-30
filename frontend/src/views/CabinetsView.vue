@@ -1,4 +1,5 @@
 <script setup>
+import UiNumberStepper from '../components/UiNumberStepper.vue';
 import PagedGrid from '../components/PagedGrid.vue';
 import RecordActions from '../components/RecordActions.vue';
 import { display } from '../composables/useDisplay.js';
@@ -99,25 +100,26 @@ const {
             <option>Xuất</option>
           </select></label
         >
-        <label
+        <UiNumberStepper
+          id="stock-count"
+          name="count"
+          v-model="count"
+          label="Số lượng"
+          :min="action === 'Kiểm kê' ? 0 : 1"
+          :max="1000000"
           ><span id="stock-label"
             >{{ action === 'Kiểm kê' ? 'Số thực tế' : 'Số lượng' }} · Tồn {{ balance ?? '—' }}</span
-          ><input
-            v-model="count"
-            name="count"
-            type="number"
-            :min="action === 'Kiểm kê' ? 0 : 1"
-            max="1000000"
-            required
-        /></label>
-        <label
+          ></UiNumberStepper
+        ><label
           >Ghi chú<input
             v-model="note"
             name="note"
             maxlength="300"
             placeholder="Người nhận, lý do, tình trạng…"
         /></label>
-        <UiButton data-tone="primary" data-action="save" :busy="busy">Lưu giao dịch</UiButton>
+        <UiButton type="submit" data-tone="primary" data-action="save" :busy="busy"
+          >Lưu giao dịch</UiButton
+        >
       </form>
       <p id="stock-status" role="status">{{ message }}</p>
       <h3>Lịch sử thay đổi</h3>

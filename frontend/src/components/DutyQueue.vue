@@ -1,4 +1,5 @@
 <script setup>
+import TicketHistory from './TicketHistory.vue';
 import { display } from '../composables/useDisplay.js';
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
@@ -156,6 +157,7 @@ const minutes = (row) => Math.max(0, Math.floor((now.value - Date.parse(row.crea
         :row="row"
         :show-wait="false"
       />
+      <TicketHistory v-if="true" :id="row.id" />
       <IncidentContact :area="row.area" :lat="row.latitude" :lng="row.longitude" :label="row.landmark" />
       <p v-if="row.push_failed" class="late">Chưa có xác nhận hiển thị thông báo</p>
       <p v-if="row.accepted_at && (!row.transferred_at || row.duty_accepted_by)">

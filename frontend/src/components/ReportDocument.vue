@@ -1,4 +1,6 @@
 <script setup>
+import ReportLosses from './ReportLosses.vue';
+import ReportImages from './ReportImages.vue';
 import { X, PencilLine, Eye, Archive, FilePenLine, FileDown, Sheet, Printer } from 'lucide-vue-next';
 import PagedGrid from './PagedGrid.vue';
 import { ref, computed } from 'vue';
@@ -21,6 +23,8 @@ const draft = props.drafts?.get(key) ?? {
   notes: '',
 };
 const state = ref({
+  losses: {},
+  appendix: [],
   stage: 'update',
   recipient: '',
   damage: '',
@@ -35,6 +39,10 @@ const form = computed(() => ({
     Object.entries(state.value.changes).filter(([id]) => selected.value.includes(id))
   ),
   author: state.value.author.trim(),
+  losses: Object.fromEntries(
+    Object.entries(state.value.losses).filter(([id]) => selected.value.includes(id))
+  ),
+  appendix: state.value.appendix,
   stage: state.value.stage,
   recipient: state.value.recipient,
   damage: state.value.damage,
@@ -218,6 +226,7 @@ function print() {
       <label>Người lập<input v-model.trim="state.author" required maxlength="100" /></label>
       <label
         >Loại báo cáo<select v-model="state.stage">
+          <option value="quick">Báo cáo nhanh sự cố</option>
           <option value="update">Cập nhật tình hình thiệt hại</option>
           <option value="final">Tổng hợp đánh giá thiệt hại sau khắc phục</option>
         </select></label
@@ -226,6 +235,8 @@ function print() {
         >Chỉ chọn tổng hợp khi đã kết thúc khắc phục hậu quả. Kiểm tra số liệu và đính kèm biểu thống kê
         chuyên ngành trước khi trình ký.</small
       >
+      <ReportLosses :groups="doc.groups" v-model="state.losses" />
+      <ReportImages :sites="data.sites" v-model="state.appendix" />
       <label>Kính gửi<input v-model.trim="state.recipient" maxlength="300" /></label>
       <label
         >Diễn biến, nguyên nhân và nhận xét<textarea rows="3" v-model="state.notes" maxlength="10000" />
@@ -351,6 +362,21 @@ function print() {
           <div><b>Nơi nhận:</b><br />- Như trên;<br />- Lưu: VT, …</div>
           <div><b>TRƯỞNG BAN</b><br /><br /><br />…</div>
         </footer>
+        <p
+          v-for="(line, i) in doc.appendix"
+          :key="'annex' + i"
+          :class="{ 'section-label': line.startsWith('Phụ lục ·') }"
+        >
+          {{ line }}
+        </p>
+        <figure
+          v-for="(image, i) in doc.images"
+          :key="'img' + i"
+          style="break-inside: avoid; margin: 16px 0"
+        >
+          <img :src="image.src" style="width: 100%" :alt="image.label" />
+          <figcaption>{{ image.label }}</figcaption>
+        </figure>
       </article>
     </div></Teleport
   >

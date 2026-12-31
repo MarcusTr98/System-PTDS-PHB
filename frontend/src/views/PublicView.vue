@@ -1,4 +1,22 @@
 <script setup>
+import { fieldPhoto } from '../services/fieldPhoto.js';
+import { Camera, Trash2 } from 'lucide-vue-next';
+const reading = ref(false),
+  photoError = ref('');
+async function attachPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  reading.value = true;
+  photoError.value = '';
+  try {
+    draft.photo = await fieldPhoto(file);
+  } catch {
+    photoError.value = 'Không đọc được ảnh. Chọn ảnh khác dưới 12 MB.';
+  } finally {
+    reading.value = false;
+    e.target.value = '';
+  }
+}
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
 import UiField from '../components/UiField.vue';
@@ -53,6 +71,10 @@ const {
   visible,
   open,
   attached,
+  pointRole,
+  confirmed,
+  qrId,
+  chooseMap,
   detach,
   intake,
   incident,
@@ -169,6 +191,23 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
               toàn</label
             >
           </fieldset>
+          <label v-if="condition === 'can_ho_tro'"
+            >Sự cố cần hỗ trợ
+            <select v-model="draft.caseKind" aria-label="Sự cố cần hỗ trợ">
+              <option value="">Chưa rõ nguyên nhân</option>
+              <option>Cháy nổ</option>
+              <option>Ngập lụt</option>
+              <option>Khác</option>
+            </select>
+          </label>
+          <div v-if="!condition" class="case-actions">
+            <UiButton type="button" data-tone="secondary" @click="chooseMap('fire')"
+              ><MapPin :size="18" aria-hidden="true" />Báo cháy nổ</UiButton
+            >
+            <UiButton type="button" data-tone="secondary" @click="chooseMap('flood')"
+              ><MapPin :size="18" aria-hidden="true" />Báo ngập lụt</UiButton
+            >
+          </div>
           <label class="urgent-toggle"
             ><input
               class="min-w-[0]"
@@ -200,7 +239,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
                 <circle cx="12" cy="12" r="3" />
                 <path d="M12 0v4m0 16v4M0 12h4m16 0h4" />
               </svg>
-              Gắn vị trí
+              Gắn vị trí của tôi
             </UiButton>
             <UiButton
               data-tone="neutral"
@@ -210,7 +249,30 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
               @click="detach"
               >Bỏ vị trí</UiButton
             >
+            <UiButton
+              v-if="condition === 'can_ho_tro'"
+              type="button"
+              data-tone="navigate"
+              @click="chooseMap('scene')"
+              ><MapPin :size="18" aria-hidden="true" />Ghim nơi xảy ra sự cố</UiButton
+            >
+            <p v-if="attached">
+              Vị trí sẽ gửi ·
+              <strong class="data-value">{{
+                pointRole === 'scene' ? 'Nơi xảy ra sự cố' : 'Vị trí người báo'
+              }}</strong>
+            </p>
             <p id="citizen-location-status" role="status">{{ feedback }}</p>
+            <label v-if="qrId && attached" class="qr-point-check">
+              <input
+                id="qr-confirm-point"
+                type="checkbox"
+                v-model="confirmed"
+                required
+                aria-describedby="citizen-location-status"
+              />
+              Tôi đã kiểm tra vị trí sẽ gửi
+            </label>
           </div>
           <UiAreaSelect
             id="citizen-area"
@@ -220,7 +282,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
           />
           <UiField
             id="citizen-landmark"
-            label="Địa chỉ hoặc mốc gần bạn"
+            label="Địa chỉ hoặc mốc tại nơi cần báo"
             autocomplete="off"
             v-model="draft['citizen-landmark']"
             :limit="200"
@@ -243,6 +305,24 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
               không tìm được tôi.
             </label>
           </template>
+          <div v-if="condition === 'can_ho_tro'">
+            <label
+              ><Camera :size="18" aria-hidden="true" />Ảnh hiện trường (chỉ BCH xem)<input
+                type="file"
+                accept="image/*"
+                :disabled="reading || sending"
+                @change="attachPhoto"
+            /></label>
+            <p v-if="photoError" role="alert">{{ photoError }}</p>
+            <template v-if="draft.photo"
+              ><img width="112" :src="draft.photo" alt="Ảnh hiện trường đính kèm" /><UiButton
+                type="button"
+                data-tone="danger"
+                @click="draft.photo = ''"
+                ><Trash2 :size="18" aria-hidden="true" />Bỏ ảnh</UiButton
+              ></template
+            >
+          </div>
           <UiDropdown ref="extra" id="citizen-extra">
             <summary>Thêm lời nhắn (nếu cần)</summary>
             <UiField
@@ -258,7 +338,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
             id="citizen-submit"
             :data-incident="incident || undefined"
             :busy="sending"
-            :disabled="sending"
+            :disabled="sending || reading"
             >{{
               condition === 'can_ho_tro'
                 ? 'Gửi yêu cầu hỗ trợ'

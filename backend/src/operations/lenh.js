@@ -1,4 +1,4 @@
-import { orderDraft, orderReply, orderReport } from './schemas.js';
+import { fieldUpdate, orderDraft, orderReply, orderReport } from './schemas.js';
 import { listOrders } from './read-repository.js';
 import { readJson } from '../shared/http-errors.js';
 import { lockActiveIncident } from '../db/incident-transaction.js';
@@ -55,10 +55,23 @@ export async function handleOrders(req, path, json, res) {
         await client.query('ROLLBACK');
         return json(res, 400, { message: 'Có tổ dân phố chưa tồn tại.' });
       }
+      if (b.sourceReportId) {
+        const source = await client.query(
+          `SELECT id FROM citizen_status_reports WHERE id=$1 AND incident_id=$2 AND status='can_ho_tro'
+           AND accepted_at IS NOT NULL AND completed_at IS NULL FOR UPDATE`,
+          [b.sourceReportId, incident]
+        );
+        if (!source.rowCount) {
+          await client.query('ROLLBACK');
+          return json(res, 409, {
+            message: 'Tin nguồn chưa tiếp nhận, đã hoàn thành hoặc khác sự kiện.',
+          });
+        }
+      }
       const order = await client.query(
-        `INSERT INTO orders (incident_id, title, summary, status)
-        VALUES ($1,$2,$3,'nhap') RETURNING id`,
-        [incident, b.title.trim(), b.summary.trim()]
+        `INSERT INTO orders (incident_id, title, summary, status, source_report_id)
+        VALUES ($1,$2,$3,'nhap',$4) RETURNING id`,
+        [incident, b.title.trim(), b.summary.trim(), b.sourceReportId ?? null]
       );
       const id = order.rows[0].id;
       await client.query(
@@ -82,7 +95,9 @@ export async function handleOrders(req, path, json, res) {
   const b = await readJson(req, 210000);
   if (
     local &&
-    (!['xac_nhan', 'bao_cao'].includes(b.action) || !req.user.area_id || b.areaId !== req.user.area_id)
+    (!['xac_nhan', 'bao_cao', 'tien_do'].includes(b.action) ||
+      !req.user.area_id ||
+      b.areaId !== req.user.area_id)
   )
     return json(res, 403, { message: 'Chỉ được phản hồi lệnh của tổ phụ trách.' });
   const client = await pool.connect();
@@ -134,6 +149,34 @@ export async function handleOrders(req, path, json, res) {
         [next[1], b.action, match[1], req.user.staff_id]
       );
       if (b.action === 'phat') await notify(client, 'lenh_da_phat', incident);
+    } else if (status === 'da_phat' && b.action === 'tien_do') {
+      const parsed = fieldUpdate.safeParse(b);
+      if (!parsed.success) {
+        await client.query('ROLLBACK');
+        return json(res, 400, { message: 'Kiểm tra tiến độ và lực lượng huy động.' });
+      }
+      const plan = parsed.data.evacuation;
+      if (plan) {
+        const {
+          rows: [site],
+        } = await client.query('SELECT code,name FROM sites WHERE id=$1 AND NOT is_example FOR SHARE', [
+          plan.siteId,
+        ]);
+        if (!site) {
+          await client.query('ROLLBACK');
+          return json(res, 409, { message: 'Điểm tiếp nhận không còn khả dụng.' });
+        }
+        Object.assign(plan, site);
+      }
+      const result = await client.query(
+        `UPDATE order_recipients SET progress=progress||jsonb_build_array($3::jsonb||jsonb_build_object('at',now()))
+      WHERE order_id=$1 AND area_id=$2 AND acknowledged_at IS NOT NULL AND reported_at IS NULL RETURNING id`,
+        [match[1], b.areaId, { ...parsed.data, actor: req.user.username }]
+      );
+      if (!result.rowCount) {
+        await client.query('ROLLBACK');
+        return json(res, 409, { message: 'Cần nhận lệnh và chưa hoàn thành để cập nhật.' });
+      }
     } else if (status === 'da_phat' && orderReply.safeParse(b).success) {
       let result;
       if (b.action === 'xac_nhan') {

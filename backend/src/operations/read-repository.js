@@ -1,9 +1,9 @@
 import { pool } from '../db/database.js';
 export function listOrders(incident, staff, command, area) {
   return pool.query(
-    `SELECT o.id,o.incident_id AS "incidentId", EXISTS(SELECT FROM audit_events e WHERE e.entity_type='orders' AND e.entity_id=o.id AND e.action='tao_nhap' AND e.actor_id<>$2) AS independent, o.title, o.summary, o.status, o.published_at, o.created_at,
+    `SELECT o.id,CASE WHEN $3 THEN o.source_report_id END AS source_report_id,o.incident_id AS "incidentId", EXISTS(SELECT FROM audit_events e WHERE e.entity_type='orders' AND e.entity_id=o.id AND e.action='tao_nhap' AND e.actor_id<>$2) AS independent, o.title, o.summary, o.status, o.published_at, o.created_at,
       COALESCE(json_agg(json_build_object('areaId', a.id, 'areaName', a.name,
-      'acknowledgedAt', x.acknowledged_at, 'reportedAt', x.reported_at, 'report', x.report,'result', x.result_data,
+      'progress',x.progress,'acknowledgedAt', x.acknowledged_at, 'reportedAt', x.reported_at, 'report', x.report,'result', x.result_data,
       'ackBy',COALESCE(ack.name,au.username),'reportBy',COALESCE(reporter.name,ru.username),'proxyAck',au.access_group='command','proxyReport',ru.access_group='command') ORDER BY a.code)
       FILTER (WHERE a.id IS NOT NULL), '[]') AS recipients
       FROM orders o LEFT JOIN order_recipients x ON x.order_id=o.id

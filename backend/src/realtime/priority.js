@@ -1,9 +1,12 @@
+import { contest } from '../config/env.js';
 import { HttpError, readJson } from '../shared/http-errors.js';
 import { activityLog, visit } from './activity.js';
 import { lookup } from './lookup.js';
 import { recordExport } from './csv.js';
 import { push, vapid, markRead } from './notifications.js';
 export async function priority(req, path, json, res) {
+  if (contest && (path === '/api/push' || path === '/api/push-confirm'))
+    throw new HttpError(403, 'Đã tắt thông báo nền trong hội thi.');
   const send = (data) => json(res, 200, { data });
   if (req.method === 'GET' && path === '/api/nhat-ky') {
     return activityLog(req, res, json);

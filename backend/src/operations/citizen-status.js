@@ -1,3 +1,4 @@
+import { contest } from '../config/env.js';
 import { dutyPhone, validate } from '../shared/schemas.js';
 import { citizenDraft } from './schemas.js';
 import {
@@ -29,10 +30,13 @@ export async function handleCitizenStatus(req, path, json, res) {
   await networkLimit(req, 'status', 150);
   const body = validate(
     citizenDraft,
-    await readJson(req, 6000),
+    await readJson(req, 195000),
     'Kiểm tra mã gửi, trạng thái, số người, số gọi lại và vị trí. Nếu chưa biết vị trí, hãy xác nhận gửi ngoại lệ.'
   );
   const incident = await currentIncident();
+  const staleQr = () =>
+    json(res, 409, { message: 'Mã QR không còn hiệu lực. Hãy quét mã của sự kiện đang mở.' });
+  if (body.fromQr && (!incident || body.incidentId !== incident.id)) return staleQr();
   const urgent = body.urgent ?? false;
   if (
     body.areaId &&
@@ -63,6 +67,8 @@ export async function handleCitizenStatus(req, path, json, res) {
       body.longitude ?? null,
       body.landmark?.trim() || null,
       body.details?.trim() || null,
+      ...(body.caseKind || body.pointRole ? [body.caseKind ?? null, body.pointRole ?? null] : []),
+      ...(body.photo ? [body.photo] : []),
       ...(body.callback ? [body.callback] : []),
     ])
   );
@@ -70,12 +76,12 @@ export async function handleCitizenStatus(req, path, json, res) {
     // Enqueue only newly inserted requests, in the same database round trip.
     return client.query(
       `WITH saved AS (INSERT INTO citizen_status_reports
-    (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details,receipt_hash,urgent,submission_hash,callback_phone)
-    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+    (incident_id,request_id,status,people_count,area_id,latitude,longitude,landmark,details,receipt_hash,urgent,submission_hash,callback_phone,case_kind,point_role,scene_photo)
+    VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
     ON CONFLICT DO NOTHING RETURNING id,created_at,status),
     queued AS (
       INSERT INTO help_jobs(report_id)
-      SELECT id FROM saved WHERE status='can_ho_tro'
+      SELECT id FROM saved WHERE status='can_ho_tro' AND NOT $17::boolean
     )
     SELECT id,created_at FROM saved`,
       [
@@ -92,6 +98,10 @@ export async function handleCitizenStatus(req, path, json, res) {
         urgent,
         fingerprint,
         body.callback ?? null,
+        body.caseKind ?? null,
+        body.pointRole ?? null,
+        body.photo ?? null,
+        contest,
       ]
     );
   };
@@ -102,6 +112,7 @@ export async function handleCitizenStatus(req, path, json, res) {
       : await withIncidentTransaction(pool, incident.id, save);
   } catch (e) {
     if (!(e instanceof IncidentConflict)) throw e;
+    if (body.fromQr) return staleQr();
     duty = true;
     result = await withTransaction(pool, save);
   }
@@ -125,7 +136,7 @@ export async function handleCitizenStatus(req, path, json, res) {
     `SELECT id,created_at,incident_id,transferred_at,status,people_count FROM citizen_status_reports
     WHERE request_id=$1 AND (submission_hash IS NULL OR incident_id IS NOT NULL) AND urgent=$8 AND receipt_hash IS NOT DISTINCT FROM $2 AND area_id IS NOT DISTINCT FROM $3
     AND latitude IS NOT DISTINCT FROM $4 AND longitude IS NOT DISTINCT FROM $5
-    AND landmark IS NOT DISTINCT FROM $6 AND details IS NOT DISTINCT FROM $7 AND callback_phone IS NOT DISTINCT FROM $9`,
+    AND landmark IS NOT DISTINCT FROM $6 AND details IS NOT DISTINCT FROM $7 AND callback_phone IS NOT DISTINCT FROM $9 AND case_kind IS NOT DISTINCT FROM $10 AND point_role IS NOT DISTINCT FROM $11 AND scene_photo IS NOT DISTINCT FROM $12`,
     [
       requestId,
       receipt,
@@ -136,6 +147,9 @@ export async function handleCitizenStatus(req, path, json, res) {
       body.details?.trim() || null,
       urgent,
       body.callback ?? null,
+      body.caseKind ?? null,
+      body.pointRole ?? null,
+      body.photo ?? null,
     ]
   );
   if (

@@ -1,6 +1,6 @@
-# Phát hành PostgreSQL • 001–042
+# Phát hành PostgreSQL • 001–048
 
-Có 32 migration, đánh số không liên tục theo backend/src/db/migrations.js. Chọn một luồng sau.
+Có 38 migration, đánh số không liên tục theo backend/src/db/migrations.js. Chọn một luồng sau.
 
 * Cài sạch trên DB trống bằng `psql -X -v ON_ERROR_STOP=1 -d hb_new -f database/release/install.sql` sau khi tạo hb_new. File gồm DDL, view, trigger, dữ liệu trong migration, lịch sử checksum. Đối chiếu initial-counts.txt (9 vai trò, 4 tài khoản gồm tài khoản thư ký đã vô hiệu hóa, 32 dòng lịch sử). Đặt bí mật khởi tạo riêng theo .env.example và đổi ngay. Có một hồ sơ IT khởi tạo. Không có địa bàn hay sự kiện từ máy nguồn.
 * DB đã dùng thì sao lưu trước, kiểm tra DATABASE_URL rồi chạy `npm run db:migrate`. Không chạy install.sql hay tự đánh dấu baseline. Nếu thiếu lịch sử hãy đối chiếu cấu trúc và dữ liệu trên bản sao trước.

@@ -132,33 +132,7 @@ export function mountMap(host) {
     display.tileWarning = missing;
     const { default: lines } = await import('virtual:roads');
     if (signal.aborted || roads || (!failed && navigator.onLine)) return;
-    const renderer = L.canvas();
-    roads = L.layerGroup(
-      lines.map((paths, i) =>
-        L.polyline(
-          paths.map((deltas) => {
-            const points = [];
-            let lat = 0,
-              lng = 0;
-            for (let j = 0; j < deltas.length; j += 2) {
-              lat += deltas[j];
-              lng += deltas[j + 1];
-              points.push([lat / 1e5, lng / 1e5]);
-            }
-            return points;
-          }),
-          {
-            renderer,
-            interactive: false,
-            color: i ? '#af7536' : '#819198',
-            weight: i ? 3 : 1,
-          }
-        )
-      )
-    ).addTo(map);
-    map.attributionControl.addAttribution(
-      '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a>'
-    );
+    roads = drawRoads(map, lines);
     display.tileWarning = 'Bản đồ đường ngoại tuyến · 28/07/2026 · Chỉ để tham khảo';
   }
   function clearRoads() {
@@ -260,4 +234,35 @@ export function mountMap(host) {
     map = undefined;
     display.retryTiles = undefined;
   };
+}
+
+export function drawRoads(map, lines) {
+  const renderer = L.canvas();
+  const roads = L.layerGroup(
+    lines.map((paths, i) =>
+      L.polyline(
+        paths.map((deltas) => {
+          const points = [];
+          let lat = 0,
+            lng = 0;
+          for (let j = 0; j < deltas.length; j += 2) {
+            lat += deltas[j];
+            lng += deltas[j + 1];
+            points.push([lat / 1e5, lng / 1e5]);
+          }
+          return points;
+        }),
+        {
+          renderer,
+          interactive: false,
+          color: i ? '#af7536' : '#819198',
+          weight: i ? 3 : 1,
+        }
+      )
+    )
+  ).addTo(map);
+  map.attributionControl.addAttribution(
+    '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a>'
+  );
+  return roads;
 }

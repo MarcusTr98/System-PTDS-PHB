@@ -1,3 +1,4 @@
+import { scanQr } from './scan-qr.js';
 import assert from 'node:assert/strict';
 import { unzipSync, strFromU8 } from 'fflate';
 import { readFile } from 'node:fs/promises';
@@ -17,6 +18,60 @@ export async function checkContest({ ctx, base }) {
         ),
       })
     );
+    await p.goto(base + '/#page/overview');
+    await p.getByText('Hiện QR báo tin').click();
+    const stage = p.locator('.qr-stage[open]');
+    await stage.waitFor();
+    const [file] = await Promise.all([p.waitForEvent('download'), stage.locator('a').click()]);
+    const event = (await (await ctx.request.get(base + '/api/su-kien/hien-tai')).json()).data;
+    assert.equal(file.suggestedFilename(), 'bao-tin-' + event.id + '.png');
+    assert.equal(await stage.locator('img').evaluate((img) => img.naturalWidth), 1024);
+    await p.keyboard.press('Escape');
+    await stage.waitFor({ state: 'hidden' });
+    const mobile = await ctx.browser().newContext({
+      viewport: { width: 390, height: 844 },
+      permissions: ['geolocation'],
+      geolocation: { latitude: 20.86, longitude: 106.68, accuracy: 12 },
+    });
+    try {
+      await mobile.route('**/*', (r) =>
+        r
+          .request()
+          .url()
+          .startsWith(base + '/')
+          ? r.continue()
+          : r.abort()
+      );
+      const guest = await mobile.newPage();
+      guest.setDefaultTimeout(6000);
+      await guest.goto(await scanQr(file, base, event.id));
+      await guest.check('#citizen-status-form [value=can_ho_tro]');
+      await guest.click('#citizen-locate');
+      await guest.getByText(/Sai số ước tính 12 m/).waitFor();
+      await guest.check('#qr-confirm-point');
+      await guest.click('#citizen-locate');
+      await guest.getByText(/Sai số ước tính 12 m/).waitFor();
+      await guest.locator('#qr-confirm-point:not(:checked)').waitFor();
+      await guest.goto(base + '/?baoTin=' + event.id + '&camera=1');
+      await guest.locator('#citizen-status-form').waitFor();
+      await mobile.clearPermissions();
+      await guest.check('#citizen-status-form [value=can_ho_tro]');
+      await guest.click('#citizen-locate');
+      await guest.getByText(/Chưa được cấp quyền định vị/).waitFor();
+      const stale = await mobile.request.post(base + '/api/cong-dan/trang-thai', {
+        data: {
+          requestId: crypto.randomUUID(),
+          incidentId: crypto.randomUUID(),
+          fromQr: true,
+          status: 'an_toan',
+          peopleCount: 1,
+        },
+      });
+      assert.equal(stale.status(), 409);
+    } finally {
+      await mobile.close();
+    }
+    await p.goto('about:blank');
     await p.goto(base + '/#page/map');
     await p.locator('#map').getByText('Vệ tinh', { exact: true }).click();
     await p.locator('#map img[src*="World_Imagery"]').first().waitFor({ state: 'attached' });
@@ -84,16 +139,16 @@ export async function checkContest({ ctx, base }) {
     await p.click('.alert-bell');
     await p.waitForSelector('.intake-inbox:popover-open');
     await p.locator('#bell-panel nav button').last().click();
-    await p.locator('.order-event').filter({hasText:'Đã nhận lệnh'}).first().waitFor();
-    await p.locator('.order-event').filter({hasText:'Đã báo cáo hoàn thành'}).first().waitFor();
+    await p.locator('.order-event').filter({ hasText: 'Đã nhận lệnh' }).first().waitFor();
+    await p.locator('.order-event').filter({ hasText: 'Đã báo cáo hoàn thành' }).first().waitFor();
     await p.keyboard.press('Escape');
     assert.equal(await p.locator('.intake-inbox').isVisible(), false);
     await p.click('.alert-bell');
     await p.locator('#bell-panel nav button').last().click();
-    await p.locator('.order-event').filter({hasText:'Đã báo cáo hoàn thành'}).first().click();
-    await p.locator('.area-report[open]').getByText('Đã thực hiện',{exact:true}).waitFor();
+    await p.locator('.order-event').filter({ hasText: 'Đã báo cáo hoàn thành' }).first().click();
+    await p.locator('.area-report[open]').getByText('Đã thực hiện', { exact: true }).waitFor();
     await p.keyboard.press('Escape');
-    await p.goto(base+'/#page/reports');
+    await p.goto(base + '/#page/reports');
     await form.waitFor();
     for (const width of [320, 360, 390, 430, 768]) {
       await p.setViewportSize({ width, height: 960 });
@@ -119,6 +174,11 @@ export async function checkContest({ ctx, base }) {
     await p.locator('.report-switch').getByText('Tổng quan').click();
     await p.locator('.report-switch').getByText('Lập báo cáo').click();
     assert.equal(await form.locator('textarea').first().inputValue(), 'Kiểm tra & in <Hồng Bàng>');
+    const photos = form.locator('summary').filter({ hasText: 'Phụ lục bản đồ' });
+    await photos.click();
+    await form.getByText('Thêm bản đồ điểm sơ tán').click();
+    await form.locator('img[alt="Bản đồ điểm sơ tán toàn phường"]').waitFor();
+    await photos.click();
     await form.getByText(/Xem trước báo cáo chi tiết/).click();
     await p.locator('.report-actions').getByText('Sửa báo cáo').click();
     await p.locator('.paper textarea').nth(1).fill('Đang xác minh thiệt hại');

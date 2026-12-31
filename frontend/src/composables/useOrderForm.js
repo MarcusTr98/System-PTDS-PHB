@@ -1,3 +1,4 @@
+import { ask } from '../services/ui.js';
 import { reactive, computed, ref, shallowRef } from 'vue';
 import { postRescue } from '../services/api.js';
 import { useWindowEvent } from './useWindowEvent.js';
@@ -14,8 +15,37 @@ function cluster(code) {
   if (!(number >= 1 && number <= 38)) return 3;
   return number <= 14 ? 0 : number <= 25 ? 1 : 2;
 }
-export function useOrderForm() {
+export function useOrderForm(focusDraft) {
   const draft = reactive({ 'order-title': '', 'order-summary': '' });
+  const source = ref(null);
+  useWindowEvent('compose-from-report', async ({ detail: r }) => {
+    if (busy.value || document.body.dataset.group !== 'command') return;
+    if (
+      (draft['order-title'] || draft['order-summary'] || selected.value.size) &&
+      !(await ask('Thay nội dung lệnh đang soạn bằng tin đã chọn?'))
+    )
+      return;
+    reset();
+    source.value = { id: r.id, incidentId: r.incident_id };
+    const kind = r.verification?.kind || r.case_kind || 'Yêu cầu hỗ trợ';
+    draft['order-title'] = 'Xử lý · ' + kind;
+    draft['order-summary'] = [
+      r.directive?.note,
+      r.area,
+      r.landmark,
+      r.point_role === 'scene' && r.latitude != null
+        ? 'Vị trí sự cố ' + r.latitude + ', ' + r.longitude
+        : null,
+      r.people_count + ' người',
+    ]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, 2000);
+    if (areas.value.some((a) => a.id === r.area_id)) selected.value.add(r.area_id);
+    feedback.value = 'Kiểm tra nội dung và tổ nhận trước khi lưu nháp.';
+    location.hash = 'page/orders';
+    requestAnimationFrame(focusDraft);
+  });
   const feedback = ref('');
   const areas = shallowRef([]),
     selected = ref(new Set()),
@@ -33,6 +63,7 @@ export function useOrderForm() {
     }
   }
   function reset() {
+    source.value = null;
     draft['order-title'] = '';
     draft['order-summary'] = '';
     selected.value.clear();
@@ -54,6 +85,9 @@ export function useOrderForm() {
         title: draft['order-title'],
         summary: draft['order-summary'],
         areaIds,
+        ...(source.value
+          ? { sourceReportId: source.value.id, incidentId: source.value.incidentId }
+          : {}),
       });
       feedback.value = 'Đã lưu lệnh nháp.';
       form.reset();
@@ -64,5 +98,5 @@ export function useOrderForm() {
       busy.value = false;
     }
   }
-  return { draft, feedback, areas, selected, groups, all, toggle, reset, submit, busy };
+  return { source, draft, feedback, areas, selected, groups, all, toggle, reset, submit, busy };
 }

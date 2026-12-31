@@ -262,6 +262,53 @@ body main .phone-intake #rescue-form {
 body main .phone-intake #rescue-form :is(.ui-field:has(textarea), p, button[type='submit']) {
   grid-column: 1/-1;
 }
+body main .phone-intake summary svg {
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+body main .phone-intake #rescue-form .ui-stepper {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin: 0;
+}
+body main .phone-intake #rescue-form .people-controls {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 8px;
+}
+#rescue-form .people-controls button {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  margin: 0;
+}
+#rescue-form #rescue-count {
+  appearance: textfield;
+  height: 44px;
+}
+#rescue-count::-webkit-inner-spin-button,
+#rescue-count::-webkit-outer-spin-button {
+  appearance: none;
+}
+#rescue-form .phone-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#rescue-form .phone-actions svg {
+  flex: none;
+}
+@media (max-width: 768px) {
+  body main .phone-intake #rescue-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #rescue-form .phone-actions button {
+    width: 100%;
+  }
+}
 body main .phone-intake #rescue-notes {
   min-height: 110px;
 }
@@ -376,7 +423,6 @@ body main .citizen-report summary {
   text-underline-offset: 4px;
 }
 @media screen and (max-width: 650px) {
-  body main .phone-intake #rescue-form,
   body main article.citizen-report,
   .paper .paper-head {
     grid-template-columns: minmax(0, 1fr);

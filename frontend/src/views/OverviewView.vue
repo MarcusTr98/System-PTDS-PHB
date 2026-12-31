@@ -1,4 +1,7 @@
 <script setup>
+import { defineAsyncComponent } from 'vue';
+const CommandBoard = defineAsyncComponent(() => import('../components/CommandBoard.vue'));
+import IncidentQr from '../components/IncidentQr.vue';
 import SituationSummary from '../components/SituationSummary.vue';
 import SituationBars from '../components/SituationBars.vue';
 
@@ -102,6 +105,16 @@ const { draft, incident, busy, message, change } = useIncident();
         /></label>
         <UiButton data-tone="primary" type="submit" :disabled="busy">Mở sự kiện</UiButton>
       </form>
+      <CommandBoard
+        v-if="display.command && incident && display.page === 'overview'"
+        :key="incident.id"
+        :incident="incident.id"
+      />
+      <IncidentQr
+        v-if="incident && display.page === 'overview'"
+        :key="incident.id"
+        :incident="incident"
+      />
       <UiDropdown ref="compound" id="compound" :hidden="!incident"
         ><summary>Bổ sung thiên tai trong cùng sự kiện</summary>
         <form

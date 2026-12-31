@@ -1,6 +1,16 @@
+import { h, render } from 'vue';
+import { MapPin, Move, Eye, EyeOff, PencilLine, Trash2 } from 'lucide-vue-next';
 import { officeFeature, officeName, officeAddress } from '../services/officeLocation.js';
 import { ask } from '../services/ui.js';
 import { map, mapLayer, onMapReady } from './leaflet.js';
+function featureButton(label, tone, icon) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.tone = tone;
+  render(h(icon, { size: 18, 'aria-hidden': true }), button);
+  button.append(label);
+  return button;
+}
 const featureLayer = mapLayer(L.layerGroup(), () => document.getElementById('layer-features').checked);
 const drawingLayer = mapLayer(L.layerGroup());
 document.getElementById('layer-features').addEventListener('change', (event) => {
@@ -290,10 +300,7 @@ export async function loadMapFeatures() {
         icon.removeAttribute('style');
         icon.setAttribute('aria-hidden', 'true');
         description.prepend(icon);
-        const view = document.createElement('button');
-        view.type = 'button';
-        view.dataset.tone = 'navigate';
-        view.textContent = 'Xem trên bản đồ';
+        const view = featureButton('Xem trên bản đồ', 'navigate', MapPin);
         view.onclick = () => {
           const toggle = document.getElementById('layer-features');
           if (!toggle.checked) toggle.click();
@@ -302,16 +309,21 @@ export async function loadMapFeatures() {
           map.fitBounds(layer.getBounds(), { padding: [32, 32], maxZoom: 17, animate: false });
           map.openPopup(label.cloneNode(true), layer.getBounds().getCenter(), { autoPan: false });
         };
-        row.append(description, badge, view);
+        const actions = document.createElement('span');
+        actions.className = 'feature-buttons';
+        actions.append(view);
+        row.append(description, badge, actions);
         if (office) {
           badge.textContent = 'Trụ sở';
           row.dataset.office = 'standing';
           list.append(row);
           continue;
         }
-        const publish = document.createElement('button');
-        publish.type = 'button';
-        publish.textContent = feature.published ? 'Ẩn công khai' : 'Công khai';
+        const publish = featureButton(
+          feature.published ? 'Ẩn công khai' : 'Công khai',
+          'secondary',
+          feature.published ? EyeOff : Eye
+        );
         publish.onclick = async () => {
           try {
             const r = await fetch('/api/ban-do/' + feature.id, {
@@ -325,11 +337,8 @@ export async function loadMapFeatures() {
             editorStatus.textContent = 'Chưa cập nhật được trạng thái.';
           }
         };
-        const remove = document.createElement('button');
-        remove.type = 'button';
+        const remove = featureButton('Xóa', 'danger', Trash2);
         remove.dataset.action = 'delete';
-        remove.dataset.tone = 'danger';
-        remove.textContent = 'Xóa';
         remove.onclick = async () => {
           if (!(await ask(['Xóa đối tượng ', feature.name, '?']))) return;
           try {
@@ -341,10 +350,7 @@ export async function loadMapFeatures() {
           }
         };
         if (g.type === 'Point' && !g.radius) {
-          const move = document.createElement('button');
-          move.type = 'button';
-          move.dataset.tone = 'edit';
-          move.textContent = 'Đổi vị trí';
+          const move = featureButton('Đổi vị trí', 'edit', Move);
           move.onclick = () => {
             view.click();
             startDrawing('point');
@@ -357,18 +363,15 @@ export async function loadMapFeatures() {
             document.getElementById('feature-published').checked = feature.published;
             editorStatus.textContent = 'Đang sửa ghim. Chạm bản đồ để đổi vị trí hoặc lưu thông tin.';
           };
-          row.append(move);
+          actions.append(move);
         }
 
-        const edit = document.createElement('button');
-        edit.type = 'button';
-        edit.dataset.tone = 'edit';
-        edit.textContent = 'Sửa';
+        const edit = featureButton('Sửa', 'edit', PencilLine);
         edit.onclick = () =>
           window.dispatchEvent(
             new CustomEvent('openrecord', { detail: { action: 'edit', record: feature } })
           );
-        row.append(edit, publish, remove);
+        actions.append(edit, publish, remove);
         list.append(row);
       }
     }

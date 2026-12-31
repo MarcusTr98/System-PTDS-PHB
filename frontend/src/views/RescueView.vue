@@ -11,7 +11,7 @@ import { tickets, triagePanel } from '../composables/useTriage.js';
 
 import TriageList from '../components/TriageList.vue';
 import { display } from '../composables/useDisplay.js';
-import { ListFilter, RotateCcw } from 'lucide-vue-next';
+import { ListFilter, RotateCcw, LocateFixed, Save, Phone } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 
 import UiDropdown from '../components/UiDropdown.vue';
@@ -36,7 +36,7 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
     </section>
     <section class="phone-intake">
       <UiDropdown
-        ><summary>Nhập hộ tin nhận qua điện thoại</summary>
+        ><summary><Phone :size="18" aria-hidden="true" /> Nhập hộ tin nhận qua điện thoại</summary>
         <p class="muted">
           Hỏi địa điểm, số người và nguy cơ trước. Đọc lại thông tin cho người gọi xác nhận.
         </p>
@@ -47,19 +47,6 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
             label="Tổ dân phố"
             empty="Chưa xác định"
           />
-          <UiNumberStepper
-            id="rescue-count"
-            v-model="draft['rescue-count']"
-            label="Số người cần hỗ trợ"
-          /><UiField
-            label="Nội dung cầu cứu"
-            id="rescue-notes"
-            v-model="draft['rescue-notes']"
-            :limit="1000"
-            multiline
-            required
-            placeholder="Mô tả tình huống và nhu cầu hỗ trợ"
-          />
           <UiField
             label="Mốc gần vị trí"
             id="rescue-landmark"
@@ -67,6 +54,11 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
             :limit="200"
             autocomplete="off"
             placeholder="Ví dụ: gần cổng trường"
+          />
+          <UiNumberStepper
+            id="rescue-count"
+            v-model="draft['rescue-count']"
+            label="Số người cần hỗ trợ"
           />
           <label
             >Mức ưu tiên
@@ -76,12 +68,23 @@ const { draft, feedback, busy, locationStatus, locate, submit } = useRescueForm(
               <option value="khan_cap">Khẩn cấp</option>
             </select></label
           >
+          <UiField
+            label="Nội dung cầu cứu"
+            id="rescue-notes"
+            v-model="draft['rescue-notes']"
+            :limit="1000"
+            multiline
+            required
+            placeholder="Mô tả tình huống và nhu cầu hỗ trợ"
+          />
           <div class="phone-actions">
             <UiButton data-tone="secondary" type="button" id="rescue-locate" @click="locate"
-              >Dùng GPS của tôi nếu có mặt tại hiện trường</UiButton
+              ><LocateFixed :size="18" aria-hidden="true" />Dùng GPS khi có mặt tại hiện trường</UiButton
             >
 
-            <UiButton data-tone="primary" type="submit" :busy="busy">Ghi nhận tin</UiButton>
+            <UiButton data-tone="primary" type="submit" :busy="busy"
+              ><Save :size="18" aria-hidden="true" />Ghi nhận tin</UiButton
+            >
           </div>
           <p id="rescue-location-status" role="status">{{ locationStatus }}</p>
         </form>

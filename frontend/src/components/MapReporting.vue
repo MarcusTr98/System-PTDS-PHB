@@ -1,4 +1,5 @@
 <script setup>
+import UiButton from './UiButton.vue';
 import { Flame, MapPin, TriangleAlert, Send } from 'lucide-vue-next';
 import { computed, watch, ref, onUnmounted, nextTick } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
@@ -35,7 +36,10 @@ useWindowEvent('openintake', () => {
   risk.value = false;
   status.value = '';
 });
-useWindowEvent('statussent', clearMarker);
+useWindowEvent('statussent', () => {
+  note.value = '';
+  clearMarker();
+});
 function clearMarker() {
   marker?.remove();
   marker = null;
@@ -60,6 +64,10 @@ function markRisk() {
 }
 watch(kind, () => {
   if (risk.value && marker) markRisk();
+});
+useWindowEvent('choose-report-point', ({ detail }) => {
+  if (detail === 'flood') kind.value = 'Ngập lụt';
+  pick(detail === 'scene' ? 'scene' : 'risk', detail === 'fire');
 });
 function pick(key, fire = false) {
   if (busy.value) return;
@@ -88,7 +96,11 @@ function select(e) {
   if (mode.value === 'risk') markRisk();
   else marker = L.circleMarker(point, { color: '#bb2433' }).addTo(map);
   status.value = 'Đã ghim ' + point.map((n) => n.toFixed(6)).join(', ');
-  if (mode.value === 'person') {
+  if (mode.value === 'scene') {
+    mode.value = null;
+    window.dispatchEvent(new CustomEvent('attachpoint', { detail: [...point, 'scene'] }));
+    requestAnimationFrame(() => window.dispatchEvent(new Event('openintake')));
+  } else if (mode.value === 'person') {
     mode.value = null;
     origin.value = point;
     report();
@@ -103,10 +115,19 @@ onUnmounted(() => {
   map?.off('click', select);
   clearMarker();
 });
+function requestHelp() {
+  window.dispatchEvent(new CustomEvent('attachpoint', { detail: [...point, 'scene'] }));
+  window.dispatchEvent(
+    new CustomEvent('openintake', { detail: { kind: kind.value, note: note.value } })
+  );
+}
 async function submit() {
   if (busy.value) return;
   busy.value = true;
   try {
+    const qrId = new URLSearchParams(location.search).get('baoTin');
+    if (qrId !== null && (!qrId || qrId !== display.intakeId))
+      throw Error('Mã QR không còn hiệu lực. Vui lòng quét lại.');
     await postRescue('/api/nguy-co', {
       incident: display.intakeId || undefined,
       kind: kind.value,
@@ -129,10 +150,12 @@ async function submit() {
 </script>
 <template>
   <div class="map-tool-actions">
-    <button class="secondary" :hidden="!origin" @click="report">Báo tại đây</button>
-    <button class="secondary" @click="pick('person')">
+    <button data-tone="secondary" class="secondary" :hidden="!origin" @click="report">
+      Báo tại đây
+    </button>
+    <button data-tone="secondary" class="secondary" @click="pick('person')">
       <MapPin :size="17" aria-hidden="true" /> Ghim vị trí</button
-    ><button class="secondary" @click="pick('risk')">
+    ><button data-tone="secondary" class="secondary" @click="pick('risk')">
       <TriangleAlert :size="17" aria-hidden="true" /> Báo nguy cơ</button
     ><button
       type="button"
@@ -167,6 +190,13 @@ async function submit() {
     <p v-if="kind === 'Cháy nổ'">
       Ghim gửi BCH xác minh. Khi cần cứu hỏa, gọi <a href="tel:114">114</a>.
     </p>
+    <UiButton
+      v-if="['Cháy nổ', 'Ngập lụt'].includes(kind)"
+      type="button"
+      data-tone="navigate"
+      @click="requestHelp"
+      ><MapPin :size="18" aria-hidden="true" />Báo kèm yêu cầu cứu hộ</UiButton
+    >
     <label>Mô tả hiện trường<textarea v-model="note" maxlength="300" required></textarea></label
     ><button data-tone="primary" :disabled="busy">
       <Send :size="17" aria-hidden="true" /> Gửi xác minh

@@ -1,3 +1,4 @@
+import { contest } from '../config/env.js';
 import { z } from 'zod';
 import { pool } from '../db/database.js';
 import { withIncidentTransaction, withTransaction } from '../db/incident-transaction.js';
@@ -34,7 +35,7 @@ async function list(req) {
     `SELECT count(*)::int AS total,(SELECT count(*)::int FROM citizen_status_reports r JOIN help_jobs j ON j.report_id=r.id WHERE r.incident_id IS NULL AND ${unconfirmed}) AS failed FROM citizen_status_reports r WHERE ${filters[filter]}`
   );
   const { rows } = await pool.query(
-    `SELECT CASE WHEN r.completed_at IS NULL AND r.incident_id IS NULL AND r.status='can_ho_tro' THEN r.callback_phone END AS callback_phone,r.id,r.status,r.created_at,r.urgent,r.people_count,r.landmark,r.details,r.latitude,r.longitude,r.accepted_at,a.name AS area,coalesce(r.duty_accepted_by,u.username) AS operator,r.transferred_at,r.duty_accepted_by,r.duty_transferred_by,i.name AS incident,r.completed_at,r.duty_result,r.duty_completed_by,(r.incident_id IS NULL AND ${unconfirmed}) AS push_failed
+    `SELECT CASE WHEN r.completed_at IS NULL AND r.incident_id IS NULL AND r.status='can_ho_tro' THEN r.callback_phone END AS callback_phone,r.id,r.scene_photo IS NOT NULL AS has_photo,r.case_kind,r.point_role,r.status,r.created_at,r.urgent,r.people_count,r.landmark,r.details,r.latitude,r.longitude,r.accepted_at,a.name AS area,coalesce(r.duty_accepted_by,u.username) AS operator,r.transferred_at,r.duty_accepted_by,r.duty_transferred_by,i.name AS incident,r.completed_at,r.duty_result,r.duty_completed_by,(r.incident_id IS NULL AND ${unconfirmed}) AS push_failed
  FROM citizen_status_reports r LEFT JOIN areas a ON a.id=r.area_id LEFT JOIN users u ON u.id=r.accepted_by
  LEFT JOIN incidents i ON i.id=r.incident_id LEFT JOIN help_jobs j ON j.report_id=r.id
  WHERE ${filters[filter]} ORDER BY ${order},r.id LIMIT $1 OFFSET $2`,
@@ -61,7 +62,7 @@ export async function dutyQueue(req, res, json) {
         [id, incidentId, actor]
       );
       if (!row) throw new HttpError(409, 'Tin đã chuyển, đã hoàn thành hoặc không tồn tại.');
-      if (row.status === 'can_ho_tro' && !row.accepted_at)
+      if (!contest && row.status === 'can_ho_tro' && !row.accepted_at)
         await c.query(
           'INSERT INTO help_jobs(report_id) VALUES($1) ON CONFLICT(report_id) DO UPDATE SET due=now()',
           [id]

@@ -50,9 +50,7 @@
   :is(button:enabled, a)[data-tone]:active {
     filter: brightness(0.85) !important;
   }
-  button:disabled:not(
-      :where(.leaflet-container *, #hour-chart *, #situation-list .situation-entry button:first-child)
-    ) {
+  button:disabled:not(:where(.leaflet-container *, #hour-chart *)) {
     background: #e2e8f0 !important;
     color: #94a3b8 !important;
     opacity: 1 !important;

@@ -22,7 +22,8 @@ const OrderCard = defineAsyncComponent(() => import('../components/OrderCard.vue
 const { rows, visible, ready, filters, filtered, clearFilters } = orders;
 import { useOrderForm } from '../composables/useOrderForm.js';
 import UiDropdown from '../components/UiDropdown.vue';
-const { draft, feedback, areas, selected, groups, all, toggle, reset, submit, busy } = useOrderForm();
+const { source, draft, feedback, areas, selected, groups, all, toggle, reset, submit, busy } =
+  useOrderForm(() => jump(composing.value));
 const query = ref(''),
   onlySelected = ref(false);
 const reviewing = onlySelected;
@@ -70,6 +71,9 @@ const results = computed(() =>
         class="stack-form"
       >
         <div class="order-copy">
+          <p v-if="source">
+            Tin nguồn · <strong class="data-value">{{ source.id.slice(0, 8) }}</strong>
+          </p>
           <h3><ClipboardList aria-hidden="true" :size="18" />Nhiệm vụ</h3>
           <UiField
             label="Tiêu đề"

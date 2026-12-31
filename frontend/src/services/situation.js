@@ -58,28 +58,53 @@ export function startSituation() {
     const additions = { help: [], safe: [], done: [] };
     const removals = { help: [], safe: [], done: [] };
     const items = [];
+    const colocated = new Map();
     let missing = 0;
     const people = { help: 0, safe: 0, done: 0 };
     const search = normalized(display.query.trim());
     const matches = rows.filter(
       (r) =>
         (!display.filter || display.filter === kind(r)) &&
-        (!search || normalized([r.id, r.area, r.landmark].join(' ')).includes(search))
+        (!search ||
+          normalized([r.id, r.area, r.landmark, r.case_kind, r.verification?.kind].join(' ')).includes(
+            search
+          ))
     );
     matches.sort((a, b) => Number(kind(b) === 'help') - Number(kind(a) === 'help'));
     for (const r of matches) {
       const key = kind(r);
       const [label, color, sign] = states[key];
       people[key] += r.people_count;
-      const item = { id: r.id, color, needsHelp: key === 'help' };
-      items.push(item);
-      item.textContent = [
-        r.urgent && key === 'help' ? 'KHẨN' : null,
-        r.overdue ? 'Quá hạn' : null,
+      const item = {
+        id: r.id,
+        color,
         label,
-        r.people_count + ' người',
-        r.area,
-        r.landmark === r.area ? null : r.landmark,
+        people: r.people_count,
+        area: r.area,
+        landmark: r.landmark === r.area ? '' : r.landmark,
+        needsHelp: key === 'help',
+        alert: [r.urgent && key === 'help' && 'KHẨN', r.overdue && 'Quá hạn']
+          .filter(Boolean)
+          .join(' · '),
+      };
+      items.push(item);
+      item.description = [
+        r.verification?.kind || r.case_kind,
+        r.point_role === 'reporter'
+          ? 'Vị trí người báo'
+          : r.point_role === 'scene'
+            ? 'Nơi xảy ra sự cố'
+            : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+      item.textContent = [
+        item.description,
+        item.alert,
+        label,
+        item.people + ' người',
+        item.area,
+        item.landmark,
         r.id.slice(0, 8),
       ]
         .filter(Boolean)
@@ -91,6 +116,8 @@ export function startSituation() {
         item.disabled = true;
         continue;
       }
+      item.pointKey = r.latitude + ',' + r.longitude;
+      colocated.set(item.pointKey, (colocated.get(item.pointKey) || 0) + 1);
       const old = markers.get(r.id);
       let marker;
       if (old && old.key === key && old.lat === r.latitude && old.lng === r.longitude) {
@@ -111,6 +138,10 @@ export function startSituation() {
             html: '<b style="background:' + color + '">' + sign + '</b>',
           }),
         }).bindTooltip(text, { direction: 'top' });
+        if (display.command)
+          marker.on('click', () =>
+            window.dispatchEvent(new CustomEvent('marker-history', { detail: r.id }))
+          );
         additions[key].push(marker);
         next.set(r.id, { marker, key, text, lat: r.latitude, lng: r.longitude });
       }
@@ -128,9 +159,10 @@ export function startSituation() {
       if (additions[key].length) groups[key].addLayers(additions[key]);
     }
     markers = next;
+    for (const item of items) item.samePoint = colocated.get(item.pointKey) || 0;
     display.situationItems = items;
     display.situationCount =
-      'Theo tin đã lọc · Cần hỗ trợ ' +
+      'Số người theo tin đã lọc · Cần hỗ trợ ' +
       people.help +
       ' · An toàn ' +
       people.safe +

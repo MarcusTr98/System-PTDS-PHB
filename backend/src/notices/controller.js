@@ -1,3 +1,4 @@
+import { contest } from '../config/env.js';
 import { readJson } from '../shared/http-errors.js';
 import { latest, activeAlerts, saveAlert } from './repository.js';
 import { publish, topics, actionSchema } from './service.js';
@@ -14,6 +15,10 @@ export async function handlePublicNotices(req, json, res) {
   if (req.method !== 'POST') return false;
   if (req.user?.access_group !== 'command')
     return json(res, 403, { message: 'Chỉ Ban chỉ huy được công bố.' });
+  if (contest)
+    return json(res, 403, {
+      message: 'Hội thi chỉ cho xem trước, không công bố thông báo hoặc cảnh báo.',
+    });
   const body = await readJson(req, 24000);
   if (body?.action !== undefined) {
     const parsed = actionSchema.safeParse(body);

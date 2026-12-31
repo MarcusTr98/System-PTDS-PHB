@@ -59,7 +59,8 @@ function openDrawer() {
   syncMenu();
 }
 export function showPage() {
-  const report = location.hash === '#page/map/report' && currentGroup !== 'command';
+  const directQr = !location.hash && new URLSearchParams(location.search).has('baoTin');
+  const report = (directQr || location.hash === '#page/map/report') && currentGroup !== 'command';
   const notices = location.hash === '#page/notifications';
   if (['#page/sites', '#page/cabinets'].includes(location.hash))
     history.replaceState(null, '', location.hash.replace('#page/', '#page/areas/'));

@@ -1,4 +1,6 @@
 <script setup>
+import TicketHistory from './TicketHistory.vue';
+import ProgressLog from './ProgressLog.vue';
 import { useOrderTarget } from '../composables/useOrderBell.js';
 import { CheckCheck, Send, Eye, X, FileText, Clock3, CircleCheck, Trash2 } from 'lucide-vue-next';
 import UiSearchInput from './UiSearchInput.vue';
@@ -81,6 +83,10 @@ useOrderTarget(props, showReport);
       >
     </div>
     <h3>{{ order.title }}</h3>
+    <TicketHistory v-if="order.source_report_id" :id="order.source_report_id" />
+    <p v-if="order.source_report_id">
+      Tin nguồn · <strong class="data-value">{{ order.source_report_id.slice(0, 8) }}</strong>
+    </p>
     <p class="instructions">{{ order.summary }}</p>
     <p v-if="errorMessage" role="alert">{{ errorMessage }}</p>
     <template v-if="order.status === 'nhap'">
@@ -148,6 +154,7 @@ useOrderTarget(props, showReport);
     </div>
     <PagedGrid :items="recipients" :size="6" label="Tổ nhận lệnh" v-slot="{ rows }">
       <div v-for="r in rows" :key="r.areaId" class="recipient">
+        <ProgressLog :row="r" :order="order" />
         <strong class="data-value">{{ r.areaName }}</strong>
         <template v-if="issued">
           <span class="tag" :class="stage(r)"

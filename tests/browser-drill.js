@@ -296,6 +296,12 @@ try{
   await page.locator('.order-event').filter({hasText:'Lệnh thử'}).first().click();
   await page.locator('#bell-panel').waitFor({state:'hidden'});
   await task.getByRole('button',{name:'Xác nhận đã nhận lệnh'}).press('Enter');
+  await task.locator('.progress-log summary').click();
+  await task.getByLabel('Diễn biến hiện trường').fill('Đang hỗ trợ di chuyển');
+  await task.getByLabel('Đơn vị phối hợp').fill('Đơn vị thử');
+  await task.getByRole('button',{name:'Gửi tiến độ'}).click();
+  await task.getByText(/Đã ghi tiến độ/).waitFor();
+  await task.locator('.progress-log summary').click();
   await task.getByLabel('Kết quả thực hiện').fill('Đã thực hiện');
   await task.getByRole('button',{name:'Tăng Số lượt người hỗ trợ'}).click();
   await task.locator('input[type=file]').setInputFiles('frontend/assets/icon-192.png');

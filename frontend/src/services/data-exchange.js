@@ -34,7 +34,7 @@ import { ViewData } from './view-data.js';
 import { orders, rescue } from '../composables/useDispatch.js';
 const exports = [
   {
-    anchor: 'rescue-form',
+    anchor: 'rescue-filter-count',
     title: 'Tải danh sách cầu cứu theo bộ lọc',
     path: '/api/dieu-hanh/cau-cuu',
     command: true,
@@ -132,7 +132,7 @@ for (const item of exports) {
       const response = await fetch(item.path);
       if (!response.ok) throw new Error();
       const type = {
-        'rescue-form': 'rescue',
+        'rescue-filter-count': 'rescue',
         'order-form': 'orders',
         'public-notice-form': 'public_notices',
         notifications: 'notifications',
@@ -156,7 +156,8 @@ for (const item of exports) {
     });
   }
   if (anchor.querySelector('.form-buttons')) anchor.querySelector('.form-buttons').append(row);
-  else if (anchor.matches('form,#notifications')) anchor.insertAdjacentElement('afterend', row);
+  else if (anchor.matches('form,#notifications,#rescue-filter-count'))
+    anchor.insertAdjacentElement('afterend', row);
   else anchor.closest('label')?.insertAdjacentElement('afterend', row);
 }
 

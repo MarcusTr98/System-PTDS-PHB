@@ -116,6 +116,12 @@ erDiagram
     text duty_accepted_by
     text submission_hash
     character_varying_16_ callback_phone
+    text case_kind
+    text point_role
+    jsonb verification
+    jsonb briefing
+    jsonb directive
+    text scene_photo
   }
   users |o..o{ citizen_status_reports : accepted_by
   areas |o..o{ citizen_status_reports : area_id
@@ -247,6 +253,7 @@ erDiagram
     uuid ack_staff
     uuid report_staff
     jsonb result_data
+    jsonb progress
   }
   users |o..o{ order_recipients : acknowledged_by
   areas ||..o{ order_recipients : area_id
@@ -270,9 +277,11 @@ erDiagram
     timestamp_with_time_zone published_at
     uuid supersedes_id FK
     timestamp_with_time_zone created_at
+    uuid source_report_id FK
   }
   staff |o..o{ orders : approved_by
   incidents ||..o{ orders : incident_id
+  citizen_status_reports |o..o{ orders : source_report_id
   orders |o..o{ orders : supersedes_id
   order_templates |o..o{ orders : template_id
   portal_articles {

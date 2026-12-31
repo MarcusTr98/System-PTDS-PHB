@@ -141,6 +141,12 @@ Table citizen_status_reports {
   duty_accepted_by "text"
   submission_hash "text"
   callback_phone "character varying(16)"
+  case_kind "text"
+  point_role "text"
+  verification "jsonb"
+  briefing "jsonb"
+  directive "jsonb"
+  scene_photo "text"
   indexes {
     id [pk]
     receipt_hash [unique]
@@ -315,6 +321,7 @@ Table order_recipients {
   ack_staff "uuid"
   report_staff "uuid"
   result_data "jsonb"
+  progress "jsonb" [not null]
   indexes {
     id [pk]
   }
@@ -342,6 +349,7 @@ Table orders {
   published_at "timestamp with time zone"
   supersedes_id "uuid"
   created_at "timestamp with time zone" [not null]
+  source_report_id "uuid"
   indexes {
     id [pk]
   }
@@ -666,6 +674,7 @@ Ref: order_recipients.order_id > orders.id
 Ref: order_recipients.reported_by > users.id [delete: set null]
 Ref: orders.approved_by > staff.id
 Ref: orders.incident_id > incidents.id
+Ref: orders.source_report_id > citizen_status_reports.id [delete: set null]
 Ref: orders.supersedes_id > orders.id
 Ref: orders.template_id > order_templates.id
 Ref: push_devices.user_id > users.id [delete: cascade]

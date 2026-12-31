@@ -2,10 +2,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
-import { rm } from 'node:fs/promises';
-import { mkdtempSync, mkdirSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { launchTestBrowser } from './test-browser.js';
 import { once } from 'node:events';
 import { pool } from '../backend/src/db/database.js';
 import { chromium, firefox, webkit } from 'playwright';
@@ -26,16 +23,8 @@ const env = {
 };
 const base = 'http://127.0.0.1:3296';
 async function check(engine) {
-  let home, browser;
+  const { browser, close } = await launchTestBrowser(engine);
   try {
-    if (engine === firefox && process.platform === 'darwin') {
-      home = mkdtempSync(join(tmpdir(), 'ptds-firefox-'));
-      mkdirSync(join(home, 'Downloads'));
-      mkdirSync(join(home, 'Library/Application Support/Firefox/Profiles'), { recursive: true });
-    }
-    browser = await engine.launch(
-      home ? { env: { ...process.env, HOME: home, CFFIXED_USER_HOME: home } } : {}
-    );
     const page = await browser.newPage({
       serviceWorkers: 'block',
       viewport: { width: 390, height: 844 },
@@ -124,8 +113,7 @@ async function check(engine) {
     assert.deepEqual(errors, []);
     console.log(engine.name(), 'OK', browser.version());
   } finally {
-    await browser?.close();
-    if (home) await rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
+    await close();
   }
 }
 let child;

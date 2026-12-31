@@ -21,7 +21,9 @@ useWindowEvent('hashchange', () => dialog.value?.hidePopover());
 function prepare(event) {
   if (event.newState !== 'open') return;
   tab.value =
-    urgent.value || overdue.value.length || fresh.value.length || !count.value ? 'help' : 'orders';
+    urgent.value || overdue.value.length || fresh.value.length || waitingDirection.value || !count.value
+      ? 'help'
+      : 'orders';
   position();
   dialog.value.scrollTop = 0;
   refresh();
@@ -32,19 +34,33 @@ onUnmounted(() => clearInterval(timer));
 const dialog = ref(null);
 const unread = computed(() => new Set(fresh.value.map((r) => r.id)));
 const urgent = computed(() => pending.value.filter((r) => r.urgent).length);
-const badge = computed(() => urgent.value || overdue.value.length || fresh.value.length || count.value);
+const needsDirection = (r) => r.briefing && !r.directive && !r.own_briefing;
+const waitingDirection = computed(() => pending.value.filter(needsDirection).length);
+const badge = computed(
+  () =>
+    urgent.value || overdue.value.length || fresh.value.length || waitingDirection.value || count.value
+);
 const label = computed(() =>
-  urgent.value ? 'Khẩn cấp' : overdue.value.length ? 'Quá hạn' : fresh.value.length ? 'Tin mới' : 'Lệnh'
+  urgent.value
+    ? 'Khẩn cấp'
+    : overdue.value.length
+      ? 'Quá hạn'
+      : fresh.value.length
+        ? 'Tin mới'
+        : waitingDirection.value
+          ? 'Chỉ đạo'
+          : 'Lệnh'
 );
 const summary = computed(
   () =>
-    `Thông báo · ${count.value} tin lệnh mới · ${urgent.value} khẩn cấp · ${overdue.value.length} quá hạn · ${fresh.value.length} chưa đọc`
+    `Thông báo · ${count.value} tin lệnh mới · ${urgent.value} khẩn cấp · ${overdue.value.length} quá hạn · ${fresh.value.length} chưa đọc · ${waitingDirection.value} chờ chỉ đạo`
 );
 const rows = computed(() =>
   [...pending.value].sort(
     (a, b) =>
       Number(!!b.urgent) - Number(!!a.urgent) ||
       Number(!!b.overdue) - Number(!!a.overdue) ||
+      Number(!!needsDirection(b)) - Number(!!needsDirection(a)) ||
       Number(unread.value.has(b.id)) - Number(unread.value.has(a.id)) ||
       Date.parse(a.created_at) - Date.parse(b.created_at)
   )
@@ -127,8 +143,9 @@ function read(row) {
       <p v-if="!rows.length">Không có tin cầu cứu đang chờ xử lý.</p>
       <button v-for="r in rows" :key="r.id" type="button" data-tone="secondary" @click="read(r)">
         <span
-          ><b v-if="r.urgent">Khẩn cấp · </b><b v-if="r.overdue">Quá hạn · </b
-          >{{ r.area || 'Chưa rõ tổ' }} · {{ r.people_count }} người</span
+          ><b v-if="needsDirection(r)">Chờ chỉ đạo · </b><b v-if="r.urgent">Khẩn cấp · </b
+          ><b v-if="r.overdue">Quá hạn · </b>{{ r.area || 'Chưa rõ tổ' }} ·
+          {{ r.people_count }} người</span
         >
         <small
           >{{ new Date(r.created_at).toLocaleString('vi-VN') }} ·

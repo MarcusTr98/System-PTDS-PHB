@@ -1,11 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { pool } from '../backend/src/db/database.js';
+import { spawn,execFileSync } from 'node:child_process';
 const base = 'http://127.0.0.1:3198';
 let server;
-test('Trang và API đọc dữ liệu phát triển', async () => {
+test('Trang và API trên cơ sở dữ liệu tạm', async (t) => {
+  const url=new URL(process.env.DATABASE_URL);
+  assert.ok(['localhost','127.0.0.1'].includes(url.hostname));
+  const name='hb_smoke_'+randomUUID().replaceAll('-','')+'_test';
+  url.pathname='/'+name;
+  const env={...process.env,NODE_ENV:'test',DATABASE_URL:url.href,PORT:'3198',APP_PUBLIC_URL:'https://test.example'};
+  await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
+  t.after(async()=>{await pool.query('DROP DATABASE '+name);await pool.end();});
+  execFileSync(process.execPath,['backend/src/maintenance/setup-dev.js'],{env});
   server = spawn(process.execPath, ['backend/src/server.js'], {
-    env: { ...process.env, PORT: '3198',APP_PUBLIC_URL:'https://test.example' }, stdio: ['ignore','pipe','pipe']
+    env, stdio: ['ignore','pipe','pipe']
   });
   try {
     let output = '';
@@ -60,5 +71,5 @@ test('Trang và API đọc dữ liệu phát triển', async () => {
       const response = await fetch(base + path);
       assert.equal(response.status, path.startsWith('/api/dieu-hanh/')||path.startsWith('/api/su-kien/')?403:200, path);
     }
-  } finally { server.kill(); }
+  } finally { if(server.exitCode===null){const exited=once(server,"exit");server.kill();await exited;} }
 });

@@ -986,4 +986,22 @@ INSERT INTO schema_migrations(filename,checksum) VALUES ('045_emergency_alerts.s
 ALTER TABLE portal_articles ADD COLUMN category text NOT NULL DEFAULT 'Tin chung';
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('046_article_category.sql','261e63033fbc8ee93365f9de7259bd09512d244a3d2f8e75385d924075299d09');
+
+-- 047_intake_workflow.sql
+ALTER TABLE citizen_status_reports
+  ADD COLUMN case_kind text CHECK (case_kind IN ('Cháy nổ','Ngập lụt','Khác')),
+  ADD COLUMN point_role text CHECK (point_role IS NULL OR (point_role IN ('reporter','scene') AND latitude IS NOT NULL AND longitude IS NOT NULL)),
+  ADD COLUMN verification jsonb,
+  ADD COLUMN briefing jsonb,
+  ADD COLUMN directive jsonb;
+ALTER TABLE orders ADD COLUMN source_report_id uuid REFERENCES citizen_status_reports(id) ON DELETE SET NULL;
+CREATE INDEX orders_source_report ON orders(source_report_id) WHERE source_report_id IS NOT NULL;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('047_intake_workflow.sql','b2fa8f9037055893221e48a36a0f2f5aff3691c8c3d96133532cd9058dafab29');
+
+-- 048_field_updates.sql
+ALTER TABLE citizen_status_reports ADD COLUMN scene_photo text CHECK(length(scene_photo)<=180000);
+ALTER TABLE order_recipients ADD COLUMN progress jsonb NOT NULL DEFAULT '[]' CHECK(jsonb_typeof(progress)='array');
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('048_field_updates.sql','71fa487a101cc7c5b71d4c57e11555aead0a42eb3643d4e560b02a6a63c78b8c');
 COMMIT;

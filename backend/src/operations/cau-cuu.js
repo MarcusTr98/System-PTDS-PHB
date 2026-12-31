@@ -41,7 +41,17 @@ export async function handleRescue(req, path, json, res) {
           source.longitude,
           source.landmark,
           source.people_count,
-          source.details || 'Người dân cần hỗ trợ',
+          [
+            source.case_kind,
+            source.point_role === 'reporter'
+              ? 'Vị trí người báo'
+              : source.point_role === 'scene'
+                ? 'Vị trí sự cố'
+                : '',
+            source.details,
+          ]
+            .filter(Boolean)
+            .join(' · ') || 'Người dân cần hỗ trợ',
           source.created_at,
           source.urgent ? 'khan_cap' : 'thuong',
         ]

@@ -4,7 +4,10 @@ import { watch, reactive, useTemplateRef, nextTick, ref, onUnmounted } from 'vue
 import { useWindowEvent } from './useWindowEvent.js';
 import { getData } from '../services/api.js';
 export function useCitizen() {
+  const qrId = new URLSearchParams(location.search).get('baoTin');
   const draft = reactive({
+    photo: '',
+    caseKind: '',
     callback: '',
     unknownLocation: false,
     'citizen-urgent': false,
@@ -52,6 +55,16 @@ export function useCitizen() {
   useWindowEvent('outboxchange', reconcile);
   useWindowEvent('receiptsupdated', reconcile);
   const attached = ref(false);
+  const confirmed = ref(false);
+  const pointRole = ref('');
+  function chooseMap(mode) {
+    locationRequest++;
+    visible.value = false;
+    location.hash = 'page/map';
+    requestAnimationFrame(() =>
+      window.dispatchEvent(new CustomEvent('choose-report-point', { detail: mode }))
+    );
+  }
   let point = null,
     locationRequest = 0,
     version = 0;
@@ -100,7 +113,12 @@ export function useCitizen() {
   watch(visible, (active) => {
     if (!active) container.value?.close();
   });
-  async function open() {
+  async function open(event) {
+    if (event?.detail?.kind) {
+      condition.value = 'can_ho_tro';
+      draft.caseKind = event.detail.kind;
+      if (!draft['citizen-details']) draft['citizen-details'] = event.detail.note;
+    }
     visible.value = true;
     await nextTick();
     void check();
@@ -113,6 +131,7 @@ export function useCitizen() {
   }
   function choose(event) {
     if (event.target.name !== 'condition') return;
+    if (event.target.value === 'an_toan' && pointRole.value === 'scene') detach();
     condition.value = event.target.value;
     if (condition.value !== 'can_ho_tro') draft['citizen-urgent'] = false;
   }
@@ -131,16 +150,20 @@ export function useCitizen() {
   });
   function clear() {
     locationRequest++;
+    pointRole.value = '';
     point = null;
+    confirmed.value = false;
     attached.value = false;
   }
   useWindowEvent('clearpoint', (e) => {
     clear();
     feedback.value = e.detail || '';
   });
-  useWindowEvent('attachpoint', ({ detail: [latitude, longitude] }) => {
+  useWindowEvent('attachpoint', ({ detail: [latitude, longitude, role = 'reporter'] }) => {
     locationRequest++;
+    pointRole.value = role;
     point = { latitude, longitude };
+    confirmed.value = false;
     attached.value = true;
     feedback.value = 'Đã đính kèm ' + latitude.toFixed(6) + ', ' + longitude.toFixed(6);
   });
@@ -149,6 +172,10 @@ export function useCitizen() {
     version++;
   });
   function locate() {
+    if (!window.isSecureContext) {
+      feedback.value = 'Định vị cần HTTPS. Hãy ghim trên bản đồ hoặc nhập mốc gần đó.';
+      return;
+    }
     if (!navigator.geolocation) {
       feedback.value = 'Thiết bị chưa hỗ trợ định vị.';
       return;
@@ -169,18 +196,40 @@ export function useCitizen() {
           coords.latitude.toFixed(6) +
           ', ' +
           coords.longitude.toFixed(6) +
-          '. Chỉ gửi khi xác nhận.';
+          '. Sai số ước tính ' +
+          Math.ceil(coords.accuracy) +
+          ' m. Kiểm tra vị trí trước khi gửi.';
       },
-      () => {
-        if (token === locationRequest)
-          feedback.value = 'Chưa lấy được vị trí. Hãy nhập mốc gần đó hoặc số gọi lại.';
+      ({ code }) => {
+        if (token !== locationRequest) return;
+        const reason =
+          code === 1
+            ? 'Chưa được cấp quyền định vị.'
+            : code === 3
+              ? 'Định vị quá thời gian.'
+              : 'Chưa lấy được vị trí.';
+        feedback.value =
+          reason +
+          (point
+            ? ' Vẫn giữ vị trí trước đó. Hãy kiểm tra lại.'
+            : ' Hãy ghim trên bản đồ hoặc nhập mốc gần đó.');
       },
-      { timeout: 12000, maximumAge: 30000 }
+      { timeout: 12000, maximumAge: 0, enableHighAccuracy: true }
     );
   }
   async function send(event) {
     if (sending.value) return;
     const form = event.currentTarget;
+    if (qrId !== null && (!qrId || qrId !== incident.value)) {
+      result.value = 'Mã QR không khớp sự kiện đang mở. Kiểm tra kết nối hoặc quét mã mới.';
+      return;
+    }
+    if (qrId && point && !confirmed.value) {
+      result.value = 'Hãy xác nhận vị trí hoặc bỏ vị trí trước khi gửi.';
+      form.querySelector('#qr-confirm-point')?.focus();
+      return;
+    }
+    locationRequest++;
     const status = condition.value;
     const callback = status === 'can_ho_tro' ? draft.callback.replace(/[ .-]/g, '') : '';
     const payload = {
@@ -192,6 +241,7 @@ export function useCitizen() {
         !draft['citizen-landmark'].trim() &&
         draft.unknownLocation,
       incidentId: incident.value || null,
+      ...(qrId ? { fromQr: true } : {}),
       duty: !incident.value,
       requestId: crypto.randomUUID(),
       status,
@@ -199,6 +249,9 @@ export function useCitizen() {
       peopleCount: Number(people.value),
       areaId: draft['citizen-area'] || null,
       landmark: draft['citizen-landmark'],
+      photo: status === 'can_ho_tro' ? draft.photo || undefined : undefined,
+      caseKind: status === 'can_ho_tro' ? draft.caseKind || undefined : undefined,
+      pointRole: point ? pointRole.value : undefined,
       latitude: point?.latitude ?? null,
       longitude: point?.longitude ?? null,
       details: draft['citizen-details'],
@@ -235,6 +288,10 @@ export function useCitizen() {
     feedback,
     visible,
     attached,
+    qrId,
+    confirmed,
+    pointRole,
+    chooseMap,
     detach,
     intake,
     incident,

@@ -1,6 +1,6 @@
-# Từ điển dữ liệu PostgreSQL 046
+# Từ điển dữ liệu PostgreSQL 048
 
-45 bảng, 358 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
+45 bảng, 366 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
 
 ## Cách đọc
 
@@ -19,7 +19,7 @@
 6. [Lịch sử nhập, xuất và kiểm kê](#cabinet_log) (`cabinet_log`, 11 cột)
 7. [Phản ánh về tủ cứu hộ](#cabinet_reports) (`cabinet_reports`, 8 cột)
 8. [Tủ cứu hộ tại cầu](#cabinets) (`cabinets`, 10 cột)
-9. [Tin tình trạng người dân](#citizen_status_reports) (`citizen_status_reports`, 24 cột)
+9. [Tin tình trạng người dân](#citizen_status_reports) (`citizen_status_reports`, 30 cột)
 10. [Nguy cơ tại hiện trường](#field_hazards) (`field_hazards`, 10 cột)
 11. [Hộ dân cần theo dõi](#households) (`households`, 8 cột)
 12. [Sự kiện điều hành và diễn tập](#incidents) (`incidents`, 8 cột)
@@ -27,9 +27,9 @@
 14. [Dữ liệu cầu cũ lưu để đối chiếu](#legacy_bridges_022) (`legacy_bridges_022`, 8 cột)
 15. [Ghim, đường và vùng bản đồ](#map_features) (`map_features`, 8 cột)
 16. [Thông báo và kết quả gửi](#notifications) (`notifications`, 10 cột)
-17. [Tổ nhận lệnh và xác nhận](#order_recipients) (`order_recipients`, 12 cột)
+17. [Tổ nhận lệnh và xác nhận](#order_recipients) (`order_recipients`, 13 cột)
 18. [Mẫu lệnh](#order_templates) (`order_templates`, 5 cột)
-19. [Lệnh điều hành](#orders) (`orders`, 10 cột)
+19. [Lệnh điều hành](#orders) (`orders`, 11 cột)
 20. [Thông báo công khai](#public_notices) (`public_notices`, 5 cột)
 21. [Thiết bị nhận thông báo](#push_devices) (`push_devices`, 4 cột)
 22. [Cặp khóa thông báo nền](#push_keys) (`push_keys`, 3 cột)
@@ -220,6 +220,12 @@ Khóa chính id.
 | `duty_accepted_by` | text | Có | — | Tài khoản nhận |
 | `submission_hash` | text | Có | — | Dấu kiểm tra nội dung gửi ban đầu |
 | `callback_phone` | varchar(16) | Có | — | Số gọi lại, chỉ BCH xem khi đang xử lý |
+| `case_kind` | text | Có | — | Loại sự cố người báo chọn |
+| `point_role` | text | Có | — | reporter là nơi người báo đứng, scene là nơi xảy ra sự cố |
+| `verification` | jsonb | Có | — | Phân loại, nguy cơ và kết quả xác minh của BCH |
+| `briefing` | jsonb | Có | — | Báo cáo nhanh, người lập và thời điểm |
+| `directive` | jsonb | Có | — | Ý kiến chỉ đạo, người ghi và thời điểm |
+| `scene_photo` | text | Có | — | Ảnh JPEG hiện trường, chỉ BCH |
 
 <a id="field_hazards"></a>
 ## Nguy cơ tại hiện trường — `field_hazards`
@@ -356,6 +362,7 @@ Khóa chính id.
 | `ack_staff` | uuid | Có | — | Mã cán bộ khi xác nhận lệnh, giữ lại khi tài khoản bị xóa |
 | `report_staff` | uuid | Có | — | Mã cán bộ tại thời điểm báo cáo |
 | `result_data` | jsonb | Có | — | Lượt hỗ trợ, sơ tán, vị trí và ảnh kết quả |
+| `progress` | jsonb | Không | [] | Tiến độ và lực lượng tại từng lần cập nhật |
 
 <a id="order_templates"></a>
 ## Mẫu lệnh — `order_templates`
@@ -387,6 +394,7 @@ Khóa chính id.
 | `published_at` | timestamptz | Có | — | Thời điểm phát |
 | `supersedes_id` | uuid | Có | — | Lệnh được đính chính → `orders.id` |
 | `created_at` | timestamptz | Không | now() | Thời điểm tạo |
+| `source_report_id` | uuid | Có | — | Tin nguồn → `citizen_status_reports.id` |
 
 <a id="public_notices"></a>
 ## Thông báo công khai — `public_notices`

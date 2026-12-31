@@ -118,17 +118,6 @@ body main .report-entry:has(+ #map-intake #citizen-status-panel:not([hidden])) {
   align-items: center;
   gap: 8px;
 }
-#situation-list .situation-entry button:first-child {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-#situation-list .situation-entry button + button {
-  width: auto;
-  flex: none;
-  color: #08645d;
-  font-weight: 650;
-}
 
 /* Hành động tại thẻ và dữ liệu nghiệp vụ */
 body {
@@ -271,7 +260,7 @@ body main dialog#admin-directory:not([open]) {
   align-content: start;
   gap: 8px;
 }
-#map-feature-list p span {
+#map-feature-list p > span:not(.feature-buttons) {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -283,8 +272,28 @@ body main dialog#admin-directory:not([open]) {
   height: 30px;
   flex: none;
 }
-#map-feature-list button {
+#map-feature-list p > .feature-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
+}
+#map-feature-list .feature-buttons button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  max-width: 100%;
+  padding: 8px 12px;
   min-height: 44px;
+}
+#map-feature-list .feature-buttons button[data-action='delete'] {
+  margin-inline-start: auto;
+}
+#map-feature-list .feature-buttons svg {
+  flex: none;
 }
 .feature-pages {
   justify-content: center;

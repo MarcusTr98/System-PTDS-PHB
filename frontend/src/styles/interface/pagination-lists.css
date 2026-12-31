@@ -39,7 +39,64 @@ body main .number-pages button:not(:disabled):hover {
   outline: 2px solid var(--teal);
   outline-offset: -2px;
 }
-body main .case-detail,
+#triage .review-flow > p {
+  margin: 12px 0;
+  font-size: 15px;
+  line-height: 1.55;
+}
+#triage .ticket-line span {
+  font-size: 14px;
+}
+body main .case-detail {
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.55;
+  margin: 4px 0 8px;
+  font-weight: 400;
+}
+.case-time {
+  display: block;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 8px;
+}
+#triage .rescue-card .ticket-line,
+#situation-list .ticket-line {
+  gap: 8px;
+}
+#triage .ticket-actions,
+#situation-list .ticket-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 166px), 1fr));
+  gap: 8px;
+  margin: 12px 0 0;
+}
+#triage .ticket-actions .contact-list {
+  grid-column: 1/-1;
+}
+#situation .situation-heading.hint-host {
+  padding-inline-end: 56px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+#situation .situation-heading.hint-host > button.info-tip:not(.text-button) {
+  top: 0;
+  right: 0;
+}
+#situation .situation-heading h3 {
+  margin: 0;
+}
+#situation-time {
+  color: var(--muted);
+}
+#situation-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
 #site-operations .site-needs {
   font-weight: 650;
   color: var(--danger);
@@ -77,18 +134,41 @@ body main #stock-list {
   background: white;
   min-width: 0;
 }
-#situation-list .situation-entry button {
-  margin: 0;
-  line-height: 1.5;
-  font-size: 14px;
-  text-align: left;
-  padding: 0;
-  border: 0;
+#situation-list .situation-entry {
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
-#situation-list .situation-entry button + button {
-  background: #edf8f6;
+#situation-list .situation-entry small {
+  font-size: 14px;
+  color: var(--muted);
+}
+#situation-list .ticket-actions {
+  margin-top: auto;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 124px), 1fr));
+}
+#situation-list .ticket-actions > button,
+#triage .ticket-actions > button:not([hidden]),
+#triage .ticket-actions > .contact-tools > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  padding: 8px;
+  font-size: 14px;
   text-align: center;
-  border: 1px solid #abd6cf;
+  line-height: 1.4;
+  width: 100%;
+  min-height: 44px;
+}
+#situation-list .ticket-actions > button:last-of-type:nth-of-type(odd) {
+  grid-column: 1/-1;
+}
+#situation-list .ticket-actions svg,
+#triage .ticket-actions svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
 }
 @container (max-width:760px) {
   #situation-list .grid-items {

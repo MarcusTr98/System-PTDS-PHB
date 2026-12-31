@@ -1,3 +1,4 @@
+import { contest, contestName } from './config/env.js';
 import { dutyPhone } from './shared/schemas.js';
 import { retainCitizenData } from './maintenance/citizen-data.js';
 import { audit } from './realtime/activity.js';
@@ -12,6 +13,7 @@ import { adminGate } from './auth/admin.js';
 import { HttpError } from './shared/http-errors.js';
 import { IncidentConflict } from './db/incident-transaction.js';
 import { createServer } from 'node:http';
+import { createServer as createHttps } from 'node:https';
 import { pool, preview, demoPin, dbUnavailable, poolStats } from './db/database.js';
 function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -21,10 +23,32 @@ const localNeon = process.env.HB_LOCAL_NEON === '1' && process.env.RENDER !== 't
 const readOnly = process.env.HB_READ_ONLY === '1';
 if (readOnly && (await pool.query('SHOW transaction_read_only')).rows[0].transaction_read_only !== 'on')
   throw Error('Kết nối chưa ở chế độ chỉ đọc.');
+if (contest) {
+  const { rows } = await pool.query('SELECT current_database() AS name');
+  if (rows[0].name !== contestName) throw Error('Sai cơ sở dữ liệu hội thi.');
+}
 const directory = directoryRouter(pool);
-const server = createServer(async (req, res) => {
+const wifi =
+  contest && process.env.HB_WIFI === '1' ? (await import('./contest-wifi.js')).wifiOptions() : null;
+const guestPosts = new Set(['/api/cong-dan/trang-thai', '/api/nguy-co', '/api/tra-cuu', '/api/visit']);
+async function handle(req, res) {
   const path = new URL(req.url, 'http://localhost').pathname;
   setHeaders(res, path);
+  if (wifi && req.socket.encrypted) {
+    if (
+      'https://' + req.headers.host !== wifi.origin ||
+      (req.headers.origin && req.headers.origin !== wifi.origin)
+    )
+      return json(res, 403, { message: 'Sai địa chỉ hội thi.' });
+    delete req.headers.cookie;
+    if (req.method === 'GET' && path === '/api/admin/session')
+      return json(res, 200, { group: 'public' });
+    const allowed =
+      req.method === 'GET'
+        ? publicReads.has(path) || path === '/api/branding' || hasAsset(path)
+        : req.method === 'POST' && guestPosts.has(path);
+    if (!allowed) return json(res, 403, { message: 'Cổng Wi-Fi chỉ dành cho người dân báo tin.' });
+  }
   if (localNeon && req.headers.host !== 'localhost:3003')
     return json(res, 403, { message: 'Chỉ truy cập từ localhost:3003.' });
   if (readOnly) {
@@ -56,7 +80,9 @@ const server = createServer(async (req, res) => {
   if (path === '/api/branding' && req.method === 'GET') {
     const { UNIT_NAME, UNIT_LOGO, UNIT_COLOR } = process.env;
     return json(res, 200, {
+      qrOrigin: wifi?.origin,
       readOnly,
+      contest,
       unit: UNIT_NAME,
       logo: UNIT_LOGO?.startsWith('https://') ? UNIT_LOGO : null,
       color: /^#[a-f0-9]{6}$/i.test(UNIT_COLOR) ? UNIT_COLOR : null,
@@ -66,7 +92,7 @@ const server = createServer(async (req, res) => {
   }
   audit(req, res, path);
   try {
-    if (!acceptRequest(req, path, res, json)) return;
+    if (!acceptRequest(req, path, res, json, req.socket.encrypted ? wifi?.origin : undefined)) return;
     if (req.method !== 'GET') watchChanges(req, res, path);
     if (path.startsWith('/api/') && (await adminGate(req, path, json, res)) !== false) return;
     if (req.method === 'GET' && watchChanges(req, res, path)) return;
@@ -84,7 +110,8 @@ const server = createServer(async (req, res) => {
     console.error(error.message);
     return json(res, 500, { message: 'Chưa xử lý được yêu cầu. Vui lòng thử lại.' });
   }
-});
+}
+const server = createServer(handle);
 if (process.env.NODE_ENV === 'production') {
   const { rows } = await pool.query(`SELECT current_database() ~* '_(demo|test)$'
     OR EXISTS(SELECT FROM staff WHERE demo_key IS NOT NULL)
@@ -109,7 +136,7 @@ const schema = await pool.query(`
     FROM unnest(ARRAY['trusted_devices','login_limits','login_sessions','help_jobs']) AS t(name)
   ), required_columns(table_name,column_name) AS (
     VALUES ('citizen_status_reports','callback_phone'), ('sites','qr_enabled'),
-           ('citizen_status_reports','submission_hash')
+           ('citizen_status_reports','submission_hash'), ('citizen_status_reports','case_kind'), ('orders','source_report_id'), ('order_recipients','progress'), ('citizen_status_reports','scene_photo')
   )
   SELECT 'Thiếu bảng ' || name AS issue FROM required_tables WHERE oid IS NULL
   UNION ALL
@@ -141,6 +168,8 @@ if (
   setInterval(cleanup, 86400000).unref();
 }
 if (!readOnly && !localNeon) wakeHelp();
-server.listen(Number(process.env.PORT || 3000), preview && !localNeon ? '0.0.0.0' : '127.0.0.1', () => {
-  console.log('Ứng dụng đang chạy tại http://localhost:' + (process.env.PORT || 3000));
+server.listen(Number(process.env.PORT || 3001), preview && !localNeon ? '0.0.0.0' : '127.0.0.1', () => {
+  if (wifi)
+    createHttps(wifi.tls, handle).listen(3443, wifi.ip, () => console.log('Wi-Fi báo tin', wifi.origin));
+  console.log('Ứng dụng đang chạy tại http://localhost:' + (process.env.PORT || 3001));
 });

@@ -6,6 +6,7 @@ const text = (limit) =>
     .max(limit)
     .refine((value) => value.trim().length > 0);
 export const orderDraft = z.object({
+  sourceReportId: z.uuid().optional(),
   title: text(200),
   summary: text(2000),
   areaIds: z.array(id).min(1).max(100),
@@ -30,6 +31,14 @@ export const citizenDraft = z
     requestId: text(100),
     incidentId: id.nullish(),
     duty: z.boolean().optional(),
+    caseKind: z.enum(['Cháy nổ', 'Ngập lụt', 'Khác']).optional(),
+    pointRole: z.enum(['reporter', 'scene']).optional(),
+    photo: z
+      .string()
+      .max(180000)
+      .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/)
+      .optional(),
+    fromQr: z.boolean().optional(),
     callback: z
       .string()
       .trim()
@@ -49,6 +58,9 @@ export const citizenDraft = z
   .refine(
     (r) =>
       (r.latitude == null) === (r.longitude == null) &&
+      (!r.pointRole || r.latitude != null) &&
+      (!r.photo || r.status === 'can_ho_tro') &&
+      (!r.caseKind || r.status === 'can_ho_tro') &&
       (!r.urgent || r.status === 'can_ho_tro') &&
       !(r.duty && r.incidentId) &&
       (r.status === 'an_toan'
@@ -123,6 +135,21 @@ export const qrChange = z.object({
   action: z.enum(['rotate', 'revoke']),
   revision: z.string().regex(/^[0-9a-f]{32}$/),
 });
+const quantity = z.int().min(0).max(1000000);
+const losses = z
+  .object({
+    deceased: quantity.optional(),
+    missing: quantity.optional(),
+    injured: quantity.optional(),
+    homes: quantity.optional(),
+    infrastructure: quantity.optional(),
+    assetMillions: z.int().min(0).max(1000000000).optional(),
+    verified: z.boolean(),
+    source: z.string().trim().max(150),
+    recovery: z.string().max(500),
+  })
+  .strict()
+  .refine((r) => !r.verified || !!r.source);
 export const reportContent = z.object({
   content: text(10000),
   form: z
@@ -135,13 +162,38 @@ export const reportContent = z.object({
           .strict()
       ),
       author: text(100),
-      stage: z.enum(['update', 'final']).optional(),
+      losses: z.record(z.uuid(), losses).optional(),
+      appendix: z
+        .array(
+          z
+            .object({
+              label: text(160),
+              src: z
+                .string()
+                .max(300000)
+                .regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/),
+            })
+            .strict()
+        )
+        .max(4)
+        .optional(),
+      stage: z.enum(['quick', 'update', 'final']).optional(),
       recipient: z.string().trim().max(300).optional(),
       damage: z.string().trim().max(4000).optional(),
       recovery: z.string().trim().max(4000).optional(),
     })
     .strict()
     .optional(),
+});
+export const fieldUpdate = z.object({
+  evacuation: z.object({ siteId: z.uuid(), planned: quantity, moved: quantity }).strict().optional(),
+  used: z.string().max(300).optional(),
+  areaId: z.uuid(),
+  note: text(600),
+  unit: z.string().trim().max(100),
+  personnel: z.int().min(0).max(100000),
+  equipment: z.string().trim().max(200),
+  vehicles: z.int().min(0).max(10000),
 });
 export const orderReply = z.object({ action: z.enum(['xac_nhan', 'bao_cao']), areaId: z.string() });
 export const orderReport = z.object({
@@ -151,6 +203,7 @@ export const orderReport = z.object({
       people: z.int().min(0).max(1000000),
       evacuated: z.int().min(0).max(1000000),
       location: z.string().max(160),
+      used: z.string().max(300).optional(),
       photo: z
         .string()
         .max(180000)

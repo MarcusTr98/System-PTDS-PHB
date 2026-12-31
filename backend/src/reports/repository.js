@@ -8,7 +8,7 @@ export async function readSnapshot(incident, database = pool) {
       [incident]
     );
     const sites = await db.query(
-      `SELECT s.code,s.name,s.capacity,count(v.id)::int AS visit_events,
+      `SELECT s.id,s.code,s.name,s.latitude,s.longitude,s.capacity,count(v.id)::int AS visit_events,
       COALESCE(sum(CASE WHEN v.direction='den' THEN v.count ELSE -v.count END) FILTER (WHERE v.qr_hash IS NOT NULL),0)::int AS qr,
       COALESCE(sum(CASE WHEN v.direction='den' THEN v.count ELSE -v.count END) FILTER (WHERE v.qr_hash IS NULL),0)::int AS manual,
       COALESCE(sum(v.count) FILTER (WHERE v.qr_hash IS NULL AND v.direction='den'),0)::int AS arrivals,
@@ -24,7 +24,7 @@ export async function readSnapshot(incident, database = pool) {
       [incident]
     );
     const citizens = await db.query(
-      `SELECT r.id,r.status,r.people_count,r.completed_at,r.landmark,r.details,
+      `SELECT r.id,r.status,r.people_count,r.urgent,r.created_at,r.accepted_at,r.completed_at,r.landmark,r.details,
       r.latitude,r.longitude,r.area_id,a.name AS area FROM citizen_status_reports r
       LEFT JOIN areas a ON a.id=r.area_id WHERE r.incident_id=$1 ORDER BY r.created_at DESC,r.id`,
       [incident]
@@ -38,7 +38,7 @@ export async function readSnapshot(incident, database = pool) {
       [incident]
     );
     const tasks = await db.query(
-      `SELECT r.id,a.id AS area_id,a.name AS area,o.title,r.acknowledged_at,r.reported_at,r.report,r.result_data-'photo' AS result
+      `SELECT r.id,o.id AS order_id,o.source_report_id,a.id AS area_id,a.name AS area,o.title,o.created_at,o.published_at,r.progress,r.acknowledged_at,r.reported_at,r.report,r.result_data-'photo' AS result
  FROM order_recipients r JOIN orders o ON o.id=r.order_id JOIN areas a ON a.id=r.area_id
  WHERE o.incident_id=$1 AND o.status IN ('da_phat','da_dong') ORDER BY a.code,o.created_at,r.id`,
       [incident]

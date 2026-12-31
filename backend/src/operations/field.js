@@ -114,7 +114,7 @@ export async function field(req, path, json, res) {
     return send(true);
   }
   if (path === '/api/kho' && (post || req.method === 'GET')) {
-    const b = post ? await readJson(req, 45000) : {};
+    const b = post ? await readJson(req, 1500000) : {};
     const id = post ? b.incident : new URL(req.url, 'http://localhost').searchParams.get('id');
     if (
       !(
@@ -144,6 +144,8 @@ export async function field(req, path, json, res) {
         b.form &&
         (!b.revision ||
           b.form.ids.some((key) => !districts.some((d) => d.id === key)) ||
+          new Set(b.form.ids).size !== b.form.ids.length ||
+          Object.keys(b.form.losses ?? {}).some((key) => !b.form.ids.includes(key)) ||
           Object.keys(b.form.changes).some((key) => !b.form.ids.includes(key)))
       )
         throw new HttpError(400, 'Kiểm tra lại tổ và số liệu.');

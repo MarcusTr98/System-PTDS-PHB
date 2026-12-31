@@ -1,6 +1,7 @@
 <script setup>
+import TicketHistory from '../components/TicketHistory.vue';
 import StandingOffice from '../components/StandingOffice.vue';
-import { MapPin, Route, Pentagon, Radius, Undo2, X } from 'lucide-vue-next';
+import { ClipboardList, RefreshCw, MapPin, Route, Pentagon, Radius, Undo2, X } from 'lucide-vue-next';
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
 import UiSearchInput from '../components/UiSearchInput.vue';
@@ -9,7 +10,26 @@ import RecordActions from '../components/RecordActions.vue';
 import CitizenReceipts from '../components/CitizenReceipts.vue';
 import { LocateFixed, RadioTower, Download } from 'lucide-vue-next';
 import MapReporting from '../components/MapReporting.vue';
-import { watch, ref } from 'vue';
+import { computed, watch, ref, nextTick } from 'vue';
+const samePoint = ref('');
+const activeHistory = ref(),
+  activeId = ref('');
+useWindowEvent('marker-history', async ({ detail }) => {
+  if (!display.command) return;
+  activeId.value = detail;
+  await nextTick();
+  activeHistory.value?.open();
+});
+const locationItems = computed(() => {
+  const items = display.situationItems || [];
+  return samePoint.value ? items.filter((i) => i.pointKey === samePoint.value) : items;
+});
+watch(
+  () => [display.page, display.filter, display.query],
+  () => {
+    samePoint.value = '';
+  }
+);
 const layersOpen = ref(false),
   layerSheet = ref(null);
 function openLayers() {
@@ -352,6 +372,13 @@ function jumpToSites() {
         sẻ</label
       >
     </div>
+    <TicketHistory
+      v-if="display.command && activeId"
+      :key="activeId"
+      ref="activeHistory"
+      :id="activeId"
+      triggerless
+    />
     <MapReporting :sites="sites" v-if="display.group && !display.command && display.page === 'map'" />
     <div id="map-receipts" :hidden="display.page !== 'map'">
       <CitizenReceipts v-if="display.group === 'staff'" />
@@ -389,30 +416,58 @@ function jumpToSites() {
           class="secondary"
           id="situation-refresh"
           @click="display.reloadSituation()"
-          >Cập nhật tin</UiButton
+          ><RefreshCw :size="18" aria-hidden="true" />Cập nhật tin</UiButton
         >
       </div>
       <p id="situation-count" role="status">{{ display.situationCount }}</p>
       <h3 id="situation-title">{{ display.situationTitle || 'Danh sách tin' }}</h3>
+      <UiButton v-if="samePoint" data-tone="neutral" type="button" @click="samePoint = ''"
+        >Xem lại tất cả tin</UiButton
+      >
       <div ref="situationList" id="situation-list">
-        <PagedGrid
-          :items="display.situationItems || []"
-          label="Tin người dân"
-          :size="6"
-          v-slot="{ rows }"
+        <PagedGrid :items="locationItems" label="Tin người dân" :size="6" v-slot="{ rows }"
           ><div v-for="item in rows" :key="item.id" class="situation-entry">
-            <button type="button" :disabled="item.disabled" @click="item.onclick?.()">
-              {{ item.textContent }}
-            </button>
-            <button
-              data-tone="navigate"
-              v-if="item.needsHelp && display.command"
-              type="button"
-              class="secondary"
-              @click="openTicket(item.id)"
+            <div class="ticket-line">
+              <span>{{ item.label }}</span
+              ><strong class="data-value">{{ item.people }} người</strong>
+              <strong v-if="item.alert" class="late-case">{{ item.alert }}</strong>
+            </div>
+            <strong class="data-value">{{
+              [item.area, item.landmark].filter(Boolean).join(' · ') || 'Chưa rõ địa điểm'
+            }}</strong>
+            <span v-if="item.description">{{ item.description }}</span>
+            <small
+              >Mã tin <strong class="data-value">{{ item.id.slice(0, 8) }}</strong></small
             >
-              Xử lý ↗
-            </button>
+            <div class="ticket-actions">
+              <UiButton
+                type="button"
+                data-tone="navigate"
+                :disabled="item.disabled"
+                @click="item.onclick?.()"
+              >
+                <MapPin :size="18" aria-hidden="true" />{{
+                  item.disabled ? 'Cần định vị' : 'Xem vị trí'
+                }}
+              </UiButton>
+              <TicketHistory v-if="display.command" :id="item.id" />
+              <UiButton
+                v-if="!samePoint && item.samePoint > 1"
+                type="button"
+                data-tone="secondary"
+                @click="samePoint = item.pointKey"
+                ><MapPin aria-hidden="true" :size="18" />Xem {{ item.samePoint }} tin cùng vị
+                trí</UiButton
+              >
+              <UiButton
+                v-if="item.needsHelp && display.command"
+                data-tone="primary"
+                type="button"
+                @click="openTicket(item.id)"
+              >
+                <ClipboardList :size="18" aria-hidden="true" />Xử lý tin
+              </UiButton>
+            </div>
           </div>
         </PagedGrid>
       </div>

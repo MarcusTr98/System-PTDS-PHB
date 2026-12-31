@@ -37,7 +37,7 @@ export function setHeaders(res, path) {
   if (process.env.APP_PUBLIC_URL?.startsWith('https://'))
     res.setHeader('Strict-Transport-Security', 'max-age=31536000');
 }
-export function acceptRequest(req, path, res, json) {
+export function acceptRequest(req, path, res, json, trustedOrigin) {
   function reject(...args) {
     json(...args);
     return false;
@@ -46,7 +46,8 @@ export function acceptRequest(req, path, res, json) {
   if (origin) {
     let expected;
     try {
-      expected = new URL(process.env.APP_PUBLIC_URL || 'http://' + req.headers.host).origin;
+      expected = new URL(trustedOrigin || process.env.APP_PUBLIC_URL || 'http://' + req.headers.host)
+        .origin;
     } catch {}
     if (!expected || origin !== expected)
       return reject(res, 403, { message: 'Nguồn gửi yêu cầu không được phép.' });

@@ -266,3 +266,11 @@ main :focus-visible,
 .question-box form div {
   flex-wrap: wrap;
 }
+
+#citizen-status-form .qr-point-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}

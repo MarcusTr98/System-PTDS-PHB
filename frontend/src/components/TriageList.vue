@@ -1,4 +1,7 @@
 <script setup>
+import { MapPin, Check, ClipboardList } from 'lucide-vue-next';
+import TicketHistory from './TicketHistory.vue';
+import IntakeReview from './IntakeReview.vue';
 import PagedGrid from '../components/PagedGrid.vue';
 import IncidentContact from './IncidentContact.vue';
 import UiButton from './UiButton.vue';
@@ -73,19 +76,15 @@ const filtered = computed(() => {
           [r.urgent ? 'KHẨN' : '', r.overdue ? 'Quá hạn tiếp nhận' : ''].filter(Boolean).join(' · ')
         }}</strong>
       </div>
-      <p class="case-detail">
-        {{
-          [
-            new Date(r.created_at).toLocaleString('vi-VN'),
-            r.area === r.landmark ? null : r.landmark,
-            r.details,
-          ]
-            .filter(Boolean)
-            .join(' · ')
-        }}
+      <time class="case-time" :datetime="r.created_at">{{
+        new Date(r.created_at).toLocaleString('vi-VN')
+      }}</time>
+      <p class="case-detail" v-if="r.details || (r.landmark && r.landmark !== r.area)">
+        <strong class="data-value" v-if="r.landmark && r.landmark !== r.area">{{ r.landmark }}</strong>
+        {{ r.details }}
       </p>
-
       <ReportContext :row="r" />
+      <IntakeReview v-if="display.command && r.accepted_at" :row="r" />
       <UiButton
         v-if="similar.has(r.id) && !similar.has(comparison)"
         type="button"
@@ -105,7 +104,8 @@ const filtered = computed(() => {
         </select>
         <UiButton type="submit" data-tone="edit" :busy="busy" :disabled="!areas[r.id]">Gán tổ</UiButton>
       </form>
-      <div class="case-actions">
+      <div class="case-actions ticket-actions">
+        <TicketHistory v-if="display.command" :id="r.id" />
         <IncidentContact :area="r.area" v-if="display.command" />
         <button
           data-tone="navigate"
@@ -114,20 +114,23 @@ const filtered = computed(() => {
           class="secondary"
           @click="viewReport(r)"
         >
-          Xem vị trí
+          <MapPin :size="18" aria-hidden="true" />Xem vị trí
         </button>
         <span v-else>Chưa có tọa độ </span>
         <button data-tone="secondary" v-if="!r.seen" type="button" class="secondary" @click="mark(r)">
           Đã đọc
         </button>
         <button
+          data-tone="navigate"
           v-if="display.command && r.accepted_at"
           type="button"
           class="secondary"
           :disabled="busy"
           @click="processReport(r, true)"
         >
-          {{ r.ticket_id ? 'Mở phiếu cứu hộ' : 'Lập phiếu cứu hộ' }}
+          <ClipboardList :size="18" aria-hidden="true" />{{
+            r.ticket_id ? 'Mở phiếu cứu hộ' : 'Lập phiếu cứu hộ'
+          }}
         </button>
         <button
           data-tone="primary"
@@ -137,7 +140,7 @@ const filtered = computed(() => {
           :disabled="busy"
           @click="processReport(r)"
         >
-          {{ r.accepted_at ? 'Hoàn thành tại chỗ' : '✓ Tiếp nhận' }}
+          <Check :size="18" aria-hidden="true" />{{ r.accepted_at ? 'Hoàn thành tại chỗ' : 'Tiếp nhận' }}
         </button>
       </div>
     </article></PagedGrid

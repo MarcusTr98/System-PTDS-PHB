@@ -22,6 +22,9 @@ export async function sendCitizen(body) {
           !x.error &&
           x.body.incidentId === body.incidentId &&
           [
+            'photo',
+            'caseKind',
+            'pointRole',
             'urgent',
             'callback',
             'areaId',

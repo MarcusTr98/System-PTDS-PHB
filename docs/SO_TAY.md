@@ -140,7 +140,7 @@ Nếu lệnh khởi tạo báo đã có bảng `areas`, hãy kiểm tra lại `D
 npm start
 ```
 
-Mở [trang chủ](http://localhost:3000) và đăng nhập lần đầu bằng `admin` với mật khẩu đã đặt trong `SUPER_ADMIN_PASSWORD`. Kiểm tra kết nối máy chủ và PostgreSQL tại [healthz](http://localhost:3000/healthz). Nếu đã đổi `PORT`, thay `3000` trong cả hai địa chỉ.
+Mở [trang chủ](http://localhost:3001) và đăng nhập lần đầu bằng `admin` với mật khẩu đã đặt trong `SUPER_ADMIN_PASSWORD`. Kiểm tra kết nối máy chủ và PostgreSQL tại [healthz](http://localhost:3001/healthz). Nếu đã đổi `PORT`, thay `3000` trong cả hai địa chỉ.
 
 Những lần chạy tiếp theo chỉ cần `npm start` nếu mã nguồn và các gói phụ thuộc chưa thay đổi.
 

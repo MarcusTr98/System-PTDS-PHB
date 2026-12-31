@@ -1,3 +1,4 @@
+import { contest } from '../config/env.js';
 import { validate } from '../shared/schemas.js';
 import { pool, preview } from '../db/database.js';
 import { HttpError } from '../shared/http-errors.js';
@@ -139,6 +140,7 @@ export async function markRead(req, b, send) {
 }
 // Claim a short lease before network I/O. A crashed worker leaves the job retryable.
 export async function dispatchHelp(sendNotification = webpush.sendNotification) {
+  if (contest) return null;
   await pool.query(`DELETE FROM help_jobs j USING citizen_status_reports r LEFT JOIN incidents i ON i.id=r.incident_id
     WHERE r.id=j.report_id AND
     (r.accepted_at IS NOT NULL OR r.completed_at IS NOT NULL OR r.status<>'can_ho_tro'
@@ -181,6 +183,7 @@ let timer,
   running = false,
   again = false;
 export function wakeHelp() {
+  if (contest) return;
   if (running) {
     again = true;
     return;

@@ -6,7 +6,7 @@ if (!Number.isInteger(days) || days < 1 || days > 3650) throw Error('RETENTION_D
 const rules = [
   [
     'citizen_status_reports',
-    'latitude=NULL,longitude=NULL,landmark=NULL,details=NULL,callback_phone=NULL,duty_result=NULL,receipt_hash=NULL,submission_hash=NULL',
+    'latitude=NULL,longitude=NULL,scene_photo=NULL,point_role=NULL,verification=NULL,briefing=NULL,directive=NULL,landmark=NULL,details=NULL,callback_phone=NULL,duty_result=NULL,receipt_hash=NULL,submission_hash=NULL',
     'coalesce(latitude::text,landmark,details,callback_phone,duty_result,receipt_hash,submission_hash) IS NOT NULL',
   ],
   ['report_versions', "snapshot=snapshot-'citizens'", "snapshot ? 'citizens'"],

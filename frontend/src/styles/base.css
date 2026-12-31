@@ -409,11 +409,11 @@ section:not(.hero) {
   background: #fbefd9;
   color: #a36a14;
 }
-article span:not(.metric-icon) {
+article:where(:not(.rescue-card)) span:not(.metric-icon) {
   color: var(--muted);
   font-size: 13px;
 }
-article strong {
+article:where(:not(.rescue-card)) strong {
   display: block;
   font-size: 28px;
   line-height: 1.2;

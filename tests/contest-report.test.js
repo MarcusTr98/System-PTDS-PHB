@@ -70,3 +70,58 @@ test('Báo cáo đánh giá cuối đợt tách số liệu thiệt hại khỏi
   assert.match(strFromU8(files['word/header1.xml']), /PAGE/);
   assert.match(prepare(report, form, '').intro[6], /Tình hình thiệt hại/);
 });
+test('Đếm lệnh theo ID, lọc tin đúng tổ và giữ mốc thời gian trong Word, Excel', () => {
+  const data = {
+    ...report,
+    tasks: report.tasks.map((t, i) => ({ ...t, order_id: i === 1 ? 'hai' : 'mot' })),
+    areas: [
+      {
+        areaId: 'a',
+        tickets: 2,
+        urgent: 1,
+        unresolved: 1,
+        response: { count: 2, ms: 60000 },
+        completion: { count: 1, ms: 70000 },
+      },
+      {
+        areaId: null,
+        tickets: 3,
+        urgent: 0,
+        unresolved: 0,
+        response: { count: 0, ms: 0 },
+        completion: { count: 0, ms: 0 },
+      },
+    ],
+  };
+  assert.match(prepare(data, form, '').lines[0], /2 tin/);
+  const doc = prepare(data, { ...form, ids: ['a', 'b'] }, '');
+  for (const xml of [
+    strFromU8(unzipSync(word(doc))['word/document.xml']),
+    strFromU8(unzipSync(excel(doc))['xl/worksheets/sheet1.xml']),
+  ]) {
+    for (const label of ['5 tin', '2 lệnh', '2/3 nhiệm vụ', '30 giây', '70 giây'])
+      assert.ok(xml.includes(label), label);
+  }
+});
+
+test('Tách ba loại báo cáo, chỉ cộng thiệt hại đã xác minh và giữ số chưa rõ', () => {
+  const losses = {
+    a: {
+      verified: true,
+      source: 'Biên bản',
+      injured: 0,
+      homes: 1,
+      assetMillions: 12,
+      recovery: 'Dọn cây',
+    },
+    b: { verified: false, injured: 3, homes: 4, missing: 5 },
+  };
+  const make = (stage) => prepare(report, { ...form, ids: ['a', 'b'], losses, stage }, 'Ghi chú');
+  const final = make('final');
+  assert.deepEqual(final.sheets['Thiệt hại'].at(-1).slice(2), ['', '', 0, 1, '', 12]);
+  assert.match(final.lines.join(' '), /Kết quả khắc phục/);
+  assert.match(make('update').intro[6], /công tác ứng phó/);
+  assert.match(make('quick').lines.join(' '), /Biện pháp khẩn cấp/);
+  assert.equal(make('quick').appendix.length, 0);
+  assert.ok(final.appendix.some((line) => line.includes('Dọn cây')));
+});

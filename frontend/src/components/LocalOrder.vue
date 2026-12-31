@@ -1,4 +1,6 @@
 <script setup>
+import { fieldPhoto } from '../services/fieldPhoto.js';
+import ProgressLog from './ProgressLog.vue';
 import { useOrderTarget } from '../composables/useOrderBell.js';
 import { computed, ref } from 'vue';
 import {
@@ -39,6 +41,7 @@ const time = (value) =>
     month: '2-digit',
     year: 'numeric',
   });
+const used = ref('');
 const report = ref(''),
   saving = ref(false),
   status = ref('');
@@ -54,17 +57,7 @@ async function attach(event) {
   processing.value = true;
   status.value = '';
   try {
-    if (file.size > 12000000) throw Error();
-    const bitmap = await createImageBitmap(file);
-    const canvas = document.createElement('canvas'),
-      scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
-    canvas.width = bitmap.width * scale;
-    canvas.height = bitmap.height * scale;
-    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const jpeg = canvas.toDataURL('image/jpeg', 0.6);
-    if (jpeg.length > 180000) throw Error();
-    photo.value = jpeg;
+    photo.value = await fieldPhoto(file);
   } catch {
     status.value = 'Không đọc được ảnh hoặc ảnh quá lớn. Chọn ảnh khác.';
     event.target.value = '';
@@ -88,6 +81,7 @@ async function send(event) {
             people: people.value,
             evacuated: evacuated.value,
             location: place.value.trim(),
+            used: used.value.trim(),
             photo: photo.value,
           }
         : undefined,
@@ -133,6 +127,11 @@ useOrderTarget(props);
       >
     </div>
     <p class="description">{{ order.summary }}</p>
+    <ProgressLog
+      :row="recipient"
+      :order="order"
+      :editable="!closed && !!recipient.acknowledgedAt && !recipient.report"
+    />
     <div v-if="recipient.report" class="result">
       <h4>Kết quả thực hiện</h4>
       <p class="description">{{ recipient.report }}</p>
@@ -165,6 +164,12 @@ useOrderTarget(props);
             placeholder="Ví dụ: Đã kiểm tra các điểm ngập và hướng dẫn người dân đi đường an toàn."
           ></textarea>
         </label>
+        <label
+          >Vật tư và phương tiện đã dùng (tổng cuối)<input
+            v-model="used"
+            maxlength="300"
+            autocomplete="off"
+        /></label>
         <div class="fields">
           <UiNumberStepper
             :id="'help-' + order.id"

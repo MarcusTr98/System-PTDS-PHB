@@ -1,3 +1,4 @@
+import { media, wordImage, excelImages } from './office-images.js';
 import { zipSync, strToU8 } from 'fflate';
 import { headers } from './contest-report.js';
 const ns = 'http://schemas.openxmlformats.org/';
@@ -31,16 +32,20 @@ function pack(main, files, types) {
   files['[Content_Types].xml'] =
     '<Types xmlns="' +
     ns +
-    'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
+    'package/2006/content-types"><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>' +
     Object.entries(types)
       .map(
         ([file, type]) => '<Override PartName="/' + file + '" ContentType="' + mime + type + '+xml"/>'
       )
       .join('') +
     '</Types>';
-  return zipSync(Object.fromEntries(Object.entries(files).map(([path, xml]) => [path, strToU8(xml)])));
+  return zipSync(
+    Object.fromEntries(
+      Object.entries(files).map(([path, xml]) => [path, typeof xml === 'string' ? strToU8(xml) : xml])
+    )
+  );
 }
-export function word({ intro, rows, total, lines }) {
+export function word({ intro, rows, total, lines, appendix = [], images = [] }) {
   const para = (text, bold = false, align = 'both', style = '', size = 26) =>
     '<w:p><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/><w:jc w:val="' +
     align +
@@ -115,7 +120,11 @@ export function word({ intro, rows, total, lines }) {
   return pack(
     'word/document.xml',
     {
-      'word/_rels/document.xml.rels': links([['header', 'header1.xml']]),
+      ...media(images, 'word'),
+      'word/_rels/document.xml.rels': links([
+        ['header', 'header1.xml'],
+        ...images.map((_, i) => ['image', 'media/figure' + i + '.jpg']),
+      ]),
       'word/header1.xml':
         '<w:hdr xmlns:w="' +
         ns +
@@ -125,6 +134,8 @@ export function word({ intro, rows, total, lines }) {
         ns +
         'wordprocessingml/2006/main"><w:body>' +
         body +
+        appendix.map((text) => para(text, text.startsWith('Phụ lục ·'))).join('') +
+        images.map((img, i) => wordImage(i) + para(img.label, false, 'center')).join('') +
         '<w:sectPr xmlns:r="' +
         rel +
         '"><w:headerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:bottom="1134" w:left="1701" w:right="850" w:header="500" w:footer="500" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>',
@@ -237,7 +248,7 @@ function graph(name, rows, indices) {
     '<c:axId val="1"/><c:axId val="2"/></c:barChart><c:catAx><c:axId val="1"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="l"/><c:crossAx val="2"/></c:catAx><c:valAx><c:axId val="2"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:axPos val="b"/><c:crossAx val="1"/></c:valAx></c:plotArea><c:legend><c:legendPos val="b"/></c:legend></c:chart></c:chartSpace>'
   );
 }
-export function excel({ sheets, rows }) {
+export function excel({ sheets, rows, images = [] }) {
   const files = {},
     types = { 'xl/workbook.xml': 'spreadsheetml.sheet.main', 'xl/styles.xml': 'spreadsheetml.styles' };
   files['xl/styles.xml'] =
@@ -275,6 +286,24 @@ export function excel({ sheets, rows }) {
           : [];
     files['xl/' + path] = worksheet(data, graphs.length);
     types['xl/' + path] = 'spreadsheetml.worksheet';
+    if (name === 'Hình ảnh' && images.length) {
+      const captions = [['Phụ lục bản đồ và ảnh']];
+      images.forEach((img, j) => {
+        while (captions.length < 1 + j * 23) captions.push([]);
+        captions.push([img.label]);
+      });
+      files['xl/' + path] = worksheet(captions, true);
+      Object.assign(files, media(images, 'xl'));
+      files['xl/worksheets/_rels/sheet' + (i + 1) + '.xml.rels'] = links([
+        ['drawing', '../drawings/photos.xml'],
+      ]);
+      files['xl/drawings/photos.xml'] = excelImages(images);
+      files['xl/drawings/_rels/photos.xml.rels'] = links(
+        images.map((_, j) => ['image', '../media/figure' + j + '.jpg'])
+      );
+      types['xl/drawings/photos.xml'] = 'drawing';
+      return;
+    }
     if (!graphs.length) return;
     const drawing = 'drawing' + i + '.xml',
       series = i === 0 ? [headers, ...rows] : data;

@@ -78,6 +78,8 @@ try{
       await post(req,noticesPath,{action:'withdraw',confirmed:true,id:current.alerts[0].id});
       assert.equal((await get(noticesPath)).alerts.length,0);
     }
+    const review=await req.post(base+'/api/nhan-tin/xu-ly',{data:{}});
+    assert.equal(review.status(),command?400:403);
     const duty=base+'/api/truc-ban';
     const expected=command?200:403;
     const [id,move]=[randomUUID(),randomUUID()];

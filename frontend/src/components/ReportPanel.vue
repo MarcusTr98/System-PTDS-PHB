@@ -1,4 +1,5 @@
 <script setup>
+import TicketHistory from './TicketHistory.vue';
 import UiDatePicker from '../components/UiDatePicker.vue';
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
@@ -307,6 +308,7 @@ onUnmounted(() => {
                   <details>
                     <summary>Mã tin và tọa độ</summary>
                     <p>{{ row[6] }}</p>
+                    <TicketHistory :id="row[6]" />
                     <p>{{ row[5] || 'Chưa có tọa độ' }}</p>
                   </details>
                 </div>

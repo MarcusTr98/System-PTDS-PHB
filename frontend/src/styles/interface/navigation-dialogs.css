@@ -91,7 +91,7 @@ body main .visit-summary {
 }
 body
   main
-  :is(#stock-directory, .directory-list, #admin-directory, #activity-log, .map-tools, .public-directory)
+  :is(#stock-directory, .directory-list, #admin-directory, .map-tools, .public-directory)
   summary {
   line-height: 1.45;
   cursor: pointer;

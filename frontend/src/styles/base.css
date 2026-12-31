@@ -616,10 +616,6 @@ textarea {
   border-top: 1px solid var(--line);
   padding: 8px 0;
 }
-#notifications p {
-  padding: 9px 0;
-  border-bottom: 1px solid var(--line);
-}
 #notifications button {
   margin-left: 8px;
 }

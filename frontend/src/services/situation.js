@@ -271,7 +271,7 @@ export function startSituation() {
       e.target.form &&
       e.target.type !== 'search' &&
       e.target.closest('main') &&
-      !e.target.closest('#mfa-form,#password-form,#activity-log')
+      !e.target.closest('#mfa-form,#password-form')
     )
       e.target.form.dataset.editing = 'true';
   });

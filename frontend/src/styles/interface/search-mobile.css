@@ -20,7 +20,6 @@ body .ui-search:not(:has(button)) input[type='search'] {
   padding-inline-end: 10px !important;
 }
 .review-content,
-.notification-settings,
 .recipient-heading {
   display: contents;
 }
@@ -123,13 +122,6 @@ body .ui-search:not(:has(button)) input[type='search'] {
   }
   body [data-work='profile'] {
     order: 4;
-  }
-  body .notification-settings {
-    order: 2;
-    display: grid;
-    gap: 8px;
-    border-top: 1px solid var(--line);
-    padding-top: 12px;
   }
   body main [data-view='rescue'] section.duty-queue.compact-duty > :not(button) {
     display: none !important;

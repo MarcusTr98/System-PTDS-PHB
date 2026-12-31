@@ -12,10 +12,25 @@ import UiButton from '../components/UiButton.vue';
 import UiInput from '../components/UiInput.vue';
 import UiDropdown from '../components/UiDropdown.vue';
 import { useWorkspace } from '../composables/useWorkspace.js';
-import { Map, House, UserRoundPlus } from 'lucide-vue-next';
+import {
+  Map,
+  House,
+  UserRoundPlus,
+  ClipboardList,
+  Bell,
+  UserRound,
+  UsersRound,
+  ChartNoAxesCombined,
+  ArrowUpRight,
+  Siren,
+  Settings2,
+  ChevronDown,
+  RadioTower,
+} from 'lucide-vue-next';
 import { computed, defineAsyncComponent } from 'vue';
 const LocalOrder = defineAsyncComponent(() => import('../components/LocalOrder.vue'));
-const { profile, summary, links, orders, passwordStatus, saving, changePassword } = useWorkspace();
+const { profile, situation, summary, links, orders, passwordStatus, saving, changePassword } =
+  useWorkspace();
 const needsAction = (order) => order.status === 'da_phat' && !order.recipients[0]?.report;
 const pendingOrders = computed(() => orders.value?.data.filter(needsAction) ?? []);
 const orderedTasks = computed(() => [
@@ -24,24 +39,25 @@ const orderedTasks = computed(() => [
 ]);
 </script>
 <template>
-  <div data-view="workspaces" :hidden="display.page !== 'workspaces'">
-    <div class="page-heading">
-      <p class="eyebrow">PHÒNG THỦ DÂN SỰ</p>
-      <h1>{{ { profile: 'Cá nhân', jobs: 'Công việc', inbox: 'Hộp tin' }[display.workspaceTab] }}</h1>
+  <div class="work-hub" data-view="workspaces" :hidden="display.page !== 'workspaces'">
+    <div class="work-heading">
+      <div class="page-heading">
+        <h1>{{ { profile: 'Cá nhân', jobs: 'Công việc', inbox: 'Hộp tin' }[display.workspaceTab] }}</h1>
+      </div>
+      <nav class="personal-tabs" aria-label="Tài khoản và công việc">
+        <a
+          v-for="[key, path, label, icon] in [
+            ['jobs', 'jobs', 'Công việc', ClipboardList],
+            ['inbox', 'notifications', 'Hộp tin', Bell],
+            ['profile', 'profile', 'Cá nhân', UserRound],
+          ]"
+          :key="key"
+          :href="'#page/' + path"
+          :aria-current="display.workspaceTab === key ? 'page' : undefined"
+          ><component :is="icon" :size="18" aria-hidden="true" />{{ label }}</a
+        >
+      </nav>
     </div>
-    <nav class="personal-tabs" aria-label="Tài khoản và công việc">
-      <a
-        v-for="[key, path, label] in [
-          ['jobs', 'jobs', 'Công việc'],
-          ['inbox', 'notifications', 'Hộp tin'],
-          ['profile', 'profile', 'Cá nhân'],
-        ]"
-        :key="key"
-        :href="'#page/' + path"
-        :aria-current="display.workspaceTab === key ? 'page' : undefined"
-        >{{ label }}</a
-      >
-    </nav>
     <section :hidden="display.workspaceTab !== 'profile'" class="profile-card" data-work="profile">
       <div class="profile-avatar" id="profile-avatar">{{ display.initials }}</div>
       <div>
@@ -121,10 +137,24 @@ const orderedTasks = computed(() => [
       data-work="jobs"
       :hidden="display.workspaceTab !== 'jobs'"
     >
-      <h2 id="role-workspace-title">{{ profile?.local ? 'Công cụ hỗ trợ' : 'Công việc của tôi' }}</h2>
-      <div v-if="!profile?.local" id="workspace-summary" class="workspace-summary" aria-live="polite">
-        {{ summary }}
+      <div v-if="!profile?.local" id="workspace-summary" aria-live="polite">
+        <div>
+          <span class="event-label"><RadioTower :size="18" aria-hidden="true" />Sự kiện hiện tại</span>
+          <h2 id="role-workspace-title">
+            {{ situation ? situation.name || 'Chưa mở sự kiện' : 'Đang tải sự kiện…' }}
+          </h2>
+        </div>
+        <a
+          v-if="situation?.name"
+          class="support-count"
+          :href="display.command ? '#page/rescue' : '#page/notifications'"
+        >
+          <strong class="data-value">{{ situation.count }}</strong><span
+            >Tin cần hỗ trợ<small>Trong phạm vi phụ trách</small></span
+          ><ArrowUpRight :size="18" aria-hidden="true"
+        /></a>
       </div>
+      <h2 class="tools-title">{{ profile?.local ? 'Công cụ hỗ trợ' : 'Truy cập nhanh' }}</h2>
       <div class="job-links">
         <div id="staff-intake" v-if="display.group === 'staff'">
           <a href="#page/map/report" class="citizen-status-cta" data-tone="navigate"
@@ -134,26 +164,39 @@ const orderedTasks = computed(() => [
         <div id="role-workspace-links" class="role-links">
           <a v-for="[path, label] in links" :key="path" :href="'#page/' + path"
             ><component
-              v-if="profile?.local"
-              :is="path === 'map' ? Map : House"
+              :is="{ map: Map, staff: UsersRound, reports: ChartNoAxesCombined }[path] || House"
               :size="18"
-              aria-hidden="true"
-            />{{ label }}</a
-          >
+              aria-hidden="true" /><span>{{ label }}</span
+            ><ArrowUpRight v-if="!profile?.local" :size="16" aria-hidden="true"
+          /></a>
         </div>
       </div>
     </section>
     <section data-work="inbox" :hidden="display.workspaceTab !== 'inbox'">
-      <h2>Hộp thông báo</h2>
+      <div class="inbox-heading">
+        <h2>Thông báo hoạt động</h2>
+        <a v-if="display.command" href="#page/rescue"
+          ><Siren :size="18" aria-hidden="true" />Tiếp nhận cầu cứu<ArrowUpRight
+            :size="16"
+            aria-hidden="true"
+        /></a>
+      </div>
       <template v-if="display.group === 'staff'"
         ><h3>Tin cần hỗ trợ tại địa bàn</h3>
-        <TriageList /></template
-      ><a v-else href="#page/rescue">Tiếp nhận cầu cứu ↗</a>
-      <div class="notification-settings">
-        <strong class="mobile-only">Thiết lập thông báo</strong
-        ><PushSettings v-if="display.group && display.group !== 'public'" />
-      </div>
+        <TriageList
+      /></template>
       <NotificationInbox />
+    </section>
+    <section class="work-settings" :hidden="display.workspaceTab !== 'inbox'">
+      <UiDropdown
+        ><summary>
+          <Settings2 :size="18" aria-hidden="true" />Cài đặt thông báo<ChevronDown
+            :size="18"
+            aria-hidden="true"
+          />
+        </summary>
+        <PushSettings v-if="display.group && display.group !== 'public'" />
+      </UiDropdown>
     </section>
   </div>
 </template>
@@ -211,6 +254,169 @@ const orderedTasks = computed(() => [
   }
   .local-jobs #staff-intake a {
     width: 100%;
+  }
+}
+
+.work-hub .work-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  grid-column: 1/-1;
+}
+.work-heading .page-heading,
+.work-heading h1,
+.work-heading .personal-tabs,
+.inbox-heading h2 {
+  margin: 0;
+}
+.work-heading .page-heading {
+  padding-right: 56px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.work-heading .personal-tabs {
+  padding: 4px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  gap: 4px;
+}
+.personal-tabs a,
+.inbox-heading a,
+.work-settings summary,
+.event-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.inbox-heading,
+.work-hub #workspace-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.inbox-heading a,
+.work-settings summary {
+  min-height: 44px;
+  font-weight: 600;
+  color: var(--data-color);
+}
+.work-hub .work-settings {
+  padding: 8px 16px;
+}
+.work-settings summary {
+  list-style: none;
+  cursor: pointer;
+}
+.work-settings summary::-webkit-details-marker {
+  display: none;
+}
+.work-settings summary svg:last-child {
+  margin-left: auto;
+}
+.work-settings details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.work-hub #workspace-summary {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+#workspace-summary > div {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+.event-label {
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 14px;
+}
+#workspace-summary h2 {
+  margin: 8px 0 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.support-count {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  background: #eff8f8;
+  border-radius: 12px;
+  color: var(--ink);
+  font-weight: 600;
+}
+.support-count strong.data-value {
+  font-size: 28px;
+}
+.support-count small {
+  display: block;
+  font-weight: 400;
+  color: var(--muted);
+}
+.tools-title {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+section:not(.local-jobs) #role-workspace-links {
+  margin-top: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+section:not(.local-jobs) #role-workspace-links a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 12px;
+  min-height: 64px;
+  background: #f8fafc;
+  color: var(--data-color);
+  font-size: 15px;
+}
+#role-workspace-links svg {
+  flex: none;
+}
+#role-workspace-links svg:last-child {
+  margin-left: auto;
+}
+#role-workspace-links a:hover {
+  border-color: var(--primary);
+  text-decoration: underline;
+}
+@media (max-width: 768px) {
+  .work-heading .personal-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .work-heading .personal-tabs a {
+    justify-content: center;
+    font-size: 14px;
+    padding: 4px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .work-hub .support-count {
+    width: 100%;
+  }
+  .support-count svg {
+    margin-left: auto;
+  }
+  section:not(.local-jobs) #role-workspace-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  section:not(.local-jobs) #role-workspace-links a {
+    flex-direction: column;
+    align-items: start;
+    padding: 12px;
+  }
+  section:not(.local-jobs) #role-workspace-links svg:last-child {
+    display: none;
   }
 }
 </style>

@@ -6,6 +6,7 @@ const shapes = [
   ['sites', '#087064', 'Điểm sơ tán'],
   ['cabinets', '#db580e', 'Tủ cứu hộ'],
   ['flood', '#1263b5', 'Ngập úng'],
+  ['fire', '#a51d30', 'Cháy nổ'],
   ['slide', '#b34a13', 'Sạt lở'],
   ['tree', '#41751a', 'Cây nguy hiểm'],
   ['flag', '#bc1c2a', 'Nguy cơ đã xác minh'],

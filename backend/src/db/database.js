@@ -20,6 +20,7 @@ function setting(name, fallback) {
 const statement = setting('PG_STATEMENT_MS', 8000);
 export const pool = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
+  ...(process.env.HB_READ_ONLY === '1' ? { options: '-c default_transaction_read_only=on' } : {}),
   max: setting('PG_POOL_MAX', 12),
   connectionTimeoutMillis: setting('PG_CONNECT_MS', 3000),
   idleTimeoutMillis: setting('PG_IDLE_MS', 30000),

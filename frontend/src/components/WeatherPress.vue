@@ -1,58 +1,8 @@
 <script setup>
 import PageNumbers from './PageNumbers.vue';
 import { ref } from 'vue';
-import { CloudSnow, CloudRain, Waves, Sun, CloudDrizzle, Umbrella } from 'lucide-vue-next';
+import { articles } from '../services/press.js';
 const page = ref(1);
-const articles = [
-  [
-    '20/12/2026',
-    'Không khí lạnh',
-    'Không khí lạnh tăng cường, Hải Phòng có rét hại, biển động mạnh',
-    'https://baohaiphong.vn/khong-khi-lanh-tang-cuong-hai-phong-co-ret-hai-bien-dong-manh-561415.html',
-    'https://bhd.1cdn.vn/2026/12/20/ret-dam.png',
-    CloudSnow,
-  ],
-  [
-    '15/06/2026',
-    'Mưa bão',
-    'Hải Phòng chủ động kịch bản tiêu thoát nước đô thị mùa mưa bão',
-    'https://baohaiphong.vn/hai-phong-chu-dong-kich-ban-tieu-thoat-nuoc-do-thi-mua-mua-bao-545513.html',
-    'https://bhd.1cdn.vn/2026/06/15/thoat-nuoc1.jpg',
-    CloudRain,
-  ],
-  [
-    '20/05/2026',
-    'Ngập úng',
-    'Hải Phòng ứng phó ngập úng đô thị',
-    'https://baohaiphong.vn/hai-phong-ung-pho-ngap-ung-do-thi-543320.html',
-    'https://bhd.1cdn.vn/2026/05/19/ho-sau.png',
-    Waves,
-  ],
-  [
-    '29/04/2026',
-    'Nắng nóng',
-    'Hè 2026, nắng nóng xuất hiện sớm và gay gắt hơn ở Hải Phòng',
-    'https://baohaiphong.vn/he-2026-nang-nong-xuat-hien-som-va-gay-gat-hon-o-hai-phong-541716.html',
-    'https://bhd.1cdn.vn/2026/04/28/khi-tuong3-f61f399c5bc5dbbcd9343b190b9efdf8.jpg',
-    Sun,
-  ],
-  [
-    '10/06/2024',
-    'Triều cường',
-    'Lượng mưa lớn ngày 9-6 do ảnh hưởng của rãnh áp thấp',
-    'https://baohaiphong.vn/luong-mua-lon-ngay-9-6-do-anh-huong-cua-ranh-ap-thap-499977.html',
-    'https://bhd.1cdn.vn/2024/06/10/baohaiphong.vn-files-ecm-transcode_files-2024-06-10-_554409a9-70c5-4bff-908f-4684fd341ef1-z5524017792665_f5bcc9c9b4f3acebcea195e7ee92ff09_highres.jpg',
-    CloudDrizzle,
-  ],
-  [
-    '10/06/2024',
-    'Đô thị',
-    'Sớm giải quyết tình trạng “mưa là ngập”',
-    'https://baohaiphong.vn/som-giai-quyet-tinh-trang-mua-la-ngap-499971.html',
-    'https://bhd.1cdn.vn/2024/06/10/baohaiphong.vn-files-ecm-transcode_files-2024-06-10-_425b9e14-e94e-4e2d-8963-6e36561246de-screenshot_1717986762-copy_highres.png',
-    Umbrella,
-  ],
-];
 </script>
 <template>
   <section class="weather-press">

@@ -1,3 +1,9 @@
+@import '@fontsource/be-vietnam-pro/vietnamese-400.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-600.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-700.css';
+@import '@fontsource/be-vietnam-pro/latin-400.css';
+@import '@fontsource/be-vietnam-pro/latin-600.css';
+@import '@fontsource/be-vietnam-pro/latin-700.css';
 /* Giữ thứ tự để các quy tắc ghi đè đúng như thiết kế. */
 @import './styles/interface/shell-portal.css';
 @import './styles/interface/navigation-dialogs.css';
@@ -11,3 +17,4 @@
 @import './styles/interface/search-mobile.css';
 @import './styles/interface/dispatch-reports.css';
 @import './styles/interface/personal-staff.css';
+@import './styles/interface/civic-portal.css';

@@ -56,18 +56,6 @@ body main .workspace-switch button[aria-pressed='false'] {
 #map-receipts .receipt-panel {
   margin-block: 16px;
 }
-#public-home > :is(.portal-news, .weather-press) {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: white;
-  padding: clamp(14px, 2vw, 24px);
-  margin-block: 0;
-}
-#public-home .portal-news h2,
-#public-home .weather-press h2 {
-  margin: 0 0 8px;
-  font-size: 1.16rem;
-}
 body main button[data-action='delete']:not(#map-feature-list button),
 body main #delete-record {
   color: #a51d30;
@@ -124,17 +112,6 @@ body main .report-entry:has(+ #map-intake #citizen-status-panel:not([hidden])) {
 }
 #map-intake .citizen-status-panel h2 {
   margin-top: 0;
-}
-@media (max-width: 800px) {
-  body[data-group='public'] .mobile-nav {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  body[data-group='public']:not([data-page='login'], .expanded-map) .mobile-nav {
-    display: grid;
-  }
-  body[data-group='public']:not([data-page='login']) .workspace {
-    padding-bottom: calc(78px + env(safe-area-inset-bottom));
-  }
 }
 #situation-list .situation-entry {
   display: flex;

@@ -1,13 +1,15 @@
 import { getData, apiRequest } from './api.js';
 export async function fetchNotices() {
-  const { data } = await getData('/api/thong-bao-cong-khai');
-  return data;
+  return getData('/api/thong-bao-cong-khai');
 }
 
 export function publishNotice(title, body, expiresAt) {
+  return sendNotice({ title, body, expiresAt });
+}
+export function sendNotice(payload) {
   return apiRequest('/api/thong-bao-cong-khai', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, body, expiresAt }),
+    body: JSON.stringify(payload),
   });
 }

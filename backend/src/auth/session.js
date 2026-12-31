@@ -3,11 +3,12 @@ import { readJson, HttpError } from '../shared/http-errors.js';
 import { disconnectDevice } from '../realtime/updates.js';
 import { login } from './login.js';
 import { production, live, environment, digest, fingerprint, accountSql, profile } from './identity.js';
-const publicReads = new Set([
+export const publicReads = new Set([
   '/api/public-updates',
   '/api/tong-quan',
   '/api/to-dan-pho',
   '/api/diem-so-tan',
+  '/api/bai-viet',
   '/api/thong-bao-cong-khai',
   '/api/ban-do/cong-khai',
   '/api/cong-dan/trang-thai',

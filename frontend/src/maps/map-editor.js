@@ -248,9 +248,13 @@ export async function loadMapFeatures() {
         : feature.name;
       if (risks.some((input) => input.dataset.risk === feature.symbol && !input.checked)) continue;
       const color =
-        { flag: office ? '#0968ad' : undefined, flood: '#1263b5', slide: '#b34a13', tree: '#41751a' }[
-          feature.symbol
-        ] || (feature.hazard ? '#bc1c2a' : feature.published ? '#176b62' : '#b36a18');
+        {
+          fire: '#a51d30',
+          flag: office ? '#0968ad' : undefined,
+          flood: '#1263b5',
+          slide: '#b34a13',
+          tree: '#41751a',
+        }[feature.symbol] || (feature.hazard ? '#bc1c2a' : feature.published ? '#176b62' : '#b36a18');
       const g = feature.geometry;
       const zone = g.type === 'Polygon' || g.radius;
       const style = {

@@ -19,7 +19,7 @@ Tài liệu dành cho người dân, cán bộ tại tổ và Ban Chỉ huy. Đ�
 | Super Admin (admin) | Đăng nhập → Ban chỉ huy | IT cơ sở quản lý hồ sơ, tài khoản, danh mục, nhập CSV và sao lưu. Được thao tác lệnh như hai lãnh đạo |
 | Lực lượng tại chỗ | Cổng thông tin như người dân | Xem tin công khai và gửi tình hình |
 
-**Chạy thử hội thi trên máy đã cấu hình.** Dùng `npm run demo` với `.env.contest.local` trỏ tới PostgreSQL local riêng có hậu tố `_demo`. Ba tài khoản `admin`, `truongban`, `chihuypho` có cùng quyền. Người lập lệnh vẫn cần người khác duyệt. Tài khoản thư ký cũ bị vô hiệu hóa và hồ sơ được giữ để đối chiếu lịch sử. Mở **Cảnh báo và thông báo** để soạn tin. Trang chủ có bài báo lưu trữ và thông báo của BCH ở hai mục riêng. Bản đồ mở trên nền đường phố, có đường dự phòng ngoại tuyến.
+**Chạy thử hội thi trên máy đã cấu hình.** Dùng `npm run demo` với `.env.contest.local` trỏ tới PostgreSQL local riêng có hậu tố `_demo`. Ba tài khoản `admin`, `truongban`, `chihuypho` có cùng quyền. Người lập lệnh vẫn cần người khác duyệt. Tài khoản thư ký cũ bị vô hiệu hóa và hồ sơ được giữ để đối chiếu lịch sử. Mở **Thông tin và tuyên truyền** để soạn tin. Trang chủ có bài báo lưu trữ và thông báo của BCH ở hai mục riêng. Bản đồ mở trên nền đường phố, có đường dự phòng ngoại tuyến.
 
 **Nâng cấp nhánh hội thi.** Cấu hình `COMMANDER_PASSWORD` riêng, chạy `npm run db:migrate` để áp dụng migration 040 và 041, sau đó `npm run build`. Tài khoản `admin` giữ thông tin đăng nhập IT, hồ sơ Trưởng ban liên kết sang `truongban`. Đăng nhập lại sau nâng cấp. Mã vai trò cũ `THUONG_TRUC_DAN_SU` được giữ để tương thích, hiển thị là Tổ đội trưởng dân quân. Rà soát phân công thực tế trước khi dùng.
 
@@ -90,7 +90,7 @@ Ví dụ, điểm có 120 chỗ ghi 35 lượt đến và 3 lượt đi thì đa
 ### 7. Cuối ca và xử lý sự cố
 
 - Mở **Báo cáo sơ bộ**, chọn sự kiện và phạm vi một hoặc nhiều tổ. Kiểm tra số liệu gốc, bổ sung số lượt và ghi lý do điều chỉnh trong nhận xét. Chọn **Xem trước**, sau đó **Chốt và lưu vào kho**. Mở kho phiên bản để in lại, lưu PDF qua hộp thoại in hoặc tải Word và Excel. Số lượt theo nhiệm vụ tách riêng khỏi kiểm đếm tại điểm trú. Trang tính điểm sơ tán chỉ có khi chọn toàn phường.
-- Trong **Cảnh báo và thông báo**, mở nguồn bản tin, nhập cảnh báo và xem trước. Mặc định diễn tập chỉ hiển thị tại chỗ. Chỉ bỏ chọn diễn tập khi có chủ đích công bố.
+- Trong **Thông tin và tuyên truyền**, mở nguồn bản tin, nhập cảnh báo và xem trước. Mặc định diễn tập chỉ hiển thị tại chỗ. Chỉ bỏ chọn diễn tập khi có chủ đích công bố.
 - Mở **Báo cáo sơ bộ**, chọn đúng sự kiện. So sánh số người theo tổ, tin chờ, phiếu đang mở, phản hồi lệnh và sổ tại điểm. Lưu phiên bản hoặc chọn **Xuất báo cáo CSV** theo nhu cầu.
 - Khi đổi ca, chuyển danh sách việc còn mở cho người tiếp nhận. Chỉ chọn **Kết thúc sự kiện** tại **Tổng quan** khi đợt thực sự kết thúc. Nếu hệ thống báo còn việc, quay lại phân hệ liên quan để xử lý.
 - Đăng xuất trên máy dùng chung. Khi báo lỗi, gửi đội kỹ thuật thời điểm, vai trò, tên màn hình, thao tác và thông báo lỗi. Che thông tin riêng trong ảnh. Không gửi mật khẩu, PIN, mã xác thực hoặc mã tra cứu.
@@ -273,7 +273,15 @@ Dùng cơ sở dữ liệu, tên miền, khóa MFA, tài khoản và kho sao lư
 
 Bản này thêm migration 033, giữ các cột cũ. Với cả preview và production, sao lưu, thử khôi phục rồi chạy `npm run db:migrate` bằng tài khoản quản trị trên đúng database trước khi triển khai. Cấp SELECT, INSERT, UPDATE, DELETE trên login_limits, login_sessions và help_jobs cho tài khoản ứng dụng. Máy chủ chỉ kiểm tra cấu trúc và quyền khi khởi động. Không cấp CREATE cho tài khoản chạy web. Sau nâng cấp, cán bộ phải kiểm đếm lại người đang trú vì lượt QR trước đây chỉ là tự khai. Mỗi người được cán bộ xác nhận đến và đi đúng một lần, kể cả đã quét mã. Mã thu hồi không thể dùng lại. Khi cấp lại, in và thay toàn bộ bản cũ.
 
-Đặt DUTY_PHONE bằng số công vụ đã xác minh. Khi thiếu số, bản thử hiện 09076400xx dưới dạng văn bản. Bản chính thức yêu cầu APP_PUBLIC_URL dạng https://ten-mien-cua-don-vi (không có dấu / cuối), DUTY_PHONE_VERIFIED=1 sau khi đơn vị xác nhận số và TRUST_PROXY_HOPS từ 0 đến 8 (0 nếu không có proxy, production luôn phải khai báo, kể cả Render). Chạy npm run db:migrate để cài migration 042 trước khi cập nhật ứng dụng. Không thử gọi số khẩn cấp trong diễn tập. Chỉ đặt TRUST_PROXY_HOPS=1 nếu có đúng một proxy tin cậy trên mọi đường vào. Đối chiếu thực tế số proxy ghi nối tiếp X-Forwarded-For, đặt TRUST_PROXY_HOPS phù hợp và ngăn truy cập trực tiếp tới máy chủ. Local mặc định bỏ qua header này.
+Đặt DUTY_PHONE bằng số công vụ đã xác minh. Khi thiếu số, bản thử hiện 09076400xx dưới dạng văn bản. Bản chính thức yêu cầu APP_PUBLIC_URL dạng https://ten-mien-cua-don-vi (không có dấu / cuối), DUTY_PHONE_VERIFIED=1 sau khi đơn vị xác nhận số và TRUST_PROXY_HOPS từ 0 đến 8 (0 nếu không có proxy, production luôn phải khai báo, kể cả Render). Chạy npm run db:migrate để cài migration 044 trước khi cập nhật ứng dụng. Không thử gọi số khẩn cấp trong diễn tập. Chỉ đặt TRUST_PROXY_HOPS=1 nếu có đúng một proxy tin cậy trên mọi đường vào. Đối chiếu thực tế số proxy ghi nối tiếp X-Forwarded-For, đặt TRUST_PROXY_HOPS phù hợp và ngăn truy cập trực tiếp tới máy chủ. Local mặc định bỏ qua header này.
+
+### Đăng bài lên cổng thông tin
+
+Trong tài khoản Ban Chỉ huy, chọn **Tin bài → Thêm bài viết**. Nhập tiêu đề và nội dung, chọn một ảnh JPG, PNG hoặc WebP tối đa 12 MB. Có thể thêm chú thích hoặc nguồn ảnh. Trình duyệt chuyển ảnh sang JPEG với cạnh dài tối đa 1.600 px và dung lượng tối đa 750 KB. Chọn **Xem trước**, kiểm tra thông tin được phép công khai rồi chọn **Đăng bài** và xác nhận.
+
+Bài mới vào mục Tin mới nhất. Chọn **Đặt làm tin nổi bật** trên bài đã đăng để thay bài nổi bật hiện tại. **Bỏ nổi bật** giữ bài trên cổng tin. Nếu chưa chọn bài, trang chủ chỉ hiển thị danh sách tin mới và tin khác. Chọn **Sửa bài** để sửa nội dung hoặc thay ảnh. Nếu giữ nguyên trường ảnh khi sửa, hệ thống giữ ảnh cũ. **Gỡ bài** sẽ xóa bài và ảnh khỏi cơ sở dữ liệu sau khi xác nhận. Đăng bài không phát cảnh báo.
+
+Khi triển khai, chạy migration 044 và cấp quyền SELECT, INSERT, UPDATE, DELETE trên bảng `portal_articles` cho tài khoản ứng dụng. Cấu hình `DUTY_PHONE` riêng cho từng môi trường.
 
 ### Đăng nhập và tiếp nhận
 
@@ -327,7 +335,14 @@ Các mốc demo dưới đây là lịch sử. Kiểm thử hiện tại dùng `
 | Phiên đăng nhập và kết nối SSE | Phiên ứng dụng nằm trong `login_sessions` trên PostgreSQL. Kết nối SSE nằm trong tiến trình Node.js |
 | Bản sao thủ công | `backups/` cho local và `backups/neon/` cho online trên máy thực hiện sao lưu |
 
-Trình duyệt kết nối qua HTTPS tới Render. Backend kết nối PostgreSQL trên Neon qua TLS. Có thể tắt máy Mac. Hai database độc lập, thay đổi trên máy không tự đồng bộ lên cloud. Nhánh GitHub quản lý code, nhánh Neon quản lý dữ liệu. Đổi nhánh Git không đổi database.
+Trình duyệt kết nối qua HTTPS tới Render. Backend kết nối PostgreSQL trên Neon qua TLS. Có thể tắt máy Mac. Lệnh `npm start` vẫn dùng PostgreSQL riêng trên máy. Để dùng chung dữ liệu với Render, dùng chế độ dưới đây. Nhánh GitHub quản lý code, nhánh Neon quản lý dữ liệu. Đổi nhánh Git không đổi database.
+
+#### Mở trên máy với dữ liệu chung
+
+- Chạy `npm run build` rồi `npm run start:shared` và mở [localhost:3003](http://localhost:3003/). Lệnh dùng tài khoản ứng dụng từ `.env.render`, kiểm tra đích Neon với `.env`, chỉ lắng nghe trên máy cá nhân. Khi thay mã, cần build và khởi động lại.
+- Cổng 3003 và Render thao tác trên cùng database. Sửa, gỡ hoặc đăng tin có hiệu lực trên dữ liệu chung. Không dùng cổng này để thử ghi, phát cảnh báo hay thử xóa. Không tự nhập dữ liệu cũ từ PostgreSQL riêng. Khi phiên bản mã hai bên khác nhau, chỉ các chức năng được cả hai phiên bản hỗ trợ mới cùng hiển thị. Tải lại để đọc thay đổi nếu phiên bản cũ chưa phát thông báo cập nhật qua PostgreSQL.
+- Để xem dữ liệu công khai mà không ghi, chạy `npm run preview:readonly` rồi mở [localhost:3002](http://localhost:3002/). Không gửi tệp môi trường hoặc bản sao lưu lên Git.
+- Kiểm thử trên database riêng theo hướng dẫn kiểm thử. Không thay `DATABASE_URL` trong `.env` bằng địa chỉ Neon.
 
 ### 2. Cập nhật website đang chạy
 
@@ -487,3 +502,9 @@ Nghiệm thu tại địa bàn với 3–5 người, gồm tổ trưởng và ng
 ### Quản trị
 
 Cập nhật tên thật trong hồ sơ. Nếu tài khoản admin còn tên mặc định IT cơ sở thì có thể đặt ADMIN_DISPLAY_NAME trong môi trường máy chủ và khởi động lại. Không ghi thông tin cá nhân thật vào tệp mẫu. Trình DOCX dùng @docx-editor.dev/vue và WebAssembly tải từ cùng máy chủ. Kiểm tra trình duyệt, phông chữ và chính sách sử dụng ảnh nền trước khi vận hành.
+
+### Thông tin và tuyên truyền
+
+- **Tin bài** dùng cho bài viết kèm ảnh. BCH chọn bài nổi bật.
+- **Thông báo** dùng cho lịch tập huấn, kế hoạch, thông tin chung.
+- **Cảnh báo khẩn cấp** dùng cho nguy cơ cần người dân hành động ngay. Chọn nhóm nguy cơ, nhập khu vực, hướng dẫn và hạn. Diễn tập chỉ xem trước trên thiết bị. Khi muốn công bố, bỏ chọn diễn tập và xác nhận. Toàn bộ khách truy cập cổng đều thấy cảnh báo ngay dưới menu đến khi hết hạn hoặc BCH gỡ sớm. Phạm vi mô tả không lọc người nhận.

@@ -946,4 +946,44 @@ ALTER TABLE citizen_status_reports ADD COLUMN callback_phone varchar(16)
  CHECK (callback_phone ~ '^(0[1-9][0-9]{8,9}|[+]84[1-9][0-9]{8,9})$');
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('042_callback.sql','412a095121d7c5ba095b12b7772691b8a1c7ac53ad8d7c85bd5e8c8ffcf9f781');
+
+-- 043_articles.sql
+CREATE TABLE portal_articles (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  title text NOT NULL CHECK (length(title) BETWEEN 1 AND 200),
+  body text NOT NULL CHECK (length(body) BETWEEN 1 AND 20000),
+  photo bytea NOT NULL CHECK (octet_length(photo) BETWEEN 32 AND 750000),
+  caption text NOT NULL DEFAULT '' CHECK (length(caption) <= 300),
+  published_at timestamptz NOT NULL DEFAULT now(),
+  revision integer NOT NULL DEFAULT 1
+);
+CREATE INDEX portal_articles_latest ON portal_articles (published_at DESC, id DESC);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('043_articles.sql','9cdd3544549905aef01c9afb93eef972cc4dc4551dbd7606cee512f4b6b727e0');
+
+-- 044_featured_article.sql
+ALTER TABLE portal_articles ADD COLUMN featured boolean NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX portal_articles_one_featured ON portal_articles (featured) WHERE featured;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('044_featured_article.sql','7673ab131b8d84948544eb82838cb50b71024cf04381d7f8669e6361a4ef3386');
+
+-- 045_emergency_alerts.sql
+CREATE TABLE emergency_alerts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  topic text NOT NULL,
+  title text NOT NULL,
+  scope text NOT NULL,
+  body text NOT NULL,
+  published_at timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL CHECK (expires_at > published_at),
+  withdrawn_at timestamptz
+);
+CREATE INDEX active_alert_expiry ON emergency_alerts(expires_at) WHERE withdrawn_at IS NULL;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('045_emergency_alerts.sql','40e93a8313cb4f4ae3645986764efd3d77da8aa378b73bcd1439024d8dd91ab3');
+
+-- 046_article_category.sql
+ALTER TABLE portal_articles ADD COLUMN category text NOT NULL DEFAULT 'Tin chung';
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('046_article_category.sql','261e63033fbc8ee93365f9de7259bd09512d244a3d2f8e75385d924075299d09');
 COMMIT;

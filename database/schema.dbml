@@ -148,6 +148,20 @@ Table citizen_status_reports {
   }
 }
 
+Table emergency_alerts {
+  id "uuid" [not null]
+  topic "text" [not null]
+  title "text" [not null]
+  scope "text" [not null]
+  body "text" [not null]
+  published_at "timestamp with time zone" [not null]
+  expires_at "timestamp with time zone" [not null]
+  withdrawn_at "timestamp with time zone"
+  indexes {
+    id [pk]
+  }
+}
+
 Table field_hazards {
   id "uuid" [not null]
   incident_id "uuid" [not null]
@@ -328,6 +342,21 @@ Table orders {
   published_at "timestamp with time zone"
   supersedes_id "uuid"
   created_at "timestamp with time zone" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
+Table portal_articles {
+  id "uuid" [not null]
+  title "text" [not null]
+  body "text" [not null]
+  photo "bytea" [not null]
+  caption "text" [not null]
+  published_at "timestamp with time zone" [not null]
+  revision "integer" [not null]
+  featured "boolean" [not null]
+  category "text" [not null]
   indexes {
     id [pk]
   }

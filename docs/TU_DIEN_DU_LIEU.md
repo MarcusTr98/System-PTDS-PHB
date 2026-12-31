@@ -1,6 +1,6 @@
-# Từ điển dữ liệu PostgreSQL 042
+# Từ điển dữ liệu PostgreSQL 046
 
-43 bảng, 341 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
+45 bảng, 358 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
 
 ## Cách đọc
 
@@ -55,6 +55,8 @@
 42. [Phiên đăng nhập](#login_sessions) (`login_sessions`, 6 cột)
 
 43. [Thiết bị tin cậy](#trusted_devices) (`trusted_devices`, 3 cột)
+44. [Tin bài công khai](#portal_articles) (`portal_articles`, 9 cột)
+45. [Cảnh báo khẩn cấp](#emergency_alerts) (`emergency_alerts`, 8 cột)
 
 <a id="activity_log"></a>
 ## Nhật ký sử dụng website — `activity_log`
@@ -738,6 +740,35 @@ Khóa chính token_hash. Dữ liệu phiên chỉ dùng nội bộ.
 | `expires` | bigint | Không | — | Hạn phiên theo hoạt động, mili giây Unix |
 | `deadline` | bigint | Không | — | Hạn tối đa, mili giây Unix |
 | `failures` | integer | Không | 0 | Số lần xác thực thất bại |
+
+<a id="portal_articles"></a>
+## Tin bài công khai — `portal_articles`
+
+| Trường | Kiểu PostgreSQL | Cho NULL | Mặc định | Diễn giải |
+|---|---|---|---|---|
+| `id` | uuid | Không | gen_random_uuid() | Mã bài |
+| `title` | text | Không | — | Tiêu đề |
+| `body` | text | Không | — | Nội dung văn bản |
+| `photo` | bytea | Không | — | Ảnh JPEG tối đa 750 KB |
+| `caption` | text | Không | '' | Chú thích ảnh |
+| `published_at` | timestamptz | Không | now() | Thời điểm đăng |
+| `revision` | integer | Không | 1 | Phiên bản dùng khi sửa hoặc gỡ |
+| `featured` | boolean | Không | false | Bài nổi bật do BCH chọn, tối đa một bài |
+| `category` | text | Không | 'Tin chung' | Chuyên mục bài viết |
+
+<a id="emergency_alerts"></a>
+## Cảnh báo khẩn cấp — `emergency_alerts`
+
+| Trường | Kiểu PostgreSQL | Cho NULL | Mặc định | Diễn giải |
+|---|---|---|---|---|
+| `id` | uuid | Không | gen_random_uuid() | Mã cảnh báo |
+| `topic` | text | Không | — | Nhóm nguy cơ |
+| `title` | text | Không | — | Tiêu đề |
+| `scope` | text | Không | — | Mô tả khu vực |
+| `body` | text | Không | — | Nội dung và hướng dẫn |
+| `published_at` | timestamp with time zone | Không | now() | Giờ công bố |
+| `expires_at` | timestamp with time zone | Không | — | Giờ hết hiệu lực |
+| `withdrawn_at` | timestamp with time zone | Có | — | Giờ gỡ sớm |
 
 ## Khung nhìn `cabinet_directory`
 

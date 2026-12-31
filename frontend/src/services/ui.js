@@ -61,8 +61,6 @@ export function initUI(session) {
   setupHeader(session);
   setupHints();
   startWeather();
-  document.getElementById('copyright').textContent =
-    '© ' + new Date().getFullYear() + ' · Hệ thống phòng thủ dân sự phường Hồng Bàng';
   document.addEventListener('input', (e) => {
     const n = e.target;
     if (!n.form) return;
@@ -250,7 +248,11 @@ function setupHints() {
   }
   for (const [key, text] of Object.entries(hints)) {
     const view = document.querySelector('[data-view="' + key + '"]:not(button)');
-    attach(view?.querySelector('.page-heading,.hero,.public-brand,#stock-heading') || view, text);
+    const host =
+      key === 'public'
+        ? document.querySelector('.public-brand')
+        : view?.querySelector('.page-heading,.hero,#stock-heading');
+    attach(host || view, text);
   }
   attach(
     document.getElementById('position-tools'),

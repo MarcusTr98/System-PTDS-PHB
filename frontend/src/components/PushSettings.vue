@@ -6,7 +6,8 @@ import { postRescue, getData } from '../services/api.js';
 import { display } from '../composables/useDisplay.js';
 import { changePin } from '../services/pin.js';
 import { stopSound, toggleSound } from '../services/audio.js';
-const pushState = ref(''),
+const registered = ref(false),
+  pushState = ref(''),
   enabled = ref(false),
   busy = ref(false);
 async function checkPush() {
@@ -20,12 +21,14 @@ async function checkPush() {
   const sub = await reg?.pushManager.getSubscription();
   if (!sub) return 'Chưa bật thông báo nền trên máy này.';
   const { data } = await postRescue('/api/push', { endpoint: sub.endpoint, check: true });
+  registered.value = !!data.registered;
   return data.registered
     ? 'Máy này đã đăng ký nhận thông báo cho tài khoản hiện tại.'
     : 'Chưa đăng ký cho tài khoản hiện tại. Bấm Bật thông báo nền.';
 }
 async function inspect() {
   try {
+    registered.value = false;
     pushState.value = await checkPush();
   } catch {
     pushState.value = 'Chưa kiểm tra được đăng ký. Kiểm tra kết nối rồi thử lại.';
@@ -83,8 +86,18 @@ async function audio() {
     <button data-tone="secondary" class="secondary" :disabled="busy" @click="run(inspect)">
       Kiểm tra thông báo
     </button>
-    <button class="secondary" :disabled="busy" @click="run(enable)">Bật thông báo nền</button>
-    <button class="secondary" :disabled="busy" @click="run(disable)">Tắt thông báo nền</button>
+    <button
+      v-if="!registered"
+      data-tone="primary"
+      class="secondary"
+      :disabled="busy"
+      @click="run(enable)"
+    >
+      Bật thông báo nền
+    </button>
+    <button v-else data-tone="secondary" class="secondary" :disabled="busy" @click="run(disable)">
+      Tắt thông báo nền
+    </button>
   </div>
   <p id="push-state" role="status">{{ pushState }}</p>
 </template>

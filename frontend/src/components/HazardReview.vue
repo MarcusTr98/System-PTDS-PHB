@@ -1,5 +1,5 @@
 <script setup>
-import { MapPin, PencilLine, Clock3, RefreshCw, Globe } from 'lucide-vue-next';
+import { Flame, MapPin, PencilLine, Clock3, RefreshCw, Globe } from 'lucide-vue-next';
 import PagedGrid from '../components/PagedGrid.vue';
 import IncidentContact from './IncidentContact.vue';
 import { ref, watch, computed } from 'vue';
@@ -135,7 +135,7 @@ watch(
       <p v-else-if="!filtered.length">Không có tin trong nhóm này.</p>
       <article v-for="h in filtered" :key="h.id" class="rescue-card">
         <div class="risk-title">
-          <h3>{{ h.kind }}</h3>
+          <h3><Flame v-if="h.kind === 'Cháy nổ'" :size="18" aria-hidden="true" /> {{ h.kind }}</h3>
           <span class="risk-state" :class="{ live: h.approved }">{{
             h.approved ? 'Đang công khai' : 'Chờ xác minh'
           }}</span>
@@ -169,6 +169,7 @@ watch(
                   'Sạt lở',
                   'Cây có nguy cơ gãy đổ',
                   'Cây đổ',
+                  'Cháy nổ',
                   'Cần di dời',
                   'Nguy cơ khác',
                 ]"

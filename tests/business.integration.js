@@ -198,7 +198,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.deepEqual(accepts.map(r=>r.status).sort(),[200,409]);
     assert.ok((await request('/api/tinh-hinh')).rows[0].accepted_at);
     await request('/api/tra-cuu',{code:receipt,status:'an_toan',count:3},409);
-    const hazard={incident:incidentId,kind:'Sạt lở',note:'Tin thử',lat:20.87,lng:106.66};
+    const hazard={incident:incidentId,kind:'Cháy nổ',note:'Tin thử',lat:20.87,lng:106.66};
     await request('/api/nguy-co',hazard);
     await request('/api/nguy-co',hazard,409);
     const fromProxy=ip=>fetch(base+'/api/nguy-co',{method:'POST',headers:{'Content-Type':'application/json','X-Forwarded-For':ip},body:JSON.stringify(hazard)});
@@ -210,6 +210,7 @@ test('Luồng nghiệp vụ trên PostgreSQL', { timeout: 30000 }, async () => {
     assert.equal(await visible(),false);
     await request('/api/duyet',{id:hazardId,approved:true});
     assert.equal(await visible(),true);
+    assert.equal((await request('/api/ban-do/cong-khai')).data.find(h=>h.id===hazardId).symbol,'fire');
     await request('/api/duyet',{id:hazardId,approved:false});
     assert.equal(await visible(),false);
     for(const content of ['Bản đầu','Cập nhật'])await request('/api/kho',{incident:incidentId,content});

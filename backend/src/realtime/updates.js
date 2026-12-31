@@ -1,12 +1,16 @@
 import pg from 'pg';
 import { source } from '../auth/source.js';
-import { pool } from '../db/database.js';
+import { pool, preview } from '../db/database.js';
 import { randomUUID } from 'node:crypto';
 const instance = randomUUID();
-const distributed = process.env.PG_REALTIME === '1';
+const readOnly = process.env.HB_READ_ONLY === '1';
+const distributed = process.env.PG_REALTIME === '1' || (preview && process.env.PG_REALTIME !== '0');
 async function listen() {
   const db = new pg.Client({
-    connectionString: process.env.PG_LISTEN_URL || process.env.DATABASE_URL,
+    connectionString: readOnly
+      ? process.env.DATABASE_URL
+      : process.env.PG_LISTEN_URL || process.env.DATABASE_URL,
+    ...(readOnly ? { options: '-c default_transaction_read_only=on' } : {}),
     connectionTimeoutMillis: 3000,
   });
   let stopped = false;
@@ -48,7 +52,7 @@ function topic(path) {
   if (/^\/api\/(su-kien|dieu-hanh\/su-kien)/.test(path)) return 'incident';
   if (path.startsWith('/api/vi-tri-chia-se')) return 'positions';
   if (/^\/api\/(ban-do|duyet)/.test(path)) return 'map';
-  if (path === '/api/thong-bao-cong-khai') return 'notices';
+  if (path === '/api/bai-viet' || path === '/api/thong-bao-cong-khai') return 'notices';
   if (/^\/api\/(admin\/(catalog|position)|danh-muc|tu-cuu-ho|dieu-hanh\/can-bo)/.test(path))
     return 'directory';
   if (/^\/api\/(truc-ban|cong-dan|tra-cuu|nhan-tin|dieu-hanh\/trang-thai)/.test(path)) return 'intake';
@@ -97,7 +101,7 @@ export function watchChanges(req, res, path) {
   res.once('finish', () => {
     const event = change && res.statusCode < 300 ? change : 'log';
     enqueue(event);
-    if (distributed)
+    if (distributed && !readOnly)
       pool
         .query("SELECT pg_notify('hb_changes',$1)", [instance + ':' + event])
         .catch(() => console.warn('Chưa đồng bộ SSE'));

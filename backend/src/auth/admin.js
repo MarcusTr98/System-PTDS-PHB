@@ -14,7 +14,7 @@ let backingUp = false;
 async function backup(req) {
   if (!['admin', 'truongban', 'chihuypho'].includes(req.user.username))
     throw new HttpError(403, 'Chỉ Ban chỉ huy được sao lưu.');
-  if (process.env.RENDER === 'true')
+  if (process.env.RENDER === 'true' || process.env.HB_LOCAL_NEON === '1')
     throw new HttpError(409, 'Chạy npm run neon:backup trên máy quản trị để sao lưu Neon.');
   if (backingUp) throw new HttpError(409, 'Một bản sao đang được tạo.');
   backingUp = true;

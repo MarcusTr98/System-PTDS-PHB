@@ -7,6 +7,7 @@ import { acceptRequest, setHeaders } from './middleware/http.js';
 import { serveAsset, hasAsset } from './middleware/static.js';
 import { directoryRouter } from './directory/router.js';
 import { watchChanges } from './realtime/updates.js';
+import { publicReads } from './auth/session.js';
 import { adminGate } from './auth/admin.js';
 import { HttpError } from './shared/http-errors.js';
 import { IncidentConflict } from './db/incident-transaction.js';
@@ -16,10 +17,22 @@ function json(res, status, value) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
   res.end(JSON.stringify(value));
 }
+const localNeon = process.env.HB_LOCAL_NEON === '1' && process.env.RENDER !== 'true';
+const readOnly = process.env.HB_READ_ONLY === '1';
+if (readOnly && (await pool.query('SHOW transaction_read_only')).rows[0].transaction_read_only !== 'on')
+  throw Error('Kết nối chưa ở chế độ chỉ đọc.');
 const directory = directoryRouter(pool);
 const server = createServer(async (req, res) => {
   const path = new URL(req.url, 'http://localhost').pathname;
   setHeaders(res, path);
+  if (localNeon && req.headers.host !== 'localhost:3003')
+    return json(res, 403, { message: 'Chỉ truy cập từ localhost:3003.' });
+  if (readOnly) {
+    if (req.method !== 'GET') return json(res, 403, { message: 'Bản xem trước Neon chỉ cho phép đọc.' });
+    if (path === '/api/admin/session') return json(res, 200, { group: 'public' });
+    if (path.startsWith('/api/') && path !== '/api/branding' && !publicReads.has(path))
+      return json(res, 403, { message: 'Chỉ xem thông tin công khai.' });
+  }
   if (path === '/livez' && req.method === 'GET') return json(res, 200, { ok: true });
   if (path === '/healthz' && req.method === 'GET') {
     if (preview && /^[a-f0-9]{40}$/.test(process.env.RENDER_GIT_COMMIT || ''))
@@ -43,6 +56,7 @@ const server = createServer(async (req, res) => {
   if (path === '/api/branding' && req.method === 'GET') {
     const { UNIT_NAME, UNIT_LOGO, UNIT_COLOR } = process.env;
     return json(res, 200, {
+      readOnly,
       unit: UNIT_NAME,
       logo: UNIT_LOGO?.startsWith('https://') ? UNIT_LOGO : null,
       color: /^#[a-f0-9]{6}$/i.test(UNIT_COLOR) ? UNIT_COLOR : null,
@@ -117,13 +131,16 @@ if (schema.rowCount) {
   );
 }
 if (process.env.PG_LOG_STATS === '1') setInterval(() => console.info('pg', poolStats()), 30000).unref();
-if (process.env.RETENTION_AUTO === '1' || (preview && process.env.RETENTION_AUTO !== '0')) {
+if (
+  !readOnly &&
+  (process.env.RETENTION_AUTO === '1' || (preview && process.env.RETENTION_AUTO !== '0'))
+) {
   const cleanup = () =>
     retainCitizenData(true).catch((error) => console.error('Lỗi xóa dữ liệu hết hạn', error.code));
   cleanup();
   setInterval(cleanup, 86400000).unref();
 }
-wakeHelp();
-server.listen(Number(process.env.PORT || 3000), preview ? '0.0.0.0' : '127.0.0.1', () => {
+if (!readOnly && !localNeon) wakeHelp();
+server.listen(Number(process.env.PORT || 3000), preview && !localNeon ? '0.0.0.0' : '127.0.0.1', () => {
   console.log('Ứng dụng đang chạy tại http://localhost:' + (process.env.PORT || 3000));
 });

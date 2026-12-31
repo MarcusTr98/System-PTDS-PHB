@@ -36,13 +36,12 @@ function directory() {
 import CitizenReceipts from '../components/CitizenReceipts.vue';
 
 import { display } from '../composables/useDisplay.js';
-import HarborScene from '../components/HarborScene.vue';
-import { RadioTower, ArrowRight, MapPin, Building2, PhoneCall } from 'lucide-vue-next';
+
+import { RadioTower, Map, MapPin, Building2, PhoneCall } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
 
 import UiDropdown from '../components/UiDropdown.vue';
-import WeatherPress from '../components/WeatherPress.vue';
-import PublicNotices from '../components/PublicNotices.vue';
+import PortalNews from '../components/PortalNews.vue';
 import { useCitizen } from '../composables/useCitizen.js';
 import { usePublicDirectory } from '../composables/usePublicDirectory.js';
 import PublicSite from '../components/PublicSite.vue';
@@ -74,64 +73,67 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
 </script>
 <template>
   <section id="public-home" class="public-home" data-view="public" :hidden="display.page !== 'public'">
-    <header class="portal-heading">
-      <HarborScene />
-      <div class="public-brand">
-        <div class="portal-label">Cổng thông tin người dân</div>
-        <img
-          :src="display.logo || '/icon-192.png'"
-          width="68"
-          height="68"
-          :alt="display.logo ? display.unit || 'Logo đơn vị' : 'Quốc huy Việt Nam'"
-        />
-        <h1>Hệ thống phòng thủ dân sự phường Hồng Bàng</h1>
-      </div>
-    </header>
     <p id="exercise-note" :hidden="!exercise">
       Diễn tập · Chỉ dùng dữ liệu mẫu. Không gọi thử các số khẩn cấp.
     </p>
-    <div class="call-hint">
-      <PhoneCall :size="17" aria-hidden="true" /> Gọi khẩn cấp <small>Chạm vào số để gọi</small>
+    <div class="emergency-row">
+      <div class="call-hint"><PhoneCall :size="17" aria-hidden="true" /> Gọi khẩn cấp</div>
+      <nav class="urgent-calls" aria-label="Gọi khẩn cấp">
+        <svg class="call-symbol" aria-hidden="true" width="0" height="0">
+          <symbol id="call-icon" viewBox="0 0 24 24">
+            <path
+              d="M5 3h3l2 5-2.5 2.5a16 16 0 0 0 6 6L16 14l5 2v3a2 2 0 0 1-2.2 2A18 18 0 0 1 3 5.2 2 2 0 0 1 5 3Z"
+            />
+          </symbol>
+        </svg>
+        <a href="tel:112"
+          ><b
+            ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>112</b
+          >Cứu nạn</a
+        >
+        <a href="tel:113"
+          ><b
+            ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>113</b
+          >Công an</a
+        >
+        <a href="tel:114"
+          ><b
+            ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>114</b
+          >Cứu hỏa</a
+        >
+        <a href="tel:115"
+          ><b
+            ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>115</b
+          >Cấp cứu</a
+        >
+        <span id="duty-example" :hidden="!exercise || !!duty"
+          >Trực ban phường · 09076400xx (số mẫu)</span
+        >
+      </nav>
     </div>
-    <nav class="urgent-calls" aria-label="Gọi khẩn cấp">
-      <svg class="call-symbol" aria-hidden="true" width="0" height="0">
-        <symbol id="call-icon" viewBox="0 0 24 24">
-          <path
-            d="M5 3h3l2 5-2.5 2.5a16 16 0 0 0 6 6L16 14l5 2v3a2 2 0 0 1-2.2 2A18 18 0 0 1 3 5.2 2 2 0 0 1 5 3Z"
-          />
-        </symbol>
-      </svg>
-      <a href="tel:112"
-        ><b
-          ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>112</b
-        >Cứu nạn</a
-      >
-      <a href="tel:113"
-        ><b
-          ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>113</b
-        >Công an</a
-      >
-      <a href="tel:114"
-        ><b
-          ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>114</b
-        >Cứu hỏa</a
-      >
-      <a href="tel:115"
-        ><b
-          ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>115</b
-        >Cấp cứu</a
-      >
-      <span id="duty-example" :hidden="!exercise || !!duty">Trực ban phường · 09076400xx (số mẫu)</span>
-      <a id="duty-call" :hidden="!duty" :href="duty ? 'tel:' + duty : undefined"
-        ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>Gọi trực ban
-        phường · <strong class="data-value">{{ duty }}</strong></a
-      >
-    </nav>
-    <a class="citizen-status-cta" href="#page/map/report" @click.prevent="open" id="citizen-status-open">
-      <RadioTower aria-hidden="true" :size="25" /><strong>Báo tình trạng</strong
-      ><span id="citizen-intake-state">{{ intake }}</span
-      ><ArrowRight aria-hidden="true" :size="21" />
-    </a>
+    <PortalNews>
+      <section id="citizen-services" aria-labelledby="services-title">
+        <h2 id="services-title">Truy cập nhanh</h2>
+        <nav aria-label="Truy cập nhanh" class="service-grid">
+          <a href="#page/map/report" @click.prevent="open" id="citizen-status-open" data-tone="primary">
+            <RadioTower aria-hidden="true" :size="20" /><strong>Báo tình trạng</strong>
+            <small id="citizen-intake-state">{{ intake }}</small>
+          </a>
+          <a href="#page/map"
+            ><Map :size="20" aria-hidden="true" /><strong>Xem bản đồ</strong
+            ><small>Định vị và tìm đường</small></a
+          >
+          <a href="#public-sites" id="quick-sites" @click.prevent="show('public-sites')"
+            ><MapPin :size="20" aria-hidden="true" /><strong>Tìm điểm sơ tán</strong
+            ><small>Tra cứu địa điểm</small></a
+          >
+          <a href="#public-areas" id="quick-areas" @click.prevent="directory"
+            ><Building2 :size="20" aria-hidden="true" /><strong>Tra cứu tổ dân phố</strong
+            ><small>Tìm theo tên hoặc mã</small></a
+          >
+        </nav>
+      </section>
+    </PortalNews>
     <Teleport defer to="#map-intake">
       <dialog
         @close="visible = false"
@@ -292,21 +294,6 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
       </dialog></Teleport
     >
     <Teleport defer to="#map-receipts"><CitizenReceipts v-if="display.group === 'public'" /></Teleport>
-    <nav class="public-quick-actions" aria-label="Tra cứu nhanh">
-      <a href="#public-sites" id="quick-sites" @click.prevent="show('public-sites')"
-        ><span aria-hidden="true"><MapPin :size="20" /></span><strong>Tìm điểm sơ tán</strong
-        ><small>Xem danh sách địa điểm</small></a
-      >
-      <a href="#public-areas" id="quick-areas" @click.prevent="directory"
-        ><span aria-hidden="true"><Building2 :size="20" /></span><strong>Tổ dân phố</strong
-        ><small>Tra cứu địa bàn</small></a
-      >
-    </nav>
-    <section class="portal-news">
-      <h2>Thông báo của phường</h2>
-      <PublicNotices />
-    </section>
-    <WeatherPress />
     <dialog ref="public-areas" id="public-areas" class="entry-modal" aria-labelledby="area-title">
       <header>
         <h2 id="area-title">Danh sách tổ dân phố</h2>
@@ -343,7 +330,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
         @move="page = $event"
       />
     </dialog>
-    <section ref="public-sites" id="public-sites" class="public-directory">
+    <section ref="public-sites" id="public-sites" tabindex="-1" class="public-directory">
       <h2>Danh mục điểm sơ tán</h2>
       <UiButton v-if="siteFailed" type="button" data-tone="secondary" @click="loadSites"
         >Thử lại</UiButton

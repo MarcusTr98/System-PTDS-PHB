@@ -91,12 +91,8 @@ useWindowEvent('pagechanged', (e) => {
 </script>
 <template>
   <div data-view="warnings" :hidden="display.page !== 'warnings'">
-    <div class="page-heading">
-      <p class="eyebrow">BAN CHỈ HUY</p>
-      <h1>Cảnh báo và thông báo</h1>
-    </div>
     <section>
-      <h2>Soạn tin cho người dân</h2>
+      <h2>Soạn thông báo</h2>
       <p class="notice-links">
         <a href="https://nchmf.gov.vn/" target="_blank" rel="noopener"
           >Bản tin khí tượng thủy văn quốc gia ↗</a
@@ -121,7 +117,7 @@ useWindowEvent('pagechanged', (e) => {
           <label
             >Tiêu đề
             <UiInput
-              placeholder="Ví dụ: Cảnh báo ngập tại khu vực ven sông"
+              placeholder="Ví dụ: Lịch tập huấn phòng cháy, chữa cháy"
               id="notice-title"
               required
               maxlength="200"
@@ -130,7 +126,7 @@ useWindowEvent('pagechanged', (e) => {
             >Nội dung
             <textarea
               rows="6"
-              placeholder="Mô tả nguy cơ, việc cần làm và nơi liên hệ…"
+              placeholder="Ghi thời gian, địa điểm, đối tượng và nơi liên hệ…"
               id="notice-body"
               required
               maxlength="3000"
@@ -184,7 +180,7 @@ useWindowEvent('pagechanged', (e) => {
             <option value="Khu vực ven sông Tam Bạc" />
           </datalist>
           <small id="scope-help"
-            >Ghi tổ dân phố, tuyến đường hoặc khu vực có nguy cơ. Mọi người trên cổng đều thấy tin khi
+            >Ghi tổ dân phố, tuyến đường hoặc khu vực liên quan. Mọi người trên cổng đều thấy tin khi
             công bố. Mục này không lọc người nhận.</small
           >
         </div>

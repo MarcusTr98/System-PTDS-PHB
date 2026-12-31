@@ -1,4 +1,5 @@
 <script setup>
+import { display } from '../composables/useDisplay.js';
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
 import ReportContext from './ReportContext.vue';
@@ -15,7 +16,7 @@ const rows = ref([]),
   error = ref(''),
   busy = ref(false),
   now = ref(Date.now()),
-  phone = ref('');
+  phone = computed(() => display.dutyPhone);
 const expanded = ref(false);
 const short = computed(
   () =>
@@ -77,10 +78,14 @@ async function save(row, target, result) {
 useWindowEvent('incidentchange', async () => {
   if (document.body.dataset.group !== 'command') return;
   void load();
-  try {
-    phone.value = (await getData('/api/cong-dan/trang-thai')).data.duty || '';
-  } catch {}
+  await refreshPhone();
 });
+useWindowEvent('commandready', refreshPhone);
+async function refreshPhone() {
+  try {
+    display.dutyPhone = (await getData('/api/cong-dan/trang-thai')).data.duty || '';
+  } catch {}
+}
 useWindowEvent('dutychange', load);
 useWindowEvent('focus', load);
 const timer = setInterval(load, 30000);

@@ -51,7 +51,10 @@ export function usePublicDirectory(check) {
     started = false;
   function update(topics) {
     if (document.hidden) return;
-    if (topics.includes('notices') || topics.includes('directory')) void reload();
+    if (topics.includes('notices') || topics.includes('directory')) {
+      void reload();
+      window.dispatchEvent(new Event('articleschanged'));
+    }
     if (topics.includes('incident')) void check();
     if (topics.includes('directory')) {
       void sites.load();

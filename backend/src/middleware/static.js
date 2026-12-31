@@ -20,6 +20,7 @@ const types = {
   js: 'text/javascript',
   png: 'image/png',
   jpg: 'image/jpeg',
+  woff2: 'font/woff2',
   webmanifest: 'application/manifest+json',
 };
 const files = new Map();
@@ -31,7 +32,7 @@ for (const name of readdirSync(dist, { recursive: true })) register(name);
 export function hasAsset(path) {
   if (
     !runtime.cache &&
-    /^\/assets\/[\w.-]+\.(js|css)$/.test(path) &&
+    /^\/assets\/[\w.-]+\.(js|css|jpg|woff2)$/.test(path) &&
     existsSync(new URL(path.slice(1), dist))
   )
     register(path.slice(1));

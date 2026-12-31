@@ -74,6 +74,9 @@ function shell() {
         for (const child of [...chunk.imports, ...chunk.dynamicImports]) visit(child);
       }
       visit(entry.fileName);
+      for (const file of Object.keys(bundle)) {
+        if (file.endsWith('.woff2') || /^assets\/hai-phong-[\w-]+\.jpg$/.test(file)) files.add(file);
+      }
       const appUrls = Object.keys(bundle)
         .filter((file) => files.has(file))
         .map((file) => '/' + file);

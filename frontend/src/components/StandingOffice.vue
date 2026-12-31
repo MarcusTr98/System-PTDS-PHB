@@ -2,7 +2,7 @@
 import { MapPin, Route } from 'lucide-vue-next';
 import { ref } from 'vue';
 const visible = ref(false);
-import { officeAddress as address, officeName } from '../services/officeLocation.js';
+import { officeAddress as address, officeDirections, officeName } from '../services/officeLocation.js';
 const query = encodeURIComponent(address);
 </script>
 <template>
@@ -17,11 +17,7 @@ const query = encodeURIComponent(address);
       referrerpolicy="no-referrer"
       :src="'https://www.google.com/maps?q=' + query + '&output=embed'"
     ></iframe>
-    <a
-      data-tone="navigate"
-      target="_blank"
-      rel="noopener noreferrer"
-      :href="'https://www.google.com/maps/dir/?api=1&destination=' + query"
+    <a data-tone="navigate" target="_blank" rel="noopener noreferrer" :href="officeDirections"
       ><Route :size="18" aria-hidden="true" />Chỉ đường</a
     >
   </details>

@@ -152,6 +152,7 @@ function jumpToSites() {
             v-for="[key, label] in [
               ['flood', 'Ngập úng'],
               ['slide', 'Sạt lở'],
+              ['fire', 'Cháy nổ'],
               ['tree', 'Cây nguy hiểm'],
             ]"
             :key="key"

@@ -5,6 +5,7 @@ import { getData } from '../services/api.js';
 import { useWindowEvent } from './useWindowEvent.js';
 const profile = shallowRef(null),
   summary = ref(''),
+  situation = shallowRef(null),
   orders = shallowRef(null);
 let generation = 0,
   orderVersion = 0;
@@ -47,6 +48,7 @@ export async function loadWorkspace() {
   const { incident, rows } = await getData('/api/tinh-hinh');
   if (current !== generation) return;
   const pending = rows.filter((r) => r.status === 'can_ho_tro' && !r.completed_at);
+  situation.value = { name: incident?.name, count: pending.length };
   summary.value = incident
     ? incident.name + ' · ' + pending.length + ' tin cần hỗ trợ trong phạm vi phụ trách'
     : 'Chưa mở sự kiện.';
@@ -96,7 +98,7 @@ export function useWorkspace() {
       saving.value = false;
     }
   }
-  return { profile, summary, orders, links, passwordStatus, saving, changePassword };
+  return { profile, situation, summary, orders, links, passwordStatus, saving, changePassword };
 }
 export const notifications = shallowRef(null);
 let inboxGeneration = 0;

@@ -29,7 +29,7 @@ try{
   const get=async path=>(await api.get(base+'/api/'+path)).json();
   const roles=['guest','admin','chihuypho','truongban','TO_TRUONG','THUONG_TRUC_DAN_SU'];
   const common=['map','areas','areas/sites','areas/cabinets','workspaces'];
-  const internal=['overview','rescue','orders','warnings','reports','staff','system'];
+  const internal=['overview','rescue','orders','warnings','emergency','articles','reports','staff','system'];
   const checks=[],errors=[];
   const incidentId=(await get('su-kien/hien-tai')).data.id;
   const areaId=(await get('tong-quan')).areas[0].id;
@@ -56,8 +56,28 @@ try{
       if((await result.json()).data.people_count!==2||(await get('tinh-hinh')).rows.length!==1)throw Error('Sai đối soát tin khách');
       await post(req,'tra-cuu',{code,status:'an_toan',count:2});
     }
+    for(const action of ['publish','edit','remove','feature','unfeature']){
+      const response=await req.post(base+'/api/bai-viet',{data:{action}});
+      assert.equal(response.status(),command?400:403);
+    }
     const csv=await req.post(base+'/api/xuat-csv',{data:{type:'areas',rows:1}});
     assert.equal(csv.status(),i?200:403);
+    const noticesPath='thong-bao-cong-khai';
+    const noticeUrl=base+'/api/'+noticesPath;
+    for(const action of ['alert','withdraw']){
+      assert.equal((await req.post(noticeUrl,{data:{action}})).status(),command?400:403);
+    }
+    if(role==='admin'){
+      const {topics,data}=await get(noticesPath);
+      const sample={action:'alert',confirmed:true,title:'Diễn tập QA',topic:topics.find(t=>t.includes('cháy nổ')),scope:'Khu thử nghiệm',body:'Dữ liệu thử'};
+      assert.equal((await req.post(noticeUrl,{data:{...sample,expiresAt:new Date(0).toISOString()}})).status(),400);
+      await post(req,noticesPath,{...sample,expiresAt:new Date(Date.now()+60000).toISOString()});
+      const current=await get(noticesPath);
+      assert.deepEqual(current.data,data);
+      assert.equal(current.alerts.length,1);
+      await post(req,noticesPath,{action:'withdraw',confirmed:true,id:current.alerts[0].id});
+      assert.equal((await get(noticesPath)).alerts.length,0);
+    }
     const duty=base+'/api/truc-ban';
     const expected=command?200:403;
     const [id,move]=[randomUUID(),randomUUID()];
@@ -104,6 +124,77 @@ try{
       for(const v of views){
         await p.goto(base+'/#page/'+v);
         await p.waitForFunction(key=>document.body.dataset.page===key,v.split('/').pop(),{timeout:3000});
+        if(!i)assert.ok(await p.locator('.civic-banner').isVisible());
+        if(i&&v===views[0]){
+          if(width===360)await p.click('#mobile-more');
+          const brand=p.locator('#sidebar .identity strong');
+          await brand.waitFor();
+          const lines=await brand.evaluate(el=>Math.round(el.offsetHeight/parseFloat(getComputedStyle(el).lineHeight)));
+          assert.equal(lines,2,'Tên hệ thống cần vừa hai dòng ở '+width);
+          if(width===360)await p.keyboard.press('Escape');
+        }
+        if(role==='admin'&&width===360&&v==='emergency'){
+          const editor=p.locator('[data-view=emergency]');
+          await editor.locator('select').selectOption({index:1});
+          await editor.getByLabel('Tiêu đề').fill('Cảnh báo diễn tập');
+          await editor.getByLabel('Khu vực bị ảnh hưởng').fill('Khu thử');
+          await editor.locator('textarea').fill('Thử');
+          await editor.locator('.expiry-presets button').first().click();
+          await editor.getByRole('button',{name:'Xem trước'}).click();
+          await editor.locator('.proof').waitFor();
+          assert.equal((await get(noticesPath)).alerts.length,0);
+        }
+        if(role==='admin'&&width===360&&v==='articles'){
+          const editor=p.locator('[data-view=articles]');
+          const click=label=>editor.getByRole('button',{name:label,exact:true}).click();
+          const confirm=()=>p.click('dialog.question-box button[value=yes]');
+          await click('Thêm bài viết');
+          await editor.locator('[name=articleTitle]').fill('Bài thử có ảnh');
+          await editor.locator('[name=articleText]').fill('Kiểm tra hiển thị <b>văn bản</b>');
+          await editor.locator('input[type=file]').setInputFiles('frontend/assets/icon-192.png');
+          await click('Xem trước');
+          await editor.locator('img').waitFor();
+          const photo=await editor.locator('img').getAttribute('src');
+          await click('Đăng bài');
+          await confirm();
+          await editor.getByText('Đã lưu bài trên cổng thông tin.').waitFor();
+          const insets=await editor.locator('.published .story').first().evaluate(el=>['Left','Right','Top','Bottom'].map(side=>parseFloat(getComputedStyle(el)['padding'+side])));
+          assert.ok(insets.every(px=>px>=12));
+          await click('Đặt làm tin nổi bật');
+          await confirm();
+          await editor.getByText('Đang nổi bật').waitFor();
+          const guest=await browser.newPage({serviceWorkers:'block'});
+          try{
+            await guest.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+            await guest.goto(base+'/#page/public');
+            const story=guest.locator('#public-home .lead:has(button)');
+            await story.locator('img').evaluate(el=>el.decode(),null,{timeout:5000});
+            await post(req,'bai-viet',{action:'publish',title:'Bài mới hơn',body:'Nội dung thử',caption:'',photo});
+            await guest.locator('.latest').getByText('Bài mới hơn').waitFor({timeout:5000});
+            assert.equal(await story.locator('strong').innerText(),'Bài thử có ảnh');
+            const newer=(await get('bai-viet?index=1')).data[0];
+            assert.equal(newer.featured,false);
+            await story.locator('button').click();
+            await guest.locator('.news-reader figure').waitFor();
+            assert.equal(await guest.locator('.news-reader p').innerText(),'Kiểm tra hiển thị <b>văn bản</b>');
+            await click('Sửa bài');
+            await editor.locator('[name=articleTitle]').fill('Tiêu đề mới');
+            await click('Lưu thay đổi');
+            await confirm();
+            await story.getByText('Tiêu đề mới').waitFor({timeout:5000});
+            await editor.locator('.story').filter({hasText:'Tiêu đề mới'}).getByRole('button',{name:'Gỡ bài'}).click();
+            await confirm();
+            await story.waitFor({state:'detached',timeout:5000});
+            assert.equal((await get('bai-viet?index=1')).data.some(row=>row.featured),false);
+            await click('Đặt làm tin nổi bật');
+            await confirm();
+            await story.getByText('Bài mới hơn').waitFor({timeout:5000});
+            await click('Bỏ nổi bật');
+            await confirm();
+            await story.waitFor({state:'detached',timeout:5000});
+            await guest.locator('.latest').getByText('Bài mới hơn').waitFor({timeout:5000});
+          }finally{await guest.close()}
+        }
         if(width===360 && v==='areas'){
           await p.waitForSelector('#areas li');
           assert.ok(await p.locator('#areas li').count()<=6);
@@ -211,6 +302,31 @@ try{
         }
         const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         if(overflow>1)errors.push([role,width,v,overflow]);
+      }
+    }
+    if(role==='admin'||role==='TO_TRUONG'){
+      for(const [path,tab] of [['jobs','jobs'],['notifications','inbox']]){
+        if(tab==='inbox'&&command){
+          await p.route('**/api/dieu-hanh/thong-bao',route=>route.fulfill({json:{data:[{id:randomUUID(),event_type:'hoan_thanh',status:'moi',created_at:new Date().toISOString(),area:'Lý Thường Kiệt',title:'[Diễn tập] Rà soát điểm ngập và hộ cần hỗ trợ',people:2,evacuated:2}]}}));
+        }
+        await p.goto(base+'/#page/'+path);
+        await p.locator('[data-work='+tab+']').waitFor();
+        for(const width of [320,360,390,768,1024,1440]){
+          await p.setViewportSize({width,height:850});
+          await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+          assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),role+' '+tab+' '+width);
+          if(tab==='inbox'&&command){
+            await p.locator('#notifications .subject').first().waitFor();
+            const sizes=await p.locator('#notifications .notice-entry').first().locator('strong.data-value').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).fontSize));
+            assert.deepEqual(sizes,['16px','14px','14px','14px']);
+          }
+          if(process.env.QA_INBOX&&role==='admin'&&width===1440)await p.locator('.work-hub').screenshot({path:'/tmp/h56'+tab+'.png'});
+        }
+        if(tab==='inbox'){
+          await p.locator('.work-settings summary').click();
+          await p.locator('#push-state').waitFor();
+          await p.locator('.work-settings summary').press('Escape');
+        }
       }
     }
     await ctx.close();console.log('checked',role,views.length*(process.env.LAYOUT_AUDIT?6:3));

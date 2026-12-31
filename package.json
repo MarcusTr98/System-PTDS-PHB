@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "start:shared": "node backend/src/maintenance/shared-neon.js",
+    "preview:readonly": "node backend/src/maintenance/preview-neon-readonly.js",
     "start": "node backend/src/server.js",
     "demo": "node --env-file=.env.contest.local backend/src/server.js",
     "dev": "node --watch backend/src/server.js",
@@ -36,6 +38,7 @@
   },
   "dependencies": {
     "@docx-editor.dev/vue": "2.46.0",
+    "@fontsource/be-vietnam-pro": "^6.0.2",
     "fflate": "^0.8.4",
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^2.0.0",

@@ -5,11 +5,12 @@ import { computed, ref, watch } from 'vue';
 import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
 const issued = defineModel('issued'),
   expires = defineModel('expires');
-const target = ref('issued');
+const props = defineProps({ expiryOnly: Boolean });
+const target = ref(props.expiryOnly ? 'expires' : 'issued');
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 const sheet = ref(null);
 useWindowEvent('pagechanged', ({ detail }) => {
-  if (detail !== 'warnings' && sheet.value?.open) sheet.value.close();
+  if (detail !== (props.expiryOnly ? 'emergency' : 'warnings') && sheet.value?.open) sheet.value.close();
 });
 function extend(hours) {
   const now = Date.now();
@@ -57,7 +58,7 @@ function pick(d) {
 <template>
   <div class="notice-calendar">
     <div class="notice-times">
-      <label
+      <label v-if="!expiryOnly"
         >Giờ phát bản tin<input
           v-model="issued"
           type="datetime-local"
@@ -72,14 +73,19 @@ function pick(d) {
           @click.prevent="openSheet('expires')"
       /></label>
     </div>
-    <small>Giờ theo thiết bị. Giờ phát chỉ ghi trên tin. Tin được đăng ngay khi xác nhận công bố.</small>
+    <small v-if="expiryOnly">Giờ theo thiết bị. Cảnh báo tự ẩn khi hết hạn.</small
+    ><small v-else
+      >Giờ theo thiết bị. Giờ phát chỉ ghi trên tin. Tin được đăng ngay khi xác nhận công bố.</small
+    >
     <template v-if="mobile">
       <div class="date-choices">
         <button
-          v-for="[key, title, date] in [
-            ['issued', 'Ngày phát', issued],
-            ['expires', 'Hết hạn', expires],
-          ]"
+          v-for="[key, title, date] in expiryOnly
+            ? [['expires', 'Hết hạn', expires]]
+            : [
+                ['issued', 'Ngày phát', issued],
+                ['expires', 'Hết hạn', expires],
+              ]"
           :key="key"
           type="button"
           data-tone="secondary"
@@ -93,7 +99,7 @@ function pick(d) {
           }}
         </button>
       </div>
-      <small>Hết hạn tính từ hiện tại hoặc giờ phát nếu muộn hơn</small>
+      <small v-if="!expiryOnly">Hết hạn tính từ hiện tại hoặc giờ phát nếu muộn hơn</small>
       <div class="expiry-presets">
         <button
           v-for="h in [1, 3, 6, 24]"
@@ -117,7 +123,7 @@ function pick(d) {
           <strong>Chọn ngày</strong
           ><button type="button" data-tone="neutral" @click="sheet.close()">Đóng</button>
         </div>
-        <div class="calendar-target">
+        <div v-if="!expiryOnly" class="calendar-target">
           <button
             v-for="[key, label] in [
               ['issued', 'Chọn ngày phát'],

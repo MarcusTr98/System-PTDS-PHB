@@ -13,3 +13,12 @@ test('Render requires HTTPS preview and a direct Neon URL',()=>{
   assert.throws(()=>neonUrl(env.DATABASE_URL.replace('neon.tech','example.org')));
   assert.equal(configurePreview({}),null);
 });
+test('Local shared mode requires the Render preview profile and a direct TLS connection',()=>{
+  const env={HB_LOCAL_NEON:'1',PORT:'3003',HB_MODE:'preview',NODE_ENV:'production',MFA_KEY:'a'.repeat(64),
+    DATABASE_URL:'postgresql://u:p@ep-abc.ap-southeast-1.aws.neon.tech/neondb'};
+  assert.equal(configurePreview(env),true);
+  assert.equal(env.APP_PUBLIC_URL,'http://localhost:3003');
+  assert.match(env.DATABASE_URL,/sslmode=verify-full/);
+  for(const change of [{PORT:'3000'},{NODE_ENV:'development'},{HB_MODE:'live'},{MFA_KEY:''},{DATABASE_URL:'postgresql://localhost/local'}])
+    assert.throws(()=>configurePreview({...env,...change}));
+});

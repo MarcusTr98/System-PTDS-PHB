@@ -64,7 +64,8 @@ export async function login({ req, path, res, json, now, cookie, forget }) {
   await reserve(bucket);
   // Render contest accounts can reuse their existing PIN, never local auto-activation.
   const contestPin =
-    environment === 'preview' && /^0000000[12](0[1-9]|[12]\d|3[0-8])$/.test(phone) &&
+    environment === 'preview' &&
+    /^0000000[12](0[1-9]|[12]\d|3[0-8])$/.test(phone) &&
     user?.activation_until == null;
   const firstDemo =
     user &&

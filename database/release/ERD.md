@@ -120,6 +120,16 @@ erDiagram
   users |o..o{ citizen_status_reports : accepted_by
   areas |o..o{ citizen_status_reports : area_id
   incidents |o..o{ citizen_status_reports : incident_id
+  emergency_alerts {
+    uuid id PK
+    text topic
+    text title
+    text scope
+    text body
+    timestamp_with_time_zone published_at
+    timestamp_with_time_zone expires_at
+    timestamp_with_time_zone withdrawn_at
+  }
   field_hazards {
     uuid id PK
     uuid incident_id FK
@@ -265,6 +275,17 @@ erDiagram
   incidents ||..o{ orders : incident_id
   orders |o..o{ orders : supersedes_id
   order_templates |o..o{ orders : template_id
+  portal_articles {
+    uuid id PK
+    text title
+    text body
+    bytea photo
+    text caption
+    timestamp_with_time_zone published_at
+    integer revision
+    boolean featured
+    text category
+  }
   public_notices {
     uuid id PK
     text title

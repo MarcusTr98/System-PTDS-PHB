@@ -92,7 +92,15 @@ export const logQuery = z.object({
   ]),
 });
 export const hazardDraft = z.object({
-  kind: z.enum(['Ngập lụt', 'Sạt lở', 'Cây có nguy cơ gãy đổ', 'Cây đổ', 'Cần di dời', 'Nguy cơ khác']),
+  kind: z.enum([
+    'Ngập lụt',
+    'Sạt lở',
+    'Cây có nguy cơ gãy đổ',
+    'Cây đổ',
+    'Cháy nổ',
+    'Cần di dời',
+    'Nguy cơ khác',
+  ]),
   note: text(300),
   lat: latitude,
   lng: longitude,

@@ -5,18 +5,10 @@ body {
   --panel-radius: 12px;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
 }
-#sidebar .identity {
-  padding: 0 4px 23px;
-  gap: 11px;
-}
-#sidebar .identity strong {
-  font-size: 16px;
-  line-height: 1.35;
-}
 #sidebar .nav-caption {
   font-size: 13px;
   letter-spacing: 0.16em;
-  margin: 25px 12px 12px;
+  margin: 8px 8px 12px;
 }
 #sidebar .side-nav {
   gap: 5px;
@@ -329,9 +321,11 @@ body main .login-panel .info-tip {
   right: 0;
 }
 #public-home #exercise-note {
-  border-radius: 6px;
+  background: transparent;
+  color: #755000;
   font-size: 14px;
-  padding: 9px 12px;
+  padding: 0;
+  margin: 0;
 }
 #public-home .call-hint {
   display: flex;

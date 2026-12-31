@@ -1,11 +1,11 @@
 <script setup>
-import { MapPin, TriangleAlert, Send } from 'lucide-vue-next';
-import { computed, ref, onUnmounted, nextTick } from 'vue';
+import { Flame, MapPin, TriangleAlert, Send } from 'lucide-vue-next';
+import { computed, watch, ref, onUnmounted, nextTick } from 'vue';
 import { useWindowEvent } from '../composables/useWindowEvent.js';
 import { display } from '../composables/useDisplay.js';
 import { postRescue, locationConflict } from '../services/api.js';
 import { setOrigin } from '../services/fieldTools.js';
-import { map, onMapReady } from '../maps/leaflet.js';
+import { mapSymbol, map, onMapReady } from '../maps/leaflet.js';
 import PublicSite from './PublicSite.vue';
 const props = defineProps({ sites: { type: Array, required: true } });
 const origin = ref(null),
@@ -46,12 +46,32 @@ function report() {
   window.dispatchEvent(new CustomEvent('attachpoint', { detail: origin.value }));
   requestAnimationFrame(() => window.dispatchEvent(new Event('openintake')));
 }
-function pick(key) {
+function markRisk() {
+  clearMarker();
+  marker = (
+    kind.value === 'Cháy nổ'
+      ? L.marker(point, {
+          icon: mapSymbol('fire', '#a51d30'),
+          title: 'Cháy nổ · Chưa gửi',
+          interactive: false,
+        })
+      : L.circleMarker(point, { color: '#bb2433' })
+  ).addTo(map);
+}
+watch(kind, () => {
+  if (risk.value && marker) markRisk();
+});
+function pick(key, fire = false) {
+  if (busy.value) return;
+  if (fire) kind.value = 'Cháy nổ';
+  else if (key === 'risk' && kind.value === 'Cháy nổ') kind.value = 'Ngập lụt';
   mode.value = key;
   risk.value = false;
   clearMarker();
   status.value = key
-    ? 'Chạm bản đồ để đặt ghim ' + (key === 'risk' ? 'nguy cơ' : 'vị trí cần báo') + '.'
+    ? 'Chạm bản đồ để đặt ghim ' +
+      (fire ? 'cháy nổ' : key === 'risk' ? 'nguy cơ' : 'vị trí cần báo') +
+      '.'
     : '';
   if (key) window.dispatchEvent(new Event('closeintake'));
   if (key) map.getContainer().scrollIntoView({ block: 'center' });
@@ -65,7 +85,8 @@ function select(e) {
   if (!mode.value || busy.value) return;
   point = [e.latlng.lat, e.latlng.lng];
   clearMarker();
-  marker = L.circleMarker(point, { color: '#bb2433' }).addTo(map);
+  if (mode.value === 'risk') markRisk();
+  else marker = L.circleMarker(point, { color: '#bb2433' }).addTo(map);
   status.value = 'Đã ghim ' + point.map((n) => n.toFixed(6)).join(', ');
   if (mode.value === 'person') {
     mode.value = null;
@@ -113,6 +134,13 @@ async function submit() {
       <MapPin :size="17" aria-hidden="true" /> Ghim vị trí</button
     ><button class="secondary" @click="pick('risk')">
       <TriangleAlert :size="17" aria-hidden="true" /> Báo nguy cơ</button
+    ><button
+      type="button"
+      data-tone="secondary"
+      :aria-pressed="mode === 'risk' && kind === 'Cháy nổ'"
+      @click="pick('risk', true)"
+    >
+      <Flame :size="18" aria-hidden="true" /> Ghim cháy nổ</button
     ><button data-tone="neutral" v-if="origin || mode" class="secondary" @click="pick(null)">
       Hủy ghim
     </button>
@@ -131,10 +159,15 @@ async function submit() {
         <option>Sạt lở</option>
         <option>Cây có nguy cơ gãy đổ</option>
         <option>Cây đổ</option>
+        <option>Cháy nổ</option>
         <option>Cần di dời</option>
         <option>Nguy cơ khác</option>
       </select></label
-    ><label>Mô tả hiện trường<textarea v-model="note" maxlength="300" required></textarea></label
+    >
+    <p v-if="kind === 'Cháy nổ'">
+      Ghim gửi BCH xác minh. Khi cần cứu hỏa, gọi <a href="tel:114">114</a>.
+    </p>
+    <label>Mô tả hiện trường<textarea v-model="note" maxlength="300" required></textarea></label
     ><button data-tone="primary" :disabled="busy">
       <Send :size="17" aria-hidden="true" /> Gửi xác minh
     </button>

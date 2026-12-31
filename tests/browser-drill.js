@@ -53,6 +53,12 @@ try{
     const title='Thông báo '+randomUUID();
     await post(api,'thong-bao-cong-khai',{title,body:'Kiểm thử đồng bộ'});
     await offline.getByText(title).waitFor({timeout:10000});
+    const endpoint='thong-bao-cong-khai';
+    const topic=(await get(endpoint)).topics[0];
+    await post(api,endpoint,{action:'alert',confirmed:true,topic,title:'Cảnh báo thử',scope:'Khu thử',body:'Mô phỏng',expiresAt:new Date(Date.now()+120000).toISOString()});
+    await offline.locator('main .bulletin').getByText('Cảnh báo thử').waitFor({timeout:10000});
+    await post(api,endpoint,{action:'withdraw',confirmed:true,id:(await get(endpoint)).alerts[0].id});
+    await offline.locator('main .bulletin').waitFor({state:'detached',timeout:10000});
     const paths=await offline.evaluate(async()=>Promise.all((await caches.keys()).map(async key=>(await(await caches.open(key)).keys()).map(req=>new URL(req.url).pathname))));
     if(paths.flat().some(path=>path.startsWith('/api/')))throw Error('Cache chứa dữ liệu API');
     await offline.context().setOffline(true);
@@ -70,10 +76,14 @@ try{
   await page.setViewportSize({width:360,height:760});
   await page.goto(base+'/#page/public');
   await page.waitForSelector('.public-brand .info-tip');
+  const directions=new URL(await page.locator('.site-footer .office-directions').getAttribute('href'));
+  assert.equal(directions.origin+directions.pathname,'https://www.google.com/maps/dir/');
+  assert.equal(directions.searchParams.get('destination'),'856 Tôn Đức Thắng, Hồng Bàng, Hải Phòng, Việt Nam');
+  assert.match(await page.locator('#copyright').innerText(),/Hệ thống thông tin Ban Chỉ huy phòng thủ dân sự/);
   await page.waitForSelector('#exercise-note');
   await page.waitForSelector('#duty-example');
   if(await page.locator('a[href*="00xx"]').count())throw Error('Số mẫu không được phép gọi');
-  for(const width of [320,360,430,600]){
+  for(const width of [320,360,390,430,600]){
     await page.setViewportSize({width,height:820});
     await check();
     for(const selector of ['.public-brand img','.public-brand h1']){
@@ -86,6 +96,28 @@ try{
     if(!await page.locator('a[href="tel:'+number+'"] svg').isVisible())throw Error('Thiếu nút gọi '+number);
   }
   if(await page.locator('#shared-map').isVisible())throw Error('Bản đồ trên cổng tin');
+  const headlines=await page.locator('#public-home .story strong').allTextContents();
+  assert.equal(new Set(headlines).size,headlines.length);
+  assert.equal(await page.locator('.news-highlights .story').count(),4);
+  assert.equal(await page.locator('.news-highlights .lead').count(),0);
+  assert.equal(await page.locator('.portal-tools input').count(),0);const searchNews=page.locator('#news-search input');
+  await searchNews.fill('ngap ung');
+  await searchNews.press('Enter');
+  await page.waitForSelector('#news-index:focus');
+  assert.equal(await page.locator('#news-index .story').count(),1);
+  await page.locator('#news-search button').click();
+  for(const width of [320,360,390,576,768]){
+    await page.setViewportSize({width,height:820});
+    await check();
+    const nav=page.locator('.portal-nav');
+    assert.deepEqual(await nav.getByRole('link').allTextContents(),['Trang chủ','Tin tức','Thông báo','Bản đồ','Điểm sơ tán','Báo tình trạng']);
+    assert.equal(await page.locator('.header-login').isVisible(),false);
+    assert.ok(await page.locator('.site-footer a[href="#page/login"]').isVisible());
+    assert.ok(await nav.evaluate(el=>Array.from(el.querySelectorAll('a')).every(a=>a.offsetHeight>=44&&a.scrollWidth<=a.clientWidth+1)));
+  }
+  await page.setViewportSize({width:360,height:820});
+  await page.locator('.portal-nav').getByText('Thông báo',{exact:true}).click();
+  await page.waitForSelector('#ward-notices:focus');
   await page.click('#quick-areas');
   await page.waitForSelector('#public-areas:modal');
   const centered = await page.locator('#public-areas').evaluate(el=>{
@@ -163,7 +195,8 @@ try{
     await check();
   }
   {
-    if(await page.textContent('#greeting')!=='Xin chào bạn')throw Error('Lời chào khách');
+    assert.equal(await page.locator('#sidebar,#menu-toggle,#mobile-more,#drawer-scrim').count(),0);
+    await page.locator('.portal-nav').getByRole('link',{name:'Trang chủ',exact:true}).waitFor();
     const toggle=async(id,value)=>{
       const input=page.locator('#'+id);
       const button=page.locator('[aria-controls="'+id+'"]');
@@ -518,6 +551,12 @@ async function checkProfile(page){
   await page.goto(base+'/#page/profile');
   await page.waitForSelector('[data-work=profile]');
   assert.equal(await page.locator('[data-work=jobs]').isVisible(),false);
+  await page.locator('#devices summary').click();
+  await page.locator('#device-list .current').waitFor();
+  const device=page.locator('#device-list article').first();
+  assert.equal(await device.locator('button').count(),0);
+  assert.ok(await device.evaluate(el=>parseFloat(getComputedStyle(el).paddingLeft)>=12&&el.scrollWidth<=el.clientWidth+1));
+  await page.locator('#devices summary').press('Escape');
   const expectedName=(await (await page.request.get(base+'/api/admin/session')).json()).staff.name;
   for(const selector of ['#greeting','#account-name','#profile-name'])assert.ok((await page.locator(selector).textContent()).includes(expectedName));
 }

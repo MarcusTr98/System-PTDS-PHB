@@ -7,6 +7,7 @@ cabinet_log 0
 cabinet_reports 0
 cabinets 0
 citizen_status_reports 0
+emergency_alerts 0
 field_hazards 0
 help_jobs 0
 households 0
@@ -20,6 +21,7 @@ notifications 0
 order_recipients 0
 order_templates 0
 orders 0
+portal_articles 0
 public_notices 0
 push_devices 0
 push_keys 0
@@ -28,7 +30,7 @@ report_versions 0
 road_conditions 0
 routes 0
 safe_reports 0
-schema_migrations 32
+schema_migrations 36
 shelter_visits 0
 site_areas 0
 site_needs 0

@@ -21,7 +21,19 @@ export function neonUrl(value) {
 }
 
 export function configurePreview(env) {
-  if (env.RENDER !== 'true') return null;
+  if (env.RENDER !== 'true') {
+    if (env.HB_LOCAL_NEON !== '1') return null;
+    if (
+      env.NODE_ENV !== 'production' ||
+      env.HB_MODE !== 'preview' ||
+      env.PORT !== '3003' ||
+      !/^[a-f0-9]{64}$/i.test(env.MFA_KEY || '')
+    )
+      throw Error('Thiếu cấu hình kết nối Neon trên máy cá nhân.');
+    env.DATABASE_URL = neonUrl(env.DATABASE_URL).href;
+    env.APP_PUBLIC_URL = 'http://localhost:3003';
+    return true;
+  }
   const origin = new URL(env.RENDER_EXTERNAL_URL);
   if (
     origin.protocol !== 'https:' ||

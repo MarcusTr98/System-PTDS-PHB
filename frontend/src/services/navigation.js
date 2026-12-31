@@ -15,6 +15,8 @@ const viewGroups = {
       'areas',
       'reports',
       'warnings',
+      'emergency',
+      'articles',
       'staff',
       'system',
       'workspaces',
@@ -33,7 +35,9 @@ const pageTitles = {
   rescue: 'Tiếp nhận cầu cứu',
   orders: 'Lệnh điều hành',
   map: 'Bản đồ chung',
-  warnings: 'Cảnh báo và thông báo',
+  articles: 'Tin bài',
+  warnings: 'Thông báo',
+  emergency: 'Cảnh báo khẩn cấp',
   reports: 'Báo cáo',
   login: 'Đăng nhập',
   public: 'Cổng thông tin',
@@ -76,7 +80,7 @@ export function showPage() {
       ? 'login'
       : access.home;
   const directory = ['areas', 'sites', 'cabinets'].includes(key);
-  const parent = directory ? 'areas' : key;
+  const parent = directory ? 'areas' : ['warnings', 'emergency'].includes(key) ? 'articles' : key;
   const title =
     key === 'workspaces'
       ? { jobs: 'Công việc', inbox: 'Hộp tin', profile: 'Cá nhân' }[display.workspaceTab]

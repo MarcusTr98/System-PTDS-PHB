@@ -16,7 +16,7 @@ export async function handleMapFeatures(req, path, json, res) {
       `SELECT id,name,geometry,published,symbol,false AS hazard FROM map_features
       WHERE demo_area_id IS NULL AND ($1 OR published)
       UNION ALL SELECT h.id,h.kind,jsonb_build_object('type','Point','coordinates',jsonb_build_array(h.lng,h.lat)),
-      true,'flag',true FROM field_hazards h JOIN incidents i ON i.id=h.incident_id
+      true,CASE WHEN h.kind='Cháy nổ' THEN 'fire' ELSE 'flag' END,true FROM field_hazards h JOIN incidents i ON i.id=h.incident_id
       WHERE h.approved AND i.status='dang_dien_ra' AND i.mode='thuc'`,
       [path === '/api/ban-do']
     );

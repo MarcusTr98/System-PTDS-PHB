@@ -454,16 +454,6 @@ main .login-panel .stack-form {
   grid-column: 1/-1;
   min-width: 0;
 }
-#device-list article {
-  display: grid;
-  gap: 6px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--line);
-  overflow-wrap: anywhere;
-}
-#device-list button {
-  justify-self: start;
-}
 #unclaimed {
   margin: 16px 0;
   padding: 14px 18px;

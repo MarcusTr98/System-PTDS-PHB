@@ -84,10 +84,15 @@ function shell() {
         .filter((u) => u.endsWith('.css'))
         .map((url) => '<link rel="stylesheet" href="' + url + '">')
         .join('\n');
+      // Discover static entry dependencies without waiting for the main module to download.
+      const preloads = entry.imports
+        .filter((file) => bundle[file]?.type === 'chunk')
+        .map((file) => '<link rel="modulepreload" href="/' + file + '">')
+        .join('\n');
       const html =
         read('index.html')
           .split('<body')[0]
-          .replace('</head>', styles + '</head>') +
+          .replace('</head>', styles + '\n' + preloads + '</head>') +
         '<body data-group="public"><script type="module" src="/' +
         entry.fileName +
         '"></script></body></html>';

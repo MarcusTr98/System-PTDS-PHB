@@ -6,6 +6,12 @@ test('Render requires HTTPS preview and a direct Neon URL',()=>{
     RENDER_EXTERNAL_URL:'https://test.onrender.com',
     DATABASE_URL:'postgresql://u:p@ep-abc.ap-southeast-1.aws.neon.tech/neondb?sslmode=require'};
   assert.equal(configurePreview(env),true);
+  assert.equal(env.DUTY_PHONE,undefined);
+  for(const DUTY_PHONE of [undefined,'0900000001']){
+    const ward={...env,DUTY_PHONE,RENDER_EXTERNAL_URL:'https://ptds-hongbang.onrender.com'};
+    configurePreview(ward);
+    assert.equal(ward.DUTY_PHONE,'0907640098');
+  }
   assert.equal(configurePreview({...env,HB_PREVIEW_PASSWORD:'old'}),true);
   assert.match(env.DATABASE_URL,/sslmode=verify-full/);
   assert.throws(()=>configurePreview({...env,MFA_KEY:''}));

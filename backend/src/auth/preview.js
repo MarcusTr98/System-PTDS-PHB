@@ -44,6 +44,7 @@ export function configurePreview(env) {
   )
     throw Error('Thiếu cấu hình bảo vệ bản thử Render.');
   env.APP_PUBLIC_URL = origin.origin;
+  if (origin.hostname === 'ptds-hongbang.onrender.com') env.DUTY_PHONE = '0907640098';
   env.DATABASE_URL = neonUrl(env.DATABASE_URL).href;
   return true;
 }

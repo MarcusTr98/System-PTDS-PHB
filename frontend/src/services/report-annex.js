@@ -1,3 +1,4 @@
+import { coordinationSummary } from './coordination.js';
 export const indicators = {
   deceased: 'Người tử vong',
   missing: 'Người mất tích',
@@ -6,7 +7,7 @@ export const indicators = {
   infrastructure: 'Công trình hạ tầng bị hỏng',
   assetMillions: 'Thiệt hại tài sản (triệu đồng)',
 };
-export function annex(groups, form) {
+export function annex(groups, form, coordination = []) {
   const losses = [],
     resources = [],
     journal = [],
@@ -62,6 +63,34 @@ export function annex(groups, form) {
     }
   }
   const sheets = {};
+  if (coordination.length) {
+    const time = (value) =>
+      value ? new Date(value).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }) : '';
+    const { units, total, completed, pending } = coordinationSummary(coordination);
+    lines.push(
+      'Phối hợp đơn vị · ' +
+        units +
+        ' đơn vị, ' +
+        total +
+        ' đề nghị, ' +
+        completed +
+        ' đã ghi kết quả, ' +
+        pending +
+        ' chờ kết quả.'
+    );
+
+    sheets['Phối hợp'] = [
+      ['Đơn vị', 'Mã tin', 'Thời điểm', 'Đề nghị', 'Kết quả', 'Cập nhật'],
+      ...coordination.map((r) => [
+        r.unit_name,
+        r.ticket_id || '',
+        time(r.created_at),
+        r.request,
+        r.result || 'Chưa có kết quả',
+        time(r.finished_at),
+      ]),
+    ];
+  }
   if (losses.length) {
     const totals = Object.keys(indicators).map((key, i) => {
       const values = losses

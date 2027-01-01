@@ -6,6 +6,8 @@
     "start:shared": "node backend/src/maintenance/shared-neon.js",
     "preview:readonly": "node backend/src/maintenance/preview-neon-readonly.js",
     "start": "node backend/src/start.js",
+    "demo:ngap": "HB_WIFI=1 node backend/src/contest.js flood",
+    "demo:chay": "HB_WIFI=1 node backend/src/contest.js fire",
     "demo:wifi": "HB_WIFI=1 node backend/src/contest.js",
     "demo:save": "node backend/src/maintenance/contest-reset.js save",
     "demo:restore": "node backend/src/maintenance/contest-reset.js restore",

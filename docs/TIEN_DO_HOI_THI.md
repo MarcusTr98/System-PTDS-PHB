@@ -59,7 +59,7 @@ Tích khi đã kiểm chứng. P1 bắt buộc, P2 quan trọng, P3 nâng cao. D
 
 ## B · Dữ liệu
 
-- [ ] B01  Tổ dân phố
+- [x] B01  Tổ dân phố
 - [ ] B02  Ranh giới và tọa độ
 - [ ] B03  UBND
 - [ ] B04  Ban CHQS
@@ -67,17 +67,17 @@ Tích khi đã kiểm chứng. P1 bắt buộc, P2 quan trọng, P3 nâng cao. D
 - [ ] B06  Trạm y tế
 - [ ] B07  Điểm sơ tán, sức chứa và phụ trách
 - [ ] B08  Tủ cứu hộ và thiết bị
-- [ ] B09  Điểm ngập
-- [ ] B10  Nguy cơ cháy nổ
+- [x] B09  Điểm ngập
+- [x] B10  Nguy cơ cháy nổ
 - [ ] B11  Cây đổ, sạt lở
 - [ ] B12  Hai lãnh đạo độc lập lập và duyệt
 - [ ] B13  Trực ban
 - [ ] B14  Tổ trưởng đúng địa bàn
 - [ ] B15  Dân quân
-- [ ] B16  Đơn vị phối hợp
-- [ ] B17  Lực lượng huy động
-- [ ] B18  Phương tiện
-- [ ] B19  Vật tư
+- [x] B16  Đơn vị phối hợp · 14 hồ sơ có nguồn, 13 địa chỉ. Chờ bổ sung thông tin thực địa.
+- [x] B17  Lực lượng huy động
+- [x] B18  Phương tiện
+- [x] B19  Vật tư
 - [ ] B20  Bài giới thiệu
 - [ ] B21  Tin và ảnh hoạt động
 - [ ] B22  Cảnh báo thời tiết mẫu
@@ -90,9 +90,9 @@ Tích khi đã kiểm chứng. P1 bắt buộc, P2 quan trọng, P3 nâng cao. D
 - [ ] B29  Mẫu tổng hợp
 - [ ] B30  Ảnh hiện trường
 
-- [ ] B31 Ngập lụt · 5 tổ, 8 điểm, 20 tin gồm 6 cần hỗ trợ trong đó 2 khẩn, 3 điểm trú, 85/120 người đã sơ tán, 3 lệnh, 45 người huy động, 2 nhiệm vụ mở.
-- [ ] B32 Cháy · 1 điểm, 5 tin, 8 hộ, 3 người cần hỗ trợ, 25 người cần sơ tán, 4 đơn vị, 2 lệnh, 30 người huy động.
-- [ ] B33 Tách dữ liệu đầu kỳ, phát sinh trực tiếp và kết quả đối chiếu. Không tạo trước kết quả biểu diễn.
+- [x] B31 Ngập lụt · 5 tổ, 8 điểm, 20 tin gồm 6 cần hỗ trợ trong đó 2 khẩn, 3 lệnh nháp, dự kiến 45 người huy động và 120 người sơ tán.
+- [x] B32 Cháy · 1 điểm, 5 tin, 8 hộ theo phương án, 3 người cần hỗ trợ, dự kiến sơ tán 25 người, 4 đơn vị, 2 lệnh nháp, dự kiến huy động 30 người.
+- [x] B33 Tách dữ liệu đầu kỳ, phát sinh trực tiếp và kết quả đối chiếu. Không tạo trước kết quả biểu diễn.
 
 ## C · Thuyết trình và tình huống
 
@@ -106,9 +106,9 @@ Tích khi đã kiểm chứng. P1 bắt buộc, P2 quan trọng, P3 nâng cao. D
 - [ ] C08  Quy trình điều hành
 - [ ] C09  Dẫn vào tình huống
 - [ ] C10  Hiệu quả và nhân rộng
-- [ ] C11  PPTX nhận diện đơn vị
-- [ ] C12  Lời thuyết trình
-- [ ] C13  Lời chuyển slide sang phần mềm
+- C11 · Bỏ yêu cầu làm slide. Trình bày trực tiếp trên phần mềm.
+- [x] C12  Đã soạn [lời dẫn và thao tác từng vai](KICH_BAN_NOI_VA_THAO_TAC.md).
+- [x] C13  Đã viết lời chuyển giữa các màn hình thao tác.
 - [ ] C14  Sơ đồ nghiệp vụ
 - [ ] C15  QR trình chiếu
 - [ ] C16  Ảnh dự phòng
@@ -125,7 +125,7 @@ Tích khi đã kiểm chứng. P1 bắt buộc, P2 quan trọng, P3 nâng cao. D
 
 ## Thứ tự dự kiến
 
-Kịch bản và đầu ra → môi trường → dữ liệu nền → QR và GPS → trực ban và lệnh → hiện trường → nhật trình và trình chiếu → báo cáo → dữ liệu hai tình huống → kiểm thử → PPTX → tổng duyệt. Triển khai nhóm A trước theo yêu cầu.
+Kịch bản và đầu ra → môi trường → dữ liệu nền → QR và GPS → trực ban và lệnh → hiện trường → nhật trình và trình chiếu → báo cáo → dữ liệu hai tình huống → kiểm thử → khớp lời dẫn với thao tác → tổng duyệt. Triển khai nhóm A trước theo yêu cầu.
 
 ## Nhật ký kiểm chứng · đợt QR
 
@@ -203,3 +203,119 @@ Các dấu tích tại đây ghi nhận từng phép thử. Danh sách A ở đ�
 - Chỉ chuyển tệp công khai `backups/wifi/HongBang.cer` trực tiếp sang thiết bị thử được phép. Đối chiếu dấu vân tay từ `node tests/contest-wifi.js` trước khi tin cậy. Không gửi khóa riêng. Gỡ chứng chỉ khỏi thiết bị sau buổi thử. Khi IP thay đổi hoặc chứng chỉ sắp hết hạn, khởi động lại và kiểm tra chứng chỉ mới.
 - Mở Tổng quan → Hiện QR báo tin. Lấy lại ảnh QR khi đổi mạng hoặc sự kiện. Nếu thiết bị không tin cậy HTTPS, không bỏ qua cảnh báo. Kiểm tra Wi-Fi có cho phép liên lạc giữa các thiết bị và tường lửa Mac có cho phép kết nối đến ứng dụng hay không.
 - Dùng `npm run demo:save` để lưu kịch bản từ hồ sơ chuẩn. Giữ tệp khóa .env.backup ở nơi an toàn. Chạy `npm run demo:restore -- <mã-bản-lưu>` để tạo cơ sở dữ liệu mới. Bản đã kiểm tra có mã `2366c9dd513340be8046c323aa96eb5d`. Dùng `npm run demo:wifi -- <tên-cơ-sở-dữ-liệu-phục-hồi>` để tập trên bản sao. Dừng và chạy lại không kèm tên để trở về bản chuẩn.
+
+## Đơn vị phối hợp · 049
+
+Vào Địa bàn và cứu hộ → Đơn vị phối hợp. Quản trị, trưởng ban và chỉ huy phó được sửa danh mục. Cán bộ tra cứu thông tin chung. BCH xem liên hệ, ghi đề nghị và kết quả. Từ Tin cần hỗ trợ chọn Chọn đơn vị phối hợp để gắn mã tin. Gợi ý cháy hoặc ngập dựa trên loại sự cố. Không gửi thông báo hoặc gọi tự động.
+
+- Đã nhập công an, tám điểm trạm y tế theo phụ lục Công báo tháng 4/2026, điện lực, môi trường, thoát nước, UBND phường và đội PCCC khu vực 1. Nguồn nằm trên từng thẻ. Trụ sở không xác định vị trí phương tiện hay nơi trực.
+- Chưa có địa chỉ đội PCCC, danh sách đơn vị vận chuyển và sơ tán, điện thoại, người phụ trách, quân số, vật tư, phương tiện, tọa độ và ngày xác minh thực địa. Kiểm tra lại địa chỉ các điểm trạm sau quyết định điều chỉnh tháng 5/2026. Chỉ chuyển sang Sẵn sàng khi đã xác nhận.
+- Ghi nhận theo sự kiện không có mã tin chỉ xuất ở phạm vi toàn phường. Báo cáo theo tổ lấy đề nghị gắn tin thuộc tổ đã chọn. Không cộng đề nghị vào số người huy động.
+
+### Tra cứu đơn vị hỗ trợ trên cổng người dân
+
+- [x] Ưu tiên y tế khi tra cứu chung, ưu tiên nhóm phù hợp khi mở từ sự cố.
+- [x] Tách số công khai khỏi liên hệ nội bộ, kiểm tra quyền khách và HTTPS trên bản hội thi.
+- [x] Nhúng bản đồ theo địa chỉ khi người dân chọn xem, gợi ý gọi khi báo cần hỗ trợ và khi nhận biên nhận.
+- [ ] Xác minh số công khai từng đơn vị và đối chiếu vị trí bản đồ trên điện thoại thật.
+
+### Danh bạ và thao tác báo tin
+
+- [x] Thay hộp chọn sự cố bằng nút chọn, cho tích nhiều nhu cầu và gửi kèm lời nhắn. Giữ nhãn trên dữ liệu sự kiện, bỏ nhãn chung trên cổng và biểu mẫu.
+- [x] Bổ sung số liên hệ công khai cho UBND, Công an, Điện lực, Môi trường, Thoát nước và điểm y tế số 2. Nguồn lưu trong migration 051 và 052. Đây là số liên hệ theo tài liệu công khai, chưa gọi xác nhận.
+- [ ] Đối chiếu điểm y tế 1, 3, 4, 5, 6, 7, 8 và đội PCCC khu vực 1. [Danh sách Sở Y tế trang 27](https://cdn.haiphong.gov.vn/gov-hpg/6530/tintuc/2025/10/danh-sach-tiem-chung-den-11.10.2025638959680789197755.pdf#page=27) ghi địa chỉ khác cho 1, 3 và số thứ tự khác cho 119B Hùng Vương, 92 Nguyễn Trung Thành. Số tại 72 Hùng Duệ Vương khác [hồ sơ năm 2026](https://cdn.haiphong.gov.vn/gov-hpg/6530/tintuc/2026/8/thong-bao-dap-ung-gsp-tram-y-te-phuong-hong-bang639231543652736507.pdf).
+- [ ] Kiểm tra tọa độ 14 đơn vị tại thực địa. Bản đồ tìm theo địa chỉ chỉ dùng tham khảo.
+
+### Đối chiếu Google Maps · 053
+
+- [x] Tra 14 đơn vị, lưu 3 ghim trùng tên và địa chỉ vào danh mục nội bộ. Chưa xác minh thực địa.
+- [ ] Đối chiếu 11 đơn vị còn lại trước khi nhập ghim. Cổng người dân vẫn tìm theo địa chỉ.
+
+| Đơn vị | Địa chỉ trong danh mục | Kết quả |
+|---|---|---|
+| [Công an phường Hồng Bàng](https://www.google.com/maps?cid=10219153392061056039) | 88 Điện Biên Phủ | Google ghi 98, danh mục ghi 88 Điện Biên Phủ. |
+| [Điểm Trạm Y tế Hồng Bàng số 1](https://www.google.com/maps?cid=14894327489489640612) | 109 Điện Biên Phủ | Tên trên ghim là Trạm Y tế Minh Khai. |
+| [Điểm Trạm Y tế Hồng Bàng số 2](https://www.google.com/maps?cid=12852583359818420903) | 38 Đinh Tiên Hoàng | Tên trên ghim là Trạm Y tế Hoàng Văn Thụ. |
+| [Điểm Trạm Y tế Hồng Bàng số 3](https://www.google.com/maps/search/?api=1&query=%C4%90i%E1%BB%83m+Tr%E1%BA%A1m+Y+t%E1%BA%BF+H%E1%BB%93ng+B%C3%A0ng+s%E1%BB%91+3%2C+48+Phan+B%E1%BB%99i+Ch%C3%A2u%2C+ph%C6%B0%E1%BB%9Dng+H%E1%BB%93ng+B%C3%A0ng%2C+H%E1%BA%A3i+Ph%C3%B2ng) | 48 Phan Bội Châu | Chưa có ghim khớp. |
+| [Điểm Trạm Y tế Hồng Bàng số 4](https://www.google.com/maps?cid=16087432922685520628) | 72 Hùng Duệ Vương | Ghim mang tên Thượng Lý. |
+| [Điểm Trạm Y tế Hồng Bàng số 5](https://www.google.com/maps?cid=1266886515979783799) | 54 Hàm Nghi | Ghim cũng mang tên Thượng Lý, cần phân biệt với điểm 4. |
+| [Điểm Trạm Y tế Hồng Bàng số 6](https://www.google.com/maps?cid=14837370646011406614) | 05 Phạm Phú Thứ | Đã lưu 20.86015, 106.674124. |
+| [Điểm Trạm Y tế Hồng Bàng số 7](https://www.google.com/maps/search/?api=1&query=%C4%90i%E1%BB%83m+Tr%E1%BA%A1m+Y+t%E1%BA%BF+H%E1%BB%93ng+B%C3%A0ng+s%E1%BB%91+7%2C+119B+H%C3%B9ng+V%C6%B0%C6%A1ng%2C+ph%C6%B0%E1%BB%9Dng+H%E1%BB%93ng+B%C3%A0ng%2C+H%E1%BA%A3i+Ph%C3%B2ng) | 119B Hùng Vương | Chưa có ghim khớp. |
+| [Điểm Trạm Y tế Hồng Bàng số 8](https://www.google.com/maps/search/?api=1&query=%C4%90i%E1%BB%83m+Tr%E1%BA%A1m+Y+t%E1%BA%BF+H%E1%BB%93ng+B%C3%A0ng+s%E1%BB%91+8%2C+92+Nguy%E1%BB%85n+Trung+Th%C3%A0nh%2C+ph%C6%B0%E1%BB%9Dng+H%E1%BB%93ng+B%C3%A0ng%2C+H%E1%BA%A3i+Ph%C3%B2ng) | 92 Nguyễn Trung Thành | Kết quả trả về địa chỉ khác. |
+| [Công ty Điện lực Hải Phòng](https://www.google.com/maps/search/?api=1&query=C%C3%B4ng+ty+%C4%90i%E1%BB%87n+l%E1%BB%B1c+H%E1%BA%A3i+Ph%C3%B2ng%2C+09+Tr%E1%BA%A7n+H%C6%B0ng+%C4%90%E1%BA%A1o%2C+ph%C6%B0%E1%BB%9Dng+H%E1%BB%93ng+B%C3%A0ng%2C+H%E1%BA%A3i+Ph%C3%B2ng) | 09 Trần Hưng Đạo | Chưa có ghim khớp. |
+| [Công ty TNHH MTV Môi trường đô thị Hải Phòng](https://www.google.com/maps?cid=13309634049195175525) | 01 Lý Tự Trọng | Đã lưu 20.8647572, 106.6865125. |
+| [Công ty TNHH MTV Thoát nước Hải Phòng](https://www.google.com/maps?cid=2863929417433116081) | 01 Lý Tự Trọng | Google ghi 1A, danh mục ghi 1 Lý Tự Trọng. |
+| [UBND phường Hồng Bàng](https://www.google.com/maps?cid=3162583033850401365) | 01 Đinh Tiên Hoàng | Đã lưu 20.8638851, 106.6826716. |
+| [Đội Cảnh sát PCCC và CNCH khu vực 1](https://www.google.com/maps/search/?api=1&query=%C4%90%E1%BB%99i+C%E1%BA%A3nh+s%C3%A1t+PCCC+v%C3%A0+CNCH+khu+v%E1%BB%B1c+1%2C+H%E1%BA%A3i+Ph%C3%B2ng) | Chưa có | Thiếu địa chỉ trụ sở để đối chiếu. |
+
+## Điều phối và báo cáo sau đợt 053
+
+- [x] Bản đồ theo bộ lọc dùng toàn bộ ghim, tách vị trí người báo với hiện trường. Ưu tiên nhóm phù hợp, xếp theo khoảng cách trong nhóm và đưa đơn vị tạm ngừng xuống cuối.
+- [x] Gọi từ hộp thoại, ghi đề nghị và kết quả vào hồ sơ tin. Lọc các đề nghị chưa có kết quả.
+- [x] Bảng chỉ huy chỉ nhận số tổng hợp phối hợp. Báo cáo phân biệt số đơn vị với số đề nghị và số chờ kết quả. Đối soát theo mã tin trên dữ liệu thử.
+- [x] Tọa độ công khai phải được chọn riêng. Đã kiểm tra danh bạ khách 14 đơn vị, 0 ghim công khai, API nội bộ trả 403 cho khách.
+- [x] Lint, build, 46 kiểm thử, 144 lượt kiểm tra quyền, Chromium, Firefox, WebKit, cài sạch, QR và đối chiếu Word, Excel trên dữ liệu tạm. Chưa nghiệm thu điện thoại và máy chiếu thật.
+- [ ] Chạy thử [kịch bản 15 phút](KICH_BAN_NOI_VA_THAO_TAC.md) trên thiết bị thật. Không cần slide.
+
+## Phiếu duyệt dữ liệu
+
+Đối chiếu bản hội thi trên Mac, không ghi dữ liệu mới. B31–B32 đã duyệt và seed riêng. Không cộng các số này vào dữ liệu hiện tại.
+
+| Nhóm | Đã có | Cần duyệt hoặc bổ sung |
+|---|---|---|
+| Địa bàn | 38 tổ, 38 ghim, chưa có đa giác ranh giới | Tệp ranh giới chính thức, nguồn và ngày xác nhận. Không tự suy ranh giới từ ghim. |
+| Nhân sự | 79 hoạt động gồm 2 chỉ huy, 38 tổ trưởng, 38 thường trực dân sự, 1 IT | Chốt ca trực, người lập và người duyệt riêng, đầu mối từng tổ, lực lượng và phương tiện có thể huy động. |
+| Sơ tán | THPT Hồng Bàng 900, THPT Lương Thế Vinh 600, Vinschool Imperia 1.000, THPT Lê Hồng Phong 700 | Xác nhận sức chứa từng điểm, người quản lý và các tổ được phân về. Chưa có liên kết người quản lý hoặc tổ. |
+| Cứu hộ | 9 tủ, 18 dòng vật tư, 9 tủ chưa kiểm kê | Kiểm đếm theo tủ, tình trạng, người phụ trách, ngày kiểm tra. |
+| Phối hợp | 14 đơn vị, 6 số công khai, 3 tọa độ nội bộ | Duyệt riêng từng ghim công khai. Bổ sung 8 số, 11 tọa độ và lực lượng vận chuyển, sơ tán. Xác nhận năng lực và nơi trực. |
+| Tình huống | 2 sự kiện, 7 lệnh, 9 tin, 14 lượt ghi nhận sơ tán, chưa có phiên bản báo cáo lưu kho | B31–B33 đã duyệt. Cần đối chiếu mẫu báo cáo khi tổng duyệt. Tách bản sao, không tạo sẵn kết quả. |
+
+## Seed theo bốn nhóm đã duyệt
+
+- [x] Sao lưu mã hóa bản gốc. Khôi phục sang hai database riêng và đối chiếu mỗi bản có 79 cán bộ hoạt động, 4 điểm, 2 sự kiện, 7 lệnh, 9 tin trước khi seed.
+- [x] Công khai đúng ba ghim đã duyệt. API khách bản gốc có 14 đơn vị, 3 ghim. Không thay đổi số điện thoại hay trạng thái xác minh.
+- [x] Bản ngập và cháy đã qua kiểm tra số điểm, số tin, lệnh nháp và quân số dự kiến. Chạy lại không tạo bản ghi trùng.
+- [x] Bản đồ mở ở nền đường phố. Kiểm thử tham số nhúng bản đồ điểm sơ tán, danh bạ, chuyển lớp bản đồ chung, mạng yếu và QR. Kiểm tra quyền đạt 144 lượt. Chromium, Firefox và WebKit đạt kiểm tra giao diện mô phỏng.
+
+- [x] Đối soát chỉ đọc bằng `node tests/verify-scenarios.js` trước buổi chạy. Bản gốc giữ 38 tổ, 79 cán bộ hoạt động, 4 điểm có sức chứa 600, 700, 900, 1.000, 2 sự kiện, 7 lệnh, 9 tin. Bản sao có thêm tác giả giả định bất hoạt, không có tài khoản, để phân biệt lệnh nháp với lệnh do người thật lập.
+- [x] Xác nhận trang chủ và tên sự kiện qua API khách ở cả ba cổng. Mỗi bản công khai 14 đơn vị và 3 ghim, không lộ lực lượng giả định. API nội bộ từ chối khách. Đạt 46 kiểm thử tự động và HTTPS khách trên Mac.
+- [ ] Khi tổng duyệt ngập, chọn 3 điểm trú, đối chiếu mốc 85/120 người và 2 nhiệm vụ còn mở nếu đạt. Không ghi sẵn kết quả. Các điểm nguy cơ mới ở trạng thái chờ xác minh.
+- [ ] Thử quét QR và GPS trên điện thoại thật khi chuyển bản chạy Wi-Fi. Chưa xác minh vị trí ngoài thực địa.
+
+### Chọn bản trên Mac
+
+| Bản | Mở trên Mac | Khởi động lại khi đã dừng |
+|---|---|---|
+| Gốc | [3001](http://localhost:3001) | `npm run demo:wifi` |
+| Ngập giả định | [3101](http://localhost:3101) | `node backend/src/contest.js flood` |
+| Cháy giả định | [3102](http://localhost:3102) | `node backend/src/contest.js fire` |
+
+Hai cổng xem trước chỉ nghe trên máy Mac. Dùng hồ sơ trình duyệt riêng để tránh cookie đăng nhập cùng tên trên localhost. Muốn dùng QR điện thoại cho một kịch bản, dừng bản Wi-Fi và bản xem trước tương ứng, rồi chạy `npm run demo:ngap` hoặc `npm run demo:chay`. Lấy lại QR tại cổng 3001. Mỗi lần chỉ chạy một bản Wi-Fi. Khi xong, dừng bản đó và chạy `npm run demo:wifi` để trở về gốc.
+
+Hai bản sao đã chuyển sự kiện cũ sang lịch sử chỉ trong bản sao. Dữ liệu gốc giữ nguyên trạng thái sự kiện. Tệp .env.scenarios.local trên Mac lưu tên hai bản riêng. Các lệnh bật ứng dụng không seed lại. Chỉ dùng phép kiểm tra số liệu ban đầu trước khi có giao dịch mới.
+
+## Tổng duyệt ngập lụt qua Wi-Fi
+
+- [x] Chuyển Wi-Fi và cổng 3001 sang bản ngập. Đã dừng cổng xem trước 3101. Bản cháy vẫn mở ở 3102. Khi cần trở lại bản gốc, dừng tiến trình ngập và chạy `npm run demo:wifi`.
+- [x] Giải mã lại ảnh QR của sự kiện ngập, kiểm tra đường dẫn mở biểu mẫu đúng ID. Đã xác minh HTTPS trên máy Mac bằng chứng chỉ cục bộ.
+- [x] Kiểm thử trên cơ sở dữ liệu tạm. Giải mã QR trình chiếu ở ba kích thước, 30 tin đồng thời và 1 tin khẩn qua mạng chậm mô phỏng, ghi nhận vị trí, tiếp nhận, xác minh, chỉ đạo, duyệt lệnh, cập nhật và báo cáo.
+- [x] Mở lại bản chốt thử nghiệm, kiểm tra mã tin, lệnh và nhiệm vụ, kết quả phối hợp trong Word và Excel. Bộ 31 tin thử tách riêng khỏi 20 tin đầu kỳ của bản Wi-Fi.
+- [x] Kiểm tra giao diện Chromium, Firefox, WebKit và thao tác mất mạng, kết nối lại. Lint, build và 46 kiểm thử tự động đạt.
+- [ ] Điện thoại thật quét QR, cấp quyền GPS, xác nhận vị trí và gửi. Trực ban đối chiếu tin mới ở đầu danh sách. Chưa thay người dùng xác nhận bước này.
+- [x] 144 lượt kiểm tra quyền đọc và ghi đạt. Cài mới trên database tạm, kiểm tra phạm vi báo cáo trước khi xuất, duyệt lệnh độc lập, kiểm đếm và gửi lại khi có mạng.
+- [x] Kiểm tra lại HTTPS với CHECK_FLOOD_QR=1. Tệp giao diện đang phục vụ khớp bản build. Ảnh QR khớp ID sự kiện ngập và đường dẫn báo tin. Tại lần đối chiếu này, bản ngập còn 20 tin đầu kỳ và chưa có tin mới.
+- [x] Đọc lại tất cả XML trong hai tệp báo cáo thử. Word và Excel đều có nhãn diễn tập, 31 tin, 1 tin khẩn và kết quả phối hợp.
+
+### Tối ưu gói triển khai và kiểm tra lại
+
+- [x] Sao lưu hai ảnh JPG trước khi chuyển sang WebP, dọn tệp .DS_Store. Giữ lịch sử migration và bản sao dữ liệu.
+- [x] Nạp CSS theo màn hình, tải song song các mô-đun sau khởi tạo danh mục, tạo sẵn Brotli và gzip theo mã băm nội dung. Kiểm tra giải nén khớp từng tệp và tài nguyên ngoại tuyến.
+- [x] Đo trên bản build với Brotli. HTML và tài nguyên tham chiếu trực tiếp giảm từ 18 xuống 12 tệp (267.366 xuống 255.824 byte). Gói ngoại tuyến giảm từ 1.303.883 xuống 1.062.601 byte. Không tính API và bản đồ trực tuyến.
+- [x] Build, lint, định dạng, 48/48 bài test, 144 lượt kiểm tra quyền, Chromium, Firefox, WebKit, mất mạng và kết nối lại. Thử 30 tin đồng thời và 1 tin khẩn, đối chiếu Word và Excel.
+- [x] Nâng cấp database tạm từ 032 và 041 đến 053. Kiểm thử cấu hình production và HTTPS Wi-Fi bản ngập trên Mac.
+- [ ] Đo thời gian tải thực tế trên máy chủ triển khai và kiểm tra quét QR, cấp quyền GPS trên điện thoại thật.
+
+### Truy cập nhanh trên cổng người dân
+
+- [x] Đặt Báo tình trạng và thông tin tiếp nhận ở đầu. Hiển thị bốn liên kết theo hai cột khi đủ chỗ, một cột trên điện thoại.
+- [x] Kiểm tra độ rộng 320, 360, 390, 768, 1024 và 1440 px trên Chromium, Firefox và WebKit. Kiểm tra vùng chạm, thứ tự bàn phím và mở biểu mẫu. Đối chiếu ảnh bản ngập ở 390 và 1440 px.

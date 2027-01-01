@@ -1,3 +1,7 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { promisify } from 'node:util';
+import { brotliCompress, constants, gzip } from 'node:zlib';
 import { defineConfig } from 'vite';
 import { transform } from 'lightningcss';
 import vue from '@vitejs/plugin-vue';
@@ -59,6 +63,22 @@ function shell() {
       );
       return 'export default ' + JSON.stringify(packed);
     },
+    async writeBundle({ dir }, bundle) {
+      if (this.meta.watchMode) return;
+      const output = join(dir, '.compressed');
+      await mkdir(output, { recursive: true });
+      for (const name of Object.keys(bundle)) {
+        if (!/\.(js|css|html|wasm|webmanifest)$/.test(name)) continue;
+        const raw = await readFile(join(dir, name));
+        if (raw.length <= 1024) continue;
+        const path = join(output, createHash('sha256').update(raw).digest('hex'));
+        const [br, gz] = await Promise.all([
+          promisify(brotliCompress)(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }),
+          promisify(gzip)(raw, { level: 9 }),
+        ]);
+        await Promise.all([writeFile(path + '.br', br), writeFile(path + '.gzip', gz)]);
+      }
+    },
     generateBundle(_, bundle) {
       for (const name of ['index.html', 'sw.js', 'src/services/outbox.js'])
         this.addWatchFile('frontend/' + name);
@@ -75,13 +95,21 @@ function shell() {
       }
       visit(entry.fileName);
       for (const file of Object.keys(bundle)) {
-        if (file.endsWith('.woff2') || /^assets\/hai-phong-[\w-]+\.jpg$/.test(file)) files.add(file);
+        if (file.endsWith('.woff2') || /^assets\/hai-phong-[\w-]+\.webp$/.test(file)) files.add(file);
       }
       const appUrls = Object.keys(bundle)
         .filter((file) => files.has(file))
         .map((file) => '/' + file);
+      const initial = new Set();
+      function collectInitial(chunk) {
+        if (!chunk || chunk.type !== 'chunk' || initial.has(chunk.fileName)) return;
+        initial.add(chunk.fileName);
+        for (const css of chunk.viteMetadata.importedCss) initial.add(css);
+        for (const child of chunk.imports) collectInitial(bundle[child]);
+      }
+      collectInitial(entry);
       const styles = appUrls
-        .filter((u) => u.endsWith('.css'))
+        .filter((u) => u.endsWith('.css') && initial.has(u.slice(1)))
         .map((url) => '<link rel="stylesheet" href="' + url + '">')
         .join('\n');
       // Discover static entry dependencies without waiting for the main module to download.
@@ -98,7 +126,7 @@ function shell() {
         '"></script></body></html>';
       const stable = {
         'style.css': stylesheets,
-        'background.jpg': 'frontend/assets/background.jpg',
+        'background.webp': 'frontend/assets/background.webp',
         'manifest.webmanifest': 'frontend/manifest.webmanifest',
         'icon-192.png': 'frontend/assets/icon-192.png',
         'icon-512.png': 'frontend/assets/icon-512.png',

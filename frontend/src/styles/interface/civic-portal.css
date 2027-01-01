@@ -22,7 +22,7 @@
   margin: 0;
 }
 .civic-banner {
-  background: #e6f6ff url('../../../assets/hai-phong.jpg') right 55% / 100% auto no-repeat;
+  background: #e6f6ff url('../../../assets/hai-phong.webp') right 55% / 100% auto no-repeat;
   padding-inline: var(--page-edge);
 }
 .civic-banner .public-brand {
@@ -224,7 +224,7 @@
   pointer-events: none;
   z-index: -1;
   height: min(100%, 54vw);
-  background: url('/background.jpg') center bottom / auto 200% no-repeat;
+  background: url('/background.webp') center bottom / auto 200% no-repeat;
   filter: grayscale(1) contrast(1.5);
   mix-blend-mode: screen;
   opacity: 0.105;
@@ -516,52 +516,70 @@
   font-size: 16px;
   line-height: 1.6;
 }
+#citizen-services {
+  container-type: inline-size;
+}
 .service-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 #public-home .service-grid :is(a, #citizen-status-open) {
   margin: 0;
   display: grid;
-  grid-template-columns: 24px 1fr;
-  gap: 6px 12px;
-  align-content: center;
+  grid-template-columns: 18px minmax(0, 1fr) 18px;
   align-items: center;
-  padding: 16px;
-  min-height: 104px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
+  gap: 0 8px;
+  padding: 12px 16px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 0;
   background: white;
   color: var(--civic-blue);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
   box-shadow: none;
 }
-#public-home .service-grid svg {
-  grid-row: 1;
-  grid-column: 1;
+#public-home .service-grid #citizen-status-open {
+  grid-column: 1/-1;
+  --btn-radius: 11px 11px 0 0;
 }
-#public-home .service-grid :is(a, #citizen-status-open) strong {
+#public-home .service-grid #citizen-status-open strong {
   font-size: 16px;
-  grid-column: 2;
 }
-#public-home .service-grid small {
+#citizen-intake-state {
   grid-column: 2;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--muted);
-}
-#public-home #citizen-status-open small {
+  font-size: 14px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
   color: white;
 }
+#public-home .service-grid a:nth-last-child(2) {
+  border-bottom-left-radius: 11px;
+}
+#public-home .service-grid a:last-child {
+  border-bottom-right-radius: 11px;
+}
 #public-home .service-grid a:hover {
-  border-color: var(--civic-blue);
   background: #eff6ff;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .service-grid a {
-    transition:
-      background-color 0.18s,
-      border-color 0.18s;
+#public-home .service-grid a:focus-visible {
+  z-index: 1;
+}
+@container (max-width: 560px) {
+  .service-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #public-home .service-grid a:nth-last-child(2) {
+    border-radius: 0;
+  }
+  #public-home .service-grid a:last-child {
+    border-bottom-left-radius: 11px;
   }
 }
 #public-sites {
@@ -587,9 +605,6 @@
   }
   .story-copy strong {
     font-size: 15px;
-  }
-  .service-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (min-width: 1000px) and (max-width: 1120px) {
@@ -740,18 +755,6 @@
     margin-top: 12px;
     padding-top: 12px;
     border-top: 1px solid var(--line);
-  }
-  .service-grid {
-    gap: 8px;
-  }
-  #public-home .service-grid :is(a, #citizen-status-open) {
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  #public-home .service-grid :is(a, #citizen-status-open) strong {
-    font-size: 15px;
   }
   .portal .site-footer {
     grid-template-columns: minmax(0, 1fr);

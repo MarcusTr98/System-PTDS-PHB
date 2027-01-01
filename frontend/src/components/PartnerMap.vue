@@ -1,0 +1,84 @@
+<script setup>
+import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { addStreetMap, mapSymbol } from '../maps/leaflet.js';
+const props = defineProps({ units: { type: Array, required: true }, ticket: Object });
+const host = ref(),
+  error = ref('');
+let map, layer, observer;
+const symbols = {
+  'Y tế': '✚',
+  'Công an': 'CA',
+  'Điện lực': 'ĐL',
+  'Môi trường': 'MT',
+  'Thoát nước': 'TN',
+  'PCCC và CNCH': 'CC',
+  'Chính quyền': 'UB',
+  'Vận chuyển và sơ tán': 'VC',
+};
+function render() {
+  if (!map) return;
+  layer.clearLayers();
+  const bounds = L.latLngBounds([]);
+  function pin(point, title, icon) {
+    const name = document.createElement('strong');
+    name.textContent = title;
+    L.marker(point, { icon, title, alt: title }).bindPopup(name).addTo(layer);
+    bounds.extend(point);
+  }
+  for (const r of props.units) {
+    const badge = document.createElement('span');
+    badge.textContent = symbols[r.category] || '•';
+    if (r.details.state === 'Tạm ngừng') badge.className = 'paused';
+    pin(
+      r.point,
+      [r.name, r.details.state, r.details.address].filter(Boolean).join(' · '),
+      L.divIcon({ className: 'unit-marker', html: badge, iconSize: [32, 32] })
+    );
+  }
+  if (props.ticket?.point) pin(props.ticket.point, props.ticket.label, mapSymbol('pin', '#a51d30'));
+  if (bounds.isValid()) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 16, animate: false });
+}
+onMounted(() => {
+  map = L.map(host.value, { scrollWheelZoom: false }).setView([20.86, 106.68], 14);
+  layer = L.layerGroup().addTo(map);
+  observer = new ResizeObserver(() => map?.invalidateSize());
+  observer.observe(host.value);
+  render();
+  addStreetMap(map, () => {
+    error.value = 'Chưa tải được nền đường. Đối chiếu địa chỉ trong danh sách.';
+  });
+});
+watch(() => [props.units, props.ticket], render);
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  map?.remove();
+  map = null;
+});
+</script>
+<template>
+  <div ref="host" class="partner-map" aria-label="Bản đồ đơn vị phối hợp"></div>
+  <p v-if="error" role="alert">{{ error }}</p>
+</template>
+<style scoped>
+.partner-map {
+  height: clamp(260px, 42vh, 480px);
+  isolation: isolate;
+  border-radius: 12px;
+  background: #eff8f8;
+}
+.partner-map :deep(.unit-marker span) {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--data-color);
+  color: white;
+  font: 600 14px system-ui;
+  height: 100%;
+  border: 2px solid white;
+  box-sizing: border-box;
+}
+.partner-map :deep(.unit-marker .paused) {
+  background: #475569;
+  border-style: dashed;
+}
+</style>

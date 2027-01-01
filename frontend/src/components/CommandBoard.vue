@@ -4,7 +4,7 @@ import { Monitor, RefreshCw, X } from 'lucide-vue-next';
 import UiButton from './UiButton.vue';
 import UiDialog from './UiDialog.vue';
 import { getData } from '../services/api.js';
-import { drawRoads } from '../maps/leaflet.js';
+import { addStreetMap } from '../maps/leaflet.js';
 const props = defineProps({ incident: String });
 const dialog = ref(),
   host = ref(),
@@ -83,8 +83,10 @@ async function reload() {
   if (busy.value || !map || document.hidden) return;
   busy.value = true;
   try {
-    const data = await getData('/api/chi-huy?incident=' + props.incident);
-    if (!map) return;
+    const currentMap = map,
+      currentId = props.incident;
+    const data = await getData('/api/chi-huy?incident=' + currentId);
+    if (map !== currentMap || currentId !== props.incident) return;
     snapshot.value = data;
     time.value = new Date().toLocaleTimeString('vi-VN');
     error.value = '';
@@ -103,12 +105,9 @@ async function open() {
   observer.observe(host.value);
   timer = setInterval(reload, 5000);
   void reload();
-  try {
-    const { default: lines } = await import('virtual:roads');
-    if (map) drawRoads(map, lines);
-  } catch {
+  addStreetMap(map, () => {
     error.value = 'Chưa tải được nền đường.';
-  }
+  });
 }
 function close() {
   clearInterval(timer);
@@ -142,6 +141,13 @@ onUnmounted(close);
         {{ title }}<strong class="data-value">{{ n }}</strong>
       </div>
     </div>
+    <p class="awaiting" v-if="snapshot">
+      Cần hỗ trợ chưa tiếp nhận ·
+      <strong class="data-value">{{
+        snapshot.rows.filter((r) => r.status === 'can_ho_tro' && !r.completed_at && !r.accepted_at)
+          .length
+      }}</strong>
+    </p>
     <div class="filters">
       <UiButton
         v-for="f in options"
@@ -155,6 +161,10 @@ onUnmounted(close);
         ><RefreshCw :size="18" aria-hidden="true" />Cập nhật</UiButton
       >
     </div>
+    <p v-if="snapshot?.coordination?.total" class="coordination-count">
+      Phối hợp · <strong class="data-value">{{ snapshot.coordination.units }}</strong> đơn vị ·
+      {{ snapshot.coordination.total }} đề nghị · {{ snapshot.coordination.pending }} chờ kết quả
+    </p>
     <div class="panes">
       <div ref="host" class="stage-map" aria-label="Bản đồ tổng hợp"></div>
       <section>
@@ -172,6 +182,11 @@ onUnmounted(close);
   </UiDialog>
 </template>
 <style scoped>
+.awaiting {
+  margin: 8px 0 0;
+  font-size: 16px;
+}
+
 dialog.command-stage {
   box-sizing: border-box;
   width: 100vw;
@@ -259,6 +274,12 @@ section p {
   }
   .panes {
     grid-template-columns: minmax(0, 3fr) minmax(320px, 2fr);
+  }
+  .coordination-count {
+    margin: 8px 0;
+  }
+  .coordination-count + .panes :is(.stage-map, section) {
+    height: max(280px, calc(100dvh - 392px));
   }
   .stage-map,
   section {

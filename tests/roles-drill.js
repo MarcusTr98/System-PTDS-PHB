@@ -28,12 +28,15 @@ try{
   await post(api,'su-kien/hien-tai',{name:'Diễn tập mưa lớn tại Hồng Bàng',type:'Mô phỏng'});
   const get=async path=>(await api.get(base+'/api/'+path)).json();
   const roles=['guest','admin','chihuypho','truongban','TO_TRUONG','THUONG_TRUC_DAN_SU'];
-  const common=['map','areas','areas/sites','areas/cabinets','workspaces'];
+  const common=['map','areas','areas/sites','areas/cabinets','areas/partners','workspaces'];
   const internal=['overview','rescue','orders','warnings','emergency','articles','reports','staff','system'];
   const checks=[],errors=[];
   const incidentId=(await get('su-kien/hien-tai')).data.id;
   const areaId=(await get('tong-quan')).areas[0].id;
+  const start=Date.now();
   for(const [i,role] of roles.entries()){
+    // Respect the shared per-IP visit limit when testing all pages on one host.
+    if(i===5)await new Promise(resolve=>setTimeout(resolve,Math.max(0,start+63000-Date.now())));
     const ctx=await browser.newContext({serviceWorkers:'block'});
     const req=ctx.request;
     const command=i>0&&i<4;
@@ -80,6 +83,15 @@ try{
     }
     const review=await req.post(base+'/api/nhan-tin/xu-ly',{data:{}});
     assert.equal(review.status(),command?400:403);
+    const partners=await req.get(base+'/api/partners');
+    checks.push([role,'partners GET',partners.status(),i?200:403]);
+    if(i){
+      const data=await partners.json();
+      assert.equal(data.manage,command);
+      assert.equal(data.rows.length,14);
+      if(!command)assert.ok(data.rows.every(r=>!('phone' in r.details)&&!('contact' in r.details)));
+    }
+    checks.push([role,'partners POST',(await req.post(base+'/api/partners',{data:{}})).status(),command?400:403]);
     const duty=base+'/api/truc-ban';
     const expected=command?200:403;
     const [id,move]=[randomUUID(),randomUUID()];
@@ -126,6 +138,10 @@ try{
       for(const v of views){
         await p.goto(base+'/#page/'+v);
         await p.waitForFunction(key=>document.body.dataset.page===key,v.split('/').pop(),{timeout:3000});
+        if(v==='areas/partners'){
+          await p.locator('.partners article').first().waitFor();
+          assert.equal(await p.getByRole('button',{name:'Thêm đơn vị'}).isVisible(),command);
+        }
         if(!i)assert.ok(await p.locator('.civic-banner').isVisible());
         if(i&&v===views[0]){
           if(width===360)await p.click('#mobile-more');
@@ -233,6 +249,7 @@ try{
           const root=({'public':'#public-site-list','areas/sites':'#site-operations','areas/cabinets':'#stock-list'})[v];
           if(root){
             const frame=p.locator(root+' iframe.school-map').first();
+            if(new URL(await frame.getAttribute('src')).searchParams.get('t')!=='m')throw Error('Thiếu nền đường phố');
             await frame.scrollIntoViewIfNeeded();
             await frame.contentFrame().getByText('Map loaded').waitFor();
             if(v==='public'){

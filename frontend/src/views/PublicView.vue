@@ -1,4 +1,8 @@
 <script setup>
+import PublicPartners from '../components/PublicPartners.vue';
+import HelpSuggestion from '../components/HelpSuggestion.vue';
+import { Hospital, ChevronRight } from 'lucide-vue-next';
+const supportBook = ref();
 import { fieldPhoto } from '../services/fieldPhoto.js';
 import { Camera, Trash2 } from 'lucide-vue-next';
 const reading = ref(false),
@@ -65,6 +69,7 @@ import { usePublicDirectory } from '../composables/usePublicDirectory.js';
 import PublicSite from '../components/PublicSite.vue';
 const {
   draft,
+  needs,
   receipt,
   retry,
   feedback,
@@ -95,9 +100,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
 </script>
 <template>
   <section id="public-home" class="public-home" data-view="public" :hidden="display.page !== 'public'">
-    <p id="exercise-note" :hidden="!exercise">
-      Diễn tập · Chỉ dùng dữ liệu mẫu. Không gọi thử các số khẩn cấp.
-    </p>
+    <p id="exercise-note" :hidden="!exercise">Chỉ gọi số khẩn cấp khi có sự cố thật.</p>
     <div class="emergency-row">
       <div class="call-hint"><PhoneCall :size="17" aria-hidden="true" /> Gọi khẩn cấp</div>
       <nav class="urgent-calls" aria-label="Gọi khẩn cấp">
@@ -128,9 +131,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
             ><svg aria-hidden="true" width="18" height="18"><use href="#call-icon" /></svg>115</b
           >Cấp cứu</a
         >
-        <span id="duty-example" :hidden="!exercise || !!duty"
-          >Trực ban phường · 09076400xx (số mẫu)</span
-        >
+        <span id="duty-example" :hidden="!exercise || !!duty">Trực ban phường · Chưa có số liên hệ</span>
       </nav>
     </div>
     <PortalNews>
@@ -138,24 +139,31 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
         <h2 id="services-title">Truy cập nhanh</h2>
         <nav aria-label="Truy cập nhanh" class="service-grid">
           <a href="#page/map/report" @click.prevent="open" id="citizen-status-open" data-tone="primary">
-            <RadioTower aria-hidden="true" :size="20" /><strong>Báo tình trạng</strong>
+            <RadioTower aria-hidden="true" :size="18" />
+            <strong>Báo tình trạng</strong>
             <small id="citizen-intake-state">{{ intake }}</small>
+            <ChevronRight aria-hidden="true" :size="18" />
           </a>
-          <a href="#page/map"
-            ><Map :size="20" aria-hidden="true" /><strong>Xem bản đồ</strong
-            ><small>Định vị và tìm đường</small></a
-          >
-          <a href="#public-sites" id="quick-sites" @click.prevent="show('public-sites')"
-            ><MapPin :size="20" aria-hidden="true" /><strong>Tìm điểm sơ tán</strong
-            ><small>Tra cứu địa điểm</small></a
-          >
-          <a href="#public-areas" id="quick-areas" @click.prevent="directory"
-            ><Building2 :size="20" aria-hidden="true" /><strong>Tra cứu tổ dân phố</strong
-            ><small>Tìm theo tên hoặc mã</small></a
-          >
+          <a href="#page/map">
+            <Map :size="18" aria-hidden="true" />Xem bản đồ
+            <ChevronRight aria-hidden="true" :size="18" />
+          </a>
+          <a href="#public-sites" id="quick-sites" @click.prevent="show('public-sites')">
+            <MapPin :size="18" aria-hidden="true" />Tìm điểm sơ tán
+            <ChevronRight aria-hidden="true" :size="18" />
+          </a>
+          <a href="#support-title" class="support-link" @click.prevent="supportBook.open()">
+            <Hospital :size="18" aria-hidden="true" />Điểm y tế và đơn vị hỗ trợ
+            <ChevronRight aria-hidden="true" :size="18" />
+          </a>
+          <a href="#public-areas" id="quick-areas" @click.prevent="directory">
+            <Building2 :size="18" aria-hidden="true" />Tra cứu tổ dân phố
+            <ChevronRight aria-hidden="true" :size="18" />
+          </a>
         </nav>
       </section>
     </PortalNews>
+    <PublicPartners ref="supportBook" />
     <Teleport defer to="#map-intake">
       <dialog
         @close="visible = false"
@@ -165,7 +173,6 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
         aria-labelledby="citizen-status-title"
         :hidden="!visible"
       >
-        <p v-if="exercise" class="exercise-intake">Diễn tập · Dữ liệu mẫu</p>
         <header>
           <h2 id="citizen-status-title">
             {{ display.group === 'staff' ? 'Báo hộ người dân' : 'Bạn và gia đình có an toàn không?' }}
@@ -174,6 +181,11 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
             Đóng
           </button>
         </header>
+        <p class="qr-context" v-if="qrId" role="status">
+          <strong class="data-value" v-if="qrId === incident">{{ intake }}</strong>
+          <span v-else-if="incident">Mã QR thuộc sự kiện khác. Hãy quét lại mã đang trình chiếu.</span>
+          <span v-else>{{ intake }}</span>
+        </p>
         <form
           ref="citizenForm"
           id="citizen-status-form"
@@ -191,15 +203,19 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
               toàn</label
             >
           </fieldset>
-          <label v-if="condition === 'can_ho_tro'"
-            >Sự cố cần hỗ trợ
-            <select v-model="draft.caseKind" aria-label="Sự cố cần hỗ trợ">
-              <option value="">Chưa rõ nguyên nhân</option>
-              <option>Cháy nổ</option>
-              <option>Ngập lụt</option>
-              <option>Khác</option>
-            </select>
-          </label>
+          <fieldset v-if="condition === 'can_ho_tro'" class="quick-report">
+            <legend>Sự cố cần hỗ trợ</legend>
+            <label v-for="kind in ['Cháy nổ', 'Ngập lụt', 'Khác', '']" :key="kind">
+              <input type="radio" name="incident-kind" v-model="draft.caseKind" :value="kind" />
+              {{ kind || 'Chưa rõ' }}
+            </label>
+          </fieldset>
+          <HelpSuggestion
+            v-if="condition === 'can_ho_tro'"
+            :kind="draft.caseKind"
+            :exercise="exercise"
+            @directory="supportBook.open($event)"
+          />
           <div v-if="!condition" class="case-actions">
             <UiButton type="button" data-tone="secondary" @click="chooseMap('fire')"
               ><MapPin :size="18" aria-hidden="true" />Báo cháy nổ</UiButton
@@ -274,6 +290,15 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
               Tôi đã kiểm tra vị trí sẽ gửi
             </label>
           </div>
+          <fieldset v-if="condition === 'can_ho_tro'" class="quick-report">
+            <legend>Cần giúp gì? (chọn nhiều nếu cần)</legend>
+            <label
+              v-for="need in ['Bị mắc kẹt', 'Có người bị thương', 'Cần sơ tán', 'Cần nước uống']"
+              :key="need"
+            >
+              <input type="checkbox" v-model="needs" :value="need" />{{ need }}
+            </label>
+          </fieldset>
           <UiAreaSelect
             id="citizen-area"
             v-model="draft['citizen-area']"
@@ -282,7 +307,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
           />
           <UiField
             id="citizen-landmark"
-            label="Địa chỉ hoặc mốc tại nơi cần báo"
+            label="Địa chỉ hoặc mốc (nếu cần)"
             autocomplete="off"
             v-model="draft['citizen-landmark']"
             :limit="200"
@@ -338,7 +363,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
             id="citizen-submit"
             :data-incident="incident || undefined"
             :busy="sending"
-            :disabled="sending || reading"
+            :disabled="sending || reading || (!!qrId && qrId !== incident)"
             >{{
               condition === 'can_ho_tro'
                 ? 'Gửi yêu cầu hỗ trợ'
@@ -361,6 +386,12 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
           <p>
             Giữ kín mã tra cứu <strong class="data-value">{{ receipt.code }}</strong>
           </p>
+          <HelpSuggestion
+            v-if="receipt.help && !condition"
+            :kind="receipt.kind"
+            :exercise="exercise"
+            @directory="supportBook.open($event)"
+          />
           <template v-if="!receipt.sent">
             <UiButton type="button" data-tone="primary" :busy="sending" @click="retry"
               >Thử gửi lại</UiButton
@@ -423,3 +454,84 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
     </section>
   </section>
 </template>
+
+<style scoped>
+.qr-context {
+  margin: 0 0 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.send-receipt .data-value {
+  overflow-wrap: anywhere;
+}
+
+#citizen-status-form .quick-report,
+.citizen-place {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.quick-report legend {
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+#citizen-status-form .quick-report label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  cursor: pointer;
+  padding: 8px;
+  border: 1px solid #d4e5ee;
+  border-radius: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.quick-report input {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin: 0;
+  accent-color: #00766e;
+}
+#citizen-status-form .quick-report label:has(:checked) {
+  background: #eff8f8;
+  border-color: #00766e;
+  color: #006861;
+  font-weight: 600;
+}
+.quick-report label:focus-within {
+  outline: 2px solid #0968ad;
+}
+.citizen-place > :is(p, label) {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.citizen-place > p:empty {
+  display: none;
+}
+#citizen-status-form .citizen-place button {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  white-space: normal;
+  height: auto;
+  padding: 8px;
+  gap: 6px;
+}
+#citizen-locate:only-of-type,
+.citizen-place:has(button[hidden]:last-of-type) #citizen-locate {
+  grid-column: 1/-1;
+}
+@media (min-width: 769px) {
+  #citizen-status-form .quick-report {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+</style>

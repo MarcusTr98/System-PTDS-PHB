@@ -80,7 +80,9 @@ async function handle(req, res) {
   if (path === '/api/branding' && req.method === 'GET') {
     const { UNIT_NAME, UNIT_LOGO, UNIT_COLOR } = process.env;
     return json(res, 200, {
-      qrOrigin: wifi?.origin,
+      qrOrigin:
+        wifi?.origin ??
+        (!preview && process.env.NODE_ENV === 'production' ? process.env.APP_PUBLIC_URL : undefined),
       readOnly,
       contest,
       unit: UNIT_NAME,

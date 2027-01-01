@@ -7,7 +7,8 @@ import AlertBell from '../components/AlertBell.vue';
 import { logout } from '../services/admin.js';
 import { useApplication } from '../composables/useApplication.js';
 useApplication();
-import { computed } from 'vue';
+import { computed, defineAsyncComponent } from 'vue';
+const PartnersView = defineAsyncComponent(() => import('../views/PartnersView.vue'));
 import PortalTools from '../components/PortalTools.vue';
 import { portalSearch, goToSection } from '../services/portal.js';
 const citizen = computed(() => !display.group || display.group === 'public');
@@ -186,6 +187,13 @@ function navigation(key, mobile = false) {
               @click="display.closeDrawer?.()"
               href="#page/areas/cabinets"
               >Tủ cứu hộ tại cầu</a
+            >
+            <a
+              data-section="partners"
+              :aria-current="display.page === 'partners' ? 'page' : undefined"
+              @click="display.closeDrawer?.()"
+              href="#page/areas/partners"
+              >Đơn vị phối hợp</a
             >
           </UiTabs>
         </UiDropdown>
@@ -376,6 +384,7 @@ function navigation(key, mobile = false) {
         <OrdersView />
         <SitesView />
         <AreasView />
+        <PartnersView v-if="display.page === 'partners'" />
         <CabinetsView />
         <SystemView />
         <StaffView /><DirectoryEditor />

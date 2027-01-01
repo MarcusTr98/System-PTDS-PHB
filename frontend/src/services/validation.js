@@ -90,6 +90,8 @@ function message(field) {
     return 'Nhập tối đa ' + field.maxLength + ' ký tự.';
   if (field.minLength > 0 && v.length < field.minLength)
     return 'Nhập ít nhất ' + field.minLength + ' ký tự.';
+  if (field.id === 'partner-public-phone' || field.id === 'partner-phone')
+    return state.patternMismatch ? 'Nhập số liên hệ đúng định dạng, không dùng khoảng trắng.' : '';
   if (field.id === 'citizen-callback')
     return /^(?:0|\+84)[1-9]\d{8,9}$/.test(v.replace(/[ .-]/g, ''))
       ? ''

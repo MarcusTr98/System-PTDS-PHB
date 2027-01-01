@@ -1,3 +1,4 @@
+import {checkPublicPartners} from './partner-drill.js';
 import assert from 'node:assert/strict';
 import {checkContest} from './contest-browser.js';
 import {checkCatalog} from './catalog-drill.js';
@@ -118,6 +119,7 @@ try{
   await page.setViewportSize({width:360,height:820});
   await page.locator('.portal-nav').getByText('Thông báo',{exact:true}).click();
   await page.waitForSelector('#ward-notices:focus');
+  await checkPublicPartners(page);
   await page.click('#quick-areas');
   await page.waitForSelector('#public-areas:modal');
   const centered = await page.locator('#public-areas').evaluate(el=>{
@@ -437,7 +439,7 @@ try{
     await page.setViewportSize({width:1440,height:850});
     const menu=page.locator('.side-nav .area-menu');
     await menu.locator('[data-section=sites]').focus();
-    for(const [key,expected] of [['End','cabinets'],['ArrowRight','areas'],['ArrowLeft','cabinets'],['Home','areas']]){
+    for(const [key,expected] of [['End','partners'],['ArrowRight','areas'],['ArrowLeft','partners'],['Home','areas']]){
       await page.keyboard.press(key);
       if(!await menu.locator('[data-section='+expected+']').evaluate(a=>a===document.activeElement))throw Error('Điều hướng '+key);
     }

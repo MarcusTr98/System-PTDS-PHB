@@ -52,6 +52,9 @@ async function present() {
       ></template>
       <h2>Quét mã để báo tin</h2>
       <strong class="data-value">{{ incident.name }}</strong>
+      <p v-if="link?.protocol === 'https:'">
+        Kết nối cùng Wi-Fi với máy trình chiếu rồi mở camera để quét.
+      </p>
       <img v-if="src" :src="src" alt="QR mở biểu mẫu báo tin sự kiện" />
       <p
         v-if="

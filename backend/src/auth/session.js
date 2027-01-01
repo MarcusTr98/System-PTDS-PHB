@@ -5,6 +5,7 @@ import { login } from './login.js';
 import { production, live, environment, digest, fingerprint, accountSql, profile } from './identity.js';
 export const publicReads = new Set([
   '/api/public-updates',
+  '/api/public-partners',
   '/api/tong-quan',
   '/api/to-dan-pho',
   '/api/diem-so-tan',
@@ -14,6 +15,7 @@ export const publicReads = new Set([
   '/api/cong-dan/trang-thai',
 ]);
 const staffReads = new Set([
+  '/api/partners',
   '/api/updates',
   '/api/tinh-hinh',
   '/api/dieu-hanh/thong-bao',

@@ -1004,4 +1004,136 @@ ALTER TABLE citizen_status_reports ADD COLUMN scene_photo text CHECK(length(scen
 ALTER TABLE order_recipients ADD COLUMN progress jsonb NOT NULL DEFAULT '[]' CHECK(jsonb_typeof(progress)='array');
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('048_field_updates.sql','71fa487a101cc7c5b71d4c57e11555aead0a42eb3643d4e560b02a6a63c78b8c');
+
+-- 049_partners.sql
+CREATE TABLE partners (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ name text NOT NULL,
+ category text NOT NULL,
+ details jsonb NOT NULL DEFAULT '{}',
+ version integer NOT NULL DEFAULT 1,
+ archived boolean NOT NULL DEFAULT false
+);
+CREATE UNIQUE INDEX partner_name ON partners(lower(name)) WHERE NOT archived;
+CREATE TABLE partner_requests (
+ id uuid PRIMARY KEY,
+ incident_id uuid NOT NULL REFERENCES incidents ON DELETE CASCADE,
+ ticket_id uuid REFERENCES citizen_status_reports ON DELETE SET NULL,
+ partner_id uuid NOT NULL REFERENCES partners,
+ unit_name text NOT NULL,
+ request text NOT NULL,
+ result text,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ finished_at timestamptz
+);
+CREATE INDEX partner_incident ON partner_requests(incident_id,created_at);
+-- Address records only. No availability, dispatch location or contact is inferred.
+WITH sources AS (VALUES
+ (0,'https://congan.haiphong.gov.vn/Gioi-thieu/So-dien-thoai-duong-day-nong-3401.html?lang=1'),
+ (1,'https://congbao.haiphong.gov.vn/3rdparty/pdfjs/web/viewer.html?file=%2Fupload%2F105430%2F20260424%2FNQ17_DS_a85e7.pdf'),
+ (2,'https://cdn.haiphong.gov.vn/gov-hpg/6326/tintuc/2025/7/57-tb638876696696294583.pdf#page=1'),
+ (3,'https://cdn.haiphong.gov.vn/gov-hpg/6846/tintuc/2025/12/3.-snnmt-huong-dan-tu-choi-tiep-nhan-ctrsh.signed639010676561722167.pdf#page=5'),
+ (4,'https://cdn.haiphong.gov.vn/gov-hpg/1/tintuc/2025/3/dieule638773682182439120.pdf#page=5'),
+ (5,'https://hongbang.haiphong.gov.vn/pho-bien-giao-duc-phap-luat/phuong-hong-bang-cong-bo-cong-khai-dau-moi-tiep-nhan-thong-tin-978853'),
+ (6,'https://congan.haiphong.gov.vn/Tin-hoat-dong-cua-CATP/Tin-PCCC--CNCH/Doi-Canh-sat-PCCC-va-CNCH-khu-vuc-1-kip-thoi-cuu-3-nguoi-mac-ket-trong-vu-chay-o-39-Dien-Bien-Phu-phuong-Hong-Bang-188828.html?lang=1')
+), directory AS (VALUES
+ ('Công an phường Hồng Bàng','Công an','88 Điện Biên Phủ, phường Hồng Bàng, Hải Phòng',0),
+ ('Điểm Trạm Y tế Hồng Bàng số 1','Y tế','109 Điện Biên Phủ, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 2','Y tế','38 Đinh Tiên Hoàng, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 3','Y tế','48 Phan Bội Châu, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 4','Y tế','72 Hùng Duệ Vương, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 5','Y tế','54 Hàm Nghi, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 6','Y tế','05 Phạm Phú Thứ, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 7','Y tế','119B Hùng Vương, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 8','Y tế','92 Nguyễn Trung Thành, phường Hồng Bàng, Hải Phòng',1),
+ ('Công ty Điện lực Hải Phòng','Điện lực','09 Trần Hưng Đạo, phường Hồng Bàng, Hải Phòng',2),
+ ('Công ty TNHH MTV Môi trường đô thị Hải Phòng','Môi trường','01 Lý Tự Trọng, phường Hồng Bàng, Hải Phòng',3),
+ ('Công ty TNHH MTV Thoát nước Hải Phòng','Thoát nước','01 Lý Tự Trọng, phường Hồng Bàng, Hải Phòng',4),
+ ('UBND phường Hồng Bàng','Chính quyền','01 Đinh Tiên Hoàng, phường Hồng Bàng, Hải Phòng',5),
+ ('Đội Cảnh sát PCCC và CNCH khu vực 1','PCCC và CNCH','',6)
+)
+INSERT INTO partners(name, category, details)
+ SELECT name,category,jsonb_build_object('address',address,'source',url,'state','Chưa xác nhận')
+ FROM directory d(name,category,address,num) JOIN sources s(num,url) USING(num);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('049_partners.sql','07043702e4b576317dcf82eeeae28d6768a4c2bde2057173c2f6a64d3daa80d7');
+
+-- 050_public_partners.sql
+-- Publish only untouched public-source entries from 049. New units remain private.
+WITH directory(name,category,address,source_no) AS (VALUES
+ ('Công an phường Hồng Bàng','Công an','88 Điện Biên Phủ, phường Hồng Bàng, Hải Phòng',0),
+ ('Điểm Trạm Y tế Hồng Bàng số 1','Y tế','109 Điện Biên Phủ, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 2','Y tế','38 Đinh Tiên Hoàng, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 3','Y tế','48 Phan Bội Châu, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 4','Y tế','72 Hùng Duệ Vương, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 5','Y tế','54 Hàm Nghi, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 6','Y tế','05 Phạm Phú Thứ, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 7','Y tế','119B Hùng Vương, phường Hồng Bàng, Hải Phòng',1),
+ ('Điểm Trạm Y tế Hồng Bàng số 8','Y tế','92 Nguyễn Trung Thành, phường Hồng Bàng, Hải Phòng',1),
+ ('Công ty Điện lực Hải Phòng','Điện lực','09 Trần Hưng Đạo, phường Hồng Bàng, Hải Phòng',2),
+ ('Công ty TNHH MTV Môi trường đô thị Hải Phòng','Môi trường','01 Lý Tự Trọng, phường Hồng Bàng, Hải Phòng',3),
+ ('Công ty TNHH MTV Thoát nước Hải Phòng','Thoát nước','01 Lý Tự Trọng, phường Hồng Bàng, Hải Phòng',4),
+ ('UBND phường Hồng Bàng','Chính quyền','01 Đinh Tiên Hoàng, phường Hồng Bàng, Hải Phòng',5),
+ ('Đội Cảnh sát PCCC và CNCH khu vực 1','PCCC và CNCH','',6)
+)
+UPDATE partners p SET details=p.details || '{"published":true}'::jsonb,version=version+1
+FROM directory d WHERE p.name=d.name AND p.category=d.category AND p.version=1
+AND NOT p.archived AND p.details->>'address'=d.address AND p.details ? 'source'
+AND NOT (p.details ? 'published');
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('050_public_partners.sql','50eaa2b1793bd31f1270f7bc12e5414008c6dc8698409bb32557c5559d72473a');
+
+-- 051_partner_phones.sql
+-- Public office contacts only. Do not override edits, unpublish decisions or field verification.
+WITH contacts(name, address, phone) AS (VALUES
+ -- https://hongbang.haiphong.gov.vn/tiep-can-thong-tin/phuong-hong-bang-cong-bo-cong-khai-dau-moi-tiep-nhan-thong-tin-978853
+ ('UBND phường Hồng Bàng','01 Đinh Tiên Hoàng','02253885998'),
+ -- https://hongbang.haiphong.gov.vn/tin-tuc-su-kien/chu-dong-phong-ngua-dau-tranh-hieu-qua-voi-cac-loai-toi-pham-tren-dia-ban-phuong-hong-bang-769815
+ ('Công an phường Hồng Bàng','88 Điện Biên Phủ','02253838856'),
+ -- https://urencohp.com.vn/lien-he/hai-phong-urenco-1.html
+ ('Công ty TNHH MTV Môi trường đô thị Hải Phòng','01 Lý Tự Trọng','02253747787'),
+ -- https://cdn.haiphong.gov.vn/gov-hpg/6326/tintuc/2025/2/ke-hoach-gtclqg-13-2-2025-_7_.signed638753801075371761.pdf#page=11
+ ('Công ty TNHH MTV Thoát nước Hải Phòng','01 Lý Tự Trọng','02253822543'),
+ -- https://cdn.haiphong.gov.vn/gov-hpg/1/tintuc/2026/5/bc-cap-gpmt639134816288045391.pdf#page=134
+ ('Công ty Điện lực Hải Phòng','09 Trần Hưng Đạo','19006769')
+)
+UPDATE partners p SET details = p.details || jsonb_build_object('publicPhone', c.phone),
+ version = p.version + 1
+FROM contacts c WHERE p.name = c.name AND NOT p.archived AND p.version = 2
+ AND p.details->>'address' = c.address || ', phường Hồng Bàng, Hải Phòng'
+ AND p.details @> '{"published":true}' AND NOT (p.details ? 'publicPhone');
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('051_partner_phones.sql','1501bba2e746285fed5b9ff65ce110480144593ac26141e341bd2765fa22ecb3');
+
+-- 052_health_phone.sql
+-- Sở Y tế Hải Phòng, 11/10/2025, row 372. Only this site matches both number
+-- and address without conflicting newer phone data. This is not an emergency line.
+-- https://cdn.haiphong.gov.vn/gov-hpg/6530/tintuc/2025/10/danh-sach-tiem-chung-den-11.10.2025638959680789197755.pdf#page=27
+UPDATE partners SET details = details || '{"publicPhone":"02253530698"}'::jsonb,
+ version = version + 1
+WHERE name = 'Điểm Trạm Y tế Hồng Bàng số 2' AND category = 'Y tế'
+ AND details->>'address' = '38 Đinh Tiên Hoàng, phường Hồng Bàng, Hải Phòng'
+ AND version = 2 AND NOT archived AND details @> '{"published":true}'
+ AND NOT (details ? 'publicPhone');
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('052_health_phone.sql','b192b0f8e77196b68e27243c297b185afcb28da37e26159a43638e32cd00fdcf');
+
+-- 053_partner_points.sql
+-- Google Maps entity pins, not viewport centres. No assertion of field verification.
+WITH pins(name, category, address, expected_version, lat, lng) AS (VALUES
+ -- https://www.google.com/maps?cid=14837370646011406614
+ ('Điểm Trạm Y tế Hồng Bàng số 6','Y tế','05 Phạm Phú Thứ',2,20.86015,106.674124),
+ -- https://www.google.com/maps?cid=3162583033850401365
+ ('UBND phường Hồng Bàng','Chính quyền','01 Đinh Tiên Hoàng',3,20.8638851,106.6826716),
+ -- https://www.google.com/maps?cid=13309634049195175525
+ ('Công ty TNHH MTV Môi trường đô thị Hải Phòng','Môi trường','01 Lý Tự Trọng',3,20.8647572,106.6865125)
+)
+UPDATE partners p SET details = p.details || jsonb_build_object('latitude', s.lat, 'longitude', s.lng),
+ version = p.version + 1
+FROM pins s WHERE p.name = s.name AND p.category = s.category
+ AND p.details->>'address' = s.address || ', phường Hồng Bàng, Hải Phòng'
+ AND p.version = s.expected_version AND NOT p.archived
+ AND NOT (p.details ?| ARRAY['latitude','longitude','verified']);
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('053_partner_points.sql','5d8b087f46778367ac05d63bb130453b38279084dd289d035f03fa208e11b504');
 COMMIT;

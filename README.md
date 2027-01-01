@@ -15,6 +15,6 @@ Người dân báo tình trạng, cán bộ tổ nhận việc, Ban Chỉ huy th
 
 ## Chạy tại máy
 
-Dùng Node.js 24 và PostgreSQL 14+. Lần đầu chạy, [tạo cơ sở dữ liệu diễn tập và cấu hình môi trường](docs/SO_TAY.md#local). Sau khi khởi tạo, chạy `npm run build` và `npm start` rồi mở [localhost:3001](http://localhost:3001) khi có hồ sơ hội thi `.env.contest.local`. Trên máy này `npm start`, `npm run dev` và `npm run demo` cùng dùng bản hội thi. Khi triển khai, cấu hình DATABASE_URL riêng và chạy migration 047–048 trước khi đổi phiên bản. Không sao chép đè tài khoản hay kết quả nhiệm vụ giữa các môi trường.
+Dùng Node.js 24 và PostgreSQL 14+. Lần đầu chạy, [tạo cơ sở dữ liệu diễn tập và cấu hình môi trường](docs/SO_TAY.md#local). Sau khi khởi tạo, chạy `npm run build` và `npm start` rồi mở [localhost:3001](http://localhost:3001) khi có hồ sơ hội thi `.env.contest.local`. Trên máy này `npm start`, `npm run dev` và `npm run demo` cùng dùng bản hội thi. Khi triển khai, cấu hình DATABASE_URL riêng và chạy migration 047–053 trước khi đổi phiên bản. Không sao chép đè tài khoản hay kết quả nhiệm vụ giữa các môi trường.
 
 [Phát triển](docs/SO_TAY.md#dev) · [Vận hành](docs/SO_TAY.md#ops) · [Triển khai](docs/SO_TAY.md#deploy) · [Từ điển dữ liệu](docs/TU_DIEN_DU_LIEU.md)

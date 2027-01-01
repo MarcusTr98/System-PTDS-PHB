@@ -12,6 +12,7 @@ const viewGroups = {
       'orders',
       'sites',
       'cabinets',
+      'partners',
       'areas',
       'reports',
       'warnings',
@@ -22,7 +23,7 @@ const viewGroups = {
       'workspaces',
     ],
   },
-  staff: { home: 'workspaces', pages: ['workspaces', 'map', 'sites', 'cabinets', 'areas'] },
+  staff: { home: 'workspaces', pages: ['workspaces', 'map', 'sites', 'cabinets', 'areas', 'partners'] },
 };
 const currentGroup = document.body.dataset.group;
 const access = viewGroups[currentGroup];
@@ -44,6 +45,7 @@ const pageTitles = {
   workspaces: 'Hồ sơ và công việc',
   sites: 'Điểm sơ tán',
   areas: 'Tổ dân phố',
+  partners: 'Đơn vị phối hợp',
   cabinets: 'Tủ cứu hộ tại cầu',
   staff: 'Cán bộ',
   notifications: 'Thông báo',
@@ -80,7 +82,7 @@ export function showPage() {
     : currentGroup === 'public' && requested && Object.hasOwn(pageTitles, requested)
       ? 'login'
       : access.home;
-  const directory = ['areas', 'sites', 'cabinets'].includes(key);
+  const directory = ['areas', 'sites', 'cabinets', 'partners'].includes(key);
   const parent = directory ? 'areas' : ['warnings', 'emergency'].includes(key) ? 'articles' : key;
   const title =
     key === 'workspaces'

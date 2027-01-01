@@ -428,8 +428,7 @@ function jumpToSites() {
         <PagedGrid :items="locationItems" label="Tin người dân" :size="6" v-slot="{ rows }"
           ><div v-for="item in rows" :key="item.id" class="situation-entry">
             <div class="ticket-line">
-              <span>{{ item.label }}</span
-              ><strong class="data-value">{{ item.people }} người</strong>
+              <span>{{ item.label }}</span><strong class="data-value">{{ item.people }} người</strong>
               <strong v-if="item.alert" class="late-case">{{ item.alert }}</strong>
             </div>
             <strong class="data-value">{{

@@ -1,6 +1,6 @@
-# Từ điển dữ liệu PostgreSQL 048
+# Từ điển dữ liệu PostgreSQL 053
 
-45 bảng, 366 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
+47 bảng, 381 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
 
 ## Cách đọc
 
@@ -57,6 +57,8 @@
 43. [Thiết bị tin cậy](#trusted_devices) (`trusted_devices`, 3 cột)
 44. [Tin bài công khai](#portal_articles) (`portal_articles`, 9 cột)
 45. [Cảnh báo khẩn cấp](#emergency_alerts) (`emergency_alerts`, 8 cột)
+46. [Đơn vị phối hợp](#partners) (6 cột)
+47. [Nhật ký phối hợp](#partner_requests) (9 cột)
 
 <a id="activity_log"></a>
 ## Nhật ký sử dụng website — `activity_log`
@@ -777,6 +779,33 @@ Khóa chính token_hash. Dữ liệu phiên chỉ dùng nội bộ.
 | `published_at` | timestamp with time zone | Không | now() | Giờ công bố |
 | `expires_at` | timestamp with time zone | Không | — | Giờ hết hiệu lực |
 | `withdrawn_at` | timestamp with time zone | Có | — | Giờ gỡ sớm |
+
+<a id="partners"></a>
+## Đơn vị phối hợp — `partners`
+
+| Cột | Kiểu | Cho phép NULL | Mặc định | Ý nghĩa |
+|---|---|---|---|---|
+| `id` | uuid | Không | gen_random_uuid() | Mã đơn vị |
+| `name` | text | Không | — | Tên duy nhất trong danh mục hiện hành |
+| `category` | text | Không | — | Nhóm lực lượng |
+| `details` | jsonb | Không | {} | Địa chỉ, tọa độ, liên hệ, nguồn, ngày xác minh, năng lực và trạng thái. API ẩn phone và contact với cán bộ. published cho phép hiển thị trên cổng dân, publicPhone là số công khai riêng |
+| `version` | integer | Không | 1 | Chống ghi đè khi hai người cùng sửa |
+| `archived` | boolean | Không | false | Gỡ khỏi danh mục, giữ liên kết lịch sử |
+
+<a id="partner_requests"></a>
+## Nhật ký phối hợp — `partner_requests`
+
+| Cột | Kiểu | Cho phép NULL | Mặc định | Ý nghĩa |
+|---|---|---|---|---|
+| `id` | uuid | Không | — | Mã đề nghị |
+| `incident_id` | uuid | Không | — | Sự kiện |
+| `ticket_id` | uuid | Có | — | Tin người dân khi mở từ tiếp nhận |
+| `partner_id` | uuid | Không | — | Đơn vị phối hợp |
+| `unit_name` | text | Không | — | Tên đơn vị tại lúc đề nghị |
+| `request` | text | Không | — | Nội dung ghi nhận nội bộ |
+| `result` | text | Có | — | Kết quả do BCH nhập |
+| `created_at` | timestamp with time zone | Không | now() | Lúc ghi nhận |
+| `finished_at` | timestamp with time zone | Có | — | Lúc ghi kết quả |
 
 ## Khung nhìn `cabinet_directory`
 

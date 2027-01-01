@@ -1,4 +1,6 @@
 <script setup>
+import { Handshake } from 'lucide-vue-next';
+import { coordinateTicket } from '../services/partners.js';
 import { MapPin, Check, ClipboardList } from 'lucide-vue-next';
 import TicketHistory from './TicketHistory.vue';
 import IntakeReview from './IntakeReview.vue';
@@ -42,12 +44,16 @@ const similar = computed(() => {
   }
   return result;
 });
+const newest = ref(false);
+const queue = computed(() =>
+  newest.value
+    ? [...pending.value].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    : pending.value
+);
 const filtered = computed(() => {
   const group = similar.value.get(comparison.value);
   if (group) return pending.value.filter((r) => group.has(r.id));
-  return selectedTicket.value
-    ? pending.value.filter((r) => r.id === selectedTicket.value)
-    : pending.value;
+  return selectedTicket.value ? pending.value.filter((r) => r.id === selectedTicket.value) : queue.value;
 });
 </script>
 <template>
@@ -63,6 +69,17 @@ const filtered = computed(() => {
   >
     Tất cả tin chờ ({{ pending.length }})
   </button>
+  <div v-if="pending.length > 1 && !selectedTicket && !comparison" class="queue-order">
+    <label for="ticket-sort">Thứ tự tin</label>
+    <select id="ticket-sort" v-model="newest">
+      <option :value="false">Ưu tiên xử lý</option>
+      <option :value="true">Mới nhận trước</option>
+    </select>
+    <span v-if="newest" role="status"
+      >Tin khẩn đang chờ ·
+      <strong class="data-value">{{ pending.filter((r) => r.urgent).length }}</strong></span
+    >
+  </div>
   <p v-if="!filtered.length">
     {{ selectedTicket ? 'Tin này không còn trong danh sách chờ.' : 'Không có tin chờ xử lý.' }}
   </p>
@@ -76,9 +93,12 @@ const filtered = computed(() => {
           [r.urgent ? 'KHẨN' : '', r.overdue ? 'Quá hạn tiếp nhận' : ''].filter(Boolean).join(' · ')
         }}</strong>
       </div>
-      <time class="case-time" :datetime="r.created_at">{{
-        new Date(r.created_at).toLocaleString('vi-VN')
-      }}</time>
+      <div class="ticket-ref">
+        Mã tin <strong class="data-value">{{ r.id.slice(0, 8) }}</strong> ·
+        <time class="case-time" :datetime="r.created_at">{{
+          new Date(r.created_at).toLocaleString('vi-VN')
+        }}</time>
+      </div>
       <p class="case-detail" v-if="r.details || (r.landmark && r.landmark !== r.area)">
         <strong class="data-value" v-if="r.landmark && r.landmark !== r.area">{{ r.landmark }}</strong>
         {{ r.details }}
@@ -106,6 +126,9 @@ const filtered = computed(() => {
       </form>
       <div class="case-actions ticket-actions">
         <TicketHistory v-if="display.command" :id="r.id" />
+        <UiButton v-if="display.command" type="button" data-tone="navigate" @click="coordinateTicket(r)"
+          ><Handshake :size="18" aria-hidden="true" />Chọn đơn vị phối hợp</UiButton
+        >
         <IncidentContact :area="r.area" v-if="display.command" />
         <button
           data-tone="navigate"
@@ -146,3 +169,25 @@ const filtered = computed(() => {
     </article></PagedGrid
   >
 </template>
+<style scoped>
+.queue-order {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.queue-order select {
+  min-height: 44px;
+  width: auto;
+  max-width: 100%;
+}
+.ticket-ref {
+  font-size: 14px;
+  color: var(--muted, #415e72);
+}
+.ticket-ref .case-time {
+  display: inline;
+  margin: 0;
+}
+</style>

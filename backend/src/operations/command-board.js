@@ -21,7 +21,11 @@ export async function commandBoard(req, res, json) {
       `SELECT o.title,o.created_at,o.published_at,a.name,x.acknowledged_at,x.progress,x.reported_at,x.report FROM orders o JOIN order_recipients x ON o.id=x.order_id JOIN areas a ON a.id=x.area_id WHERE o.source_report_id=$1 ORDER BY o.created_at,a.name`,
       [id]
     );
-    return json(res, 200, { ticket, tasks });
+    const { rows: coordination } = await pool.query(
+      'SELECT unit_name,request,result,created_at,finished_at FROM partner_requests WHERE ticket_id=$1 ORDER BY created_at,id',
+      [id]
+    );
+    return json(res, 200, { ticket, tasks, coordination });
   }
   const incident = await currentIncident();
   if (!incident || incident.id !== params.get('incident'))
@@ -43,5 +47,13 @@ export async function commandBoard(req, res, json) {
     `SELECT CASE WHEN kind IN ('Cháy nổ','Ngập lụt','Sạt lở','Cây đổ','Cần di dời') THEN kind ELSE 'Nguy cơ khác' END AS kind,created_at,round(lat::numeric,2)::float lat,round(lng::numeric,2)::float lng FROM field_hazards WHERE incident_id=$1 AND approved`,
     [incident.id]
   );
-  return json(res, 200, { rows, tasks, hazards });
+  const {
+    rows: [coordination],
+  } = await pool.query(
+    `SELECT count(distinct partner_id)::int AS units, count(*)::int AS total,
+     (count(*) FILTER (WHERE finished_at IS NULL))::int AS pending
+     FROM partner_requests WHERE incident_id=$1`,
+    [incident.id]
+  );
+  return json(res, 200, { rows, tasks, hazards, coordination });
 }

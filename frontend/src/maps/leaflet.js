@@ -1,3 +1,4 @@
+import { streetTiles, streetUrl } from './streets.js';
 import { display } from '../composables/useDisplay.js';
 import { el } from '../services/api.js';
 export function mapSymbol(symbol, color = '#176b62') {
@@ -77,12 +78,7 @@ export function mountMap(host) {
   L.control
     .zoom({ zoomInTitle: 'Phóng to', zoomOutTitle: 'Thu nhỏ', zoomInText: '+', zoomOutText: '−' })
     .addTo(map);
-  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    referrerPolicy: 'strict-origin-when-cross-origin',
-    attribution: '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a>',
-    maxZoom: 19,
-  });
-  const street = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+  const tiles = streetTiles();
   const imagery =
     'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
   const osmCredit = tiles.options.attribution;
@@ -108,7 +104,7 @@ export function mountMap(host) {
     toggle.textContent = next ? 'Đường phố' : 'Vệ tinh';
     tiles.remove();
     tiles.options.attribution = next ? imageryCredit : osmCredit;
-    tiles.setUrl(next ? imagery : street, true);
+    tiles.setUrl(next ? imagery : streetUrl, true);
     if (navigator.onLine) {
       clearRoads();
       display.tileWarning = '';
@@ -265,4 +261,57 @@ export function drawRoads(map, lines) {
     '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap · ODbL</a>'
   );
   return roads;
+}
+
+// Small maps share street tiles and switch to the bundled road network when offline.
+export function addStreetMap(target, onError) {
+  const tiles = streetTiles();
+  let disposed = false,
+    roads,
+    loading = false;
+  async function fallback() {
+    if (disposed || roads || loading) return;
+    loading = true;
+    try {
+      const { default: lines } = await import('virtual:roads');
+      if (!disposed && !target.hasLayer(tiles)) roads = drawRoads(target, lines);
+    } catch {
+      if (!disposed) onError();
+    } finally {
+      loading = false;
+    }
+  }
+  function offline() {
+    tiles.remove();
+    void fallback();
+  }
+  function online() {
+    if (disposed) return;
+    if (roads) {
+      roads.remove();
+      roads = null;
+      target.attributionControl.removeAttribution(tiles.options.attribution);
+    }
+    tiles.addTo(target);
+  }
+  tiles.on('load', () =>
+    queueMicrotask(() => {
+      if (
+        !disposed &&
+        target.hasLayer(tiles) &&
+        !tiles.isLoading() &&
+        !Array.from(tiles.getContainer().querySelectorAll('img')).some((img) => img.naturalWidth)
+      )
+        offline();
+    })
+  );
+  window.addEventListener('offline', offline);
+  window.addEventListener('online', online);
+  target.once('unload', () => {
+    disposed = true;
+    window.removeEventListener('offline', offline);
+    window.removeEventListener('online', online);
+  });
+  if (navigator.onLine) online();
+  else offline();
 }

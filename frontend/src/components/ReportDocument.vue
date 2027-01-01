@@ -279,6 +279,12 @@ function print() {
       @keydown.esc="!wordCopy && (open = false)"
     >
       <div class="report-actions">
+        <div class="export-context">
+          <strong class="data-value">{{ data.incident.name }}</strong> · {{ selected.length }}/{{
+            data.districts.length
+          }}
+          tổ · {{ saved === null ? 'Bản xem trước' : 'Bản đã chốt' }}
+        </div>
         <div role="group" aria-label="Bản báo cáo">
           <button data-tone="neutral" type="button" @click="open = false">
             <X aria-hidden="true" />Đóng
@@ -418,6 +424,17 @@ function print() {
   overflow: auto;
   z-index: 100000;
   padding-bottom: 3rem;
+}
+.export-context {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #153b54;
+  background: white;
+  border-radius: 8px;
+  padding: 4px 8px;
+  box-sizing: border-box;
 }
 .report-actions {
   display: flex;

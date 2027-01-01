@@ -1,3 +1,4 @@
+import { checkPartners } from './partner-drill.js';
 import { launchTestBrowser } from './test-browser.js';
 import { prepare } from '../frontend/src/services/contest-report.js';
 import { word, excel } from '../frontend/src/services/office.js';
@@ -152,16 +153,18 @@ try {
     page.setDefaultTimeout(30000);
   }
   await page.goto(address);
+  await page.locator('.qr-context').filter({ hasText: 'mưa lớn tại Hồng Bàng' }).waitFor();
   await page.getByText('Báo cháy nổ', { exact: true }).click();
   await page.locator('#map').click({ position: { x: 123, y: 170 } });
   await page.getByText('Báo kèm yêu cầu cứu hộ').click();
-  assert.equal(await page.getByLabel('Sự cố cần hỗ trợ').inputValue(), 'Cháy nổ');
+  assert.ok(await page.getByRole('radio', { name: 'Cháy nổ' }).isChecked());
   await page.locator('#citizen-status-form').getByText('Nơi xảy ra sự cố', { exact: true }).waitFor();
   await page.getByText('Ghim nơi xảy ra sự cố').click();
   await page.locator('#map').click({ position: { x: 115, y: 152 } });
   await page.locator('#citizen-status-form').getByText('Nơi xảy ra sự cố', { exact: true }).waitFor();
   assert.ok(await page.isChecked('#citizen-status-form [value=can_ho_tro]'));
-  await page.getByLabel('Sự cố cần hỗ trợ').selectOption('Ngập lụt');
+  await page.getByRole('radio', { name: 'Ngập lụt' }).check();
+  await page.getByLabel('Cần sơ tán', { exact: true }).check();
   await page.check('#citizen-urgent');
   await page.click('#citizen-locate');
   await page.getByText(/Sai số ước tính 8 m/).waitFor();
@@ -178,6 +181,7 @@ try {
   const response = await sent;
   assert.equal(response.request().postDataJSON().fromQr, true);
   assert.equal(response.request().postDataJSON().pointRole, 'reporter');
+  assert.match(response.request().postDataJSON().details, /Cần sơ tán/);
   assert.equal(response.request().postDataJSON().caseKind, 'Ngập lụt');
   const { id } = (await response.json()).data;
   await post(api, 'nhan-tin', { id, incidentId });
@@ -390,6 +394,11 @@ try {
   await command.locator('#rescue-count').focus();
   await command.keyboard.press('Escape');
   await command.locator('#rescue-form').waitFor({ state: 'hidden' });
+  await checkPartners(command, id);
+  assert.equal((await get(detail)).coordination[0].result, 'Đã bơm xong');
+  const projected = await get('chi-huy?incident=' + incidentId);
+  assert.deepEqual(projected.coordination, { units: 1, total: 1, pending: 0 });
+  assert.ok(!JSON.stringify(projected).includes('Đã bơm xong'));
   await post(chief, path, {
     incidentId,
     action: 'bao_cao',
@@ -436,6 +445,9 @@ try {
   const doc = prepare(saved.snapshot, saved.snapshot.form, saved.content);
   assert.equal(saved.snapshot.incident.id, incidentId);
   assert.equal(saved.snapshot.tasks[0].source_report_id, id);
+  assert.equal(doc.sheets['Phối hợp'][1][1], id);
+  assert.equal(doc.sheets['Phối hợp'][1][4], 'Đã bơm xong');
+  assert.ok(doc.appendix.join(' ').includes('Hỗ trợ bơm nước'));
   assert.equal(doc.total[4], 1);
   assert.ok(unzipSync(word(doc))['word/media/figure0.jpg']);
   assert.ok(unzipSync(excel(doc))['xl/media/figure0.jpg']);
@@ -449,6 +461,17 @@ try {
   ]) {
     for (const label of ['DIỄN TẬP', '31 tin', '1 tin khẩn', '1 lệnh', '1/1 nhiệm vụ'])
       assert.ok(xml.includes(label), label);
+  }
+  if (process.env.HB_EXPORT_SAMPLE === '1') {
+    const { mkdir, writeFile } = await import('node:fs/promises');
+    const folder = 'backups/rehearsal/' + incidentId;
+    await mkdir(folder, { recursive: true, mode: 0o700 });
+    for (const [ext, bytes] of [
+      ['docx', word(doc)],
+      ['xlsx', excel(doc)],
+    ])
+      await writeFile(folder + '/Gia-dinh-ngap.' + ext, bytes, { flag: 'wx', mode: 0o600 });
+    console.log(folder);
   }
   console.log('Đủ 30 tin đồng thời và 1 tin khẩn. Đã kết thúc, mở lại kho, đối chiếu Word và Excel.');
 } finally {

@@ -29,7 +29,10 @@ async function start(expectBlocked,work){
 await pool.query('CREATE DATABASE '+name+' TEMPLATE template0');
 try{
   await db.connect();
-  await db.query(readFileSync('database/release/install.sql','utf8'));
+  const install=readFileSync('database/release/install.sql','utf8');
+  const boundary=install.indexOf('-- 042_callback.sql');
+  assert.ok(boundary>0);
+  await db.query(install.slice(0,boundary)+'COMMIT;');
   await start(/APP_PUBLIC_URL/);
   env.APP_PUBLIC_URL='https://qa.example';
   env.DUTY_PHONE_VERIFIED='0';
@@ -40,9 +43,6 @@ try{
   env.TRUST_PROXY_HOPS='9';
   await start(/TRUST_PROXY_HOPS/);
   env.TRUST_PROXY_HOPS='1';
-  // Recreate the pre-042 state only in this disposable delivery database.
-  await db.query(`ALTER TABLE citizen_status_reports DROP COLUMN callback_phone;
-    DELETE FROM schema_migrations WHERE filename='042_callback.sql'`);
   await start(/citizen_status_reports\.callback_phone .*migration 042/);
   for(let pass=0;pass<2;pass++)
     execFileSync(process.execPath,['backend/src/maintenance/migrate.js'],{env,stdio:'inherit'});

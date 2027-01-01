@@ -61,13 +61,15 @@ export function useApplication() {
       import('../services/offline.js'),
     ]);
     await initDirectory(session);
-    const { loadMapFeatures } = await import('../maps/map-editor.js');
-    await import('../maps/map-location.js');
-    if (['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator))
-      await import('../services/csv-import.js');
-
-    await import('../services/data-exchange.js');
-    const { showPage } = await import('../services/navigation.js');
+    const [{ loadMapFeatures }, { showPage }] = await Promise.all([
+      import('../maps/map-editor.js'),
+      import('../services/navigation.js'),
+      import('../maps/map-location.js'),
+      import('../services/data-exchange.js'),
+      ['admin', 'truongban', 'chihuypho'].includes(document.body.dataset.operator)
+        ? import('../services/csv-import.js')
+        : null,
+    ]);
 
     window.addEventListener(
       'siteinfo',

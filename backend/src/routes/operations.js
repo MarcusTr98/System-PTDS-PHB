@@ -1,3 +1,4 @@
+import { partners, publicPartners } from '../operations/partners.js';
 import { commandBoard } from '../operations/command-board.js';
 import { reviewReport } from '../operations/review.js';
 import { articles } from '../notices/articles.js';
@@ -19,6 +20,8 @@ import { handleDirectory } from '../operations/danh-muc.js';
 import { completeCitizenReport, handleCitizenStatus } from '../operations/citizen-status.js';
 import { IncidentConflict } from '../db/incident-transaction.js';
 export async function operations(req, path, res, json) {
+  if (path === '/api/public-partners') return publicPartners(req, res, json);
+  if (path === '/api/partners') return partners(req, res, json);
   if (path === '/api/chi-huy') return commandBoard(req, res, json);
   if (path === '/api/nhan-tin/xu-ly') return reviewReport(req, res, json);
   if (path === '/api/bai-viet') return articles(req, res, json);

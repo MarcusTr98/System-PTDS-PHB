@@ -5,6 +5,7 @@ import { useWindowEvent } from './useWindowEvent.js';
 import { getData } from '../services/api.js';
 export function useCitizen() {
   const qrId = new URLSearchParams(location.search).get('baoTin');
+  const needs = ref([]);
   const draft = reactive({
     photo: '',
     caseKind: '',
@@ -254,13 +255,25 @@ export function useCitizen() {
       pointRole: point ? pointRole.value : undefined,
       latitude: point?.latitude ?? null,
       longitude: point?.longitude ?? null,
-      details: draft['citizen-details'],
+      details: [status === 'can_ho_tro' ? needs.value.join(', ') : '', draft['citizen-details']]
+        .filter(Boolean)
+        .join('\n'),
     };
+    if (payload.details.length > 1000) {
+      result.value = 'Lời nhắn và các nhu cầu đã chọn vượt 1000 ký tự. Hãy rút ngắn lời nhắn.';
+      extra.value.$el.open = true;
+      form.querySelector('#citizen-details').focus();
+      return;
+    }
     sending.value = true;
     receipt.value = null;
     result.value = 'Đang gửi…';
     try {
-      receipt.value = await sendCitizen(payload);
+      receipt.value = {
+        ...(await sendCitizen(payload)),
+        help: status === 'can_ho_tro',
+        kind: payload.caseKind || '',
+      };
       result.value = receipt.value.sent
         ? 'Máy chủ đã nhận tin.' + (status === 'can_ho_tro' ? ' Đang chờ cán bộ tiếp nhận.' : '')
         : 'Đã lưu trên máy. Chưa xác nhận gửi thành công.';
@@ -268,6 +281,7 @@ export function useCitizen() {
       await nextTick();
       container.value?.querySelector('.send-receipt')?.scrollIntoView({ block: 'nearest' });
       form.reset();
+      needs.value = [];
       people.value = 1;
       condition.value = '';
       for (const key in draft)
@@ -283,6 +297,7 @@ export function useCitizen() {
   }
   return {
     draft,
+    needs,
     receipt,
     retry,
     feedback,

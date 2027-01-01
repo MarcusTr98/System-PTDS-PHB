@@ -1,3 +1,4 @@
+import { streetEmbed } from '../maps/streets.js';
 import { ask } from './ui.js';
 
 import { map, onMapReady } from '../maps/leaflet.js';
@@ -61,9 +62,7 @@ function destinationMap(item, name, dest, destination, popup = false) {
     frame.title = 'Google Maps · ' + name;
     frame.referrerPolicy = 'no-referrer';
     frame.allowFullscreen = true;
-    frame.src =
-      'https://www.google.com/maps?' +
-      new URLSearchParams({ q: destination, z: 17, t: 'k', hl: 'vi', output: 'embed' });
+    frame.src = streetEmbed(destination, 17);
     item.prepend(frame);
   }
   const actions = node('div', null, 'map-tool-actions');

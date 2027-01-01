@@ -37,7 +37,7 @@
     background: var(--btn-bg) !important;
     color: var(--btn-text, white) !important;
     border-color: var(--btn-line, transparent) !important;
-    border-radius: 8px !important;
+    border-radius: var(--btn-radius, 8px) !important;
     font-weight: 600 !important;
     min-height: 44px;
     min-width: 44px;

@@ -36,6 +36,10 @@ const events = computed(() => {
     ['directive', 'Chỉ đạo'],
   ])
     add(t[key]?.at, title, t[key]?.note);
+  for (const item of data.value.coordination ?? []) {
+    add(item.created_at, 'Đề nghị phối hợp · ' + item.unit_name, item.request);
+    add(item.finished_at, 'Kết quả phối hợp · ' + item.unit_name, item.result);
+  }
   for (const r of tasks) {
     add(r.created_at, 'Lập lệnh · ' + r.name, r.title);
     add(r.published_at, 'Phát lệnh · ' + r.name, r.title);

@@ -1,5 +1,5 @@
 <script setup>
-import { mapSymbol } from '../maps/leaflet.js';
+import { addStreetMap, mapSymbol } from '../maps/leaflet.js';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 const host = ref(null),
   caption = ref('');
@@ -35,9 +35,9 @@ function pick(point) {
 onMounted(() => {
   form = host.value.closest('form');
   map = L.map(host.value, { scrollWheelZoom: false }).setView([20.86, 106.68], 14);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap contributors',
-  }).addTo(map);
+  addStreetMap(map, () => {
+    caption.value = 'Chưa tải được nền đường. Kiểm tra kết nối.';
+  });
   map.on('click', (e) => pick(e.latlng));
   observer = new ResizeObserver(() => map.invalidateSize());
   observer.observe(host.value);

@@ -19,6 +19,7 @@ const types = {
   wasm: 'application/wasm',
   js: 'text/javascript',
   png: 'image/png',
+  webp: 'image/webp',
   jpg: 'image/jpeg',
   woff2: 'font/woff2',
   webmanifest: 'application/manifest+json',
@@ -32,7 +33,7 @@ for (const name of readdirSync(dist, { recursive: true })) register(name);
 export function hasAsset(path) {
   if (
     !runtime.cache &&
-    /^\/assets\/[\w.-]+\.(js|css|jpg|woff2)$/.test(path) &&
+    /^\/assets\/[\w.-]+\.(js|css|jpg|webp|woff2)$/.test(path) &&
     existsSync(new URL(path.slice(1), dist))
   )
     register(path.slice(1));
@@ -63,15 +64,28 @@ function preferredEncoding(header = '') {
     .sort((a, b) => weight(b) - weight(a))[0];
 }
 
+async function encodedAsset(asset, encoding) {
+  if (runtime.cache) {
+    try {
+      return await readFile(new URL('.compressed/' + asset.hash + '.' + encoding, dist));
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+    }
+  }
+  return encoders[encoding](asset.raw);
+}
+
 export async function serveAsset(req, res, path, preview) {
   if (files.has(path)) {
     const [name, type] = files.get(path);
     const load = async () => {
       const raw = await readFile(new URL(name, dist));
+      const hash = createHash('sha256').update(raw).digest('hex');
       return {
+        hash,
         raw,
         variants: new Map(),
-        etag: 'W/"' + createHash('sha256').update(raw).digest('hex') + '"',
+        etag: 'W/"' + hash + '"',
       };
     };
     const asset = await (runtime.cache ? cached(assets, name, load) : load());
@@ -96,7 +110,7 @@ export async function serveAsset(req, res, path, preview) {
         ? preferredEncoding(req.headers['accept-encoding'])
         : undefined;
     const body = encoding
-      ? await cached(asset.variants, encoding, () => encoders[encoding](asset.raw))
+      ? await cached(asset.variants, encoding, () => encodedAsset(asset, encoding))
       : asset.raw;
     if (encoding) res.setHeader('Content-Encoding', encoding);
     res.writeHead(200, { 'Content-Type': type, 'Content-Length': body.length });

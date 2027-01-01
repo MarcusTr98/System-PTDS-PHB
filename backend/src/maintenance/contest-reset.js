@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { parseEnv, isDeepStrictEqual } from 'node:util';
 import pg from 'pg';
 import { contestDatabase } from '../config/contest.js';
+import { runMigrations } from '../db/migrations.js';
 import { archive, archiveKey } from './archive.js';
 
 const profile = parseEnv(readFileSync('.env.contest.local', 'utf8'));
@@ -77,6 +78,12 @@ try {
         ['--single-transaction', '--no-owner', '--no-acl', '-d', name, join(folder, '02-data.sql')],
         { env }
       );
+      const restored = new pg.Pool({ connectionString: url.href });
+      try {
+        await runMigrations(restored);
+      } finally {
+        await restored.end();
+      }
       await copy.connect();
       const actual = await counts(copy);
       if (!isDeepStrictEqual(actual, meta.counts)) throw Error('Số liệu phục hồi không khớp.');

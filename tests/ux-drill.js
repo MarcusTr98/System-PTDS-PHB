@@ -43,6 +43,28 @@ async function check(engine) {
     );
     await page.goto(base + '/#page/public', { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelector('#citizen-area')?.options.length > 1);
+    const shortcuts = page.locator('.service-grid a');
+    assert.equal(await shortcuts.count(), 5);
+    for (const width of [320, 360, 768, 1024, 1440, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await shortcuts.first().waitFor();
+      const bounds = await shortcuts.evaluateAll((links) =>
+        links.map((link) => {
+          const { x, y, height, right } = link.getBoundingClientRect();
+          return { x, y, height, right, overflow: link.scrollWidth > link.clientWidth + 1 };
+        })
+      );
+      assert.ok(
+        bounds.every((b) => b.height >= 44 && b.x >= 0 && b.right <= width + 1 && !b.overflow),
+        JSON.stringify(bounds)
+      );
+      if (width <= 390) assert.ok(bounds[2].y > bounds[1].y);
+      if (width === 1440) assert.equal(bounds[2].y, bounds[1].y);
+    }
+    await shortcuts.first().focus();
+    // WebKit on macOS uses Option+Tab to include links in keyboard navigation.
+    await page.keyboard.press(engine === webkit && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+    assert.ok(await shortcuts.nth(1).evaluate((link) => link === document.activeElement));
     await page.click('#citizen-status-open');
     const panel = page.locator('#citizen-status-panel');
     await panel.locator('input[value=can_ho_tro]').check();

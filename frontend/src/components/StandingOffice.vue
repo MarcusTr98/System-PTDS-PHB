@@ -1,9 +1,9 @@
 <script setup>
+import { streetEmbed } from '../maps/streets.js';
 import { MapPin, Route } from 'lucide-vue-next';
 import { ref } from 'vue';
 const visible = ref(false);
 import { officeAddress as address, officeDirections, officeName } from '../services/officeLocation.js';
-const query = encodeURIComponent(address);
 </script>
 <template>
   <details class="office-map" @toggle="visible = $event.target.open">
@@ -15,7 +15,7 @@ const query = encodeURIComponent(address);
       title="Bản đồ cơ quan thường trực phòng thủ dân sự"
       loading="lazy"
       referrerpolicy="no-referrer"
-      :src="'https://www.google.com/maps?q=' + query + '&output=embed'"
+      :src="streetEmbed(address)"
     ></iframe>
     <a data-tone="navigate" target="_blank" rel="noopener noreferrer" :href="officeDirections"
       ><Route :size="18" aria-hidden="true" />Chỉ đường</a

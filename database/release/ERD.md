@@ -284,6 +284,28 @@ erDiagram
   citizen_status_reports |o..o{ orders : source_report_id
   orders |o..o{ orders : supersedes_id
   order_templates |o..o{ orders : template_id
+  partner_requests {
+    uuid id PK
+    uuid incident_id FK
+    uuid ticket_id FK
+    uuid partner_id FK
+    text unit_name
+    text request
+    text result
+    timestamp_with_time_zone created_at
+    timestamp_with_time_zone finished_at
+  }
+  incidents ||..o{ partner_requests : incident_id
+  partners ||..o{ partner_requests : partner_id
+  citizen_status_reports |o..o{ partner_requests : ticket_id
+  partners {
+    uuid id PK
+    text name
+    text category
+    jsonb details
+    integer version
+    boolean archived
+  }
   portal_articles {
     uuid id PK
     text title

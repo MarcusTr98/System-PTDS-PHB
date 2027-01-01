@@ -46,6 +46,16 @@ export async function checkContest({ ctx, base }) {
       guest.setDefaultTimeout(6000);
       await guest.goto(await scanQr(file, base, event.id));
       await guest.check('#citizen-status-form [value=can_ho_tro]');
+      const kind = guest.getByRole('radio', { name: 'Cháy nổ', exact: true });
+      await kind.check();
+      await guest.locator('.help-suggestion a[href="tel:114"]').waitFor();
+      await guest.getByText('Tra cứu đơn vị hỗ trợ', { exact: true }).click();
+      await guest.locator('.support-book h3').first().waitFor();
+      assert.match(await guest.locator('.support-book h3').first().innerText(), /PCCC/);
+      await guest.keyboard.press('Escape');
+      assert.ok(await kind.isChecked());
+      await guest.getByRole('radio', { name: 'Ngập lụt' }).check();
+      await guest.locator('.help-suggestion a[href="tel:112"]').waitFor();
       await guest.click('#citizen-locate');
       await guest.getByText(/Sai số ước tính 12 m/).waitFor();
       await guest.check('#qr-confirm-point');
@@ -103,13 +113,27 @@ export async function checkContest({ ctx, base }) {
       await p.click('#draw-' + mode);
       const pins = p.locator('#map .draft-' + mode);
       for (let i = 0; i < count; i++) {
-        await p.locator('#map').click({
-          position: [
-            { x: 120, y: 160 },
-            { x: 240, y: 220 },
-            { x: 140, y: 300 },
-          ][i],
-        });
+        // Existing interactive markers consume clicks. Pick exposed map surface near each vertex.
+        const map = p.locator('#map');
+        await map.scrollIntoViewIfNeeded();
+        const position = await map.evaluate((el, index) => {
+          const rect = el.getBoundingClientRect();
+          const [x, y] = [
+            [120, 160],
+            [240, 220],
+            [140, 300],
+          ][index];
+          for (const dx of [0, 36, -36, 72]) {
+            const target = document.elementFromPoint(rect.left + x + dx, rect.top + y);
+            if (
+              target?.closest('#map') &&
+              !target.closest('.leaflet-interactive,.leaflet-control,.leaflet-popup')
+            )
+              return { x: x + dx, y };
+          }
+          throw Error('Không tìm thấy vùng bản đồ trống để vẽ');
+        }, i);
+        await map.click({ position });
         await pins.nth(i).waitFor({ state: 'visible' });
         assert.equal(await pins.nth(i).textContent(), mode === 'radius' ? '⊕' : String(i + 1));
         await p.waitForFunction(() => document.querySelectorAll('#map .draft-pin-label').length === 1);
@@ -177,9 +201,15 @@ export async function checkContest({ ctx, base }) {
     const photos = form.locator('summary').filter({ hasText: 'Phụ lục bản đồ' });
     await photos.click();
     await form.getByText('Thêm bản đồ điểm sơ tán').click();
-    await form.locator('img[alt="Bản đồ điểm sơ tán toàn phường"]').waitFor();
+    // clean-install creates SITE-A without coordinates. The demo fixture has surveyed sites.
+    if (process.env.CLEAN_INSTALL === '1') {
+      await form.getByText('Chưa có tọa độ điểm sơ tán.', { exact: true }).waitFor();
+    } else {
+      await form.locator('img[alt="Bản đồ điểm sơ tán toàn phường"]').waitFor();
+    }
     await photos.click();
     await form.getByText(/Xem trước báo cáo chi tiết/).click();
+    await p.locator('.export-context').filter({ hasText: 'Bản xem trước' }).waitFor();
     await p.locator('.report-actions').getByText('Sửa báo cáo').click();
     await p.locator('.paper textarea').nth(1).fill('Đang xác minh thiệt hại');
     await p.locator('.report-actions').getByText('Xem bản in').click();

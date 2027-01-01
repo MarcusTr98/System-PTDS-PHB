@@ -28,5 +28,13 @@ assert.equal(JSON.parse(await check('/api/admin/session', 200)).group, 'public')
 const { data } = JSON.parse(await check('/api/cong-dan/trang-thai', 200));
 assert.ok(data.incident?.id);
 assert.equal(data.duty, '0907640098');
-await check('/?baoTin=' + data.incident.id, 200);
+const html = await check('/?baoTin=' + data.incident.id, 200);
+const entry = html.match(/<script type="module" src="(\/assets\/main-[^"]+\.js)"/)?.[1];
+assert.ok(entry && readFileSync('frontend/dist/index.html', 'utf8').includes(entry));
+await check(entry, 200);
+if (process.env.CHECK_FLOOD_QR === '1') {
+  const { scanQr } = await import('./scan-qr.js');
+  assert.match(data.incident.name, /Ngập lụt/);
+  await scanQr({ path: () => 'backups/wifi/QR-ngap.png' }, qrOrigin, data.incident.id);
+}
 console.log('HTTPS khách đạt', qrOrigin, cert.fingerprint256);

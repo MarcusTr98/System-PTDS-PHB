@@ -127,6 +127,13 @@ useOrderTarget(props);
       >
     </div>
     <p class="description">{{ order.summary }}</p>
+    <p v-if="!closed && !recipient.report" class="next-step">
+      {{
+        !recipient.acknowledgedAt
+          ? 'Xác nhận khi đã đọc và nhận nhiệm vụ.'
+          : 'Dùng Cập nhật tiến độ khi đang làm. Chỉ gửi báo cáo hoàn thành khi đã có kết quả.'
+      }}
+    </p>
     <ProgressLog
       :row="recipient"
       :order="order"
@@ -219,6 +226,13 @@ useOrderTarget(props);
   </article>
 </template>
 <style scoped>
+.next-step {
+  font-size: 14px;
+  line-height: 1.5;
+  margin-block: 8px;
+  color: #415e72;
+}
+
 #staff-order-list .task {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

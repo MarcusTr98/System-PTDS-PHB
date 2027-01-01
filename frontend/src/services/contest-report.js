@@ -116,7 +116,11 @@ export function prepare(data, form, notes) {
     'Kính gửi: ' + (form.recipient?.trim() || '…'),
     'Phạm vi báo cáo gồm ' + groups.length + '/' + data.districts.length + ' tổ dân phố.',
   ];
-  const extra = annex(groups, form);
+  const selectedAreas = new Set(groups.map((g) => g.id));
+  const coordination = (data.coordination ?? []).filter(
+    (r) => groups.length === data.districts.length || selectedAreas.has(r.area_id)
+  );
+  const extra = annex(groups, form, coordination);
   const summary = [...situationSummary(data, groups), ...extra.lines];
   const lines = [
     ...summary,

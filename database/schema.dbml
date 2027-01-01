@@ -355,6 +355,33 @@ Table orders {
   }
 }
 
+Table partner_requests {
+  id "uuid" [not null]
+  incident_id "uuid" [not null]
+  ticket_id "uuid"
+  partner_id "uuid" [not null]
+  unit_name "text" [not null]
+  request "text" [not null]
+  result "text"
+  created_at "timestamp with time zone" [not null]
+  finished_at "timestamp with time zone"
+  indexes {
+    id [pk]
+  }
+}
+
+Table partners {
+  id "uuid" [not null]
+  name "text" [not null]
+  category "text" [not null]
+  details "jsonb" [not null]
+  version "integer" [not null]
+  archived "boolean" [not null]
+  indexes {
+    id [pk]
+  }
+}
+
 Table portal_articles {
   id "uuid" [not null]
   title "text" [not null]
@@ -677,6 +704,9 @@ Ref: orders.incident_id > incidents.id
 Ref: orders.source_report_id > citizen_status_reports.id [delete: set null]
 Ref: orders.supersedes_id > orders.id
 Ref: orders.template_id > order_templates.id
+Ref: partner_requests.incident_id > incidents.id [delete: cascade]
+Ref: partner_requests.partner_id > partners.id
+Ref: partner_requests.ticket_id > citizen_status_reports.id [delete: set null]
 Ref: push_devices.user_id > users.id [delete: cascade]
 Ref: report_reads.report_id > citizen_status_reports.id [delete: cascade]
 Ref: report_reads.user_id > users.id [delete: cascade]

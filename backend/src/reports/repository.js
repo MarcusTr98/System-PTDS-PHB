@@ -43,9 +43,15 @@ export async function readSnapshot(incident, database = pool) {
  WHERE o.incident_id=$1 AND o.status IN ('da_phat','da_dong') ORDER BY a.code,o.created_at,r.id`,
       [incident]
     );
+    const coordination = await db.query(
+      `SELECT r.id,r.partner_id,r.ticket_id,r.unit_name,r.request,r.result,r.created_at,r.finished_at,t.area_id
+ FROM partner_requests r LEFT JOIN citizen_status_reports t ON t.id=r.ticket_id
+ WHERE r.incident_id=$1 ORDER BY r.created_at,r.id`,
+      [incident]
+    );
     const districts = await db.query('SELECT id,name FROM areas WHERE NOT is_example ORDER BY code,id');
     await db.query('COMMIT');
-    return { hazards, needs, tasks, districts, event, sites, reports, citizens };
+    return { coordination, hazards, needs, tasks, districts, event, sites, reports, citizens };
   } catch (error) {
     await db.query('ROLLBACK');
     throw error;

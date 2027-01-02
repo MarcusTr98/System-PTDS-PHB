@@ -2,13 +2,21 @@ import assert from 'node:assert/strict';
 export async function checkPartners(page, id) {
   const root = page.locator('.partners');
   const click = (area, name) => area.getByRole('button', { name, exact: true }).first().click();
-  await click(page.locator('#triage'), 'Chọn đơn vị phối hợp');
+  await click(page.locator('#triage'), 'Chọn đơn vị hoặc cơ sở');
   await root.getByText(/Gợi ý theo loại sự cố/).waitFor();
   await root.getByText(id.slice(0, 8), { exact: false }).first().waitFor();
   await root.locator('article').first().waitFor();
   await root.getByRole('button', { name: /Xem bản đồ lực lượng/ }).click();
   await root.locator('.partner-map .unit-marker').first().waitFor();
-  assert.equal(await root.locator('.partner-map .unit-marker').count(), 3);
+  assert.equal(await root.locator('.partner-map .unit-marker').count(), 10);
+  const category = root.getByLabel('Lọc nhóm đơn vị');
+  await category.selectOption({ label: 'Y tế' });
+  const pins = root.locator('.partner-map .unit-marker');
+  assert.equal(await pins.count(), 8);
+  for (let i = 1; i <= 8; i++) {
+    assert.equal(await root.locator('.unit-marker[title*="Hồng Bàng số ' + i + '"]').count(), 1);
+  }
+  await category.selectOption('');
   const search = root.getByRole('searchbox');
   await search.fill('thoat nuoc');
   await root.locator('article').filter({ hasText: 'Thoát nước' }).waitFor();

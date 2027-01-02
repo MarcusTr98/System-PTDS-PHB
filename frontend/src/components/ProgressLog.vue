@@ -81,7 +81,7 @@ async function save() {
         multiline
         :limit="600"
       />
-      <UiField :id="'unit-' + key" label="Đơn vị phối hợp" v-model="draft.unit" :limit="100" />
+      <UiField :id="'unit-' + key" label="Đơn vị tham gia" v-model="draft.unit" :limit="100" />
       <p>Nhập tổng lực lượng đang huy động cho nhiệm vụ tại thời điểm này.</p>
       <UiNumberStepper
         :id="'personnel-' + key"

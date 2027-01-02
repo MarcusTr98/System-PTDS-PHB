@@ -74,7 +74,7 @@ Tích khi đã kiểm chứng. P1 bắt buộc, P2 quan trọng, P3 nâng cao. D
 - [ ] B13  Trực ban
 - [ ] B14  Tổ trưởng đúng địa bàn
 - [ ] B15  Dân quân
-- [x] B16  Đơn vị phối hợp · 14 hồ sơ có nguồn, 13 địa chỉ. Chờ bổ sung thông tin thực địa.
+- [x] B16  Cơ quan, đơn vị và cơ sở · 14 hồ sơ có nguồn, 13 địa chỉ. Chờ bổ sung thông tin thực địa.
 - [x] B17  Lực lượng huy động
 - [x] B18  Phương tiện
 - [x] B19  Vật tư
@@ -164,7 +164,7 @@ Kịch bản và đầu ra → môi trường → dữ liệu nền → QR và G
 
 - A09 · Gửi kèm một ảnh trong yêu cầu hỗ trợ. Nén JPEG trên thiết bị, cạnh dài tối đa 640 px. Chỉ BCH mở hồ sơ mới tải ảnh. Đã thử chọn tệp và mở ảnh qua trình duyệt mô phỏng.
 - A16, A24 · Trên bản đồ nghiệp vụ, bấm ghim tin hoặc Xem hồ sơ tin. Nhật trình ghép các mốc tiếp nhận, xác minh, báo cáo, chỉ đạo, phát lệnh, tiến độ và kết quả theo thời gian. Đã thử mở ảnh từ ghim trên Chromium.
-- A17–A19 · Sau khi nhận nhiệm vụ, cán bộ mở Cập nhật tiến độ, ghi đơn vị phối hợp, quân số, số phương tiện, thiết bị và diễn biến. Hai lần ghi 5 rồi 7 người giữ đủ lịch sử, thống kê dùng 7. Đây là quân số theo nhiệm vụ, có thể trùng người giữa các tổ. Không tự đánh dấu hoàn thành.
+- A17–A19 · Sau khi nhận nhiệm vụ, cán bộ mở Cập nhật tiến độ, ghi đơn vị hoặc cơ sở, quân số, số phương tiện, thiết bị và diễn biến. Hai lần ghi 5 rồi 7 người giữ đủ lịch sử, thống kê dùng 7. Đây là quân số theo nhiệm vụ, có thể trùng người giữa các tổ. Không tự đánh dấu hoàn thành.
 - A21–A23, A25–A26 · BCH vào Tổng quan địa bàn khi có sự kiện, chọn Trình chiếu chỉ huy. Làm mới mỗi 5 giây khi mở, giữ số liệu toàn sự kiện khi lọc bản đồ và 30 diễn biến gần nhất. Dùng nền đường nội bộ, tọa độ làm tròn 0,01 độ, không chiếu ảnh, tài khoản, số liên hệ, ghi chú hay địa chỉ chi tiết. Esc để đóng.
 - A27 còn mở · Kiểm tra bố cục mô phỏng 320, 390, 768, 1024, 1440 và 1920 px, chưa tổng duyệt trên máy chiếu thực. Cần kiểm tra độ đọc từ cuối hội trường.
 - Kiểm thử · Lint, build, 42 bài tự động, 132 lượt quyền, luồng ảnh và chỉ huy trên Chromium, Firefox, WebKit với PostgreSQL tạm. Không dùng dữ liệu cán bộ thật để thử ghi.
@@ -204,9 +204,9 @@ Các dấu tích tại đây ghi nhận từng phép thử. Danh sách A ở đ�
 - Mở Tổng quan → Hiện QR báo tin. Lấy lại ảnh QR khi đổi mạng hoặc sự kiện. Nếu thiết bị không tin cậy HTTPS, không bỏ qua cảnh báo. Kiểm tra Wi-Fi có cho phép liên lạc giữa các thiết bị và tường lửa Mac có cho phép kết nối đến ứng dụng hay không.
 - Dùng `npm run demo:save` để lưu kịch bản từ hồ sơ chuẩn. Giữ tệp khóa .env.backup ở nơi an toàn. Chạy `npm run demo:restore -- <mã-bản-lưu>` để tạo cơ sở dữ liệu mới. Bản đã kiểm tra có mã `2366c9dd513340be8046c323aa96eb5d`. Dùng `npm run demo:wifi -- <tên-cơ-sở-dữ-liệu-phục-hồi>` để tập trên bản sao. Dừng và chạy lại không kèm tên để trở về bản chuẩn.
 
-## Đơn vị phối hợp · 049
+## Cơ quan, đơn vị và cơ sở · 049
 
-Vào Địa bàn và cứu hộ → Đơn vị phối hợp. Quản trị, trưởng ban và chỉ huy phó được sửa danh mục. Cán bộ tra cứu thông tin chung. BCH xem liên hệ, ghi đề nghị và kết quả. Từ Tin cần hỗ trợ chọn Chọn đơn vị phối hợp để gắn mã tin. Gợi ý cháy hoặc ngập dựa trên loại sự cố. Không gửi thông báo hoặc gọi tự động.
+Vào Địa bàn và cứu hộ → Cơ quan, đơn vị và cơ sở. Quản trị, trưởng ban và chỉ huy phó được sửa danh mục. Cán bộ tra cứu thông tin chung. BCH xem liên hệ, ghi đề nghị và kết quả. Từ Tin cần hỗ trợ chọn Chọn đơn vị hoặc cơ sở để gắn mã tin. Gợi ý cháy hoặc ngập dựa trên loại sự cố. Không gửi thông báo hoặc gọi tự động.
 
 - Đã nhập công an, tám điểm trạm y tế theo phụ lục Công báo tháng 4/2026, điện lực, môi trường, thoát nước, UBND phường và đội PCCC khu vực 1. Nguồn nằm trên từng thẻ. Trụ sở không xác định vị trí phương tiện hay nơi trực.
 - Chưa có địa chỉ đội PCCC, danh sách đơn vị vận chuyển và sơ tán, điện thoại, người phụ trách, quân số, vật tư, phương tiện, tọa độ và ngày xác minh thực địa. Kiểm tra lại địa chỉ các điểm trạm sau quyết định điều chỉnh tháng 5/2026. Chỉ chuyển sang Sẵn sàng khi đã xác nhận.
@@ -226,22 +226,23 @@ Vào Địa bàn và cứu hộ → Đơn vị phối hợp. Quản trị, trư�
 - [ ] Đối chiếu điểm y tế 1, 3, 4, 5, 6, 7, 8 và đội PCCC khu vực 1. [Danh sách Sở Y tế trang 27](https://cdn.haiphong.gov.vn/gov-hpg/6530/tintuc/2025/10/danh-sach-tiem-chung-den-11.10.2025638959680789197755.pdf#page=27) ghi địa chỉ khác cho 1, 3 và số thứ tự khác cho 119B Hùng Vương, 92 Nguyễn Trung Thành. Số tại 72 Hùng Duệ Vương khác [hồ sơ năm 2026](https://cdn.haiphong.gov.vn/gov-hpg/6530/tintuc/2026/8/thong-bao-dap-ung-gsp-tram-y-te-phuong-hong-bang639231543652736507.pdf).
 - [ ] Kiểm tra tọa độ 14 đơn vị tại thực địa. Bản đồ tìm theo địa chỉ chỉ dùng tham khảo.
 
-### Đối chiếu Google Maps · 053
+### Đối chiếu Google Maps · 053–054
 
 - [x] Tra 14 đơn vị, lưu 3 ghim trùng tên và địa chỉ vào danh mục nội bộ. Chưa xác minh thực địa.
-- [ ] Đối chiếu 11 đơn vị còn lại trước khi nhập ghim. Cổng người dân vẫn tìm theo địa chỉ.
+- [ ] Đối chiếu 4 đơn vị còn thiếu ghim.
+- [x] Bản 054 thêm 7 ghim nội bộ, đủ 8 điểm trạm trong danh mục gốc. Giữ nguyên quyền công khai và các ghim đã nhập. Cần xác minh thực địa trước khi điều động.
 
 | Đơn vị | Địa chỉ trong danh mục | Kết quả |
 |---|---|---|
 | [Công an phường Hồng Bàng](https://www.google.com/maps?cid=10219153392061056039) | 88 Điện Biên Phủ | Google ghi 98, danh mục ghi 88 Điện Biên Phủ. |
 | [Điểm Trạm Y tế Hồng Bàng số 1](https://www.google.com/maps?cid=14894327489489640612) | 109 Điện Biên Phủ | Tên trên ghim là Trạm Y tế Minh Khai. |
 | [Điểm Trạm Y tế Hồng Bàng số 2](https://www.google.com/maps?cid=12852583359818420903) | 38 Đinh Tiên Hoàng | Tên trên ghim là Trạm Y tế Hoàng Văn Thụ. |
-| [Điểm Trạm Y tế Hồng Bàng số 3](https://www.google.com/maps/search/?api=1&query=%C4%90i%E1%BB%83m+Tr%E1%BA%A1m+Y+t%E1%BA%BF+H%E1%BB%93ng+B%C3%A0ng+s%E1%BB%91+3%2C+48+Phan+B%E1%BB%99i+Ch%C3%A2u%2C+ph%C6%B0%E1%BB%9Dng+H%E1%BB%93ng+B%C3%A0ng%2C+H%E1%BA%A3i+Ph%C3%B2ng) | 48 Phan Bội Châu | Chưa có ghim khớp. |
+| [Điểm Trạm Y tế Hồng Bàng số 3](https://www.google.com/maps?cid=10775652572476565371) | 48 Phan Bội Châu | Theo số nhà, chưa xác minh cổng trạm. |
 | [Điểm Trạm Y tế Hồng Bàng số 4](https://www.google.com/maps?cid=16087432922685520628) | 72 Hùng Duệ Vương | Ghim mang tên Thượng Lý. |
 | [Điểm Trạm Y tế Hồng Bàng số 5](https://www.google.com/maps?cid=1266886515979783799) | 54 Hàm Nghi | Ghim cũng mang tên Thượng Lý, cần phân biệt với điểm 4. |
 | [Điểm Trạm Y tế Hồng Bàng số 6](https://www.google.com/maps?cid=14837370646011406614) | 05 Phạm Phú Thứ | Đã lưu 20.86015, 106.674124. |
-| [Điểm Trạm Y tế Hồng Bàng số 7](https://www.google.com/maps/search/?api=1&query=%C4%90i%E1%BB%83m+Tr%E1%BA%A1m+Y+t%E1%BA%BF+H%E1%BB%93ng+B%C3%A0ng+s%E1%BB%91+7%2C+119B+H%C3%B9ng+V%C6%B0%C6%A1ng%2C+ph%C6%B0%E1%BB%9Dng+H%E1%BB%93ng+B%C3%A0ng%2C+H%E1%BA%A3i+Ph%C3%B2ng) | 119B Hùng Vương | Chưa có ghim khớp. |
-| [Điểm Trạm Y tế Hồng Bàng số 8](https://www.google.com/maps/search/?api=1&query=%C4%90i%E1%BB%83m+Tr%E1%BA%A1m+Y+t%E1%BA%BF+H%E1%BB%93ng+B%C3%A0ng+s%E1%BB%91+8%2C+92+Nguy%E1%BB%85n+Trung+Th%C3%A0nh%2C+ph%C6%B0%E1%BB%9Dng+H%E1%BB%93ng+B%C3%A0ng%2C+H%E1%BA%A3i+Ph%C3%B2ng) | 92 Nguyễn Trung Thành | Kết quả trả về địa chỉ khác. |
+| [Điểm Trạm Y tế Hồng Bàng số 7](https://www.google.com/maps?cid=4443074926433114040) | 119B Hùng Vương | Gần đúng theo trạm Sở Dầu số 119. Chưa xác nhận 119B, không tính khoảng cách hoặc chỉ đường. |
+| [Điểm Trạm Y tế Hồng Bàng số 8](https://www.google.com/maps?cid=8351250340642781569) | 92 Nguyễn Trung Thành | Theo số nhà 92. Ghim tên trạm cũ ghi số 7 nên không dùng. |
 | [Công ty Điện lực Hải Phòng](https://www.google.com/maps/search/?api=1&query=C%C3%B4ng+ty+%C4%90i%E1%BB%87n+l%E1%BB%B1c+H%E1%BA%A3i+Ph%C3%B2ng%2C+09+Tr%E1%BA%A7n+H%C6%B0ng+%C4%90%E1%BA%A1o%2C+ph%C6%B0%E1%BB%9Dng+H%E1%BB%93ng+B%C3%A0ng%2C+H%E1%BA%A3i+Ph%C3%B2ng) | 09 Trần Hưng Đạo | Chưa có ghim khớp. |
 | [Công ty TNHH MTV Môi trường đô thị Hải Phòng](https://www.google.com/maps?cid=13309634049195175525) | 01 Lý Tự Trọng | Đã lưu 20.8647572, 106.6865125. |
 | [Công ty TNHH MTV Thoát nước Hải Phòng](https://www.google.com/maps?cid=2863929417433116081) | 01 Lý Tự Trọng | Google ghi 1A, danh mục ghi 1 Lý Tự Trọng. |

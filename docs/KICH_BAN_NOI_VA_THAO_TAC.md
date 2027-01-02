@@ -20,7 +20,7 @@ Trước giờ chạy, mở [bản ngập và bản cháy](TIEN_DO_HOI_THI.md#ch
 
 **Người dẫn** — “Chúng tôi chuyển sang bản giả định độc lập để minh họa cách xử lý tin cháy. Trực ban đối chiếu vị trí và báo cáo lãnh đạo. Bản đồ cho biết trụ sở nào có tọa độ. Khả năng tới hiện trường phải được đầu mối xác nhận.”
 
-**Thao tác** — Chuyển sang cổng 3102, kiểm tra nhãn [Giả định] Cháy nổ. Mở Tiếp nhận cầu cứu → tin cháy đã chuẩn bị → Tiếp nhận → Xem vị trí → Xác minh tin. Chọn đúng loại và mức nguy cơ. Gửi báo cáo nhanh. Phiên lãnh đạo khác chọn Ghi ý kiến chỉ đạo. Trực ban mở Chọn đơn vị phối hợp → xem gợi ý PCCC, Công an, Điện lực, Y tế. Chọn Đề nghị phối hợp, ghi rõ nội dung giả định. Chỉ lưu nhật ký nội bộ. Không bấm gọi. Quay lại cửa sổ ngập trên Wi-Fi, đối chiếu tên sự kiện và mã tin.
+**Thao tác** — Chuyển sang cổng 3102, kiểm tra nhãn [Giả định] Cháy nổ. Mở Tiếp nhận cầu cứu → tin cháy đã chuẩn bị → Tiếp nhận → Xem vị trí → Xác minh tin. Chọn đúng loại và mức nguy cơ. Gửi báo cáo nhanh. Phiên lãnh đạo khác chọn Ghi ý kiến chỉ đạo. Trực ban mở Chọn đơn vị hoặc cơ sở → xem gợi ý PCCC, Công an, Điện lực, Y tế. Chọn Đề nghị phối hợp, ghi rõ nội dung giả định. Chỉ lưu nhật ký nội bộ. Không bấm gọi. Quay lại cửa sổ ngập trên Wi-Fi, đối chiếu tên sự kiện và mã tin.
 
 ## 06–11 phút · Điều hành ngập và kiểm đếm
 
@@ -29,7 +29,7 @@ Trước giờ chạy, mở [bản ngập và bản cháy](TIEN_DO_HOI_THI.md#ch
 **Thao tác theo vai**
 
 1. Trực ban mở tin ngập → Tiếp nhận → Xem vị trí. Gán tổ nếu đã xác định. Xác minh tin → Gửi báo cáo nhanh. Đọc “Kính báo đồng chí Phó Chủ tịch Thường trực, tại [địa điểm] có [số người đã xác minh] cần hỗ trợ. Đề nghị giao [tổ] tiếp cận và kiểm tra tuyến đến [điểm sơ tán].”
-2. Lãnh đạo ở phiên riêng mở đúng tin → Ghi ý kiến chỉ đạo. Trực ban chọn Chọn đơn vị phối hợp → Xem bản đồ lực lượng. Đọc loại vị trí và khoảng cách nếu có. Ghi đề nghị cho đơn vị phù hợp. Chỉ ghi kết quả khi người đóng vai đầu mối phản hồi.
+2. Lãnh đạo ở phiên riêng mở đúng tin → Ghi ý kiến chỉ đạo. Trực ban chọn Chọn đơn vị hoặc cơ sở → Xem bản đồ lực lượng. Đọc loại vị trí và khoảng cách nếu có. Ghi đề nghị cho đơn vị phù hợp. Chỉ ghi kết quả khi người đóng vai đầu mối phản hồi.
 3. Người có quyền lập lệnh mở lại tin → Soạn lệnh từ tin → kiểm tra sự kiện, nội dung, tổ nhận và thời hạn → lưu. Người có quyền khác chọn Duyệt lệnh. Người lập chọn Phát lệnh trên bản sao.
 4. Tổ trưởng mở Hồ sơ và công việc → nhận nhiệm vụ → cập nhật quân số, phương tiện, tiến độ. Cán bộ điểm sơ tán ghi nhận lượt đến theo tình huống. Kiểm tra danh sách trước khi ghi lượt đi. Chỉ hoàn thành nhiệm vụ khi có kết quả.
 5. BCH trở lại Trình chiếu chỉ huy, lọc Ngập lụt rồi Sơ tán. Chỉ số đề nghị chờ kết quả. Mở hồ sơ tin ở màn hình riêng để đối chiếu mốc thời gian.

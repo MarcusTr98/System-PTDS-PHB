@@ -27,11 +27,13 @@ function render() {
   }
   for (const r of props.units) {
     const badge = document.createElement('span');
-    badge.textContent = symbols[r.category] || '•';
+    badge.textContent = r.details.approximate ? '✚?' : symbols[r.category] || '•';
     if (r.details.state === 'Tạm ngừng') badge.className = 'paused';
     pin(
       r.point,
-      [r.name, r.details.state, r.details.address].filter(Boolean).join(' · '),
+      [r.name, r.details.approximate && 'Vị trí gần đúng', r.details.state, r.details.address]
+        .filter(Boolean)
+        .join(' · '),
       L.divIcon({ className: 'unit-marker', html: badge, iconSize: [32, 32] })
     );
   }
@@ -56,7 +58,7 @@ onBeforeUnmount(() => {
 });
 </script>
 <template>
-  <div ref="host" class="partner-map" aria-label="Bản đồ đơn vị phối hợp"></div>
+  <div ref="host" class="partner-map" aria-label="Bản đồ cơ quan, đơn vị và cơ sở"></div>
   <p v-if="error" role="alert">{{ error }}</p>
 </template>
 <style scoped>

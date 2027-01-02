@@ -64,7 +64,11 @@ const filtered = computed(() => {
       )
       .map((r) => {
         const point = pointOf(r.details);
-        return { ...r, point, km: distanceKm(partnerTicket.value?.point, point) };
+        return {
+          ...r,
+          point,
+          km: r.details.approximate ? null : distanceKm(partnerTicket.value?.point, point),
+        };
       }),
     suggestions.value
   );
@@ -122,6 +126,7 @@ async function remove(row) {
   }
 }
 function destination(d) {
+  if (d.approximate) return null;
   return d.latitude != null ? [d.latitude, d.longitude].join(',') : d.address;
 }
 function directions(d) {
@@ -177,7 +182,7 @@ async function record() {
 <template>
   <div data-view="partners" class="partners">
     <div class="page-heading">
-      <h1>Đơn vị phối hợp</h1>
+      <h1>Cơ quan, đơn vị và cơ sở</h1>
       <p class="muted">
         Tra cứu lực lượng và ghi nhận phối hợp theo sự kiện. Trụ sở có thể khác nơi trực.
       </p>
@@ -233,7 +238,7 @@ async function record() {
       <template v-if="showMap">
         <p v-if="!mapped.length">Chưa có đơn vị có tọa độ trong bộ lọc.</p>
         <template v-else>
-          <p>Chọn ghim để xem tên và trạng thái. Ghim trụ sở có thể chưa xác minh thực địa.</p>
+          <p>Chọn ghim để xem tên và trạng thái. Dấu ? chỉ vị trí gần đúng. Cần xác minh thực địa.</p>
           <PartnerMap :units="mapped" :ticket="partnerTicket" />
         </template>
       </template>
@@ -241,7 +246,7 @@ async function record() {
       <p v-else-if="!filtered.length && !error">
         Không có đơn vị phù hợp. Có thể thêm hồ sơ hoặc đổi bộ lọc.
       </p>
-      <PagedGrid :items="filtered" :size="6" label="Đơn vị phối hợp" v-slot="{ rows: page }">
+      <PagedGrid :items="filtered" :size="6" label="Cơ quan, đơn vị và cơ sở" v-slot="{ rows: page }">
         <article v-for="r in page" :key="r.id">
           <div class="unit-head">
             <strong>{{ r.category }}</strong><small>{{
@@ -251,6 +256,9 @@ async function record() {
           <small>Huy động · {{ r.details.state }}</small>
           <h3>{{ r.name }}</h3>
           <p>{{ r.details.address || 'Chưa có địa chỉ' }}</p>
+          <p v-if="r.details.approximate">
+            Ghim tham khảo gần trạm. Cần xác nhận vị trí trước khi di chuyển.
+          </p>
           <p v-if="r.km != null">
             Cách điểm báo khoảng
             <strong class="data-value"
@@ -290,7 +298,7 @@ async function record() {
               <Phone aria-hidden="true" />Gọi số công khai {{ r.details.publicPhone }}
             </a>
             <UiButton
-              v-if="r.details.latitude != null"
+              v-if="r.details.latitude != null && !r.details.approximate"
               type="button"
               data-tone="navigate"
               @click="locate(r)"

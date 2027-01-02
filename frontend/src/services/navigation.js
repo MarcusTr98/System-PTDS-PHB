@@ -45,7 +45,7 @@ const pageTitles = {
   workspaces: 'Hồ sơ và công việc',
   sites: 'Điểm sơ tán',
   areas: 'Tổ dân phố',
-  partners: 'Đơn vị phối hợp',
+  partners: 'Cơ quan, đơn vị và cơ sở',
   cabinets: 'Tủ cứu hộ tại cầu',
   staff: 'Cán bộ',
   notifications: 'Thông báo',

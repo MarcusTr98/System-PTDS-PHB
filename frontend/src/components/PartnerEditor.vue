@@ -74,7 +74,7 @@ async function save() {
         @click="dialog.close()"
         ><X :size="18" aria-hidden="true" /></UiButton
     ></template>
-    <h2 id="partner-heading">{{ draft?.id ? 'Sửa' : 'Thêm' }} đơn vị phối hợp</h2>
+    <h2 id="partner-heading">{{ draft?.id ? 'Sửa' : 'Thêm' }} đơn vị hoặc cơ sở</h2>
     <form v-if="draft" class="unit-fields" autocomplete="off" @submit.prevent="save">
       <UiField id="partner-name" label="Tên đơn vị" required :limit="100" v-model="draft.name" />
       <label
@@ -135,6 +135,10 @@ async function save() {
         :limit="1000"
         v-model="draft.details.source"
       />
+      <label v-if="draft.details.approximate !== undefined">
+        <input type="checkbox" v-model="draft.details.approximate" />
+        Ghim gần đúng. Bỏ chọn sau khi đã kiểm tra vị trí.
+      </label>
       <UiDatePicker label="Ngày xác minh" v-model="draft.details.verified" />
       <fieldset class="wide publication">
         <legend>Cổng thông tin người dân</legend>
@@ -158,8 +162,11 @@ async function save() {
             draft.details.latitude !== '' &&
             draft.details.longitude !== ''
           "
-          ><input v-model="draft.details.publishPoint" type="checkbox" />Cho người dân xem ghim và chỉ
-          đường theo tọa độ này</label
+          ><input
+            :disabled="draft.details.approximate"
+            v-model="draft.details.publishPoint"
+            type="checkbox"
+          />Cho người dân xem ghim và chỉ đường theo tọa độ này</label
         >
       </fieldset>
       <CatalogPin />

@@ -7,6 +7,7 @@ import { id, nameOf, latitude, longitude, validate, dutyPhone } from '../shared/
 const optionalText = (n) => z.string().trim().max(n).default('');
 const details = z
   .strictObject({
+    approximate: z.boolean().optional(),
     publishPoint: z.boolean().default(false),
     published: z.boolean().default(false),
     publicPhone: dutyPhone
@@ -30,7 +31,10 @@ const details = z
       .default(''),
     verified: z.iso.date().or(z.literal('')).default(''),
   })
-  .refine((d) => !d.publishPoint || (d.published && d.latitude != null && d.longitude != null))
+  .refine(
+    (d) =>
+      !d.publishPoint || (!d.approximate && d.published && d.latitude != null && d.longitude != null)
+  )
   .refine((d) => (d.latitude == null) === (d.longitude == null));
 const existing = { id, version: z.int().positive() };
 const unit = {

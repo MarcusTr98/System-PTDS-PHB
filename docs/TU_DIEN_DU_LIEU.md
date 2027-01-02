@@ -1,4 +1,4 @@
-# Từ điển dữ liệu PostgreSQL 053
+# Từ điển dữ liệu PostgreSQL 054
 
 47 bảng, 381 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
 
@@ -57,7 +57,7 @@
 43. [Thiết bị tin cậy](#trusted_devices) (`trusted_devices`, 3 cột)
 44. [Tin bài công khai](#portal_articles) (`portal_articles`, 9 cột)
 45. [Cảnh báo khẩn cấp](#emergency_alerts) (`emergency_alerts`, 8 cột)
-46. [Đơn vị phối hợp](#partners) (6 cột)
+46. [Cơ quan, đơn vị và cơ sở](#partners) (6 cột)
 47. [Nhật ký phối hợp](#partner_requests) (9 cột)
 
 <a id="activity_log"></a>
@@ -781,7 +781,7 @@ Khóa chính token_hash. Dữ liệu phiên chỉ dùng nội bộ.
 | `withdrawn_at` | timestamp with time zone | Có | — | Giờ gỡ sớm |
 
 <a id="partners"></a>
-## Đơn vị phối hợp — `partners`
+## Cơ quan, đơn vị và cơ sở — `partners`
 
 | Cột | Kiểu | Cho phép NULL | Mặc định | Ý nghĩa |
 |---|---|---|---|---|
@@ -800,7 +800,7 @@ Khóa chính token_hash. Dữ liệu phiên chỉ dùng nội bộ.
 | `id` | uuid | Không | — | Mã đề nghị |
 | `incident_id` | uuid | Không | — | Sự kiện |
 | `ticket_id` | uuid | Có | — | Tin người dân khi mở từ tiếp nhận |
-| `partner_id` | uuid | Không | — | Đơn vị phối hợp |
+| `partner_id` | uuid | Không | — | Cơ quan, đơn vị và cơ sở |
 | `unit_name` | text | Không | — | Tên đơn vị tại lúc đề nghị |
 | `request` | text | Không | — | Nội dung ghi nhận nội bộ |
 | `result` | text | Có | — | Kết quả do BCH nhập |

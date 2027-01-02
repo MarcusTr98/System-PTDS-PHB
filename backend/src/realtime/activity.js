@@ -70,7 +70,7 @@ export async function visit(req, res, b, send) {
     areas: 'Tổ dân phố',
     sites: 'Điểm sơ tán',
     cabinets: 'Tủ cứu hộ tại cầu',
-    partners: 'Đơn vị phối hợp',
+    partners: 'Cơ quan, đơn vị và cơ sở',
     articles: 'Tin bài',
     warnings: 'Thông báo',
     emergency: 'Cảnh báo khẩn cấp',

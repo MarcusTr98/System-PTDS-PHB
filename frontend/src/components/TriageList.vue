@@ -127,7 +127,7 @@ const filtered = computed(() => {
       <div class="case-actions ticket-actions">
         <TicketHistory v-if="display.command" :id="r.id" />
         <UiButton v-if="display.command" type="button" data-tone="navigate" @click="coordinateTicket(r)"
-          ><Handshake :size="18" aria-hidden="true" />Chọn đơn vị phối hợp</UiButton
+          ><Handshake :size="18" aria-hidden="true" />Chọn đơn vị hoặc cơ sở</UiButton
         >
         <IncidentContact :area="r.area" v-if="display.command" />
         <button

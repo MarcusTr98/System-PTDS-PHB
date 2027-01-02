@@ -193,7 +193,7 @@ function navigation(key, mobile = false) {
               :aria-current="display.page === 'partners' ? 'page' : undefined"
               @click="display.closeDrawer?.()"
               href="#page/areas/partners"
-              >Đơn vị phối hợp</a
+              >Cơ quan, đơn vị và cơ sở</a
             >
           </UiTabs>
         </UiDropdown>

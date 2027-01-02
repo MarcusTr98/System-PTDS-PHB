@@ -1,11 +1,9 @@
+import { reportSections } from './report-sections.js';
 import { annex } from './report-annex.js';
 export const headers = ['Tổ dân phố', 'Giao', 'Xong', 'Còn', 'Lượt hỗ trợ', 'Lượt sơ tán'];
 // Archived reports from before area IDs and order IDs must not display invented totals.
-function situationSummary(data, groups) {
-  if (!data.areas || data.areas.some((a) => !a.response)) return [];
-  const selected = new Set(groups.map((g) => g.id));
-  const all = selected.size === data.districts.length;
-  const areas = data.areas.filter((a) => all || selected.has(a.areaId));
+function situationSummary(areas, groups) {
+  if (!areas || areas.some((a) => !a.response)) return [];
   const sum = (field) => areas.reduce((n, a) => n + a[field], 0);
   const tasks = groups.flatMap((g) => g.tasks);
   const lines = [
@@ -49,20 +47,22 @@ function situationSummary(data, groups) {
   return lines;
 }
 
-export function prepare(data, form, notes) {
+// Scope and task figures stay stable while an operator edits narrative fields.
+export function taskFigures(data, ids, changes) {
+  const requested = new Set(ids);
   const tasksByArea = new Map();
   for (const task of data.tasks) {
     if (!tasksByArea.has(task.area_id)) tasksByArea.set(task.area_id, []);
     tasksByArea.get(task.area_id).push(task);
   }
   const groups = data.districts
-    .filter((d) => form.ids.includes(d.id))
+    .filter((d) => requested.has(d.id))
     .map((d) => {
       const tasks = tasksByArea.get(d.id) ?? [];
       const done = tasks.filter((t) => t.reported_at);
       const sum = (k) => done.reduce((n, t) => n + (t.result?.[k] ?? 0), 0);
       const original = { people: sum('people'), evacuated: sum('evacuated') };
-      const numbers = form.changes[d.id] ?? original;
+      const numbers = changes[d.id] ?? original;
       return {
         ...d,
         original,
@@ -94,6 +94,26 @@ export function prepare(data, form, notes) {
       t.id ?? '',
     ])
   );
+  const selectedAreas = new Set(groups.map((g) => g.id));
+  const coordination = (data.coordination ?? []).filter(
+    (r) => groups.length === data.districts.length || selectedAreas.has(r.area_id)
+  );
+  const areas = (data.areas ?? []).filter(
+    (a) => groups.length === data.districts.length || selectedAreas.has(a.areaId)
+  );
+  return {
+    groups,
+    rows,
+    total,
+    detail,
+    coordination,
+    areas,
+    situation: data.areas ? situationSummary(areas, groups) : [],
+  };
+}
+
+export function prepare(data, form, notes, figures = taskFigures(data, form.ids, form.changes)) {
+  const { groups, rows, total, detail, coordination } = figures;
   const title =
     form.stage === 'quick'
       ? 'Báo cáo nhanh sự cố và nhu cầu hỗ trợ'
@@ -101,12 +121,15 @@ export function prepare(data, form, notes) {
         ? 'Tổng hợp đánh giá thiệt hại sau khi kết thúc khắc phục hậu quả'
         : 'Tình hình thiệt hại và công tác ứng phó';
   const date = new Date(data.updatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
+  const [year, month, day] = new Date(data.updatedAt)
+    .toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
+    .split('-');
   const intro = [
     'UBND PHƯỜNG HỒNG BÀNG\nBAN CHỈ HUY PHÒNG THỦ DÂN SỰ',
     'CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',
     'Độc lập - Tự do - Hạnh phúc',
     'Số: …/BC-BCH',
-    'Hồng Bàng, ngày … tháng … năm …',
+    'Hồng Bàng, ngày ' + day + ' tháng ' + month + ' năm ' + year,
     'BÁO CÁO',
     title,
     (data.incident.mode === 'dien_tap' ? 'DIỄN TẬP · ' : '') +
@@ -116,39 +139,9 @@ export function prepare(data, form, notes) {
     'Kính gửi: ' + (form.recipient?.trim() || '…'),
     'Phạm vi báo cáo gồm ' + groups.length + '/' + data.districts.length + ' tổ dân phố.',
   ];
-  const selectedAreas = new Set(groups.map((g) => g.id));
-  const coordination = (data.coordination ?? []).filter(
-    (r) => groups.length === data.districts.length || selectedAreas.has(r.area_id)
-  );
   const extra = annex(groups, form, coordination);
-  const summary = [...situationSummary(data, groups), ...extra.lines];
-  const lines = [
-    ...summary,
-    ...(groups.length === 1 ? detail.map((r) => r.slice(1, 5).filter(Boolean).join(' · ')) : []),
-    'Số liệu tính theo lượt, không dùng để đếm người duy nhất. Nhiệm vụ chưa nhập số liệu không cộng vào tổng.',
-    form.stage === 'quick'
-      ? 'I. Thời điểm, địa điểm và nguy cơ trước mắt'
-      : 'I. Diễn biến, nguyên nhân và nhận xét',
-    notes,
-    form.stage === 'quick' ? 'II. Thiệt hại sơ bộ' : 'II. Thống kê và đánh giá thiệt hại',
-    form.damage?.trim() || 'Chưa cập nhật số liệu thiệt hại.',
-    form.stage === 'quick'
-      ? 'III. Biện pháp khẩn cấp và nhu cầu hỗ trợ'
-      : form.stage === 'final'
-        ? 'III. Kết quả khắc phục, tồn tại và kiến nghị'
-        : 'III. Công tác ứng phó, khắc phục và kiến nghị',
-    form.recovery?.trim() || 'Chưa cập nhật.',
-    'Người lập: ' + form.author,
-  ];
   const sheets = {
-    'Tổng hợp': [
-      headers,
-      ...rows,
-      total,
-      [],
-      ...intro.map((x) => [x]),
-      ...[...summary, ...lines.slice(-7)].map((x) => [x]),
-    ],
+    'Tổng hợp': [headers, ...rows, total, [], ...intro.map((x) => [x])],
     'Nhiệm vụ': [
       [
         'Tổ dân phố',
@@ -196,5 +189,21 @@ export function prepare(data, form, notes) {
   Object.assign(sheets, extra.sheets);
   const images = form.appendix ?? [];
   if (images.length) sheets['Hình ảnh'] = [['Phụ lục'], ...images.map((i) => [i.label])];
-  return { groups, rows, total, detail, intro, lines, sheets, appendix: extra.appendix, images };
+  const blocks = reportSections(data, form, notes, figures, sheets, extra);
+  sheets['Tổng hợp'].push(
+    ...blocks.flatMap((b) => (b.headers ? [b.headers, ...b.rows] : [[b.title || b.text]])),
+    ['Người lập: ' + form.author]
+  );
+  return {
+    blocks,
+    author: form.author,
+    groups,
+    rows,
+    total,
+    detail,
+    intro,
+    sheets,
+    appendix: extra.appendix,
+    images,
+  };
 }

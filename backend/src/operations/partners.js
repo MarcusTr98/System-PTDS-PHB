@@ -105,7 +105,7 @@ export async function partners(req, res, json) {
   const manage = command && ['admin', 'truongban', 'chihuypho'].includes(req.user.username);
   if (req.method === 'GET') {
     const { rows } = await pool.query(
-      `SELECT id,name,category,version,CASE WHEN $1 THEN details ELSE details-'contact'-'phone' END AS details FROM partners WHERE NOT archived ORDER BY category,name,id`,
+      `SELECT id,name,category,version,CASE WHEN $1 THEN details WHEN details @> '{"published":true}' THEN details-'contact'-'phone' ELSE details-'contact'-'phone'-'publicPhone' END AS details FROM partners WHERE NOT archived ORDER BY category,name,id`,
       [command]
     );
     const requests = command

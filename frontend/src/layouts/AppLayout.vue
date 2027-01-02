@@ -46,6 +46,7 @@ import LoginView from '../views/LoginView.vue';
 import WarningsView from '../views/WarningsView.vue';
 import WorkspacesView from '../views/WorkspacesView.vue';
 import OverviewView from '../views/OverviewView.vue';
+import PhoneBook from '../components/PhoneBook.vue';
 import MapView from '../views/MapView.vue';
 import ReportsView from '../views/ReportsView.vue';
 import RescueView from '../views/RescueView.vue';
@@ -378,6 +379,7 @@ function navigation(key, mobile = false) {
           <WarningsView /><EmergencyEditor v-if="display.command" />
         </div>
         <OverviewView />
+        <PhoneBook />
         <MapView />
         <ReportsView />
         <RescueView />

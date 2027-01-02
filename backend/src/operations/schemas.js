@@ -179,6 +179,10 @@ export const reportContent = z.object({
         .optional(),
       stage: z.enum(['quick', 'update', 'final']).optional(),
       recipient: z.string().trim().max(300).optional(),
+      autoNotes: z.boolean().optional(),
+      execution: z.string().trim().max(4000).optional(),
+      evacuation: z.string().trim().max(4000).optional(),
+      logistics: z.string().trim().max(4000).optional(),
       damage: z.string().trim().max(4000).optional(),
       recovery: z.string().trim().max(4000).optional(),
     })

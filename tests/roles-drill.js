@@ -50,6 +50,18 @@ try{
       await post(req,'admin/my-pin',{current:code,pin});
       await post(req,'admin/phone',{phone,pin});
     }
+    const contacts=await req.get(base+'/api/phone-book');
+    const areaContacts=await req.get(base+'/api/phone-book?areaId='+areaId);
+    assert.equal(areaContacts.status(),command?200:403);
+    assert.equal(contacts.status(),command?200:403);
+    if(command){
+      const leaders=(await areaContacts.json()).rows;
+      assert.ok(leaders.length && leaders.every(r=>r.area_id===areaId && r.role==='TO_TRUONG'));
+      const {rows}=await contacts.json();
+      assert.ok(rows.some(r=>r.role==='TO_TRUONG' && r.area_id && r.phone));
+      assert.ok(rows.every(r=>!('login' in r)&&!('user_id' in r)));
+      assert.match(contacts.headers()['cache-control'],/no-store/);
+    }
     if(role==='guest'){
       const code=randomUUID();
       const body={incidentId,areaId,requestId:randomUUID(),landmark:'Cổng trường QA',status:'can_ho_tro',peopleCount:2,code};

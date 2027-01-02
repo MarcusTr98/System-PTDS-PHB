@@ -35,7 +35,12 @@
   width: 44px;
   height: 44px;
 }
-.leaflet-container button.map-reset-view {
+#map .full-map-toggle,
+.leaflet-container button:is(.map-reset-view, .map-contacts) {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   gap: 6px;

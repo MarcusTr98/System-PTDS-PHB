@@ -1,4 +1,7 @@
 <script setup>
+import { Phone } from 'lucide-vue-next';
+import { display } from '../composables/useDisplay.js';
+import { openPhoneBook } from '../services/phoneBook.js';
 import { computed, ref, onUnmounted } from 'vue';
 const props = defineProps({
   showWait: { type: Boolean, default: true },
@@ -21,6 +24,9 @@ const wait = computed(() => {
 </script>
 <template>
   <div class="report-context">
+    <button v-if="display.command" type="button" data-tone="navigate" @click="openPhoneBook(row)">
+      <Phone :size="18" aria-hidden="true" /> Gợi ý liên hệ
+    </button>
     <strong v-if="row.case_kind" class="data-value">{{ row.case_kind }}</strong>
     <span v-if="row.point_role">{{
       row.point_role === 'scene' ? 'Nơi xảy ra sự cố' : 'Vị trí người báo'

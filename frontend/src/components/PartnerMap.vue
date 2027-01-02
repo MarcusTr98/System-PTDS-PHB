@@ -1,4 +1,6 @@
 <script setup>
+import { contactPopup } from '../maps/contacts.js';
+import { facility } from '../services/phoneBook.js';
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { addViewReset, addStreetMap, healthIcon, mapSymbol } from '../maps/leaflet.js';
 const props = defineProps({ units: { type: Array, required: true }, ticket: Object });
@@ -18,10 +20,13 @@ function render() {
   if (!map) return;
   layer.clearLayers();
   const bounds = L.latLngBounds([]);
-  function pin(point, title, icon) {
+  function pin(point, title, icon, row) {
     const name = document.createElement('strong');
     name.textContent = title;
-    L.marker(point, { icon, title, alt: title }).bindPopup(name).addTo(layer);
+    const marker = L.marker(point, { icon, title, alt: title });
+    if (row) contactPopup(marker, { title, row: facility(row) });
+    else marker.bindPopup(name);
+    marker.addTo(layer);
     bounds.extend(point);
   }
   for (const r of props.units) {
@@ -40,7 +45,8 @@ function render() {
         .join(' · '),
       r.category === 'Y tế'
         ? healthIcon()
-        : L.divIcon({ className: 'unit-marker', html: badge, iconSize: [32, 32] })
+        : L.divIcon({ className: 'unit-marker', html: badge, iconSize: [32, 32] }),
+      r
     );
   }
   if (props.ticket?.point) pin(props.ticket.point, props.ticket.label, mapSymbol('pin', '#a51d30'));

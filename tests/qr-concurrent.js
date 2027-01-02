@@ -451,8 +451,10 @@ try {
   assert.equal(doc.total[4], 1);
   assert.ok(unzipSync(word(doc))['word/media/figure0.jpg']);
   assert.ok(unzipSync(excel(doc))['xl/media/figure0.jpg']);
-  for (const label of ['Hai áo phao', 'Dọn đường', 'Người bị thương 2', 'Kế hoạch 5', 'Nhật trình'])
+  for (const label of ['Hai áo phao', 'Dọn đường', 'Người bị thương 2', 'Kế hoạch 5'])
     assert.ok(doc.appendix.join(' ').includes(label), label);
+  assert.doesNotMatch(doc.appendix.join(' '), /Phụ lục · Nhật trình/);
+  assert.ok(!Object.hasOwn(doc.sheets, 'Nhật trình'));
   const trace = strFromU8(unzipSync(excel(doc))['xl/worksheets/sheet2.xml']);
   for (const key of [id, order.id, saved.snapshot.tasks[0].id]) assert.ok(trace.includes(key));
   for (const xml of [

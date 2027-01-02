@@ -1,5 +1,5 @@
 /* Compact pagination shared by operational and public lists. */
-body :is(main, dialog.support-book) .number-pages:not([hidden]),
+body :is(main, dialog.support-book, dialog.call-book) .number-pages:not([hidden]),
 #features-page {
   display: flex;
   align-items: center;
@@ -7,10 +7,10 @@ body :is(main, dialog.support-book) .number-pages:not([hidden]),
   flex-wrap: wrap;
   justify-content: center;
 }
-body :is(main, dialog.support-book) .number-pages {
+body :is(main, dialog.support-book, dialog.call-book) .number-pages {
   margin: 12px 0;
 }
-body :is(main, dialog.support-book) .number-pages button,
+body :is(main, dialog.support-book, dialog.call-book) .number-pages button,
 #stock-list .number-pages button {
   display: inline-grid;
   place-items: center;
@@ -26,16 +26,16 @@ body :is(main, dialog.support-book) .number-pages button,
   line-height: 1;
   border-radius: 8px;
 }
-body :is(main, dialog.support-book) .number-pages button[aria-current],
+body :is(main, dialog.support-book, dialog.call-book) .number-pages button[aria-current],
 #stock-list .number-pages button[aria-current] {
   background: #00766e;
   color: white;
   border-color: #00766e;
 }
-body :is(main, dialog.support-book) .number-pages button:disabled {
+body :is(main, dialog.support-book, dialog.call-book) .number-pages button:disabled {
   opacity: 0.48;
 }
-body :is(main, dialog.support-book) .number-pages button:not(:disabled):hover {
+body :is(main, dialog.support-book, dialog.call-book) .number-pages button:not(:disabled):hover {
   outline: 2px solid var(--teal);
   outline-offset: -2px;
 }

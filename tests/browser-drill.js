@@ -495,6 +495,15 @@ try{
   await page.waitForSelector('#triage article');
   await page.waitForFunction(()=>document.querySelector('.alert-bell')?.ariaLabel.includes('0 chưa đọc'),null,{timeout:5000});
   if(await page.locator('.alert-bell span').textContent()!=='1')throw Error('Đọc tin làm mất số khẩn cấp');
+  await page.locator('#triage').getByRole('button',{name:'Gợi ý liên hệ'}).first().click();
+  const book=page.locator('.call-book[open]');
+  await book.getByLabel('Gợi ý theo sự cố').selectOption({label:'Có người bị thương'});
+  await book.locator('article').first().waitFor();
+  assert.match(await book.locator('article').first().innerText(),/Y tế/);
+  assert.equal(await book.locator('.urgent-lines a').first().getAttribute('href'),'tel:115');
+  await book.getByRole('searchbox').fill('0225 3530 698');
+  await book.locator('a[href="tel:02253530698"]').waitFor();
+  await page.keyboard.press('Escape');
   const contactButton=page.locator('#triage button',{hasText:'Liên hệ địa bàn'}).first();
   await page.route('**/api/danh-sach-can-bo',r=>r.fulfill({json:{data:[{id:1,active:true,area:'Tổ thử',role_name:'Tổ trưởng',name:'Cán bộ thử',phone:'090 000 0000'}]}}));
   await contactButton.click();

@@ -1,3 +1,4 @@
+import { contactPopup } from '../maps/contacts.js';
 import { display, areaOptions } from '../composables/useDisplay.js';
 import { ask } from './ui.js';
 import { el, getData, state, locationConflict } from './api.js';
@@ -96,7 +97,10 @@ function renderMap(data) {
       const label = document.createElement('span');
       label.textContent = 'TDP ' + area.name;
       pins.areas.push(
-        L.marker([lat, lng], { icon: mapSymbol('pin', '#2362aa') }).bindTooltip(label, {
+        contactPopup(
+          L.marker([lat, lng], { title: label.textContent, icon: mapSymbol('pin', '#2362aa') }),
+          { title: label.textContent, areaId: area.id }
+        ).bindTooltip(label, {
           direction: 'top',
           offset: [0, -24],
         })

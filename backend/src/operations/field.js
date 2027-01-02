@@ -141,13 +141,15 @@ export async function field(req, path, json, res) {
         areas,
         revision,
       } = await reportSnapshot(id);
+      const districtIds = new Set(districts.map((d) => d.id));
+      const selected = new Set(b.form?.ids);
       if (
         b.form &&
         (!b.revision ||
-          b.form.ids.some((key) => !districts.some((d) => d.id === key)) ||
-          new Set(b.form.ids).size !== b.form.ids.length ||
-          Object.keys(b.form.losses ?? {}).some((key) => !b.form.ids.includes(key)) ||
-          Object.keys(b.form.changes).some((key) => !b.form.ids.includes(key)))
+          b.form.ids.some((key) => !districtIds.has(key)) ||
+          selected.size !== b.form.ids.length ||
+          Object.keys(b.form.losses ?? {}).some((key) => !selected.has(key)) ||
+          Object.keys(b.form.changes).some((key) => !selected.has(key)))
       )
         throw new HttpError(400, 'Kiểm tra lại tổ và số liệu.');
       if (b.revision !== undefined && b.revision !== revision)

@@ -1,4 +1,19 @@
 <script setup>
+import { PencilLine } from 'lucide-vue-next';
+import PagedGrid from './PagedGrid.vue';
+const composer = ref(null);
+const types = { quick: 'Báo cáo nhanh', update: 'Cập nhật tình hình', final: 'Tổng hợp sau khắc phục' };
+async function reuse(version) {
+  if (
+    !(await ask(
+      'Thay bản nháp bằng nội dung đã lưu? Số liệu nhiệm vụ sẽ lấy theo sự kiện hiện tại. Kiểm tra lại các đoạn đã sửa, thiệt hại và phụ lục trước khi chốt.'
+    ))
+  )
+    return;
+  emit('editNotes');
+  await nextTick();
+  composer.value.loadCopy(version);
+}
 import ReportDocument from './ReportDocument.vue';
 import { computed, ref, onMounted, nextTick } from 'vue';
 import { getData, postRescue } from '../services/api.js';
@@ -69,6 +84,7 @@ function total(rows, key) {
 <template>
   <div id="report-archive">
     <ReportDocument
+      ref="composer"
       v-if="report.districts?.length"
       :report="report"
       :drafts="drafts"
@@ -116,45 +132,129 @@ function total(rows, key) {
       <p role="status">{{ message }}</p>
     </details>
     <div class="report-frame report-history">
-      <h3 class="archive-heading">Kho phiên bản · {{ versions.length }}</h3>
+      <h3 class="archive-heading">Kho báo cáo ({{ versions.length }})</h3>
       <p v-if="!versions.length">
-        {{ busy ? 'Đang tải kho…' : 'Chưa có phiên bản đã lưu.' }}
+        {{ busy ? 'Đang tải kho…' : message || 'Chưa có phiên bản đã lưu.' }}
       </p>
-      <div class="saved-reports">
-        <details v-for="version in versions" :key="version.id || version.created_at">
-          <summary>
-            {{ version.snapshot.incident.name }} ·
-            {{ new Date(version.created_at).toLocaleString('vi-VN') }} · {{ version.author }}
-          </summary>
-          <ReportDocument
-            v-if="version.snapshot.form"
-            :report="version.snapshot"
-            :saved="version.content"
-          />
-          <p>{{ version.content }}</p>
-          <template v-if="!version.snapshot.form">
-            <p>
-              An toàn {{ version.snapshot.totals.an_toan }} · Còn cần hỗ trợ
-              {{ version.snapshot.totals.can_ho_tro }} · Đã hỗ trợ {{ version.snapshot.totals.done }}
-            </p>
-            <p>
-              {{
-                version.snapshot.sites
-                  .map((s) => s.name + ' ' + (s.arrivals - s.departures) + ' người')
-                  .join(' · ')
+      <PagedGrid
+        v-else
+        class="saved-reports"
+        :items="versions"
+        :size="6"
+        label="Kho báo cáo"
+        v-slot="{ rows }"
+      >
+        <article v-for="version in rows" :key="version.id" class="version-row">
+          <div class="version-info">
+            <strong>{{
+              version.snapshot.form
+                ? types[version.snapshot.form.stage] || 'Báo cáo tổng hợp'
+                : 'Ghi chú sự kiện'
+            }}</strong>
+            <span>{{ version.snapshot.incident.name }}</span>
+            <small
+              >{{
+                new Date(version.created_at).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
               }}
-            </p>
-            <p>
-              Tin người dân · {{ total(version.snapshot.areas, 'tickets') }} · Thiếu tọa độ
-              {{ total(version.snapshot.areas, 'noLocation') }}
-            </p>
-            <p>Tin ghi hộ {{ total(version.snapshot.reports, 'count') }}</p>
-            <button data-tone="edit" class="secondary" @click="restore(version.content)">
-              Soạn từ bản này
-            </button></template
-          >
-        </details>
-      </div>
+              · {{ version.snapshot.form?.author || version.author
+              }}<template v-if="version.snapshot.form">
+                · {{ version.snapshot.form.ids.length }} tổ</template
+              ></small
+            >
+          </div>
+          <div class="version-actions" v-if="version.snapshot.form">
+            <ReportDocument :report="version.snapshot" :saved="version.content" />
+            <button
+              v-if="report.districts?.length"
+              type="button"
+              data-tone="edit"
+              @click="reuse(version)"
+            >
+              <PencilLine :size="18" aria-hidden="true" />Soạn từ bản này
+            </button>
+          </div>
+          <details class="version-details">
+            <summary>Xem nội dung lưu</summary>
+            <p>{{ version.content }}</p>
+            <template v-if="!version.snapshot.form">
+              <p>
+                An toàn {{ version.snapshot.totals.an_toan }} · Còn cần hỗ trợ
+                {{ version.snapshot.totals.can_ho_tro }} · Đã hỗ trợ {{ version.snapshot.totals.done }}
+              </p>
+              <p>
+                {{
+                  version.snapshot.sites
+                    .map((s) => s.name + ' ' + (s.arrivals - s.departures) + ' người')
+                    .join(' · ')
+                }}
+              </p>
+              <p>
+                Tin người dân · {{ total(version.snapshot.areas, 'tickets') }} · Thiếu tọa độ
+                {{ total(version.snapshot.areas, 'noLocation') }}
+              </p>
+              <p>Tin ghi hộ {{ total(version.snapshot.reports, 'count') }}</p>
+              <button data-tone="edit" class="secondary" @click="restore(version.content)">
+                Soạn từ bản này
+              </button></template
+            >
+          </details>
+        </article>
+      </PagedGrid>
     </div>
   </div>
 </template>
+
+<style>
+#report-archive .saved-reports .grid-items {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+#report-archive .version-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding: 16px 0;
+  border: 0;
+  border-bottom: 1px solid #d4e5ee;
+  border-radius: 0;
+  box-shadow: none;
+}
+.version-info {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 300px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.version-info strong {
+  font-size: 17px;
+  color: var(--data-color);
+}
+.version-info small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.version-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#report-archive .version-details {
+  flex-basis: 100%;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+.version-details summary {
+  display: list-item;
+  min-height: 44px;
+  line-height: 44px;
+  font-size: 14px;
+}
+.version-details p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+</style>

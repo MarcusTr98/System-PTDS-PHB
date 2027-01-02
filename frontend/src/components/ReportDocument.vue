@@ -3,8 +3,8 @@ import ReportLosses from './ReportLosses.vue';
 import ReportImages from './ReportImages.vue';
 import { X, PencilLine, Eye, Archive, FilePenLine, FileDown, Sheet, Printer } from 'lucide-vue-next';
 import PagedGrid from './PagedGrid.vue';
-import { ref, computed } from 'vue';
-import { prepare, headers } from '../services/contest-report.js';
+import { ref, computed, nextTick, watch } from 'vue';
+import { prepare, headers, taskFigures } from '../services/contest-report.js';
 import { display } from '../composables/useDisplay.js';
 import { postRescue } from '../services/api.js';
 import ReportTable from './ReportTable.vue';
@@ -26,32 +26,39 @@ const state = ref({
   losses: {},
   appendix: [],
   stage: 'update',
-  recipient: '',
+  recipient: 'UBND phường Hồng Bàng',
   damage: '',
   recovery: '',
   ...(props.saved === null ? draft : { ...data.form, notes: props.saved }),
 });
 if (props.drafts) props.drafts.set(key, state.value);
-const selected = computed(() => state.value.ids.filter((id) => data.districts.some((d) => d.id === id)));
+const districtIds = new Set(data.districts.map((d) => d.id));
+const selected = computed(() => state.value.ids.filter((id) => districtIds.has(id)));
+const selection = computed(() => new Set(selected.value));
+const figures = computed(() => taskFigures(data, selected.value, state.value.changes));
 const form = computed(() => ({
   ids: selected.value,
   changes: Object.fromEntries(
-    Object.entries(state.value.changes).filter(([id]) => selected.value.includes(id))
+    Object.entries(state.value.changes).filter(([id]) => selection.value.has(id))
   ),
   author: state.value.author.trim(),
   losses: Object.fromEntries(
-    Object.entries(state.value.losses).filter(([id]) => selected.value.includes(id))
+    Object.entries(state.value.losses).filter(([id]) => selection.value.has(id))
   ),
   appendix: state.value.appendix,
   stage: state.value.stage,
   recipient: state.value.recipient,
+  autoNotes: !state.value.notes?.trim(),
+  execution: state.value.execution,
+  evacuation: selected.value.length === data.districts.length ? state.value.evacuation : undefined,
+  logistics: state.value.logistics,
   damage: state.value.damage,
   recovery: state.value.recovery,
 }));
-const doc = computed(() => prepare(data, form.value, state.value.notes.trim() || 'Chưa có nhận xét'));
+const doc = computed(() => prepare(data, form.value, state.value.notes?.trim(), figures.value));
 const stages = computed(() => {
   const counts = [0, 0, 0, 0];
-  for (const g of doc.value.groups) {
+  for (const g of figures.value.groups) {
     const tasks = g.tasks;
     counts[
       !tasks.length
@@ -69,6 +76,7 @@ const stages = computed(() => {
   }));
 });
 import { shallowRef } from 'vue';
+import UiButton from './UiButton.vue';
 const wordCopy = shallowRef(null);
 async function openWord() {
   busy.value = true;
@@ -81,14 +89,78 @@ async function openWord() {
   }
 }
 const editing = ref(false);
-const editableSections = [
-  ['notes', 'Diễn biến, nguyên nhân và nhận xét', 10000],
-  ['damage', 'Thống kê và đánh giá thiệt hại', 4000],
-  ['recovery', 'Ứng phó, khắc phục và kiến nghị', 4000],
-];
+const editableSections = {
+  notes: ['Diễn biến, nguyên nhân và nhận xét', 10000],
+  execution: ['Kết quả theo tổ', 4000],
+  evacuation: ['Đối chiếu sơ tán', 4000],
+  logistics: ['Điều phối và hậu cần', 4000],
+  damage: ['Thống kê và đánh giá thiệt hại', 4000],
+  recovery: ['Ứng phó, khắc phục và kiến nghị', 4000],
+};
+const draftBox = ref(null);
+const showTools = ref(false);
+const closeControl = ref(null);
+function fieldValue(block) {
+  const text = state.value[block.field];
+  return text?.length ? text : block.text;
+}
+function resetField(key) {
+  state.value[key] = '';
+}
+
+const fields = computed(() => doc.value.blocks.filter((b) => b.field));
+const currentField = ref('notes');
+const current = computed(
+  () => fields.value.find((b) => b.field === currentField.value) ?? fields.value[0]
+);
+async function loadCopy(version) {
+  const copy = JSON.parse(JSON.stringify(version.snapshot.form));
+  state.value = {
+    losses: {},
+    appendix: [],
+    stage: 'update',
+    recipient: '',
+    damage: '',
+    recovery: '',
+    ...copy,
+    changes: {},
+    notes: copy.autoNotes ? '' : version.content,
+  };
+  props.drafts.set(key, state.value);
+  currentField.value = 'notes';
+  await nextTick();
+  draftBox.value?.scrollIntoView({ block: 'center' });
+  draftBox.value?.querySelector('textarea')?.focus();
+}
+defineExpose({ loadCopy });
 const open = ref(false),
   busy = ref(false),
   message = ref('');
+let previousFocus;
+watch(open, async (visible) => {
+  showTools.value = false;
+  if (visible) {
+    previousFocus = document.activeElement;
+    await nextTick();
+    closeControl.value?.focus({ preventScroll: true });
+  } else {
+    editing.value = false;
+    await nextTick();
+    previousFocus?.focus({ preventScroll: true });
+  }
+});
+watch(selected, () => {
+  if (!fields.value.some((b) => b.field === currentField.value)) currentField.value = 'notes';
+});
+function editNumber(input, group, column) {
+  if (!input.validity.valid) {
+    input.value = group.values[column + 2];
+    message.value = 'Số lượt phải là số nguyên từ 0 đến 100.000.000. Đã giữ số cũ.';
+    return;
+  }
+  message.value = '';
+  adjust(group, column === 2 ? 'people' : 'evacuated', input.valueAsNumber);
+}
 function adjust(group, field, value) {
   const changes = state.value.changes;
   changes[group.id] ??= { ...group.original };
@@ -101,7 +173,7 @@ async function save() {
     const response = await postRescue('/api/kho', {
       incident: data.incident.id,
       revision: data.revision,
-      content: state.value.notes.trim() || 'Chưa có nhận xét',
+      content: doc.value.blocks.find((b) => b.field === 'notes').text,
       form: form.value,
     });
     emit('saved', response.data);
@@ -112,15 +184,33 @@ async function save() {
     busy.value = false;
   }
 }
+const exporting = ref('');
 async function download(format) {
-  const { word, excel } = await import('../services/office.js');
-  const blob = new Blob([format === 'docx' ? word(doc.value) : excel(doc.value)]);
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(blob);
-  link.download =
-    'PTDS-' + data.incident.id.slice(0, 8) + '-' + selected.value.length + '-TDP.' + format;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  if (busy.value) return;
+  busy.value = true;
+  exporting.value = format;
+  message.value = '';
+  try {
+    const { word, excel } = await import('../services/office.js');
+    const isWord = format === 'docx';
+    const blob = new Blob([isWord ? word(doc.value) : excel(doc.value)], {
+      type:
+        'application/vnd.openxmlformats-officedocument.' +
+        (isWord ? 'wordprocessingml.document' : 'spreadsheetml.sheet'),
+    });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download =
+      'PTDS-' + data.incident.id.slice(0, 8) + '-' + selected.value.length + '-TDP.' + format;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+  } catch {
+    message.value =
+      'Không tạo được tệp. Kiểm tra kết nối và thử tải lại. Nội dung báo cáo vẫn được giữ.';
+  } finally {
+    busy.value = false;
+    exporting.value = '';
+  }
 }
 function print() {
   window.print();
@@ -222,52 +312,67 @@ function print() {
           </details></PagedGrid
         >
       </details>
-      <h4>3. Hoàn thiện nội dung báo cáo</h4>
-      <label>Người lập<input v-model.trim="state.author" required maxlength="100" /></label>
-      <label
-        >Loại báo cáo<select v-model="state.stage">
-          <option value="quick">Báo cáo nhanh sự cố</option>
-          <option value="update">Cập nhật tình hình thiệt hại</option>
-          <option value="final">Tổng hợp đánh giá thiệt hại sau khắc phục</option>
-        </select></label
-      >
-      <small
-        >Chỉ chọn tổng hợp khi đã kết thúc khắc phục hậu quả. Kiểm tra số liệu và đính kèm biểu thống kê
-        chuyên ngành trước khi trình ký.</small
-      >
-      <ReportLosses :groups="doc.groups" v-model="state.losses" />
-      <ReportImages :sites="data.sites" v-model="state.appendix" />
-      <label>Kính gửi<input v-model.trim="state.recipient" maxlength="300" /></label>
-      <label
-        >Diễn biến, nguyên nhân và nhận xét<textarea rows="3" v-model="state.notes" maxlength="10000" />
-      </label>
-      <label
-        >Thiệt hại về người, tài sản và hạ tầng<textarea
-          rows="4"
-          v-model="state.damage"
-          maxlength="4000"
-          placeholder="Chỉ tiêu, số lượng, đơn vị, giá trị ước tính, nguồn và mức độ xác minh"
+      <section class="finish-report" ref="draftBox">
+        <h4>3. Hoàn thiện nội dung báo cáo</h4>
+        <div class="report-meta">
+          <label
+            >Loại báo cáo<select v-model="state.stage">
+              <option value="quick">Báo cáo nhanh</option>
+              <option value="update">Cập nhật tình hình</option>
+              <option value="final">Tổng hợp sau khắc phục</option>
+            </select></label
+          >
+          <label>Người lập<input v-model="state.author" required maxlength="100" /></label>
+          <label>Kính gửi<input v-model="state.recipient" maxlength="300" /></label>
+        </div>
+        <small v-if="state.stage === 'final'"
+          >Chỉ chốt bản tổng hợp khi đã kết thúc khắc phục và đối chiếu số liệu.</small
+        >
+        <div class="report-edit-head">
+          <label
+            >Đoạn cần sửa<select v-model="currentField">
+              <option v-for="b in fields" :key="b.field" :value="b.field">
+                {{ editableSections[b.field][0] }}
+              </option>
+            </select></label
+          >
+          <button
+            type="button"
+            data-tone="secondary"
+            :disabled="!state[current.field]"
+            @click="resetField(current.field)"
+          >
+            Dùng lời văn tự động
+          </button>
+        </div>
+        <textarea
+          :key="current.field"
+          :aria-label="editableSections[current.field][0]"
+          rows="3"
+          :maxlength="editableSections[current.field][1]"
+          :value="fieldValue(current)"
+          @input="state[current.field] = $event.target.value"
         />
-      </label>
-      <label
-        >Ứng phó, khắc phục và kiến nghị<textarea
-          rows="4"
-          v-model="state.recovery"
-          maxlength="4000"
-          placeholder="Biện pháp, kết quả, nhu cầu hỗ trợ và đề xuất"
-        />
-      </label>
-      <p class="muted">
-        Xem trước để kiểm tra bản in. Chọn “Chốt và lưu vào kho” khi đã đối chiếu xong.
-      </p>
-      <button data-tone="navigate">
-        Xem trước {{ selected.length === 1 ? 'báo cáo chi tiết' : 'báo cáo tổng hợp' }}
-      </button>
+        <small
+          >Đoạn trống dùng lời văn tự động theo số liệu. Đoạn đã sửa giữ nguyên khi số liệu thay
+          đổi.</small
+        >
+        <div class="report-extras">
+          <ReportLosses :groups="doc.groups" v-model="state.losses" /><ReportImages
+            :sites="data.sites"
+            v-model="state.appendix"
+          />
+        </div>
+        <button type="submit" data-tone="navigate">
+          <Eye :size="18" aria-hidden="true" /> Xem trước
+          {{ selected.length === 1 ? 'báo cáo chi tiết' : 'báo cáo tổng hợp' }}
+        </button>
+      </section>
     </template>
     <p v-else>Chọn ít nhất một tổ dân phố.</p>
   </form>
   <button data-tone="navigate" v-else type="button" class="secondary" @click="open = true">
-    Xem và tải bản đã chốt
+    <Eye :size="18" aria-hidden="true" /> Xem và tải
   </button>
   <Teleport to="body"
     ><div
@@ -278,7 +383,7 @@ function print() {
       aria-label="Xem trước báo cáo"
       @keydown.esc="!wordCopy && (open = false)"
     >
-      <div class="report-actions">
+      <div class="report-actions" :class="{ expanded: showTools }">
         <div class="export-context">
           <strong class="data-value">{{ data.incident.name }}</strong> · {{ selected.length }}/{{
             data.districts.length
@@ -286,7 +391,7 @@ function print() {
           tổ · {{ saved === null ? 'Bản xem trước' : 'Bản đã chốt' }}
         </div>
         <div role="group" aria-label="Bản báo cáo">
-          <button data-tone="neutral" type="button" @click="open = false">
+          <button ref="closeControl" data-tone="neutral" type="button" @click="open = false">
             <X aria-hidden="true" />Đóng
           </button>
           <button
@@ -300,11 +405,26 @@ function print() {
               editing ? 'Xem bản in' : 'Sửa báo cáo'
             }}
           </button>
-          <button data-tone="primary" v-if="saved === null" type="button" :disabled="busy" @click="save">
+          <button
+            data-tone="primary"
+            v-if="saved === null"
+            type="button"
+            :disabled="busy || !form.author"
+            @click="save"
+          >
             <Archive aria-hidden="true" />Chốt và lưu vào kho
           </button>
         </div>
-        <div role="group" aria-label="Bản sao và tệp xuất">
+        <button
+          type="button"
+          data-tone="export"
+          class="report-tools-toggle"
+          :aria-expanded="showTools"
+          @click="showTools = !showTools"
+        >
+          <FileDown aria-hidden="true" />{{ showTools ? 'Thu gọn' : 'Xuất tệp' }}
+        </button>
+        <div role="group" aria-label="Bản sao và tệp xuất" class="report-files">
           <button
             data-tone="edit"
             type="button"
@@ -314,12 +434,24 @@ function print() {
           >
             <FilePenLine aria-hidden="true" />Sửa bản sao Word
           </button>
-          <button data-tone="export" type="button" @click="download('docx')">
+          <UiButton
+            data-tone="export"
+            type="button"
+            :busy="exporting === 'docx'"
+            :disabled="busy"
+            @click="download('docx')"
+          >
             <FileDown aria-hidden="true" />Tải Word
-          </button>
-          <button data-tone="export" type="button" @click="download('xlsx')">
+          </UiButton>
+          <UiButton
+            data-tone="export"
+            type="button"
+            :busy="exporting === 'xlsx'"
+            :disabled="busy"
+            @click="download('xlsx')"
+          >
             <Sheet aria-hidden="true" />Tải Excel
-          </button>
+          </UiButton>
           <button data-tone="export" type="button" @click="print">
             <Printer aria-hidden="true" />In hoặc lưu PDF
           </button>
@@ -349,25 +481,64 @@ function print() {
           <p :class="{ 'print-copy': editing }">{{ doc.intro[8] }}</p>
           <p>{{ doc.intro[9] }}</p>
         </div>
-        <ReportTable :headers="headers" :rows="[...doc.rows, doc.total]" />
-        <p v-for="(line, i) in doc.lines.slice(0, -7)" :key="i">{{ line }}</p>
-        <template v-for="([key, label, max], i) in editableSections" :key="key">
-          <p class="section-label">{{ doc.lines.at(-7 + i * 2) }}</p>
-          <textarea
-            v-if="editing"
-            class="document-input"
-            :aria-label="label"
-            v-model="state[key]"
-            :maxlength="max"
-            rows="5"
-          ></textarea>
-          <p :class="{ 'print-copy': editing }">{{ doc.lines.at(-6 + i * 2) }}</p>
+        <template v-for="(block, i) in doc.blocks" :key="i">
+          <p v-if="block.title" class="section-label">{{ block.title }}</p>
+          <ReportTable v-else-if="block.headers" :headers="block.headers" :rows="block.rows">
+            <template #cell="{ index, column, value }">
+              <template v-if="editing && block.groups?.[index] && column >= 2">
+                <input
+                  class="document-input report-amount"
+                  :aria-label="block.headers[column] + ' ' + block.groups[index].name"
+                  type="number"
+                  required
+                  min="0"
+                  max="100000000"
+                  :value="value"
+                  @change="editNumber($event.target, block.groups[index], column)"
+                  @keydown.enter.prevent="$event.target.blur()"
+                />
+                <span class="print-copy">{{ value }}</span>
+              </template>
+              <template v-else>{{ value ?? '—' }}</template>
+            </template></ReportTable
+          >
+          <template v-else>
+            <textarea
+              v-if="editing && block.field"
+              class="document-input"
+              :aria-label="editableSections[block.field][0]"
+              :value="fieldValue(block)"
+              @input="state[block.field] = $event.target.value"
+              :maxlength="editableSections[block.field][1]"
+              rows="5"
+            ></textarea>
+            <button
+              v-if="editing && block.field && state[block.field]"
+              type="button"
+              class="document-input"
+              data-tone="secondary"
+              @click="resetField(block.field)"
+            >
+              Dùng lời văn tự động
+            </button>
+            <p :class="{ 'print-copy': editing && block.field }">{{ block.text }}</p>
+          </template>
         </template>
-        <p>{{ doc.lines.at(-1) }}</p>
         <footer class="endorsement">
-          <div><b>Nơi nhận:</b><br />- Như trên;<br />- Lưu: VT, …</div>
-          <div><b>TRƯỞNG BAN</b><br /><br /><br />…</div>
+          <div>
+            <b>NGƯỜI LẬP BÁO CÁO</b><br /><br /><br /><input
+              v-if="editing"
+              class="document-input"
+              aria-label="Người lập"
+              maxlength="100"
+              v-model="state.author"
+            /><span :class="{ 'print-copy': editing }">{{ doc.author }}</span>
+          </div>
+          <div>
+            <b>TM. BAN CHỈ HUY<br />TRƯỞNG BAN</b><br /><br /><br />
+          </div>
         </footer>
+        <p>Nơi nhận: Như trên, lưu VT.</p>
         <p
           v-for="(line, i) in doc.appendix"
           :key="'annex' + i"
@@ -388,6 +559,57 @@ function print() {
   >
 </template>
 <style>
+.finish-report {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.report-meta,
+.report-extras,
+.report-edit-head {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.report-extras {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.report-edit-head {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+body main .finish-report label,
+.finish-report h4 {
+  margin: 0;
+}
+.finish-report :is(input, select, textarea),
+.paper textarea {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  font-size: 16px;
+}
+.finish-report > button {
+  justify-self: start;
+}
+@container (max-width:640px) {
+  .report-meta,
+  .report-edit-head,
+  .report-extras {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.paper td {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.paper .document-input {
+  max-width: 100%;
+}
+.report-actions {
+  z-index: 2;
+}
+
 .report-compose {
   display: grid;
   gap: 12px;
@@ -508,7 +730,7 @@ function print() {
   gap: 16px;
   break-inside: avoid;
 }
-.endorsement div:last-child {
+.endorsement div {
   text-align: center;
 }
 .paper .section-label {
@@ -529,7 +751,7 @@ function print() {
     word-break: normal;
     overflow-wrap: normal;
   }
-  .paper td:first-child {
+  .paper :is(td, th) {
     overflow-wrap: anywhere;
   }
   .report-actions button {
@@ -540,7 +762,7 @@ function print() {
 @media print {
   @page {
     size: A4;
-    margin: 20mm;
+    margin: 20mm 20mm 20mm 30mm;
   }
   body:has(.report-overlay) > *:not(.report-overlay) {
     display: none !important;
@@ -563,6 +785,10 @@ function print() {
     font-size: 14pt;
     line-height: 1.25;
     color: black;
+  }
+  .paper .endorsement,
+  .paper tr {
+    break-inside: avoid;
   }
   .paper table {
     font:
@@ -639,6 +865,7 @@ function print() {
 @media screen and (max-width: 768px) {
   .report-actions {
     position: static;
+    padding: 8px;
   }
   .report-actions [role='group'] {
     width: 100%;
@@ -648,5 +875,52 @@ function print() {
   .report-actions button {
     padding: 6px;
   }
+}
+.report-actions .report-tools-toggle {
+  display: none;
+}
+@media screen and (max-width: 768px) {
+  .report-actions .report-tools-toggle {
+    display: inline-flex;
+    flex: 1;
+  }
+  .report-actions:not(.expanded) .report-files {
+    display: none;
+  }
+
+  .report-actions [aria-label='Bản báo cáo'] button:nth-child(3) {
+    grid-column: 1/-1;
+  }
+  .report-actions .export-context {
+    font-size: 13px;
+    padding: 0;
+  }
+  .report-actions [role='status']:empty {
+    display: none;
+  }
+  .paper .report-grid {
+    table-layout: fixed;
+  }
+  .paper .report-grid :is(th, td) {
+    overflow-wrap: anywhere;
+    font-size: 11pt !important;
+  }
+  .paper .report-grid :is(th, td):first-child {
+    width: 28%;
+  }
+}
+.paper input.report-amount {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 4px;
+  text-align: right;
+}
+.paper td:nth-child(2) {
+  text-align: left;
+}
+.paper textarea.document-input {
+  min-height: 110px;
+  resize: vertical;
 }
 </style>

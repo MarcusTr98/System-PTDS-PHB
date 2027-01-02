@@ -93,7 +93,7 @@ test('Đếm lệnh theo ID, lọc tin đúng tổ và giữ mốc thời gian t
       },
     ],
   };
-  assert.match(prepare(data, form, '').lines[0], /2 tin/);
+  assert.match(prepare(data, form, '').blocks.find((b) => b.text).text, /2 tin/);
   const doc = prepare(data, { ...form, ids: ['a', 'b'] }, '');
   for (const xml of [
     strFromU8(unzipSync(word(doc))['word/document.xml']),
@@ -119,9 +119,73 @@ test('Tách ba loại báo cáo, chỉ cộng thiệt hại đã xác minh và g
   const make = (stage) => prepare(report, { ...form, ids: ['a', 'b'], losses, stage }, 'Ghi chú');
   const final = make('final');
   assert.deepEqual(final.sheets['Thiệt hại'].at(-1).slice(2), ['', '', 0, 1, '', 12]);
-  assert.match(final.lines.join(' '), /Kết quả khắc phục/);
+  assert.match(final.blocks.at(-3).title, /kết quả khắc phục/);
   assert.match(make('update').intro[6], /công tác ứng phó/);
-  assert.match(make('quick').lines.join(' '), /Biện pháp khẩn cấp/);
+  assert.match(make('quick').blocks.at(-3).title, /biện pháp khẩn cấp/);
   assert.equal(make('quick').appendix.length, 0);
   assert.ok(final.appendix.some((line) => line.includes('Dọn cây')));
+});
+
+test('Xuất tổng hợp giữ kết quả và huy động, bỏ nhật trình lặp của từng nhiệm vụ', () => {
+  const task = {
+    ...report.tasks[0],
+    created_at: 1,
+    published_at: 2,
+    acknowledged_at: 3,
+    reported_at: 6,
+    progress: [
+      { at: 4, personnel: 3, note: 'Mốc thử nội bộ' },
+      { at: 5, personnel: 7, vehicles: 2 },
+    ],
+    report: 'Đã hỗ trợ xong',
+  };
+  const data = { ...report, tasks: [task] };
+  for (const stage of ['quick', 'update', 'final']) {
+    const doc = prepare(data, { ...form, stage }, 'Đã kiểm tra');
+    const xml = strFromU8(unzipSync(word(doc))['word/document.xml']);
+    const files = unzipSync(excel(doc));
+    assert.doesNotMatch(xml, /Nhật trình|Mốc thử nội bộ/);
+    assert.doesNotMatch(strFromU8(files['xl/workbook.xml']), /Nhật trình/);
+    assert.match(xml, /Đã hỗ trợ xong/);
+    assert.match(xml, /7 lượt người, 2 lượt phương tiện/);
+    assert.deepEqual(doc.total, ['Tổng', 1, 1, 0, 10, 5]);
+    assert.equal(task.progress.length, 2);
+  }
+});
+
+test('Năm mục dùng số chốt, tách QR và không đưa số liệu toàn phường vào báo cáo một tổ', () => {
+  const full = prepare(report, { ...form, ids: ['a', 'b'] }, 'Diễn biến');
+  assert.equal(full.blocks.filter((b) => b.title).length, 5);
+  const tables = full.blocks.filter((b) => b.headers);
+  assert.deepEqual(tables[0].rows.at(-1).slice(-2), [12, 5]);
+  assert.deepEqual(tables[1].rows.at(-1).slice(1), [10, 4, 6, 5]);
+  for (const doc of [full, prepare(report, form, 'Diễn biến')]) {
+    const xml = strFromU8(unzipSync(word(doc))['word/document.xml']);
+    for (const block of doc.blocks.filter((b) => b.title)) {
+      assert.ok(xml.includes(block.title));
+      assert.ok(doc.sheets['Tổng hợp'].some((r) => r[0] === block.title));
+    }
+    if (doc === full) assert.match(xml, /Chênh lệch 5 lượt/);
+    else assert.doesNotMatch(xml, /Trường A|Cây đổ|QR riêng/);
+  }
+});
+
+test('Lời văn tự cập nhật theo phạm vi và giữ đoạn sửa riêng trong cả hai tệp', () => {
+  const input = { ...form, ids: ['a', 'b'], logistics: 'Đối chiếu vật tư tại điểm tiếp nhận' };
+  const doc = prepare(report, input, '');
+  assert.equal(doc.blocks.filter((b) => b.field).length, 6);
+  assert.match(doc.blocks.find((b) => b.field === 'execution').text, /12 lượt hỗ trợ/);
+  const scoped = prepare(report, { ...input, ids: ['a'] }, '');
+  assert.match(scoped.blocks.find((b) => b.field === 'execution').text, /10 lượt hỗ trợ/);
+  assert.equal(
+    scoped.blocks.some((b) => b.field === 'evacuation'),
+    false
+  );
+  for (const xml of [
+    unzipSync(word(doc))['word/document.xml'],
+    unzipSync(excel(doc))['xl/worksheets/sheet1.xml'],
+  ]) {
+    for (const block of doc.blocks.filter((b) => b.field))
+      assert.ok(strFromU8(xml).includes(block.text.replaceAll('&', '&amp;')), block.field);
+  }
 });

@@ -10,12 +10,8 @@ export const indicators = {
 export function annex(groups, form, coordination = []) {
   const losses = [],
     resources = [],
-    journal = [],
     plans = [],
     lines = [];
-  const add = (at, g, t, label, note = '') => {
-    if (at) journal.push([at, g.name, t.title, label, note]);
-  };
   for (const g of groups) {
     const loss = form.losses?.[g.id];
     if (loss) {
@@ -31,11 +27,6 @@ export function annex(groups, form, coordination = []) {
     for (const t of g.tasks) {
       const updates = t.progress ?? [],
         last = updates.at(-1);
-      add(t.created_at, g, t, 'Lập lệnh');
-      add(t.published_at, g, t, 'Phát lệnh');
-      add(t.acknowledged_at, g, t, 'Nhận nhiệm vụ');
-      for (const p of updates) add(p.at, g, t, 'Tiến độ', p.note);
-      add(t.reported_at, g, t, 'Hoàn thành', t.report);
       const used = t.result?.used || last?.used || '';
       if (last || used)
         resources.push([
@@ -130,12 +121,6 @@ export function annex(groups, form, coordination = []) {
       ...plans,
     ];
     lines.push('Sơ tán theo nhiệm vụ · Số di chuyển khác với kiểm đếm tại điểm và tự khai QR.');
-  }
-  if (journal.length) {
-    journal.sort((a, b) => Date.parse(a[0]) - Date.parse(b[0]));
-    for (const r of journal)
-      r[0] = new Date(r[0]).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-    sheets['Nhật trình'] = [['Giờ Việt Nam', 'Tổ', 'Nhiệm vụ', 'Mốc', 'Nội dung'], ...journal];
   }
   const appendix = [];
   if (form.stage !== 'quick')

@@ -45,7 +45,7 @@ function pack(main, files, types) {
     )
   );
 }
-export function word({ intro, rows, total, lines, appendix = [], images = [] }) {
+export function word({ intro, blocks, author, appendix = [], images = [] }) {
   const para = (text, bold = false, align = 'both', style = '', size = 26) =>
     '<w:p><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/><w:jc w:val="' +
     align +
@@ -57,45 +57,43 @@ export function word({ intro, rows, total, lines, appendix = [], images = [] }) 
     '"/></w:rPr><w:t xml:space="preserve">' +
     escape(text).replaceAll('\n', '</w:t><w:br/><w:t xml:space="preserve">') +
     '</w:t></w:r></w:p>';
-  const widths = [3000, 950, 950, 950, 1500, 1500];
-  const table =
-    '<w:tbl><w:tblPr><w:tblBorders>' +
-    ['top', 'bottom', 'left', 'right', 'insideH', 'insideV']
-      .map((k) => '<w:' + k + ' w:val="single" w:sz="4"/>')
-      .join('') +
-    '</w:tblBorders></w:tblPr><w:tblGrid>' +
-    widths.map((w) => '<w:gridCol w:w="' + w + '"/>').join('') +
-    '</w:tblGrid>' +
-    [headers, ...rows, total]
-      .map(
-        (r, i) =>
-          '<w:tr><w:trPr><w:cantSplit/>' +
-          (i ? '' : '<w:tblHeader/>') +
-          '</w:trPr>' +
-          r
-            .map(
-              (v, j) =>
-                '<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="' +
-                widths[j] +
-                '"/></w:tcPr>' +
-                para(v, i === 0 || r === total, j ? 'center' : 'left') +
-                '</w:tc>'
-            )
-            .join('') +
-          '</w:tr>'
-      )
-      .join('') +
-    '</w:tbl>';
+  const renderBlock = ({ title, text, widths, headers, rows }) => {
+    if (title) return para(title, true, 'left', '', 28).replace('<w:pPr>', '<w:pPr><w:keepNext/>');
+    if (!headers) return para(text);
+    const grid = widths.map((w) => '<w:gridCol w:w="' + w + '"/>').join('');
+    const content = [headers, ...rows]
+      .map((row, i) => {
+        const bold = i === 0 || i === rows.length;
+        const fill = bold ? 'DCE8EF' : i % 2 ? 'F8FAFB' : 'ECF2F5';
+        const cells = row
+          .map(
+            (v, j) =>
+              '<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="' +
+              widths[j] +
+              '"/><w:shd w:fill="' +
+              fill +
+              '"/></w:tcPr>' +
+              para(v ?? '—', bold, widths[j] < 2000 ? 'right' : 'left', '', 23) +
+              '</w:tc>'
+          )
+          .join('');
+        return (
+          '<w:tr><w:trPr><w:cantSplit/>' + (i ? '' : '<w:tblHeader/>') + '</w:trPr>' + cells + '</w:tr>'
+        );
+      })
+      .join('');
+    return '<w:tbl><w:tblGrid>' + grid + '</w:tblGrid>' + content + '</w:tbl>';
+  };
   const headingCell = (width, values) =>
     '<w:tc><w:tcPr><w:tcW w:type="dxa" w:w="' + width + '"/></w:tcPr>' + values.join('') + '</w:tc>';
   const body =
-    '<w:tbl><w:tblGrid><w:gridCol w:w="3600"/><w:gridCol w:w="5700"/></w:tblGrid><w:tr>' +
+    '<w:tbl><w:tblGrid><w:gridCol w:w="3600"/><w:gridCol w:w="5470"/></w:tblGrid><w:tr>' +
     headingCell(3600, [
       para(intro[0].split('\n')[0], false, 'center', '', 24),
       para(intro[0].split('\n')[1], true, 'center', '<w:u w:val="single"/>', 24),
       para(intro[3], false, 'center'),
     ]) +
-    headingCell(5700, [
+    headingCell(5470, [
       para(intro[1], true, 'center', '', 24),
       para(intro[2], true, 'center', '<w:u w:val="single"/>'),
       para(intro[4], false, 'center', '<w:i/>'),
@@ -105,18 +103,15 @@ export function word({ intro, rows, total, lines, appendix = [], images = [] }) 
       .slice(5)
       .map((x, i) => para(x, i < 2, 'center', '', i === 0 ? 28 : 26))
       .join('') +
-    table +
-    lines
-      .flatMap((x) => x.split('\n'))
-      .map((x) => para(x, /^I+\. /.test(x)))
-      .join('') +
-    '<w:tbl><w:tblGrid><w:gridCol w:w="4650"/><w:gridCol w:w="4650"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' +
-    headingCell(4650, [
-      para('Nơi nhận:', true, 'left', '<w:i/>', 24),
-      para('- Như trên;\n- Lưu: VT, …', false, 'left', '', 22),
+    blocks.map(renderBlock).join('') +
+    '<w:tbl><w:tblGrid><w:gridCol w:w="4535"/><w:gridCol w:w="4535"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>' +
+    headingCell(4535, [
+      para('NGƯỜI LẬP BÁO CÁO', true, 'center', '', 24),
+      para('\n\n' + (author || '…'), false, 'center'),
     ]) +
-    headingCell(4650, [para('TRƯỞNG BAN', true, 'center'), para('\n\n\n…', true, 'center')]) +
-    '</w:tr></w:tbl><w:p/>';
+    headingCell(4535, [para('TM. BAN CHỈ HUY\nTRƯỞNG BAN', true, 'center', '', 24)]) +
+    '</w:tr></w:tbl>' +
+    para('Nơi nhận: Như trên, lưu VT.', false, 'left', '<w:i/>', 22);
   return pack(
     'word/document.xml',
     {
@@ -134,11 +129,11 @@ export function word({ intro, rows, total, lines, appendix = [], images = [] }) 
         ns +
         'wordprocessingml/2006/main"><w:body>' +
         body +
-        appendix.map((text) => para(text, text.startsWith('Phụ lục ·'))).join('') +
+        appendix.map((text) => para(text, text.startsWith('Phụ lục ·'), 'left', '', 22)).join('') +
         images.map((img, i) => wordImage(i) + para(img.label, false, 'center')).join('') +
         '<w:sectPr xmlns:r="' +
         rel +
-        '"><w:headerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:bottom="1134" w:left="1701" w:right="850" w:header="500" w:footer="500" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>',
+        '"><w:headerReference w:type="default" r:id="rId1"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:bottom="1134" w:left="1701" w:right="1134" w:header="500" w:footer="500" w:gutter="0"/><w:titlePg/></w:sectPr></w:body></w:document>',
     },
     {
       'word/header1.xml': 'wordprocessingml.header',

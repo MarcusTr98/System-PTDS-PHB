@@ -3,6 +3,7 @@ import { mapSymbol } from '../maps/leaflet.js';
 import { display } from '../composables/useDisplay.js';
 const shapes = [
   ['pin', '#2362aa', 'Tổ dân phố'],
+  ['facility', '#00766e', 'Cơ sở'],
   ['office', '#0968ad', 'Cơ quan thường trực'],
   ['sites', '#087064', 'Điểm sơ tán'],
   ['cabinets', '#db580e', 'Tủ cứu hộ'],

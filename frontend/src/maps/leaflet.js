@@ -1,10 +1,12 @@
 import { h, render } from 'vue';
-import { Scan } from 'lucide-vue-next';
-import { streetTiles, streetUrl } from './streets.js';
+import { Scan, Maximize, Minimize } from 'lucide-vue-next';
+import { streetTiles } from './streets.js';
 import { display } from '../composables/useDisplay.js';
 import { el } from '../services/api.js';
 export function mapSymbol(symbol, color = '#176b62') {
   const shapes = {
+    facility:
+      '<path d="M4 2h16v20H4Z"/><path d="M7 6h3m4 0h3M7 10h3m4 0h3M7 14h3m4 0h3M10 22v-4h4v4" fill="none"/>',
     office:
       '<path d="M1 11 12 1l11 10-2 2-2-2v11H5V11l-2 2Z" stroke-linejoin="round"/><path fill="white" stroke="none" d="M10 15h4v7h-4zM7 11h3v3H7zm7 0h3v3h-3z"/>',
     sites:
@@ -48,7 +50,7 @@ export function addViewReset(target, reset) {
     button.dataset.tone = 'secondary';
     button.title = 'Về khung chuẩn';
     render(h(Scan, { size: 18, 'aria-hidden': true }), button);
-    button.append('Về khung chuẩn');
+    button.setAttribute('aria-label', button.title);
     L.DomEvent.disableClickPropagation(button);
     L.DomEvent.disableScrollPropagation(button);
     button.onclick = () => {
@@ -114,44 +116,6 @@ export function mountMap(host) {
     .zoom({ zoomInTitle: 'Phóng to', zoomOutTitle: 'Thu nhỏ', zoomInText: '+', zoomOutText: '−' })
     .addTo(map);
   const tiles = streetTiles();
-  const imagery =
-    'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-  const osmCredit = tiles.options.attribution;
-  const imageryCredit =
-    '<a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9">Esri World Imagery · Maxar, Earthstar Geographics, GIS User Community</a>';
-  const baseControl = L.control({ position: 'topleft' });
-  const toggle = document.createElement('button');
-  toggle.type = 'button';
-  toggle.dataset.tone = 'secondary';
-  toggle.textContent = 'Vệ tinh';
-  toggle.title = 'Đổi nền bản đồ · ảnh tham khảo, không theo thời gian thực';
-  const labels = L.tileLayer(
-    'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-    { maxZoom: 19, maxNativeZoom: 16, attribution: 'Esri · HERE · Garmin', zIndex: 3 }
-  );
-  tiles.on('remove', () => labels.remove());
-  let satellite = false;
-  tiles.on('add', () => {
-    if (satellite) labels.addTo(map);
-  });
-  function selectBase(next) {
-    satellite = next;
-    toggle.textContent = next ? 'Đường phố' : 'Vệ tinh';
-    tiles.remove();
-    tiles.options.attribution = next ? imageryCredit : osmCredit;
-    tiles.setUrl(next ? imagery : streetUrl, true);
-    if (navigator.onLine) {
-      clearRoads();
-      display.tileWarning = '';
-      tiles.addTo(map);
-    }
-  }
-  baseControl.onAdd = () => {
-    L.DomEvent.disableClickPropagation(toggle);
-    return toggle;
-  };
-  baseControl.addTo(map);
-  listen(toggle, 'click', () => selectBase(!satellite));
   const missing = 'Nền bản đồ tải chậm hoặc thiếu một số vùng.';
   let tileTimer,
     failed = false,
@@ -205,11 +169,6 @@ export function mountMap(host) {
         // Leaflet still reads the map after firing load. Detach only once it returns.
         queueMicrotask(() => {
           if (signal.aborted || !map.hasLayer(tiles) || tiles.isLoading()) return;
-          if (satellite) {
-            selectBase(false);
-            display.tileWarning = 'Không tải được ảnh vệ tinh. Đã chuyển về đường phố.';
-            return;
-          }
           failed = true;
           void offlineRoads();
         });
@@ -229,11 +188,17 @@ export function mountMap(host) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'full-map-toggle';
-    b.textContent = '⛶ Toàn màn hình';
+    b.dataset.tone = 'secondary';
+    function updateIcon(on) {
+      b.title = on ? 'Thu nhỏ' : 'Toàn màn hình';
+      b.setAttribute('aria-label', b.title);
+      render(h(on ? Minimize : Maximize, { size: 18, 'aria-hidden': true }), b);
+    }
+    updateIcon(false);
     L.DomEvent.disableClickPropagation(b);
     function toggle(on) {
       document.body.classList.toggle('expanded-map', on);
-      b.textContent = on ? '× Thu nhỏ' : '⛶ Toàn màn hình';
+      updateIcon(on);
       b.setAttribute('aria-pressed', String(on));
       requestAnimationFrame(() => {
         if (signal.aborted) return;
@@ -243,7 +208,12 @@ export function mountMap(host) {
     }
     b.onclick = () => toggle(!document.body.classList.contains('expanded-map'));
     listen(window, 'keydown', (e) => {
-      if (e.key === 'Escape' && document.body.classList.contains('expanded-map')) toggle(false);
+      if (
+        e.key === 'Escape' &&
+        !document.querySelector('dialog[open]') &&
+        document.body.classList.contains('expanded-map')
+      )
+        toggle(false);
     });
     listen(window, 'pagechanged', () => {
       if (document.body.classList.contains('expanded-map')) toggle(false);

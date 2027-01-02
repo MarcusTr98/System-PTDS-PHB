@@ -1,4 +1,6 @@
 <script setup>
+import { PhoneCall } from 'lucide-vue-next';
+import { openPhoneBook } from '../services/phoneBook.js';
 import { useMobile } from '../composables/useMobile.js';
 const mobile = useMobile();
 import UiSearchInput from '../components/UiSearchInput.vue';
@@ -26,6 +28,14 @@ async function show(person) {
     <div class="page-heading">
       <p class="eyebrow">DANH MỤC</p>
       <h1>Cán bộ và phân công</h1>
+      <UiButton
+        v-if="display.command"
+        type="button"
+        data-tone="navigate"
+        aria-haspopup="dialog"
+        @click="openPhoneBook()"
+        ><PhoneCall :size="18" aria-hidden="true" />Mở danh bạ điều phối</UiButton
+      >
     </div>
     <section class="staff-controls">
       <div class="org-toolbar">

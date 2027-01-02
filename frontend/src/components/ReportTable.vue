@@ -11,7 +11,9 @@ defineProps({ headers: { type: Array, required: true }, rows: { type: Array, req
     </thead>
     <tbody>
       <tr v-for="(row, i) in rows" :key="i">
-        <td v-for="(value, j) in row" :key="j" :data-title="headers[j]">{{ value ?? '—' }}</td>
+        <td v-for="(value, j) in row" :key="j" :data-title="headers[j]">
+          <slot name="cell" :index="i" :column="j" :value="value">{{ value ?? '—' }}</slot>
+        </td>
         <td v-if="$slots.action" :data-title="headers.at(-1)"><slot name="action" :row="row" /></td>
       </tr>
     </tbody>

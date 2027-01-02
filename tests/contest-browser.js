@@ -9,15 +9,6 @@ export async function checkContest({ ctx, base }) {
     route.request().url().startsWith(base) ? route.continue() : route.abort()
   );
   try {
-    await p.route('https://server.arcgisonline.com/**', (route) =>
-      route.fulfill({
-        contentType: 'image/png',
-        body: Buffer.from(
-          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
-          'base64'
-        ),
-      })
-    );
     await p.goto(base + '/#page/overview');
     await p.getByText('Hiện QR báo tin').click();
     const stage = p.locator('.qr-stage[open]');
@@ -83,9 +74,8 @@ export async function checkContest({ ctx, base }) {
     }
     await p.goto('about:blank');
     await p.goto(base + '/#page/map');
-    await p.locator('#map').getByText('Vệ tinh', { exact: true }).click();
-    await p.locator('#map img[src*="World_Imagery"]').first().waitFor({ state: 'attached' });
-    await p.locator('#map').getByText('Đường phố', { exact: true }).click();
+    await p.locator('#map .leaflet-left .map-contacts').waitFor();
+    assert.equal(await p.locator('#map').getByText(/^(Vệ tinh|Đường phố)$/).count(),0);
     for (const width of [1024, 1440]) {
       await p.setViewportSize({ width, height: 900 });
       const strip = p.locator('#map-editor .symbol-picker');
@@ -211,11 +201,12 @@ export async function checkContest({ ctx, base }) {
     await form.getByText(/Xem trước báo cáo chi tiết/).click();
     await p.locator('.export-context').filter({ hasText: 'Bản xem trước' }).waitFor();
     await p.locator('.report-actions').getByText('Sửa báo cáo').click();
-    await p.locator('.paper textarea').nth(1).fill('Đang xác minh thiệt hại');
+    await p.locator('.paper').getByLabel('Thống kê và đánh giá thiệt hại').fill('Đang xác minh thiệt hại');
     await p.locator('.report-actions').getByText('Xem bản in').click();
     await p.locator('.paper').getByText('Đang xác minh thiệt hại').waitFor();
-    await p.locator('.paper').getByText('Tổng', { exact: true }).waitFor();
-    assert.equal(await p.locator('.paper tbody tr').last().locator('td').nth(4).textContent(), '17');
+    await p.locator('.paper').getByText('Tổng cộng', { exact: true }).waitFor();
+    assert.equal(await p.locator('.paper tbody tr').last().locator('td').nth(2).textContent(), '17');
+    await p.locator('.report-tools-toggle').click();
     await p.getByText('Sửa bản sao Word', { exact: true }).click();
     const copy = p.locator('dialog.word-copy');
     const downloaded = p.waitForEvent('download', { timeout: 20000 });

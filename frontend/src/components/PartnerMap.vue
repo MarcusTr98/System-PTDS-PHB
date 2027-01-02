@@ -1,12 +1,11 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch } from 'vue';
-import { addStreetMap, mapSymbol } from '../maps/leaflet.js';
+import { addViewReset, addStreetMap, healthIcon, mapSymbol } from '../maps/leaflet.js';
 const props = defineProps({ units: { type: Array, required: true }, ticket: Object });
 const host = ref(),
   error = ref('');
 let map, layer, observer;
 const symbols = {
-  'Y tế': '✚',
   'Công an': 'CA',
   'Điện lực': 'ĐL',
   'Môi trường': 'MT',
@@ -27,14 +26,21 @@ function render() {
   }
   for (const r of props.units) {
     const badge = document.createElement('span');
-    badge.textContent = r.details.approximate ? '✚?' : symbols[r.category] || '•';
+    badge.textContent = symbols[r.category] || '•';
     if (r.details.state === 'Tạm ngừng') badge.className = 'paused';
     pin(
       r.point,
-      [r.name, r.details.approximate && 'Vị trí gần đúng', r.details.state, r.details.address]
+      [
+        r.name,
+        r.details.approximate && 'Vị trí gần đúng',
+        r.details.state !== 'Chưa xác nhận' && r.details.state,
+        r.details.address,
+      ]
         .filter(Boolean)
         .join(' · '),
-      L.divIcon({ className: 'unit-marker', html: badge, iconSize: [32, 32] })
+      r.category === 'Y tế'
+        ? healthIcon()
+        : L.divIcon({ className: 'unit-marker', html: badge, iconSize: [32, 32] })
     );
   }
   if (props.ticket?.point) pin(props.ticket.point, props.ticket.label, mapSymbol('pin', '#a51d30'));
@@ -42,6 +48,7 @@ function render() {
 }
 onMounted(() => {
   map = L.map(host.value, { scrollWheelZoom: false }).setView([20.86, 106.68], 14);
+  addViewReset(map, render);
   layer = L.layerGroup().addTo(map);
   observer = new ResizeObserver(() => map?.invalidateSize());
   observer.observe(host.value);
@@ -68,7 +75,7 @@ onBeforeUnmount(() => {
   border-radius: 12px;
   background: #eff8f8;
 }
-.partner-map :deep(.unit-marker span) {
+.partner-map :deep(.unit-marker:not(.health-marker) span) {
   display: grid;
   place-items: center;
   border-radius: 50%;

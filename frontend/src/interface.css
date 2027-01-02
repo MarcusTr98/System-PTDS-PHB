@@ -18,3 +18,30 @@
 @import './styles/interface/dispatch-reports.css';
 @import './styles/interface/personal-staff.css';
 @import './styles/interface/civic-portal.css';
+
+.leaflet-container .unit-marker.health-marker span {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid var(--danger);
+  background: white;
+  color: var(--danger);
+  font: 700 18px/1 system-ui;
+}
+
+.leaflet-container .office-marker svg {
+  width: 44px;
+  height: 44px;
+}
+.leaflet-container button.map-reset-view {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: 600 14px system-ui;
+}

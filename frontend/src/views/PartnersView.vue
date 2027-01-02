@@ -11,7 +11,7 @@ import {
   Route,
   MapPin,
   RefreshCw,
-  Handshake,
+  ClipboardPenLine,
   Check,
   X,
   ExternalLink,
@@ -73,6 +73,12 @@ const filtered = computed(() => {
     suggestions.value
   );
 });
+const showMissing = ref(false);
+const listed = computed(() =>
+  filtered.value.filter(
+    ({ details: d }) => (manage.value && showMissing.value) || d.phone || (d.published && d.publicPhone)
+  )
+);
 const mapped = computed(() => filtered.value.filter((r) => r.point));
 let generation = 0;
 async function load() {
@@ -170,7 +176,7 @@ async function record() {
     message.value =
       b.action === 'finish'
         ? 'Đã lưu kết quả.'
-        : 'Đã ghi đề nghị nội bộ. Cần liên hệ trực tiếp với đơn vị.';
+        : 'Đã ghi nhận vào nhật ký. Cần liên hệ trực tiếp với đơn vị.';
     await load();
   } catch (e) {
     failure.value = e.message;
@@ -183,9 +189,7 @@ async function record() {
   <div data-view="partners" class="partners">
     <div class="page-heading">
       <h1>Cơ quan, đơn vị và cơ sở</h1>
-      <p class="muted">
-        Tra cứu lực lượng và ghi nhận phối hợp theo sự kiện. Trụ sở có thể khác nơi trực.
-      </p>
+      <p class="muted">Tra cứu cơ sở và ghi nhận hoạt động theo sự kiện. Trụ sở có thể khác nơi trực.</p>
     </div>
     <section>
       <h2>Tra cứu đơn vị</h2>
@@ -201,14 +205,14 @@ async function record() {
         </select>
         <select aria-label="Lọc trạng thái" v-model="status">
           <option value="">Tất cả trạng thái</option>
-          <option v-for="s in states" :key="s">{{ s }}</option>
+          <option v-for="s in states.slice(1)" :key="s">{{ s }}</option>
         </select>
         <UiButton type="button" data-tone="secondary" :busy="loading" @click="load"
           ><RefreshCw />Làm mới</UiButton
         >
       </div>
       <div v-if="partnerTicket" class="actions">
-        Đang phối hợp cho tin
+        Ghi nhận cho tin
         <strong class="data-value">{{ partnerTicket.id.slice(0, 8) }} {{ partnerTicket.kind }}</strong>
         <UiButton type="button" data-tone="neutral" @click="partnerTicket = null"
           ><X />Bỏ liên kết tin</UiButton
@@ -225,7 +229,10 @@ async function record() {
     </section>
     <section>
       <div class="actions">
-        <h2>Danh mục · {{ filtered.length }} đơn vị</h2>
+        <h2>Danh mục · {{ listed.length }} cơ sở</h2>
+        <label v-if="manage"
+          ><input type="checkbox" v-model="showMissing" />Hiện cả cơ sở thiếu số để bổ sung</label
+        >
         <UiButton v-if="manage" type="button" data-tone="primary" @click="editor.open()"
           ><Plus />Thêm đơn vị</UiButton
         >
@@ -238,22 +245,24 @@ async function record() {
       <template v-if="showMap">
         <p v-if="!mapped.length">Chưa có đơn vị có tọa độ trong bộ lọc.</p>
         <template v-else>
-          <p>Chọn ghim để xem tên và trạng thái. Dấu ? chỉ vị trí gần đúng. Cần xác minh thực địa.</p>
+          <p>Chọn ghim để xem tên và trạng thái. Cần xác minh thực địa.</p>
           <PartnerMap :units="mapped" :ticket="partnerTicket" />
         </template>
       </template>
       <p v-if="loading" role="status">Đang tải danh mục…</p>
-      <p v-else-if="!filtered.length && !error">
+      <p v-else-if="!listed.length && !error">
         Không có đơn vị phù hợp. Có thể thêm hồ sơ hoặc đổi bộ lọc.
       </p>
-      <PagedGrid :items="filtered" :size="6" label="Cơ quan, đơn vị và cơ sở" v-slot="{ rows: page }">
+      <PagedGrid :items="listed" :size="6" label="Cơ quan, đơn vị và cơ sở" v-slot="{ rows: page }">
         <article v-for="r in page" :key="r.id">
           <div class="unit-head">
             <strong>{{ r.category }}</strong><small>{{
               r.details.published ? 'Công khai' : 'Nội bộ'
             }}</small>
           </div>
-          <small>Huy động · {{ r.details.state }}</small>
+          <small v-if="r.details.state && r.details.state !== states[0]"
+            >Huy động · {{ r.details.state }}</small
+          >
           <h3>{{ r.name }}</h3>
           <p>{{ r.details.address || 'Chưa có địa chỉ' }}</p>
           <p v-if="r.details.approximate">
@@ -278,11 +287,9 @@ async function record() {
             <a v-if="r.details.source" :href="r.details.source" target="_blank" rel="noopener noreferrer"
               ><ExternalLink />Xem nguồn</a
             >
-            <small>{{
-              r.details.verified
-                ? 'Xác minh ngày ' + r.details.verified.split('-').reverse().join('/')
-                : 'Chưa xác minh thực địa'
-            }}</small>
+            <small v-if="r.details.verified"
+              >Xác minh ngày {{ r.details.verified.split('-').reverse().join('/') }}</small
+            >
           </div>
           <div class="actions tools">
             <a v-if="r.details.phone" :href="'tel:' + r.details.phone" data-tone="navigate"
@@ -318,7 +325,7 @@ async function record() {
               data-tone="primary"
               :disabled="r.details.state === 'Tạm ngừng'"
               @click="prepare(r)"
-              ><Handshake />Đề nghị phối hợp</UiButton
+              ><ClipboardPenLine />Ghi nhận</UiButton
             >
           </div>
           <div v-if="manage" class="actions">
@@ -333,24 +340,24 @@ async function record() {
       >
     </section>
     <section v-if="display.command">
-      <h2>Nhật ký phối hợp</h2>
+      <h2>Nhật ký hoạt động</h2>
       <p v-if="!incident">Chưa mở sự kiện điều hành.</p>
       <template v-else
         ><p>
           Sự kiện · <strong class="data-value">{{ incident.name }}</strong>
         </p>
-        <p v-if="!requests.length && !loading && !error">Chưa ghi đề nghị nào.</p>
+        <p v-if="!requests.length && !loading && !error">Chưa có ghi nhận.</p>
         <template v-if="requests.length">
           <p>
-            <strong class="data-value">{{ summary.units }}</strong> đơn vị · {{ summary.total }} đề nghị
-            · {{ summary.completed }} đã ghi kết quả · {{ summary.pending }} chờ kết quả
+            <strong class="data-value">{{ summary.units }}</strong> đơn vị · {{ summary.total }} lượt ghi
+            nhận · {{ summary.completed }} đã ghi kết quả · {{ summary.pending }} chờ kết quả
           </p>
           <label class="pending-filter"
-            ><input type="checkbox" v-model="pendingOnly" />Chỉ xem đề nghị chờ kết quả</label
+            ><input type="checkbox" v-model="pendingOnly" />Chỉ xem lượt ghi nhận chờ kết quả</label
           >
           <p v-if="!historyRows.length">Đã ghi đủ kết quả.</p>
         </template>
-        <PagedGrid :items="historyRows" :size="6" label="Nhật ký phối hợp" v-slot="{ rows: page }">
+        <PagedGrid :items="historyRows" :size="6" label="Nhật ký hoạt động" v-slot="{ rows: page }">
           <article v-for="r in page" :key="r.id">
             <h3>{{ r.unit_name }}</h3>
             <small
@@ -386,7 +393,7 @@ async function record() {
       ></template>
       <form v-if="action" @submit.prevent="record" class="stack-form">
         <h2 id="coordinate-heading">
-          {{ action.payload.action === 'finish' ? 'Ghi kết quả' : 'Đề nghị phối hợp' }}
+          {{ action.payload.action === 'finish' ? 'Ghi kết quả' : 'Ghi nhận' }}
         </h2>
         <p>
           <strong class="data-value">{{ action.name }}</strong> · {{ action.event }}
@@ -404,7 +411,7 @@ async function record() {
           required
           multiline
           :limit="500"
-          :label="action.payload.action === 'finish' ? 'Kết quả thực hiện' : 'Nội dung đề nghị'"
+          :label="action.payload.action === 'finish' ? 'Kết quả thực hiện' : 'Nội dung ghi nhận'"
         />
         <p v-if="failure" role="alert">{{ failure }}</p>
         <div class="actions">

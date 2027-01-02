@@ -21,7 +21,7 @@ export async function checkPartners(page, id) {
   await search.fill('thoat nuoc');
   await root.locator('article').filter({ hasText: 'Thoát nước' }).waitFor();
   await root.getByText(/Chưa có đơn vị có tọa độ/).waitFor();
-  await click(root, 'Đề nghị phối hợp');
+  await click(root, 'Ghi nhận');
   const modal = root.locator('dialog[open].partner-dialog');
   await modal.locator('textarea').fill('Hỗ trợ bơm nước');
   await click(modal, 'Lưu nhật ký');
@@ -77,26 +77,32 @@ export async function checkPartners(page, id) {
 }
 
 export async function checkPublicPartners(page) {
+  const crosses = page.locator('#public-health .health-marker');
+  await crosses.nth(7).waitFor({ state: 'attached' });
+  assert.deepEqual(await crosses.allTextContents(), Array(8).fill('✚'));
+  assert.equal(await page.locator('#public-health .health-marker[title*="Vị trí gần đúng"]').count(), 1);
   await page.click('.support-link');
   const book = page.locator('dialog.support-book[open]');
   const first = book.locator('h3').first();
   await first.waitFor();
-  assert.match(await first.innerText(), /Y tế Hồng Bàng số 1$/);
+  assert.match(await first.innerText(), /Y tế Hồng Bàng số 2$/);
   await book.locator('a[href="tel:02253530698"]').waitFor();
   assert.equal(await book.locator('iframe').count(), 0);
   for (const width of [320, 360, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 820 });
     assert.ok(await book.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'Danh bạ ' + width);
   }
+  await book.getByRole('button', { name: 'Trang sau' }).click();
+  assert.equal(await book.locator('[aria-current="page"]').innerText(), '2');
   await book.getByRole('searchbox').fill('dien luc');
   await book.locator('a[href="tel:19006769"]').waitFor();
-  await book.getByRole('searchbox').fill('ham nghi');
-  await book.getByText(/Hàm Nghi/).waitFor();
+  await book.getByRole('searchbox').fill('hung due vuong');
+  await book.getByText(/Hùng Duệ Vương/).waitFor();
   await book.getByText('Xem bản đồ').click();
   const embedded = new URL(await book.locator('iframe').getAttribute('src'));
   assert.equal(embedded.searchParams.get('t'), 'm');
   assert.equal(embedded.origin, 'https://www.google.com');
-  assert.match(embedded.searchParams.get('q'), /^54 Hàm Nghi/);
+  assert.match(embedded.searchParams.get('q'), /^20\.8594517,106\.6669021$/);
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 360, height: 820 });
 }

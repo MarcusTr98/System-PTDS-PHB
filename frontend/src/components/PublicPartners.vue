@@ -39,7 +39,11 @@ async function load() {
   selected.value = null;
   try {
     const { rows: data } = await getData('/api/public-partners');
-    if (version === current) rows.value = sortPartners(data, priority.value);
+    if (version === current)
+      rows.value = sortPartners(
+        data.filter((r) => r.phone?.trim()),
+        priority.value
+      );
   } catch {
     if (version === current) error.value = 'Không tải được danh bạ. Kiểm tra kết nối rồi thử lại.';
   } finally {
@@ -73,17 +77,13 @@ defineExpose({ open });
           @click="dialog.close()"
           ><X :size="18" aria-hidden="true" /></UiButton
       ></template>
-      <h2 id="support-title">Điểm y tế và đơn vị hỗ trợ</h2>
+      <h2 id="support-title">Tra cứu cơ sở</h2>
       <p v-if="priority.length">
         Ưu tiên theo sự cố <strong class="data-value">{{ kind }}</strong> · {{ priority.join(' · ') }}
       </p>
       <p>Địa chỉ để tra cứu. Hãy xác nhận nơi tiếp nhận trước khi đến.</p>
       <div class="book-filters">
-        <UiSearchInput
-          v-model="query"
-          aria-label="Tìm đơn vị hỗ trợ"
-          placeholder="Tìm tên hoặc địa chỉ"
-        />
+        <UiSearchInput v-model="query" aria-label="Tìm cơ sở" placeholder="Tìm tên hoặc địa chỉ" />
         <select v-model="group" aria-label="Nhóm hỗ trợ">
           <option value="">Tất cả nhóm</option>
           <option v-for="g in groups" :key="g">{{ g }}</option>
@@ -94,15 +94,19 @@ defineExpose({ open });
           loading
             ? 'Đang tải danh bạ…'
             : error ||
-              (matches.length
-                ? matches.length + ' địa điểm và đơn vị'
-                : 'Không tìm thấy đơn vị phù hợp.')
+              (matches.length ? matches.length + ' cơ sở' : 'Không tìm thấy cơ sở có số liên hệ.')
         }}
       </p>
       <UiButton v-if="error" data-tone="secondary" type="button" @click="load"
         ><RefreshCw :size="18" aria-hidden="true" />Thử lại</UiButton
       >
-      <PagedGrid :items="matches" :size="6" label="Danh bạ hỗ trợ" v-slot="{ rows: page }">
+      <PagedGrid
+        :key="JSON.stringify([group, query])"
+        :items="matches"
+        :size="6"
+        label="Danh bạ hỗ trợ"
+        v-slot="{ rows: page }"
+      >
         <div v-for="r in page" :key="r.id" class="support-place">
           <h3>
             <component
@@ -112,6 +116,7 @@ defineExpose({ open });
             />{{ r.name }}
           </h3>
           <p>{{ r.address || 'Chưa có địa chỉ công khai' }}</p>
+          <p v-if="r.approximate">Vị trí gần đúng. Hãy gọi xác nhận trước khi đến.</p>
           <div class="place-links">
             <a v-if="r.phone" data-tone="navigate" :href="'tel:' + r.phone"
               ><Phone />Gọi {{ r.phone }}</a
@@ -125,6 +130,7 @@ defineExpose({ open });
                 ><MapPin />{{ selected === r.id ? 'Ẩn bản đồ' : 'Xem bản đồ' }}</UiButton
               >
               <a
+                v-if="!r.approximate"
                 data-tone="navigate"
                 :href="'https://www.google.com/maps/dir/?api=1&destination=' + destination(r)"
                 target="_blank"

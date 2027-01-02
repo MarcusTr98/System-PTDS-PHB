@@ -24,7 +24,7 @@ const urgent = computed(() =>
         ><Phone :size="18" aria-hidden="true" /> {{ number }} · {{ label }}</a
       >
       <UiButton type="button" data-tone="secondary" @click="$emit('directory', kind)"
-        ><Hospital :size="18" aria-hidden="true" />Tra cứu đơn vị hỗ trợ</UiButton
+        ><Hospital :size="18" aria-hidden="true" />Tra cứu cơ sở</UiButton
       >
     </div>
   </div>

@@ -1,4 +1,6 @@
 <script setup>
+import PartnerMap from '../components/PartnerMap.vue';
+import { getData } from '../services/api.js';
 import PublicPartners from '../components/PublicPartners.vue';
 import HelpSuggestion from '../components/HelpSuggestion.vue';
 import { Hospital, ChevronRight } from 'lucide-vue-next';
@@ -58,6 +60,30 @@ function directory() {
 import CitizenReceipts from '../components/CitizenReceipts.vue';
 
 import { display } from '../composables/useDisplay.js';
+const medicalSites = ref([]),
+  medicalError = ref(false);
+watch(
+  () => display.page,
+  async (page, _, cleanup) => {
+    let current = true;
+    cleanup(() => {
+      current = false;
+    });
+    medicalSites.value = [];
+    medicalError.value = false;
+    if (page !== 'public') return;
+    try {
+      const { rows } = await getData('/api/public-partners');
+      if (current)
+        medicalSites.value = rows
+          .filter((r) => r.category === 'Y tế' && r.point)
+          .map((r) => ({ ...r, details: { address: r.address, approximate: r.approximate } }));
+    } catch {
+      if (current) medicalError.value = true;
+    }
+  },
+  { immediate: true }
+);
 
 import { RadioTower, Map, MapPin, Building2, PhoneCall } from 'lucide-vue-next';
 import UiButton from '../components/UiButton.vue';
@@ -153,7 +179,7 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
             <ChevronRight aria-hidden="true" :size="18" />
           </a>
           <a href="#support-title" class="support-link" @click.prevent="supportBook.open()">
-            <Hospital :size="18" aria-hidden="true" />Điểm y tế và đơn vị hỗ trợ
+            <Hospital :size="18" aria-hidden="true" />Tra cứu cơ sở
             <ChevronRight aria-hidden="true" :size="18" />
           </a>
           <a href="#public-areas" id="quick-areas" @click.prevent="directory">
@@ -163,6 +189,18 @@ const { show, areaRows, areaStatus, siteRows, siteStatus, siteFailed, loadSites 
         </nav>
       </section>
     </PortalNews>
+    <section
+      v-if="medicalSites.length || medicalError"
+      id="public-health"
+      aria-labelledby="health-heading"
+    >
+      <h2 id="health-heading">Bản đồ cơ sở y tế</h2>
+      <p v-if="medicalError" role="alert">Chưa tải được ghim y tế. Kiểm tra kết nối và tải lại trang.</p>
+      <template v-else>
+        <p>Chọn dấu thập đỏ để xem tên và địa chỉ. Hãy xác nhận nơi tiếp nhận trước khi đến.</p>
+        <PartnerMap :units="medicalSites" />
+      </template>
+    </section>
     <PublicPartners ref="supportBook" />
     <Teleport defer to="#map-intake">
       <dialog

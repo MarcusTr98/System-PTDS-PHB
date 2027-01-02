@@ -1166,4 +1166,61 @@ FROM pins s WHERE p.name = s.name AND p.category = 'Y tế'
  AND NOT (p.details ?| ARRAY['latitude','longitude','verified']);
 
 INSERT INTO schema_migrations(filename,checksum) VALUES ('054_health_points.sql','44345ef2497d7af06ecfe764717cce00eab7c6850ab494c7520247137e60c7e2');
+
+-- 055_health_contacts.sql
+-- Sở Y tế Hải Phòng, rows 374–376. Match physical addresses, not old station numbers.
+-- https://cdn.haiphong.gov.vn/gov-hpg/6530/tintuc/2025/10/danh-sach-tiem-chung-den-11.10.2025638959680789197755.pdf#page=27
+WITH contacts(num,address,phone) AS (VALUES
+ (4,'72 Hùng Duệ Vương','02253831213'),
+ (7,'119B Hùng Vương','02253528975'),
+ (8,'92 Nguyễn Trung Thành','02253749996')
+)
+UPDATE partners p SET details = p.details || jsonb_build_object('publicPhone', c.phone),
+ version = p.version + 1
+FROM contacts c WHERE p.name = 'Điểm Trạm Y tế Hồng Bàng số ' || c.num
+ AND p.category='Y tế' AND NOT p.archived AND p.version=3
+ AND p.details->>'address'=c.address || ', phường Hồng Bàng, Hải Phòng'
+ AND p.details @> '{"published":true}' AND NOT (p.details ? 'publicPhone');
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('055_health_contacts.sql','3e4d20f66414aa3d120d04d2490c4afed64c9007a0bce5af78ed6f0c5f84e2c5');
+
+-- 056_public_health_points.sql
+-- Only the eight original health locations. Preserve explicit opt-outs and edited pins.
+WITH pins(name,address,lat,lng) AS (VALUES
+ -- https://www.google.com/maps?cid=14894327489489640612
+ ('Điểm Trạm Y tế Hồng Bàng số 1','109 Điện Biên Phủ',20.8615073,106.6818653),
+ -- https://www.google.com/maps?cid=12852583359818420903
+ ('Điểm Trạm Y tế Hồng Bàng số 2','38 Đinh Tiên Hoàng',20.85973,106.6820089),
+ -- https://www.google.com/maps?cid=10775652572476565371
+ ('Điểm Trạm Y tế Hồng Bàng số 3','48 Phan Bội Châu',20.8573021,106.6795391),
+ -- https://www.google.com/maps?cid=16087432922685520628
+ ('Điểm Trạm Y tế Hồng Bàng số 4','72 Hùng Duệ Vương',20.8594517,106.6669021),
+ -- https://www.google.com/maps?cid=1266886515979783799
+ ('Điểm Trạm Y tế Hồng Bàng số 5','54 Hàm Nghi',20.8557152,106.6637363),
+ ('Điểm Trạm Y tế Hồng Bàng số 6','05 Phạm Phú Thứ',20.86015,106.674124),
+ -- https://www.google.com/maps?cid=4443074926433114040
+ ('Điểm Trạm Y tế Hồng Bàng số 7','119B Hùng Vương',20.8690333,106.6558444),
+ -- https://www.google.com/maps?cid=8351250340642781569
+ ('Điểm Trạm Y tế Hồng Bàng số 8','92 Nguyễn Trung Thành',20.8715394,106.6334413)
+)
+UPDATE partners p SET details=p.details || '{"publishPoint":true}'::jsonb, version=p.version+1
+FROM pins s WHERE p.name=s.name AND p.category='Y tế' AND NOT p.archived
+ AND p.details->>'address'=s.address || ', phường Hồng Bàng, Hải Phòng'
+ AND p.details @> jsonb_build_object('published',true,'latitude',s.lat,'longitude',s.lng)
+ AND NOT (p.details ? 'publishPoint')
+ AND (s.address <> '119B Hùng Vương' OR p.details @> '{"approximate":true}');
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('056_public_health_points.sql','84ef1632e3cabc2fdf2627a19abc8a1b2662d8769feffc5c43eb7d08dcec4ea0');
+
+-- 057_standing_office.sql
+-- 856 Tôn Đức Thắng. Correct only the original, unpublished office fixture.
+UPDATE map_features
+SET name='Cơ quan thường trực phòng thủ dân sự',
+    geometry='{"type":"Point","coordinates":[106.6515714,20.8669073]}'::jsonb
+WHERE name IN ('[Giả định] Cơ quan thường trực · BCH quân sự phường Hồng Bàng',
+               'Cơ quan thường trực · BCH quân sự phường Hồng Bàng')
+  AND geometry='{"type":"Point","coordinates":[106.675,20.864]}'::jsonb
+  AND symbol='flag' AND NOT published AND demo_area_id IS NULL;
+
+INSERT INTO schema_migrations(filename,checksum) VALUES ('057_standing_office.sql','85ff4ccf37ab690bb944b564bc878f94010a57eaa1165d00e4b27c326a663858');
 COMMIT;

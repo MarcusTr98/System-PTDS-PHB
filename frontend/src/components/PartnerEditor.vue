@@ -101,7 +101,9 @@ async function save() {
       <UiField id="partner-person" label="Cán bộ đầu mối" :limit="100" v-model="draft.details.contact" />
       <label
         >Trạng thái<select v-model="draft.details.state">
-          <option v-for="s in states" :key="s">{{ s }}</option>
+          <option v-for="s in states" :key="s" :value="s">
+            {{ s === states[0] ? 'Chọn trạng thái' : s }}
+          </option>
         </select></label
       >
       <UiField
@@ -162,11 +164,9 @@ async function save() {
             draft.details.latitude !== '' &&
             draft.details.longitude !== ''
           "
-          ><input
-            :disabled="draft.details.approximate"
-            v-model="draft.details.publishPoint"
-            type="checkbox"
-          />Cho người dân xem ghim và chỉ đường theo tọa độ này</label
+          ><input v-model="draft.details.publishPoint" type="checkbox" />Cho người dân xem ghim{{
+            draft.details.approximate ? ' gần đúng, không chỉ đường' : ' và chỉ đường theo tọa độ này'
+          }}</label
         >
       </fieldset>
       <CatalogPin />

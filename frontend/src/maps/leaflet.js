@@ -1,8 +1,12 @@
+import { h, render } from 'vue';
+import { Scan } from 'lucide-vue-next';
 import { streetTiles, streetUrl } from './streets.js';
 import { display } from '../composables/useDisplay.js';
 import { el } from '../services/api.js';
 export function mapSymbol(symbol, color = '#176b62') {
   const shapes = {
+    office:
+      '<path d="M1 11 12 1l11 10-2 2-2-2v11H5V11l-2 2Z" stroke-linejoin="round"/><path fill="white" stroke="none" d="M10 15h4v7h-4zM7 11h3v3H7zm7 0h3v3h-3z"/>',
     sites:
       '<path d="M1 11 12 1l11 10-2 2-1-1v10H4V12l-1 1z" stroke-linejoin="round"/><path d="M9 22v-8h6v8" fill="white"/>',
     cabinets:
@@ -17,9 +21,9 @@ export function mapSymbol(symbol, color = '#176b62') {
     flag: '<path d="M5 22V3h2v1c5-4 8 4 14 0v12c-6 4-9-4-14 0v6z"/>',
   };
   return L.divIcon({
-    className: 'map-symbol',
-    iconSize: [32, 32],
-    iconAnchor: [16, 28],
+    className: symbol === 'office' ? 'map-symbol office-marker' : 'map-symbol',
+    iconSize: symbol === 'office' ? [44, 44] : [32, 32],
+    iconAnchor: symbol === 'office' ? [22, 41] : [16, 28],
     html:
       '<svg viewBox="0 0 24 24" aria-hidden="true" fill="' +
       color +
@@ -29,6 +33,37 @@ export function mapSymbol(symbol, color = '#176b62') {
   });
 }
 
+const defaults = new WeakMap();
+export function setDefaultBounds(target, bounds) {
+  defaults.set(target, bounds);
+}
+export function addViewReset(target, reset) {
+  const center = target.getCenter(),
+    zoom = target.getZoom();
+  const control = L.control({ position: 'topright' });
+  control.onAdd = () => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'map-reset-view';
+    button.dataset.tone = 'secondary';
+    button.title = 'Về khung chuẩn';
+    render(h(Scan, { size: 18, 'aria-hidden': true }), button);
+    button.append('Về khung chuẩn');
+    L.DomEvent.disableClickPropagation(button);
+    L.DomEvent.disableScrollPropagation(button);
+    button.onclick = () => {
+      target.stop();
+      target.invalidateSize({ pan: false });
+      if (reset) return reset();
+      const bounds = defaults.get(target);
+      if (bounds?.isValid())
+        target.fitBounds(bounds, { padding: [24, 24], maxZoom: 16, animate: false });
+      else target.setView(center, zoom, { animate: false });
+    };
+    return button;
+  };
+  control.addTo(target);
+}
 export let map;
 export const layers = Object.fromEntries(['areas', 'sites', 'cabinets'].map((k) => [k, markerGroup(k)]));
 const installers = new Set();
@@ -216,6 +251,7 @@ export function mountMap(host) {
     return b;
   };
   full.addTo(map);
+  addViewReset(map);
   for (const key of Object.keys(layers)) {
     listen(el('layer-' + key), 'change', updateMapGroup);
   }
@@ -314,4 +350,10 @@ export function addStreetMap(target, onError) {
   });
   if (navigator.onLine) online();
   else offline();
+}
+
+export function healthIcon() {
+  const cross = document.createElement('span');
+  cross.textContent = '✚';
+  return L.divIcon({ className: 'unit-marker health-marker', html: cross, iconSize: [32, 32] });
 }

@@ -240,15 +240,21 @@ export async function loadMapFeatures() {
     if (request !== featureRequest) return;
     featureLayer.clearLayers();
     list.replaceChildren();
-    if (!isPublic) data.unshift(officeFeature);
+    const existingOffice = data.find(
+      (f) =>
+        f.name === officeFeature.name &&
+        f.geometry.type === 'Point' &&
+        f.geometry.coordinates.join(',') === officeFeature.geometry.coordinates.join(',')
+    );
+    if (existingOffice) data.splice(data.indexOf(existingOffice), 1);
+    data.unshift(officeFeature);
     for (const feature of data) {
       const office = feature === officeFeature;
       // Replace only the original unmodified demo pin in this layer.
       if (
-        !isPublic &&
-        feature.name === 'Cơ quan thường trực · BCH quân sự phường Hồng Bàng' &&
+        feature.name.replace(/^\[Giả định\] /u, '') ===
+          'Cơ quan thường trực · BCH quân sự phường Hồng Bàng' &&
         feature.symbol === 'flag' &&
-        !feature.published &&
         feature.geometry.coordinates?.join(',') === '106.675,20.864'
       )
         continue;
@@ -260,7 +266,7 @@ export async function loadMapFeatures() {
       const color =
         {
           fire: '#a51d30',
-          flag: office ? '#0968ad' : undefined,
+          office: '#0968ad',
           flood: '#1263b5',
           slide: '#b34a13',
           tree: '#41751a',
@@ -283,7 +289,12 @@ export async function loadMapFeatures() {
         pointToLayer: (_, latlng) =>
           g.radius
             ? L.circle(latlng, { ...style, radius: g.radius })
-            : L.marker(latlng, { icon: mapSymbol(feature.symbol, color) }),
+            : L.marker(latlng, {
+                icon: mapSymbol(feature.symbol, color),
+                ...(office
+                  ? { title: label.textContent, alt: officeFeature.name, zIndexOffset: 700 }
+                  : {}),
+              }),
       })
         .bindTooltip(label, { direction: 'top' })
         .addTo(featureLayer);

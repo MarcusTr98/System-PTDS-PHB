@@ -320,3 +320,12 @@ Hai bản sao đã chuyển sự kiện cũ sang lịch sử chỉ trong bản s
 
 - [x] Đặt Báo tình trạng và thông tin tiếp nhận ở đầu. Hiển thị bốn liên kết theo hai cột khi đủ chỗ, một cột trên điện thoại.
 - [x] Kiểm tra độ rộng 320, 360, 390, 768, 1024 và 1440 px trên Chromium, Firefox và WebKit. Kiểm tra vùng chạm, thứ tự bàn phím và mở biểu mẫu. Đối chiếu ảnh bản ngập ở 390 và 1440 px.
+
+## Rà soát cơ sở theo Điều 1 Quyết định 859 · 055
+
+- UBND, Công an và Trạm Y tế phường có chức danh lãnh đạo tham gia BCH. Tám điểm trạm là tám địa điểm phục vụ tra cứu. Không tính thành tám thành viên BCH.
+- Ban CHQS phường, Phòng Kinh tế, Hạ tầng và Đô thị, Văn phòng HĐND và UBND, Phòng Văn hóa – Xã hội cần được đối chiếu đầu mối trực nội bộ. Chưa thêm địa điểm hay dùng chung số UBND nếu chưa có nguồn xác nhận.
+- Tổ trưởng thuộc danh mục tổ dân phố. Điều 1 mời đại diện MTTQ, Ban Xây dựng Đảng và Đoàn tham gia. Quản lý chức danh trong hồ sơ nhân sự để tránh nhân đôi cơ sở.
+- Giữ điện lực, thoát nước, môi trường và PCCC để tra cứu sự cố chuyên ngành. Điều 1 không liệt kê các đơn vị này là thành viên BCH.
+- Theo [danh sách của Sở Y tế, trang 27](https://cdn.haiphong.gov.vn/gov-hpg/6530/tintuc/2025/10/danh-sach-tiem-chung-den-11.10.2025638959680789197755.pdf#page=27), đối chiếu số cố định theo địa chỉ 72 Hùng Duệ Vương, 119B Hùng Vương và 92 Nguyễn Trung Thành. Hai địa chỉ cuối mang số trạm cũ 5 và 6, nay là 7 và 8. Đây là số liên hệ cơ sở, chưa kiểm tra bằng cuộc gọi.
+- Còn thiếu số có thể công bố cho điểm 1, 3, 5, 6 và đội PCCC khu vực 1. Không thay bằng số di động cá nhân hay số khẩn cấp. Quản trị có thể bật “Hiện cả cơ sở thiếu số để bổ sung”.

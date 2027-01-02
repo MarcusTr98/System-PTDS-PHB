@@ -31,10 +31,7 @@ const details = z
       .default(''),
     verified: z.iso.date().or(z.literal('')).default(''),
   })
-  .refine(
-    (d) =>
-      !d.publishPoint || (!d.approximate && d.published && d.latitude != null && d.longitude != null)
-  )
+  .refine((d) => !d.publishPoint || (d.published && d.latitude != null && d.longitude != null))
   .refine((d) => (d.latitude == null) === (d.longitude == null));
 const existing = { id, version: z.int().positive() };
 const unit = {
@@ -92,12 +89,16 @@ async function coordinate(b) {
 export async function publicPartners(req, res, json) {
   if (req.method !== 'GET') throw new HttpError(405, 'Chỉ hỗ trợ đọc danh mục.');
   const { rows } = await pool.query(`SELECT id,name,category,details->>'address' AS address,
- details->>'publicPhone' AS phone,
+ details->>'publicPhone' AS phone, details @> '{"approximate":true}' AS approximate,
  CASE WHEN details @> '{"publishPoint":true}' AND jsonb_typeof(details->'latitude')='number'
  AND jsonb_typeof(details->'longitude')='number'
  THEN jsonb_build_array(details->'latitude',details->'longitude') END AS point FROM partners
  WHERE NOT archived AND details->'published'='true'::jsonb ORDER BY category,name,id`);
-  return json(res, 200, { rows: rows.map(({ point, ...row }) => (point ? { ...row, point } : row)) });
+  return json(res, 200, {
+    rows: rows.map(({ point, approximate, ...row }) =>
+      point ? { ...row, point, ...(approximate ? { approximate: true } : {}) } : row
+    ),
+  });
 }
 export async function partners(req, res, json) {
   const command = req.user?.access_group === 'command';

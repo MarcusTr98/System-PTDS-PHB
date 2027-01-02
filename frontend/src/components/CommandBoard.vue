@@ -4,7 +4,7 @@ import { Monitor, RefreshCw, X } from 'lucide-vue-next';
 import UiButton from './UiButton.vue';
 import UiDialog from './UiDialog.vue';
 import { getData } from '../services/api.js';
-import { addStreetMap } from '../maps/leaflet.js';
+import { addViewReset, addStreetMap } from '../maps/leaflet.js';
 const props = defineProps({ incident: String });
 const dialog = ref(),
   host = ref(),
@@ -100,6 +100,7 @@ async function open() {
   dialog.value.showModal();
   await nextTick();
   map = L.map(host.value, { maxZoom: 15, minZoom: 10 }).setView([20.86, 106.68], 13);
+  addViewReset(map);
   markers = L.layerGroup().addTo(map);
   observer = new ResizeObserver(() => map?.invalidateSize());
   observer.observe(host.value);
@@ -163,7 +164,7 @@ onUnmounted(close);
     </div>
     <p v-if="snapshot?.coordination?.total" class="coordination-count">
       Phối hợp · <strong class="data-value">{{ snapshot.coordination.units }}</strong> đơn vị ·
-      {{ snapshot.coordination.total }} đề nghị · {{ snapshot.coordination.pending }} chờ kết quả
+      {{ snapshot.coordination.total }} lượt ghi nhận · {{ snapshot.coordination.pending }} chờ kết quả
     </p>
     <div class="panes">
       <div ref="host" class="stage-map" aria-label="Bản đồ tổng hợp"></div>

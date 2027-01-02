@@ -4,6 +4,6 @@ export const officeDirections =
 export const officeName = 'Ban chỉ huy quân sự phường Hồng Bàng';
 export const officeFeature = {
   name: 'Cơ quan thường trực phòng thủ dân sự',
-  symbol: 'flag',
+  symbol: 'office',
   geometry: { type: 'Point', coordinates: [106.6515714, 20.8669073] },
 };

@@ -133,6 +133,13 @@ try{
   await page.waitForSelector('#citizen-status-panel[open]');
   await page.keyboard.press('Escape');
   await page.goto(base+'/#page/map');
+  await page.locator('#map .office-marker').waitFor({state:'attached'});
+  assert.equal(await page.locator('#map .office-marker').count(),1);
+  const resetView=page.locator('#map .map-reset-view');
+  await resetView.click();
+  await page.locator('#map .leaflet-control-zoom-in').click();
+  await resetView.focus();
+  await page.keyboard.press('Enter');
   const office=page.locator('#shared-map .office-map');
   await office.locator('summary').click();
   const mapUrl=new URL(await office.locator('iframe').getAttribute('src'));
@@ -258,6 +265,8 @@ try{
   await page.setViewportSize({width:1440,height:850});
   await page.goto(base+'/#page/map');
   await page.waitForSelector('#map .leaflet-map-pane',{state:'attached'});
+  await page.locator('#map .health-marker').nth(7).waitFor({state:'attached'});
+  assert.equal(await page.locator('#map .health-marker').count(),8);
   for(const width of [320,390,768,1024,1440]){
     await page.setViewportSize({width,height:850});
     await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));

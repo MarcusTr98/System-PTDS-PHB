@@ -23,7 +23,7 @@ test('Đúng nhóm trước, khoảng cách sau, tạm ngừng cuối', () => {
     ['3', '2', '1', '0', '4']
   );
 });
-test('Đếm một đơn vị theo ID dù đổi tên giữa hai đề nghị', () => {
+test('Đếm một đơn vị theo ID dù đổi tên giữa hai lượt ghi nhận', () => {
   const rows = [
     { partner_id: 'a', unit_name: 'A', result: 'Đã nhận' },
     { partner_id: 'a', unit_name: 'B' },
@@ -31,6 +31,6 @@ test('Đếm một đơn vị theo ID dù đổi tên giữa hai đề nghị', 
   assert.deepEqual(coordinationSummary(rows), { units: 1, total: 2, completed: 1, pending: 1 });
   assert.match(
     annex([], { stage: 'quick' }, rows).lines.join(' '),
-    /1 đơn vị, 2 đề nghị, 1 đã ghi kết quả, 1 chờ kết quả/
+    /1 đơn vị, 2 lượt ghi nhận, 1 đã ghi kết quả, 1 chờ kết quả/
   );
 });

@@ -49,9 +49,9 @@ export async function checkContest({ ctx, base }) {
       const kind = guest.getByRole('radio', { name: 'Cháy nổ', exact: true });
       await kind.check();
       await guest.locator('.help-suggestion a[href="tel:114"]').waitFor();
-      await guest.getByText('Tra cứu đơn vị hỗ trợ', { exact: true }).click();
+      await guest.getByRole('button', { name: 'Tra cứu cơ sở', exact: true }).click();
       await guest.locator('.support-book h3').first().waitFor();
-      assert.match(await guest.locator('.support-book h3').first().innerText(), /PCCC/);
+      assert.match(await guest.locator('.support-book h3').first().innerText(), /Công an/);
       await guest.keyboard.press('Escape');
       assert.ok(await kind.isChecked());
       await guest.getByRole('radio', { name: 'Ngập lụt' }).check();

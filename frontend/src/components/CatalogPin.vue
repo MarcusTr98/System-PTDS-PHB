@@ -1,5 +1,5 @@
 <script setup>
-import { addStreetMap, mapSymbol } from '../maps/leaflet.js';
+import { addViewReset, addStreetMap, mapSymbol } from '../maps/leaflet.js';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
 const host = ref(null),
   caption = ref('');
@@ -35,6 +35,7 @@ function pick(point) {
 onMounted(() => {
   form = host.value.closest('form');
   map = L.map(host.value, { scrollWheelZoom: false }).setView([20.86, 106.68], 14);
+  addViewReset(map, () => map.setView(marker?.getLatLng() || [20.86, 106.68], 14, { animate: false }));
   addStreetMap(map, () => {
     caption.value = 'Chưa tải được nền đường. Kiểm tra kết nối.';
   });

@@ -72,7 +72,7 @@ export function annex(groups, form, coordination = []) {
         units +
         ' đơn vị, ' +
         total +
-        ' đề nghị, ' +
+        ' lượt ghi nhận, ' +
         completed +
         ' đã ghi kết quả, ' +
         pending +
@@ -80,7 +80,7 @@ export function annex(groups, form, coordination = []) {
     );
 
     sheets['Phối hợp'] = [
-      ['Đơn vị', 'Mã tin', 'Thời điểm', 'Đề nghị', 'Kết quả', 'Cập nhật'],
+      ['Đơn vị', 'Mã tin', 'Thời điểm', 'Nội dung ghi nhận', 'Kết quả', 'Cập nhật'],
       ...coordination.map((r) => [
         r.unit_name,
         r.ticket_id || '',

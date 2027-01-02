@@ -3,6 +3,7 @@ import { mapSymbol } from '../maps/leaflet.js';
 import { display } from '../composables/useDisplay.js';
 const shapes = [
   ['pin', '#2362aa', 'Tổ dân phố'],
+  ['office', '#0968ad', 'Cơ quan thường trực'],
   ['sites', '#087064', 'Điểm sơ tán'],
   ['cabinets', '#db580e', 'Tủ cứu hộ'],
   ['flood', '#1263b5', 'Ngập úng'],
@@ -37,6 +38,7 @@ const clusters = [
           >{{ label }}</span
         ></template
       >
+      <span><b style="color: var(--danger); background: white" aria-hidden="true">✚</b>Cơ sở y tế</span>
       <span><i class="danger-swatch"></i>Vùng nguy hiểm</span
       ><span><i class="line-swatch"></i>Đường đã vẽ</span>
     </div>

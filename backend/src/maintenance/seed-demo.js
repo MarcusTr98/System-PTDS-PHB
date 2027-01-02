@@ -152,7 +152,6 @@ try {
   await addStaff('Cán bộ mẫu A', 'CHI_HUY_TRUONG');
   await addStaff('Cán bộ mẫu B', 'CHI_HUY_PHO');
   for (const [label, symbol, longitude, latitude] of [
-    ['Cơ quan thường trực · BCH quân sự phường Hồng Bàng', 'flag', 106.675, 20.864],
     ['Điểm thường xuyên ngập úng', 'flood', 106.682, 20.861],
     ['Nguy cơ sạt lở ven sông', 'slide', 106.662, 20.874],
     ['Cây có nguy cơ gãy đổ', 'tree', 106.672, 20.859],

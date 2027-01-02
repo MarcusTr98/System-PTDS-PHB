@@ -37,7 +37,7 @@ const events = computed(() => {
   ])
     add(t[key]?.at, title, t[key]?.note);
   for (const item of data.value.coordination ?? []) {
-    add(item.created_at, 'Đề nghị phối hợp · ' + item.unit_name, item.request);
+    add(item.created_at, 'Ghi nhận · ' + item.unit_name, item.request);
     add(item.finished_at, 'Kết quả phối hợp · ' + item.unit_name, item.result);
   }
   for (const r of tasks) {

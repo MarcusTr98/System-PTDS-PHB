@@ -1,7 +1,7 @@
 import { display, areaOptions } from '../composables/useDisplay.js';
 import { ask } from './ui.js';
 import { el, getData, state, locationConflict } from './api.js';
-import { map, mapSymbol, layers, onMapReady } from '../maps/leaflet.js';
+import { map, mapSymbol, layers, onMapReady, setDefaultBounds } from '../maps/leaflet.js';
 export { locationConflict } from './api.js';
 export { map, mapSymbol, markerGroup, updateMapGroup } from '../maps/leaflet.js';
 let lastDirectory;
@@ -182,6 +182,7 @@ function renderMap(data) {
     }
   }
   for (const key of Object.keys(pins)) layers[key].addLayers(pins[key]);
+  setDefaultBounds(map, bounds);
   if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 16 });
   display.mapNote = bounds.isValid()
     ? 'Chạm hoặc rê chuột lên ghim để xem tên. Chọn cụm số để phóng to.'

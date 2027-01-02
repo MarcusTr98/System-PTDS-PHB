@@ -1,4 +1,4 @@
-# Từ điển dữ liệu PostgreSQL 054
+# Từ điển dữ liệu PostgreSQL 057
 
 47 bảng, 381 cột và 1 khung nhìn. Đối chiếu [SQL cài mới](../database/release/install.sql), [sơ đồ](../database/release/ERD.md) và [DBML](../database/schema.dbml). Tài liệu chỉ mô tả cấu trúc, không chứa giá trị tài khoản.
 

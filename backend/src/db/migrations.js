@@ -46,6 +46,9 @@ export const migrationFiles = Object.freeze([
   '052_health_phone.sql',
   '053_partner_points.sql',
   '054_health_points.sql',
+  '055_health_contacts.sql',
+  '056_public_health_points.sql',
+  '057_standing_office.sql',
 ]);
 export function migrationSql(source) {
   // Các tệp cũ có BEGIN/COMMIT riêng. Runner quản lý giao dịch và lịch sử.
